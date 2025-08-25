@@ -137,21 +137,26 @@ App.load_audio = async (what) => {
   return audio_buffer
 }
 
+App.audios = []
+
 App.play_audio = async (what) => {
-  if (what === `explosion`) {
-    for (let source of App.audios) {
+  App.audios = App.audios.filter((source) => {
+    if (source.type === what) {
       source.stop()
+      return false
     }
 
-    App.audios = []
-  }
-  else if (App.audios.length >= App.max_audios) {
+    return true
+  })
+
+  if (App.audios.length >= App.max_audios) {
     return
   }
 
   let audio_buffer = await App.load_audio(what)
   let source = App.audio_context.createBufferSource()
   source.buffer = audio_buffer
+  source.type = what
 
   let gain_node = App.audio_context.createGain()
   source.connect(gain_node)
