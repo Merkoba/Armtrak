@@ -154,20 +154,8 @@ module.exports = (io, App) => {
   }
 
   App.start_game_loop = () => {
-    let previous_time = Date.now()
-    let lag = 0.0
-
     let game_loop = () => {
-      let currentTime = Date.now()
-      let elapsed = currentTime - previous_time
-      previous_time = currentTime
-      lag += elapsed
-
-      while (lag >= MS_PER_UPDATE) {
-        App.update_simulation()
-        lag -= MS_PER_UPDATE
-      }
-
+      App.update_simulation()
       setTimeout(game_loop, TICK_INTERVAL_MS)
     }
 
