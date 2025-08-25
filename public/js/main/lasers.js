@@ -3,8 +3,8 @@ App.setup_lasers = () => {
   App.laser_img.src = `img/laser.png`
 
   App.laser_img.onload = () => {
-    App.laser_width = App.laser_img.width
-    App.laser_height = App.laser_img.height
+    App.laser_width = App.vars.laser_width
+    App.laser_height = App.vars.laser_height
   }
 }
 
@@ -94,15 +94,15 @@ App.move_lasers = () => {
       laser.distance += 1
 
       if (laser.container.x <= 0) {
-        laser.container.x = App.bg_width
+        laser.container.x = App.vars.bg_width
       }
-      else if (laser.container.x >= App.bg_width) {
+      else if (laser.container.x >= App.vars.bg_width) {
         laser.container.x = 0
       }
       else if (laser.container.y <= 0) {
-        laser.container.y = App.bg_height
+        laser.container.y = App.vars.bg_height
       }
-      else if (laser.container.y >= App.bg_height) {
+      else if (laser.container.y >= App.vars.bg_height) {
         laser.container.y = 0
       }
     }
@@ -120,19 +120,19 @@ App.move_lasers = () => {
       enemy_laser.distance += 1
 
       if (enemy_laser.container.x <= 0) {
-        enemy_laser.container.x = App.bg_width
+        enemy_laser.container.x = App.vars.bg_width
       }
-      else if (enemy_laser.container.x >= App.bg_width) {
+      else if (enemy_laser.container.x >= App.vars.bg_width) {
         enemy_laser.container.x = 0
       }
       else if (enemy_laser.container.y <= 0) {
-        enemy_laser.container.y = App.bg_height
+        enemy_laser.container.y = App.vars.bg_height
       }
-      else if (enemy_laser.container.y >= App.bg_height) {
+      else if (enemy_laser.container.y >= App.vars.bg_height) {
         enemy_laser.container.y = 0
       }
 
-      if ((Math.pow((enemy_laser.container.x + (App.laser_width / 2)) - App.bg_width / 2, 2) + Math.pow((enemy_laser.y + (App.laser_height / 2)) - App.bg_height / 2, 2)) < Math.pow(App.safe_zone_radius, 2)) {
+      if ((Math.pow((enemy_laser.container.x + (App.laser_width / 2)) - App.vars.bg_width / 2, 2) + Math.pow((enemy_laser.y + (App.laser_height / 2)) - App.vars.bg_height / 2, 2)) < Math.pow(App.safe_zone_radius, 2)) {
         App.enemy_lasers.splice(i, 1)
         i -= 1
         App.background.removeChild(enemy_laser)

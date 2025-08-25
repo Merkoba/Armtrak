@@ -1,7 +1,3 @@
-// Map
-const BG_HEIGHT = 2000
-const BG_WIDTH = 2000
-
 // Network
 const SIMULATION_RATE = 60 // How many times to run physics per second
 const MS_PER_UPDATE = 1000 / SIMULATION_RATE // ~16.67ms
@@ -21,11 +17,7 @@ const SPEED_STEP_REDUCE = 0.038
 const HEALTH_UPGRADE_STEP = 10
 const SPEED_UPGRADE_STEP = 0.02
 const LASER_UPGRADE_STEP = 1
-const SHIP_WIDTH = 24
-const SHIP_HEIGHT = 24
 const LASER_HIT = 20
-const LASER_WIDTH = 24
-const LASER_HEIGHT = 24
 const SAFE_ZONE_WIDTH = 150
 const SAFE_ZONE_HEIGHT = 150
 const ROTATION_STEP = 3
@@ -65,8 +57,8 @@ module.exports = (io, App) => {
       this.kills = 0
       this.vx = 0
       this.vy = 0
-      this.width = SHIP_WIDTH
-      this.height = SHIP_HEIGHT
+      this.width = App.vars.ship_width
+      this.height = App.vars.ship_height
 
       Ship.id += 1
     }
@@ -117,8 +109,8 @@ module.exports = (io, App) => {
       this.vx = velocities[0]
       this.vy = velocities[1]
 
-      this.width = LASER_WIDTH
-      this.height = LASER_HEIGHT
+      this.width = App.vars.laser_width
+      this.height = App.vars.laser_height
 
       Laser.id += 1
     }
@@ -277,15 +269,15 @@ module.exports = (io, App) => {
           laser.distance += LASER_STEP
 
           if (laser.x <= 0) {
-            laser.x = BG_WIDTH
+            laser.x = App.vars.bg_width
           }
-          else if (laser.x >= BG_WIDTH) {
+          else if (laser.x >= App.vars.bg_width) {
             laser.x = 0
           }
           else if (laser.y <= 0) {
-            laser.y = BG_HEIGHT
+            laser.y = App.vars.bg_height
           }
-          else if (laser.y >= BG_HEIGHT) {
+          else if (laser.y >= App.vars.bg_height) {
             laser.y = 0
           }
         }
@@ -323,8 +315,8 @@ module.exports = (io, App) => {
   }
 
   App.get_random_coords = () => {
-    let x = App.get_random_int(10, BG_WIDTH - 10)
-    let y = App.get_random_int(10, BG_HEIGHT - 10)
+    let x = App.get_random_int(10, App.vars.bg_width - 10)
+    let y = App.get_random_int(10, App.vars.bg_height - 10)
     return [x, y]
   }
 
@@ -428,8 +420,8 @@ module.exports = (io, App) => {
   }
 
   App.check_safe_zone = (obj) => {
-    let num_1 = (obj.x + (obj.width / 2)) - (BG_WIDTH / 2)
-    let num_2 = (obj.y + (obj.height / 2)) - (BG_HEIGHT / 2)
+    let num_1 = (obj.x + (obj.width / 2)) - (App.vars.bg_width / 2)
+    let num_2 = (obj.y + (obj.height / 2)) - (App.vars.bg_height / 2)
     let radius = App.safe_zone.radius
 
     if ((Math.pow(num_1, 2) + Math.pow(num_2, 2)) < Math.pow(radius, 2)) {
@@ -449,15 +441,15 @@ module.exports = (io, App) => {
     ship.y += vy
 
     if (ship.x <= 0) {
-      ship.x = BG_WIDTH
+      ship.x = App.vars.bg_width
     }
-    else if (ship.x >= BG_WIDTH) {
+    else if (ship.x >= App.vars.bg_width) {
       ship.x = 0
     }
     else if (ship.y <= 0) {
-      ship.y = BG_HEIGHT
+      ship.y = App.vars.bg_height
     }
-    else if (ship.y >= BG_HEIGHT) {
+    else if (ship.y >= App.vars.bg_height) {
       ship.y = 0
     }
 
@@ -469,8 +461,8 @@ module.exports = (io, App) => {
 
   App.setup_safe_zone = () => {
     App.safe_zone = {}
-    App.safe_zone.x = (BG_WIDTH / 2) - (SAFE_ZONE_WIDTH / 2)
-    App.safe_zone.y = (BG_HEIGHT / 2) - (SAFE_ZONE_HEIGHT / 2)
+    App.safe_zone.x = (App.vars.bg_width / 2) - (SAFE_ZONE_WIDTH / 2)
+    App.safe_zone.y = (App.vars.bg_height / 2) - (SAFE_ZONE_HEIGHT / 2)
     App.safe_zone.radius = SAFE_ZONE_HEIGHT / 2
   }
 

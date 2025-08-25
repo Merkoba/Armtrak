@@ -41,13 +41,13 @@ App.update_ships = (data) => {
       if (App.ship.x <= 0) {
         App.move_background(App.ship.x - (App.background.canvas.width / 2) + (App.ship_width / 2), App.background.regY)
       }
-      else if (App.ship.x >= App.bg_width) {
+      else if (App.ship.x >= App.vars.bg_width) {
         App.move_background(App.ship.x - (App.background.canvas.width / 2) + (App.ship_width / 2), App.background.regY)
       }
       else if (App.ship.y <= 0) {
         App.move_background(App.background.regX, App.ship.y - (App.background.canvas.height / 2) + (App.ship_height / 2))
       }
-      else if (App.ship.y >= App.bg_height) {
+      else if (App.ship.y >= App.vars.bg_height) {
         App.move_background(App.background.regX, App.ship.y - (App.background.canvas.height / 2) + (App.ship_height / 2))
       }
       else {
@@ -146,8 +146,8 @@ App.create_ship = (data) => {
   App.add_to_background(App.ship)
 
   image.onload = function() {
-    App.ship_width = image.width
-    App.ship_height = image.height
+    App.ship_width = App.vars.ship_width
+    App.ship_height = App.vars.ship_height
 
     let bg_coords_1 = data.x - (App.background.canvas.width / 2) + (App.ship_width / 2)
     let bg_coords_2 = data.y - (App.background.canvas.height / 2) + (App.ship_height / 2)

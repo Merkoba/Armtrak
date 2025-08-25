@@ -1,5 +1,3 @@
-App.bg_height = 2000
-App.bg_width = 2000
 App.left_arrow = false
 App.right_arrow = false
 App.up_arrow = false

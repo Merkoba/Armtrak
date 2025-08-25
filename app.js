@@ -65,6 +65,10 @@ function bundle_main() {
     }
   }
 
+  let vars_path = path.join(__dirname, `vars.json`)
+  let vars_content = JSON.parse(fs.readFileSync(vars_path, `utf8`))
+  contents.push(`App.vars = ${JSON.stringify(vars_content, null, 2)}`)
+
   let bundle = contents.join(`\n\n`)
   let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)
   fs.writeFileSync(bundle_path, bundle)

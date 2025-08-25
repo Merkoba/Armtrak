@@ -21,8 +21,8 @@ App.create_background = () => {
 
     star_field.graphics.beginFill(color)
       .drawPolyStar(
-        Math.random() * App.bg_width,
-        Math.random() * App.bg_height,
+        Math.random() * App.vars.bg_width,
+        Math.random() * App.vars.bg_height,
         radius,
         5 + Math.round(Math.random() * 2), // number of sides
         0.9, // pointyness

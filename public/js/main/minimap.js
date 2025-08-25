@@ -14,8 +14,8 @@ App.update_minimap = () => {
 
   // Now, calculate the scale based on the background, but use the
   // minimap's and background's dimensions for the ratios.
-  let bg_width = App.bg_width // 2000
-  let bg_height = App.bg_height // 2000
+  let bg_width = App.vars.bg_width // 2000
+  let bg_height = App.vars.bg_height // 2000
   let scaleX = minimap_width / bg_width
   let scaleY = minimap_height / bg_height
 
