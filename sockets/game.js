@@ -1,10 +1,8 @@
 // Network
-const SIMULATION_RATE = 60 // How many times to run physics per second
-const MS_PER_UPDATE = 1000 / SIMULATION_RATE // ~16.67ms
-const NETWORK_TICK_RATE = 20 // How many times to send updates per second
-const TICK_RATE = 60
-const TICK_INTERVAL_MS = 1000 / TICK_RATE
-const MS_PER_TICK = 1000 / NETWORK_TICK_RATE // 50ms
+const SIMULATION_RATE = 60
+const SIMULATION_DELAY = 1000 / SIMULATION_RATE
+const NETWORK_TICK_RATE = 20
+const NETWORK_DELAY = 1000 / NETWORK_TICK_RATE
 
 // Ship
 const MIN_MAX_HEALTH = 100
@@ -156,12 +154,12 @@ module.exports = (io, App) => {
   App.start_game_loop = () => {
     let game_loop = () => {
       App.update_simulation()
-      setTimeout(game_loop, TICK_INTERVAL_MS)
+      setTimeout(game_loop, SIMULATION_DELAY)
     }
 
     let network_loop = () => {
       App.emit_game_state()
-      setTimeout(network_loop, MS_PER_TICK)
+      setTimeout(network_loop, NETWORK_DELAY)
     }
 
     game_loop()
