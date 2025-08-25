@@ -2,6 +2,8 @@
 const SIMULATION_RATE = 60 // How many times to run physics per second
 const MS_PER_UPDATE = 1000 / SIMULATION_RATE // ~16.67ms
 const NETWORK_TICK_RATE = 20 // How many times to send updates per second
+const TICK_RATE = 60
+const TICK_INTERVAL_MS = 1000 / TICK_RATE
 const MS_PER_TICK = 1000 / NETWORK_TICK_RATE // 50ms
 
 // Ship
@@ -166,7 +168,7 @@ module.exports = (io, App) => {
         lag -= MS_PER_UPDATE
       }
 
-      setImmediate(game_loop)
+      setTimeout(game_loop, TICK_INTERVAL_MS)
     }
 
     let network_loop = () => {
