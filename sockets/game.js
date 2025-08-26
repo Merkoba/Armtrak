@@ -199,14 +199,14 @@ module.exports = (io, App) => {
         App.reduce_speed(ship)
       }
 
-      if (ship.left_arrow) {
-        App.turn_left(ship)
-        return true
+      if (ship.left_arrow && ship.right_arrow) {
+        // Do nothing
       }
-
-      if (ship.right_arrow) {
+      else if (ship.left_arrow) {
+        App.turn_left(ship)
+      }
+      else if (ship.right_arrow) {
         App.turn_right(ship)
-        return true
       }
     }
   }
@@ -410,16 +410,9 @@ module.exports = (io, App) => {
   }
 
   App.check_safe_zone = (obj) => {
-    let num_1 = (obj.x + (obj.width / 2)) - (App.vars.bg_width / 2)
-    let num_2 = (obj.y + (obj.height / 2)) - (App.vars.bg_height / 2)
-    let radius = App.safe_zone.radius
-
-    if ((Math.pow(num_1, 2) + Math.pow(num_2, 2)) < Math.pow(radius, 2)) {
-      obj.in_safe_zone = true
-    }
-    else {
-      obj.in_safe_zone = false
-    }
+    let dx = obj.x + (obj.width / 2) - App.safe_zone.centerX
+    let dy = obj.y + (obj.height / 2) - App.safe_zone.centerY
+    obj.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
   }
 
   App.move_ship = (ship) => {
@@ -458,6 +451,9 @@ module.exports = (io, App) => {
     App.safe_zone.x = (App.vars.bg_width / 2) - (SAFE_ZONE_WIDTH / 2)
     App.safe_zone.y = (App.vars.bg_height / 2) - (SAFE_ZONE_HEIGHT / 2)
     App.safe_zone.radius = SAFE_ZONE_HEIGHT / 2
+    App.safe_zone.centerX = App.vars.bg_width / 2
+    App.safe_zone.centerY = App.vars.bg_height / 2
+    App.safe_zone.radius_squared = Math.pow(SAFE_ZONE_HEIGHT / 2, 2)
   }
 
   App.check_enemy_collision = (laser) => {
