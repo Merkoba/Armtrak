@@ -4,9 +4,9 @@ App.update_hud = () => {
   }
 
   let health = App.padnum(App.ship.health, 3)
-  DOM.el(`#health`).innerText = `Health: ` + health + `/` + App.ship.max_health
-  DOM.el(`#max_speed`).innerText = `Max Speed: ` + App.format_value(App.ship.max_speed)
-  DOM.el(`#laser_level`).innerText = `Laser Level: ` + App.ship.laser_level
+  DOM.el(`#health`).innerText = `Health: ${health}/${App.ship.max_health}`
+  DOM.el(`#max_speed`).innerText = `Max Speed: ${App.ship.max_speed.toFixed(2)}`
+  DOM.el(`#laser_level`).innerText = `Laser Level: ${App.ship.laser_level}`
 }
 
 App.on_respawn = (data) => {

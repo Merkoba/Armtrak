@@ -9,7 +9,7 @@ const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
 const MIN_MAX_SPEED = 1.5
 const MAX_MAX_SPEED = 1.7
-const MAX_LASER_LEVEL = 10
+const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
 const NUM_MODELS = 15
 const SPEED_STEP = 0.1
@@ -522,90 +522,30 @@ module.exports = (io, App) => {
 
     if (ship.laser_level === 2) {
       let speed = 4
-      let max_distance = 105
+      let max_distance = 100
 
       lasers.push(new Laser(
         ship,
         speed,
         max_distance,
         ship.rotation,
-        x_1,
-        y_1,
+        x_2,
+        y_2,
+      ))
+
+      lasers.push(new Laser(
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_3,
+        y_3,
       ))
     }
 
     if (ship.laser_level === 3) {
-      let speed = 4.2
-      let max_distance = 110
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-      ))
-    }
-
-    if (ship.laser_level === 4) {
-      let speed = 4.2
-      let max_distance = 110
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-      ))
-    }
-
-    if (ship.laser_level === 5) {
-      let speed = 4.4
-      let max_distance = 115
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-      ))
-    }
-
-    if (ship.laser_level === 6) {
-      let speed = 4.4
-      let max_distance = 115
+      let speed = 4
+      let max_distance = 100
 
       lasers.push(new Laser(
         ship,
@@ -644,133 +584,7 @@ module.exports = (io, App) => {
       ))
     }
 
-    if (ship.laser_level === 7) {
-      let speed = 4.5
-      let max_distance = 120
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation + 15,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation - 15,
-        x_3,
-        y_3,
-      ))
-    }
-
-    if (ship.laser_level === 8) {
-      let speed = 4.7
-      let max_distance = 125
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation + 15,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation - 15,
-        x_3,
-        y_3,
-      ))
-    }
-
-    if (ship.laser_level === 9) {
-      let speed = 4.8
-      let max_distance = 130
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation + 15,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        ship,
-        speed,
-        max_distance,
-        ship.rotation - 15,
-        x_3,
-        y_3,
-      ))
-    }
-
-    if (ship.laser_level === 10) {
-      let speed = 5
-      let max_distance = 120
-
+    function level_four(speed, max_distance) {
       lasers.push(new Laser(
         ship,
         speed,
@@ -824,6 +638,14 @@ module.exports = (io, App) => {
         x_3,
         y_3,
       ))
+    }
+
+    if (ship.laser_level === 4) {
+      level_four(4, 100)
+    }
+
+    if (ship.laser_level === 5) {
+      level_four(4.2, 120)
     }
 
     ship.last_fired = Date.now()

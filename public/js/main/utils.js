@@ -115,10 +115,6 @@ App.copy_obj = (from, to, exclude = []) => {
   })
 }
 
-App.format_value = (value, adjustment = 1, precision = 1) => {
-  return Math.round((value - adjustment) * Math.pow(10, precision)) / Math.pow(10, precision)
-}
-
 App.audio_context = new (window.AudioContext || window.webkitAudioContext)()
 App.audio_buffers = {}
 App.max_audios = 5
