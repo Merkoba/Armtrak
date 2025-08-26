@@ -87,7 +87,7 @@ App.already_playing = (data) => {
 
 App.on_disconnection = (data) => {
   App.chat_msg(`➡️ ${data.username} has left`)
-  App.remove_enemy(data.username)
+  App.remove_ship(data.username)
 }
 
 App.show_intro = () => {

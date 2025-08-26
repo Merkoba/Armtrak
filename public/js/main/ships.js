@@ -27,7 +27,7 @@ App.update_ships = (data) => {
   let changed = false
 
   for (let item of data.ships) {
-    if (App.ship && (App.ship.id === item.id)) {
+    if (App.ship && (App.ship.username === item.username)) {
       if (!App.ship.container || !App.ship.image) {
         continue
       }
@@ -35,7 +35,7 @@ App.update_ships = (data) => {
       let diff_x = item.x - App.ship.container.x
       let diff_y = item.y - App.ship.container.y
       let og_model = App.ship.model
-      let visibility_change = App.ship.visible !== item.visible
+      let visibility_change = App.ship.container.visible !== item.visible
       let rotation_change = App.ship.image.rotation !== item.rotation
 
       App.copy_ship(item)
@@ -69,31 +69,31 @@ App.update_ships = (data) => {
       }
     }
     else {
-      let enemy = App.get_or_create_ship(item)
+      let ship = App.get_or_create_ship(item)
 
-      if (enemy) {
-        let visibility_change = enemy.container.visible !== item.visible
-        let rotation_change = enemy.image.rotation !== item.rotation
+      if (ship) {
+        let visibility_change = ship.container.visible !== item.visible
+        let rotation_change = ship.image.rotation !== item.rotation
 
-        if ((enemy.container.x === item.x) &&
-        (enemy.container.y === item.y) &&
+        if ((ship.container.x === item.x) &&
+        (ship.container.y === item.y) &&
         !rotation_change && !visibility_change) {
           continue
         }
 
         changed = true
-        enemy.container.x = item.x
-        enemy.container.y = item.y
-        enemy.container.visible = item.visible
+        ship.container.x = item.x
+        ship.container.y = item.y
+        ship.container.visible = item.visible
 
-        if (enemy.model !== item.model) {
+        if (ship.model !== item.model) {
           let image = new Image()
           image.src = `img/naves/nave${item.model}.png`
-          enemy.container.children[0].image = image
+          ship.container.children[0].image = image
         }
 
-        enemy.model = item.model
-        enemy.image.rotation = item.rotation
+        ship.model = item.model
+        ship.image.rotation = item.rotation
       }
     }
   }
@@ -111,7 +111,7 @@ App.get_or_create_ship = (data) => {
   return ship
 }
 
-App.remove_enemy = (uname) => {
+App.remove_ship = (uname) => {
   for (let [i, ship] of App.ships.entries()) {
     if (ship.username === uname) {
       App.remove_from_background(ship.container)
@@ -183,7 +183,7 @@ App.create_a_ship = (enemy, x, y, model) => {
 }
 
 App.check_ship_collision = (laser) => {
-  if (App.ship.visible) {
+  if (App.ship.container.visible) {
     let x1 = App.ship.container.x - (App.ship.width / 4)
     let x2 = App.ship.container.x + (App.ship.width / 4)
     let y1 = App.ship.container.y - (App.ship.height / 4)
