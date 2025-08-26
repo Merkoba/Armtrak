@@ -74,14 +74,14 @@ App.move_background = (x, y) => {
 
 App.z_order = () => {
   if (App.safe_zone) {
-    App.background.setChildIndex(App.safe_zone, App.background.getNumChildren() - 1)
+    App.background.setChildIndex(App.safe_zone, App.background.numChildren - 1)
   }
 
   for (let ship of App.enemy_ships) {
-    App.background.setChildIndex(ship.container, App.background.getNumChildren() - 1)
+    App.background.setChildIndex(ship.container, App.background.numChildren - 1)
   }
 
   if (App.ship) {
-    App.background.setChildIndex(App.ship, App.background.getNumChildren() - 1)
+    App.background.setChildIndex(App.ship, App.background.numChildren - 1)
   }
 }

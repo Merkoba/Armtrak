@@ -138,7 +138,7 @@ App.create_ship = (data) => {
   let image = new Image()
   image.src = `/img/nave${data.model}.png`
   App.ship.image = new createjs.Bitmap(image)
-  App.ship.addChild(App.ship.image)
+  App.ship.container.addChild(App.ship.image)
 
   App.ship.id = data.id
   App.ship.container.x = data.x
@@ -153,7 +153,7 @@ App.create_ship = (data) => {
 
   let label = App.create_label(App.username)
   App.ship.container.addChild(label)
-  App.add_to_background(App.ship)
+  App.add_to_background(App.ship.container)
 
   image.onload = function() {
     App.ship.width = App.vars.ship_width
