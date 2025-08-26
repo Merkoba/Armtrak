@@ -65,12 +65,12 @@ App.update_minimap = () => {
 
   // Placed images
   for (let image of App.images) {
-    let imgWidth = image.image?.width || 0
-    let imgHeight = image.image?.height || 0
-    let scaleX_img = image.scaleX || 1
-    let scaleY_img = image.scaleY || 1
-    let x = (image.x + (imgWidth * scaleX_img / 2)) * scaleX
-    let y = (image.y + (imgHeight * scaleY_img / 2)) * scaleY
+    let imgWidth = image.bitmap?.width || 0
+    let imgHeight = image.bitmap?.height || 0
+    let scaleX_img = image.bitmap.scaleX || 1
+    let scaleY_img = image.bitmap.scaleY || 1
+    let x = (image.bitmap.x + (imgWidth * scaleX_img / 2)) * scaleX
+    let y = (image.bitmap.y + (imgHeight * scaleY_img / 2)) * scaleY
     let radius = App.dot_radius_small * scaleX
 
     context.beginPath()

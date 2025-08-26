@@ -1,22 +1,56 @@
+class PlacedImage {
+  constructor(data) {
+    this.url = data.url
+    this.loaded = false
+    this.bitmap = null
+  }
+}
+
+App.setup_images = () => {
+  setInterval(() => {
+    let image = App.get_unloaded_image()
+
+    if (!image) {
+      return
+    }
+
+    image.loaded = true
+    let img = new Image()
+    img.src = image.url
+    console.info(`Loading: ${image.url}`)
+  }, 5 * 1000)
+}
+
+App.get_unloaded_image = () => {
+  let unloaded = App.images.filter(x => !x.loaded)
+
+  if (!unloaded.length) {
+    return
+  }
+
+  let shuffled = App.shuffle_array(unloaded)
+  return shuffled[0]
+}
+
 App.setup_image = (image) => {
-  let width = image.image.width
-  let height = image.image.height
+  let width = image.bitmap.width
+  let height = image.bitmap.height
 
   if (width >= App.big_image_width) {
     let scale = App.big_image_width / width
-    image.scaleX = scale
-    image.scaleY = scale
+    image.bitmap.scaleX = scale
+    image.bitmap.scaleY = scale
   }
   else if (height >= App.big_image_height) {
     let scale = App.big_image_height / height
-    image.scaleX = scale
-    image.scaleY = scale
+    image.bitmap.scaleX = scale
+    image.bitmap.scaleY = scale
   }
 }
 
 App.place_image = (url, title) => {
   for (let image of App.images) {
-    if (image.image && (image.image.src === url)) {
+    if (image.url === url) {
       return false
     }
   }
@@ -28,15 +62,15 @@ App.place_image = (url, title) => {
     let image = new createjs.Bitmap(img)
 
     if ((img.width > 1000) || (img.height > 1000)) {
-      image.x = App.ship.container.x - ((img.width / 3) / 2) + (App.ship.width / 2)
-      image.y = App.ship.container.y - ((img.height / 3) / 2) + (App.ship.height / 2)
+      image.bitmap.x = App.ship.container.x - ((img.width / 3) / 2) + (App.ship.width / 2)
+      image.bitmap.y = App.ship.container.y - ((img.height / 3) / 2) + (App.ship.height / 2)
     }
     else {
-      image.x = App.ship.container.x - (img.width / 2) + (App.ship.width / 2)
-      image.y = App.ship.container.y - (img.height / 2) + (App.ship.height / 2)
+      image.bitmap.x = App.ship.container.x - (img.width / 2) + (App.ship.width / 2)
+      image.bitmap.y = App.ship.container.y - (img.height / 2) + (App.ship.height / 2)
     }
 
-    App.socket.emit(`image_placed`, {url, x: image.x, y: image.y, title})
+    App.socket.emit(`image_placed`, {url, x: image.bitmap.x, y: image.bitmap.y, title})
   }
 
   img.onerror = function() {
@@ -45,14 +79,15 @@ App.place_image = (url, title) => {
 }
 
 App.image_placed = (data) => {
+  let image = new PlacedImage(data)
   let img_obj = new Image()
   img_obj.src = data.url
-  let image = new createjs.Bitmap(img_obj)
-  image.x = data.x
-  image.y = data.y
+  image.bitmap = new createjs.Bitmap(img_obj)
+  image.bitmap.x = data.x
+  image.bitmap.y = data.y
   App.setup_image(image)
   App.push_image(image)
-  App.add_to_stage(image)
+  App.add_to_stage(image.bitmap)
 
   if (!data.silent) {
     App.chat_msg(`${App.image_icon} ${data.title} (${data.username})`)
@@ -94,7 +129,7 @@ App.check_image = (msg) => {
   if (msg.indexOf(` `) === -1) {
     if (/\.(jpe?g|png)$/i.test(msg)) {
       for (let image of App.images) {
-        if (image.image.src === msg) {
+        if (image.url === msg) {
           return false
         }
       }
@@ -121,7 +156,7 @@ App.clear_images = () => {
 }
 
 App.image_is_visible = (image) => {
-  let img_bounds = image.getBounds()
+  let img_bounds = image.bitmap.getBounds()
 
   if (!img_bounds) {
     return true
@@ -129,8 +164,8 @@ App.image_is_visible = (image) => {
 
   let bg = App.stage
   let vbounds = App.viewport_bounds()
-  let tl = image.localToLocal(img_bounds.x, img_bounds.y, bg)
-  let br = image.localToLocal(img_bounds.x + img_bounds.width, img_bounds.y + img_bounds.height, bg)
+  let tl = image.bitmap.localToLocal(img_bounds.x, img_bounds.y, bg)
+  let br = image.bitmap.localToLocal(img_bounds.x + img_bounds.width, img_bounds.y + img_bounds.height, bg)
 
   return (
     (tl.x < vbounds.right) &&
@@ -142,6 +177,6 @@ App.image_is_visible = (image) => {
 
 App.cull_images = () => {
   for (let image of App.images) {
-    image.visible = App.image_is_visible(image)
+    image.bitmap.visible = App.image_is_visible(image)
   }
 }

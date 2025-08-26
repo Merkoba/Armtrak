@@ -6,6 +6,7 @@ App.prepare_game = () => {
   App.start_chat()
   App.activate_key_detection()
   App.setup_clicks()
+  App.setup_images()
   App.setup_focus()
   App.create_stage()
   App.show_safe_zone()
