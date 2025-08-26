@@ -286,6 +286,12 @@ module.exports = (io, App) => {
   }
 
   App.destroyed = (ship, laser) => {
+    laser.ship.health += LASER_HIT
+
+    if (laser.ship.health > laser.ship.max_health) {
+      laser.ship.health = laser.ship.max_health
+    }
+
     ship.visible = false
     laser.ship.kills += 1
     App.upgrade(laser.ship)

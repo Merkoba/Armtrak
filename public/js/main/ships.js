@@ -220,14 +220,6 @@ App.show_explosion = (x, y) => {
 }
 
 App.on_destroyed = (data) => {
-  if (data.destroyed_ship === App.username) {
-    App.ship.health += App.laser_hit
-
-    if (App.ship.health > App.ship.max_health) {
-      App.ship.health = App.ship.max_health
-    }
-  }
-
   let kills = ``
 
   if (data.kills > 1) {
