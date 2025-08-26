@@ -1,6 +1,8 @@
+const tps = (t) => 1000 / t
+
 // Network
-const SIMULATION_DELAY = 1000 / 60
-const NETWORK_DELAY = 1000 / 20
+const SIMULATION_DELAY = tps(60)
+const NETWORK_DELAY = tps(20)
 
 // Ship
 const MIN_MAX_HEALTH = 100
@@ -165,7 +167,9 @@ module.exports = (io, App) => {
   }
 
   App.update_simulation = () => {
-    App.move()
+    App.move_ships()
+    App.move_lasers()
+    App.check_lasers()
   }
 
   App.emit_game_state = () => {
@@ -180,12 +184,6 @@ module.exports = (io, App) => {
       type: `update_ships`,
       ships,
     })
-  }
-
-  App.move = () => {
-    App.move_ships()
-    App.move_lasers()
-    App.check_lasers()
   }
 
   App.move_ships = () => {
@@ -428,6 +426,10 @@ module.exports = (io, App) => {
     let velocities = App.get_vector_velocities(ship)
     let vx = velocities[0]
     let vy = velocities[1]
+
+    if ((vx === 0) && (vy === 0)) {
+      return
+    }
 
     ship.x += vx
     ship.y += vy
