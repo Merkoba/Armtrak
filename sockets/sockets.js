@@ -140,7 +140,7 @@ module.exports = (io, App) => {
       if (socket.ak_username !== undefined) {
         App.remove_ship(socket)
 
-        socket.broadcast.emit(`update`, {
+        io.sockets.emit(`update`, {
           type: `disconnection`,
           username: socket.ak_username,
         })
