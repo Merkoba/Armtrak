@@ -5,7 +5,7 @@ App.start_socket = () => {
 
   App.socket.on(`update`, (data) => {
     if (![
-      `chat_msgment`,
+      `chat_msg`,
       `update_ships`,
       `laser_fired`,
       `laser_hit`,
@@ -15,7 +15,7 @@ App.start_socket = () => {
     }
 
     if (data.type === `chat_msg`) {
-      App.chat_msg(data.username, data.msg)
+      App.chat_msg(data.msg, data.username)
     }
     else if (data.type === `joined`) {
       App.greet(data.username)
@@ -31,15 +31,15 @@ App.start_socket = () => {
       App.play_youtube()
     }
     else if (data.type === `youtube_error`) {
-      App.chat_msg(`YouTube search failed: ` + data.message)
+      App.chat_msg(`YouTube search failed: ${data.message}`)
     }
     else if (data.type === `image_result`) {
       App.on_image_result(data)
     }
     else if (data.type === `image_error`) {
-      App.chat_msg(`Image search failed: ` + data.message)
+      App.chat_msg(`Image search failed: ${data.message}`)
     }
-    else if (data.type === `chat_msgment`) {
+    else if (data.type === `chat_msg`) {
       App.chat_msg(data.msg)
     }
     else if (data.type === `update_ships`) {

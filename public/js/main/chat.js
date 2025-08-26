@@ -46,8 +46,8 @@ App.chat_urlize = (msg) => {
   return msg.replace(/[^\s"\\]+\.\w{2,}[^\s"\\]*/g, `<a class="chat" target="_blank" href="$&"> $& </a>`)
 }
 
-App.chat_msg = (msg) => {
-  let fmt = App.format_msg(msg)
+App.chat_msg = (msg, uname = ``) => {
+  let fmt = App.format_msg(msg, uname)
   DOM.el(`#chat_area`).append(fmt)
   App.goto_bottom()
 }
@@ -61,12 +61,14 @@ App.greet = (username) => {
   App.chat_msg(`🚀 ${username} has joined`)
 }
 
-App.format_msg = (uname, msg) => {
+App.format_msg = (msg, uname = ``) => {
   let el = DOM.create(`div`, `chat_message_container`)
 
-  let uc = DOM.create(`div`, `chat_username`)
-  uc.textContent = uname
-  el.append(uc)
+  if (uname) {
+    let uc = DOM.create(`div`, `chat_username`)
+    uc.textContent = `${uname}:`
+    el.append(uc)
+  }
 
   let mc = DOM.create(`div`, `chat_message`)
   let s = App.chat_urlize(App.clean_string(msg))
