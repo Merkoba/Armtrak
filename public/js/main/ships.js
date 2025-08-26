@@ -53,6 +53,8 @@ App.update_ships = (data) => {
         App.ship.container.children[0].image = image
       }
 
+      console.log(item.username)
+
       if (App.ship.container.x <= 0) {
         App.move_background(App.ship.container.x - (App.background.canvas.width / 2) + (App.ship.width / 2), App.background.regY)
       }

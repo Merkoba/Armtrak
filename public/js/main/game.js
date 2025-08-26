@@ -72,3 +72,8 @@ App.game_loop = () => {
 
   setTimeout(App.game_loop, 1000 / 60)
 }
+
+App.on_disconnection = (data) => {
+  App.chat_msg(`➡️ ${data.username} has left`)
+  App.remove_ship(data.username)
+}

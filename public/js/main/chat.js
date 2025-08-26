@@ -85,11 +85,6 @@ App.already_playing = (data) => {
   App.chat_msg(`${data.username} is already playing. Refresh and try again`)
 }
 
-App.on_disconnection = (data) => {
-  App.chat_msg(`➡️ ${data.username} has left`)
-  App.remove_ship(data.username)
-}
-
 App.show_intro = () => {
   App.chat_msg(`Move with the arrow keys and shoot with spacebar`)
   App.chat_msg(`Press and hold spacebar for a while to make a charged laser`)
