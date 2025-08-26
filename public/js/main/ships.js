@@ -34,7 +34,7 @@ App.update_ships = (data) => {
 
       if (og_model !== item.model) {
         let image = new Image()
-        image.src = `img/nave` + item.model + `.png`
+        image.src = `img/naves/nave${item.model}.png`
         App.ship.container.children[0].image = image
       }
 
@@ -75,7 +75,7 @@ App.update_ships = (data) => {
 
         if (enemy.model !== item.model) {
           let image = new Image()
-          image.src = `img/nave` + item.model + `.png`
+          image.src = `img/naves/nave${item.model}.png`
           enemy.container.children[0].image = image
         }
 
@@ -125,7 +125,7 @@ App.create_ship = (data) => {
   App.ship.container = new createjs.Container()
 
   let image = new Image()
-  image.src = `/img/nave${data.model}.png`
+  image.src = `/img/naves/nave${data.model}.png`
   App.ship.image = new createjs.Bitmap(image)
   App.ship.container.addChild(App.ship.image)
 
@@ -164,7 +164,7 @@ App.create_ship = (data) => {
 
 App.create_enemy_ship = (enemy, x, y, model) => {
   let image = new Image()
-  image.src = `img/nave` + model + `.png`
+  image.src = `img/naves/nave${model}.png`
   let enemy_image = new createjs.Bitmap(image)
   let enemy_ship = new createjs.Container()
   enemy_ship.x = x

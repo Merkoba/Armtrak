@@ -18,8 +18,9 @@ const SPEED_STEP_REDUCE = 0.038
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
 const LASER_UPGRADE_STEP = 1
-const LASER_HIT = 20
-const LASER_CHARGE_THR = 90
+const LASER_HIT = 10
+const LASER_HIT_CHARGE = 25
+const LASER_CHARGE_THR = 50
 
 const NUM_MODELS = 15
 const SAFE_ZONE_WIDTH = 150
@@ -304,7 +305,12 @@ module.exports = (io, App) => {
 
   App.ship_hit = (ship, laser) => {
     if (ship.visible) {
-      ship.health -= LASER_HIT
+      if (laser.kind === `normal`) {
+        ship.health -= LASER_HIT
+      }
+      else if (laser.kind === `charge`) {
+        ship.health -= LASER_HIT_CHARGE
+      }
 
       if (ship.health <= 0) {
         App.destroyed(ship, laser)
@@ -731,13 +737,15 @@ module.exports = (io, App) => {
   }
 
   App.send_lasers = (ship, lasers, kind) => {
-    ship.last_fired = Date.now()
-    App.lasers.push(lasers)
     let laser_objs = []
 
     for (let laser of lasers) {
+      laser.kind = kind
       laser_objs.push(laser.to_obj())
     }
+
+    ship.last_fired = Date.now()
+    App.lasers.push(lasers)
 
     io.sockets.emit(`update`, {
       type: `laser_fired`,

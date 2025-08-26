@@ -22,7 +22,7 @@ App.send_to_chat = () => {
   }
 
   if (App.msg_is_ok(msg)) {
-    App.chat_msg(App.username, msg)
+    App.chat_msg(msg, App.username)
 
     if (send) {
       App.socket.emit(`sendchat`, {msg})
