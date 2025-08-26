@@ -10,6 +10,7 @@ class Ship {
     this.model = data.model
     this.width = App.vars.ship_width
     this.height = App.vars.ship_height
+    this.kills = data.kills
     this.container = null
     this.image = null
   }
