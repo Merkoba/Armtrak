@@ -74,6 +74,7 @@ App.update_camera = () => {
   let world_height = App.vars.bg_height
   let screen_width = App.stage.canvas.width
   let screen_height = App.stage.canvas.height
+
   targetX = Math.max(0, Math.min(targetX, world_width - screen_width))
   targetY = Math.max(0, Math.min(targetY, world_height - screen_height))
   App.move_stage(targetX, targetY)

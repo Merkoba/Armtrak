@@ -111,6 +111,8 @@ App.remove_ship = (uname) => {
 App.create_ship = (data) => {
   let ship = new Ship(data)
   ship.container = new createjs.Container()
+  ship.container.x = data.x
+  ship.container.y = data.y
 
   let image = new Image()
   image.src = `/img/naves/nave${data.model}.png`
@@ -194,8 +196,8 @@ App.copy_ship = (src) => {
   }
 
   if (App.ship.container) {
-    App.ship.container.x = src.x
-    App.ship.container.y = src.y
+    App.ship.container.x = src.x + (App.ship.width / 2)
+    App.ship.container.y = src.y + (App.ship.height / 2)
     App.ship.container.visible = src.visible
   }
 }
