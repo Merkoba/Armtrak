@@ -119,6 +119,7 @@ App.create_ship = (data) => {
 
   let label = App.create_label(App.username)
   ship.container.addChild(label)
+
   App.add_to_stage(ship.container)
 
   image.onload = function() {
@@ -128,8 +129,8 @@ App.create_ship = (data) => {
     ship.image.regX = ship.width / 2
     ship.image.regY = ship.height / 2
 
-    label.x = ship.width / 2
-    label.y = ship.height
+    label.x = 0
+    label.y = 20
   }
 
   App.ships.push(ship)
