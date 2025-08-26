@@ -7,17 +7,20 @@ const NETWORK_DELAY = tps(20)
 // Ship
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
+const HEALTH_UPGRADE_STEP = 10
+
 const MIN_MAX_SPEED = 1.5
-const MAX_MAX_SPEED = 1.7
-const MAX_LASER_LEVEL = 5
-const MIN_LASER_LEVEL = 1
-const NUM_MODELS = 15
+const MAX_MAX_SPEED = 1.8
+const SPEED_UPGRADE_STEP = 0.03
 const SPEED_STEP = 0.1
 const SPEED_STEP_REDUCE = 0.038
-const HEALTH_UPGRADE_STEP = 10
-const SPEED_UPGRADE_STEP = 0.02
+
+const MAX_LASER_LEVEL = 5
+const MIN_LASER_LEVEL = 1
 const LASER_UPGRADE_STEP = 1
 const LASER_HIT = 20
+
+const NUM_MODELS = 15
 const SAFE_ZONE_WIDTH = 150
 const SAFE_ZONE_HEIGHT = 150
 const ROTATION_STEP = 3
@@ -663,6 +666,8 @@ module.exports = (io, App) => {
       y: ship.y,
       lasers: laser_objs,
     })
+
+    App.increase_max_speed(App.ships[0])
   }
 
   App.get_vector_velocities = (ship) => {
