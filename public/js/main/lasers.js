@@ -37,7 +37,7 @@ App.create_lasers = (data) => {
     App.lasers.push(laser)
   }
 
-  App.laser_sound()
+  App.laser_sound(data)
 }
 
 App.fire_laser = () => {
@@ -72,16 +72,17 @@ App.create_enemy_laser = (enemy_laser) => {
   App.enemy_lasers.push(laser)
 }
 
-App.fire_enemy_laser = (data) => {
-  for (let laser of data.laser.laser) {
-    App.create_enemy_laser(laser)
+App.laser_sound = (data) => {
+  if (!App.sound) {
+    return
   }
 
-  App.laser_sound()
-}
+  let dx = data.x - App.ship.container.x
+  let dy = data.y - App.ship.container.y
+  let distance = Math.sqrt((dx * dx) + (dy * dy))
+  let n = 500
 
-App.laser_sound = () => {
-  if (App.sound) {
+  if (distance <= n) {
     App.play_audio(`laser`)
   }
 }
