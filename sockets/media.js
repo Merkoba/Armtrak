@@ -199,8 +199,8 @@ module.exports = (io, App) => {
   App.add_image = (data) => {
     App.images.push(data)
 
-    if (App.images.length > 20) {
-      App.images.splice(0, 1)
+    if (App.images.length > App.vars.max_images) {
+      App.images = App.images.slice(-App.vars.max_images)
     }
 
     App.write_file(`images`, JSON.stringify(App.images), false)
