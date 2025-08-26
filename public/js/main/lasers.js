@@ -88,7 +88,12 @@ App.laser_sound = (data) => {
   let n = 500
 
   if (distance <= n) {
-    App.play_audio(`laser`)
+    if (data.kind === `normal`) {
+      App.play_audio(`laser`)
+    }
+    else if (data.kind === `charge`) {
+      App.play_audio(`laser_charge`)
+    }
   }
 }
 
