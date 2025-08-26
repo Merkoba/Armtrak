@@ -5,11 +5,11 @@ module.exports = (io, App) => {
     if (split.length === 1) {
       if (cmd === `instance`) {
         App.read_file(`image_instance`)
-        console.log(App.image_instance || `No instance set`)
+        console.info(App.image_instance || `No instance set`)
       }
       else if (cmd === `scraper`) {
         App.read_file(`image_scraper`)
-        console.log(App.image_scraper || `No scraper set`)
+        console.info(App.image_scraper || `No scraper set`)
       }
       else if (cmd === `clear_images`) {
         App.images = []
@@ -39,12 +39,12 @@ module.exports = (io, App) => {
     else if (split[0] === `instance`) {
       let value = split.slice(1).join(` `).trim()
       App.write_file(`image_instance`, value)
-      console.log(`Instance set to: ${value}`)
+      console.info(`Instance set to: ${value}`)
     }
     else if (split[0] === `scraper`) {
       let value = split.slice(1).join(` `).trim()
       App.write_file(`image_scraper`, value)
-      console.log(`Scraper set to: ${value}`)
+      console.info(`Scraper set to: ${value}`)
     }
     else if (split[0] === `youtube`) {
       let data = {}
@@ -55,7 +55,7 @@ module.exports = (io, App) => {
     else if (split[0] === `youtube_key`) {
       let value = split.slice(1).join(` `).trim()
       App.write_file(`youtube_key`, value)
-      console.log(`YouTube key updated`)
+      console.info(`YouTube key updated`)
     }
   }
 }

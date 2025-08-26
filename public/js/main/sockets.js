@@ -11,7 +11,7 @@ App.start_socket = () => {
       `laser_hit`,
       `laser_hit_safe_zone`,
     ].includes(data.type)) {
-      console.log(data.type)
+      console.info(data.type)
     }
 
     if (data.type === `chat_msg`) {

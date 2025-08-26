@@ -126,10 +126,6 @@ App.image_is_visible = (image) => {
   let tl = image.localToLocal(img_bounds.x, img_bounds.y, bg)
   let br = image.localToLocal(img_bounds.x + img_bounds.width, img_bounds.y + img_bounds.height, bg)
 
-  console.log(`tl`, tl)
-  console.log(`br`, br)
-  console.log(`bg`, vbounds)
-
   return (
     (tl.x < vbounds.right) &&
     (br.x > vbounds.left) &&
@@ -141,6 +137,5 @@ App.image_is_visible = (image) => {
 App.cull_images = () => {
   for (let image of App.images) {
     image.visible = App.image_is_visible(image)
-    console.log(image.visible)
   }
 }

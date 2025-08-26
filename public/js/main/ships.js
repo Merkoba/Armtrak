@@ -71,7 +71,6 @@ App.update_ships = (data) => {
         enemy.container.x = item.x
         enemy.container.y = item.y
         enemy.container.visible = item.visible
-        console.log(item.visible)
 
         if (enemy.model !== item.model) {
           let image = new Image()

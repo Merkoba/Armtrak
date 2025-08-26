@@ -131,8 +131,8 @@ function onListening() {
     yellow: `\x1b[33m`
   }
 
-  console.log(`${colors.bright}${colors.green}✈ Server has started${colors.reset}`)
-  console.log(`${colors.bright}${colors.blue}⚓ Port ${colors.yellow}${addr.port}${colors.reset}`)
+  console.info(`${colors.bright}${colors.green}✈ Server has started${colors.reset}`)
+  console.info(`${colors.bright}${colors.blue}⚓ Port ${colors.yellow}${addr.port}${colors.reset}`)
 
   debug(`Listening on ` + bind)
   rl.prompt()
