@@ -31,11 +31,11 @@ App.increase_ship_speed = () => {
 }
 
 App.turn_left = () => {
-  App.ship_image.rotation -= 3
+  App.ship.image.rotation -= 3
 }
 
 App.turn_right = () => {
-  App.ship_image.rotation += 3
+  App.ship.image.rotation += 3
 }
 
 App.on_join = (data) => {

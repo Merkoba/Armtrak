@@ -28,12 +28,12 @@ App.place_image = (url, title) => {
     let image = new createjs.Bitmap(img)
 
     if ((img.width > 1000) || (img.height > 1000)) {
-      image.x = App.ship.x - ((img.width / 3) / 2) + (App.ship_width / 2)
-      image.y = App.ship.y - ((img.height / 3) / 2) + (App.ship_height / 2)
+      image.x = App.ship.x - ((img.width / 3) / 2) + (App.ship.width / 2)
+      image.y = App.ship.y - ((img.height / 3) / 2) + (App.ship.height / 2)
     }
     else {
-      image.x = App.ship.x - (img.width / 2) + (App.ship_width / 2)
-      image.y = App.ship.y - (img.height / 2) + (App.ship_height / 2)
+      image.x = App.ship.x - (img.width / 2) + (App.ship.width / 2)
+      image.y = App.ship.y - (img.height / 2) + (App.ship.height / 2)
     }
 
     App.socket.emit(`image_placed`, {url, x: image.x, y: image.y, title})
