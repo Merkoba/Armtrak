@@ -42,6 +42,7 @@ App.create_background = () => {
 }
 
 App.update_background = () => {
+  App.cull_images()
   App.background.update()
 }
 
@@ -83,5 +84,19 @@ App.z_order = () => {
 
   if (App.ship) {
     App.background.setChildIndex(App.ship.container, App.background.numChildren - 1)
+  }
+}
+
+App.viewport_bounds = () => {
+  let cameraX = App.background.regX
+  let cameraY = App.background.regY
+  let vwidth = App.background.canvas.width
+  let vheight = App.background.canvas.height
+
+  return {
+    left: cameraX,
+    top: cameraY,
+    right: cameraX + vwidth,
+    bottom: cameraY + vheight,
   }
 }
