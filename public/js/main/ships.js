@@ -124,7 +124,7 @@ App.remove_ship = (uname) => {
   }
 }
 
-App.create_ship = (data) => {
+App.create_ship = (data, on_image_load = () => {}) => {
   let ship = new Ship(data)
   ship.container = new createjs.Container()
 
@@ -140,10 +140,6 @@ App.create_ship = (data) => {
   image.onload = function() {
     ship.width = App.vars.ship_width
     ship.height = App.vars.ship_height
-
-    let bg_coords_1 = data.x - (App.background.canvas.width / 2) + (ship.width / 2)
-    let bg_coords_2 = data.y - (App.background.canvas.height / 2) + (ship.height / 2)
-    App.move_background(bg_coords_1, bg_coords_2)
 
     ship.image.regX = ship.width / 2
     ship.image.regY = ship.height / 2
