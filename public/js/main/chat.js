@@ -35,9 +35,6 @@ App.goto_bottom = () => {
 }
 
 App.start_chat = () => {
-  let clear = DOM.create(`div`, `clear`)
-  clear.innerHTML = `&nbsp;`
-  DOM.el(`#chat_area`).append(clear)
   DOM.el(`#chat_input`).focus()
   App.goto_bottom()
 }
@@ -66,7 +63,8 @@ App.format_msg = (msg, uname = ``) => {
 
   if (uname) {
     let uc = DOM.create(`div`, `chat_username`)
-    uc.textContent = `${uname}:`
+    let ship = App.get_ship_by_username(uname)
+    uc.textContent = `${uname} (${ship.kills}):`
     el.append(uc)
   }
 
@@ -94,9 +92,11 @@ App.on_disconnection = (data) => {
 
 App.show_intro = () => {
   App.chat_msg(`Move with the arrow keys and shoot with spacebar`)
+  App.chat_msg(`Press and hold spacebar for a while to make a charged laser`)
   App.chat_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
   App.chat_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
   App.chat_msg(`Upgrade your ship by destroying other players`)
+  App.chat_msg(`Go to the Safe Zone in the center to avoid damage`)
 }
 
 App.clear_chat_input = () => {

@@ -104,14 +104,12 @@ App.padnum = (num, amount = 3) => {
 }
 
 App.copy_obj = (from, to, exclude = []) => {
-  Object.keys(to).forEach(key => {
+  Object.keys(from).forEach(key => {
     if (exclude.includes(key)) {
       return
     }
 
-    if (Object.prototype.hasOwnProperty.call(from, key)) {
-      to[key] = from[key]
-    }
+    to[key] = from[key]
   })
 }
 

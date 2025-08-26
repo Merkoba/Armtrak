@@ -1,7 +1,17 @@
-class EnemyShip {
-  constructor(username) {
-    this.username = username
+class Ship {
+  constructor(data) {
+    this.id = data.id
+    this.username = data.username
+    this.speed = data.speed
+    this.max_health = data.max_health
+    this.health = data.health
+    this.max_speed = data.max_speed
+    this.laser_level = data.laser_level
+    this.model = data.model
+    this.width = App.vars.ship_width
+    this.height = App.vars.ship_height
     this.container = null
+    this.image = null
   }
 }
 
@@ -18,6 +28,10 @@ App.update_ships = (data) => {
 
   for (let item of data.ships) {
     if (App.ship && (App.ship.id === item.id)) {
+      if (!App.ship.container || !App.ship.image) {
+        continue
+      }
+
       let diff_x = item.x - App.ship.container.x
       let diff_y = item.y - App.ship.container.y
       let og_model = App.ship.model
@@ -55,7 +69,7 @@ App.update_ships = (data) => {
       }
     }
     else {
-      let enemy = App.get_enemy_ship_or_create(item)
+      let enemy = App.get_or_create_ship(item)
 
       if (enemy) {
         let visibility_change = enemy.container.visible !== item.visible
@@ -87,81 +101,61 @@ App.update_ships = (data) => {
   return changed
 }
 
-App.get_enemy_ship_or_create = (data) => {
-  let enemy = App.get_enemy_ship(data.username)
+App.get_or_create_ship = (data) => {
+  let ship = App.get_ship_by_username(data.username)
 
-  if (!enemy) {
-    enemy = new EnemyShip(data.username)
-    App.enemy_ships.push(enemy)
-    App.create_enemy_ship(enemy, data.x, data.y, data.model)
+  if (!ship) {
+    ship = App.create_ship(data)
   }
 
-  return enemy
-}
-
-App.get_enemy_ship = (uname) => {
-  for (let ship of App.enemy_ships) {
-    if (ship.username === uname) {
-      return ship
-    }
-  }
-
-  return false
+  return ship
 }
 
 App.remove_enemy = (uname) => {
-  for (let [i, ship] of App.enemy_ships.entries()) {
+  for (let [i, ship] of App.ships.entries()) {
     if (ship.username === uname) {
       App.remove_from_background(ship.container)
-      App.enemy_ships.splice(i, 1)
+      App.ships.splice(i, 1)
       break
     }
   }
 }
 
 App.create_ship = (data) => {
-  App.ship = {}
-  App.ship.container = new createjs.Container()
+  let ship = new Ship(data)
+  ship.container = new createjs.Container()
 
   let image = new Image()
   image.src = `/img/naves/nave${data.model}.png`
-  App.ship.image = new createjs.Bitmap(image)
-  App.ship.container.addChild(App.ship.image)
-
-  App.ship.id = data.id
-  App.ship.container.x = data.x
-  App.ship.container.y = data.y
-  App.ship.speed = data.speed
-  App.ship.max_health = data.max_health
-  App.ship.health = data.health
-  App.ship.max_speed = data.max_speed
-  App.ship.laser_level = data.laser_level
-  App.ship.model = data.model
-  App.ship.visible = true
+  ship.image = new createjs.Bitmap(image)
+  ship.container.addChild(ship.image)
 
   let label = App.create_label(App.username)
-  App.ship.container.addChild(label)
-  App.add_to_background(App.ship.container)
+  ship.container.addChild(label)
+  App.add_to_background(ship.container)
 
   image.onload = function() {
-    App.ship.width = App.vars.ship_width
-    App.ship.height = App.vars.ship_height
+    ship.width = App.vars.ship_width
+    ship.height = App.vars.ship_height
 
-    let bg_coords_1 = data.x - (App.background.canvas.width / 2) + (App.ship.width / 2)
-    let bg_coords_2 = data.y - (App.background.canvas.height / 2) + (App.ship.height / 2)
+    let bg_coords_1 = data.x - (App.background.canvas.width / 2) + (ship.width / 2)
+    let bg_coords_2 = data.y - (App.background.canvas.height / 2) + (ship.height / 2)
     App.move_background(bg_coords_1, bg_coords_2)
 
-    App.ship.image.regX = App.ship.width / 2
-    App.ship.image.regY = App.ship.height / 2
-    App.ship.image.x = App.ship.width / 2
-    App.ship.image.y = App.ship.height / 2
+    ship.image.regX = ship.width / 2
+    ship.image.regY = ship.height / 2
+    ship.image.x = ship.width / 2
+    ship.image.y = ship.height / 2
 
-    label.x = App.ship.width / 2
-    label.y = App.ship.height
+    label.x = ship.width / 2
+    label.y = ship.height
   }
+
+  App.ships.push(ship)
+  return ship
 }
 
-App.create_enemy_ship = (enemy, x, y, model) => {
+App.create_a_ship = (enemy, x, y, model) => {
   let image = new Image()
   image.src = `img/naves/nave${model}.png`
   let enemy_image = new createjs.Bitmap(image)
@@ -239,8 +233,22 @@ App.create_label = (username) => {
 
 App.copy_ship = (src) => {
   App.copy_obj(src, App.ship, [`rotation`, `x`, `y`, `visible`])
-  App.ship.image.rotation = src.rotation
-  App.ship.container.x = src.x
-  App.ship.container.y = src.y
-  App.ship.container.visible = src.visible
+
+  if (App.ship.image) {
+    App.ship.image.rotation = src.rotation
+  }
+
+  if (App.ship.container) {
+    App.ship.container.x = src.x
+    App.ship.container.y = src.y
+    App.ship.container.visible = src.visible
+  }
+}
+
+App.get_ship_by_username = (uname) => {
+  for (let ship of App.ships) {
+    if (ship.username === uname) {
+      return ship
+    }
+  }
 }

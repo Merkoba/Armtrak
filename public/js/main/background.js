@@ -78,12 +78,8 @@ App.z_order = () => {
     App.background.setChildIndex(App.safe_zone, App.background.numChildren - 1)
   }
 
-  for (let ship of App.enemy_ships) {
+  for (let ship of App.ships) {
     App.background.setChildIndex(ship.container, App.background.numChildren - 1)
-  }
-
-  if (App.ship) {
-    App.background.setChildIndex(App.ship.container, App.background.numChildren - 1)
   }
 }
 

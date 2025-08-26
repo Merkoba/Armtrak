@@ -34,37 +34,33 @@ App.update_minimap = () => {
   context.lineWidth = 2
   context.stroke()
 
-  // Ship dot
-  if ((App.ship !== undefined) && App.ship.visible) {
-    let x = App.ship.container.x * scaleX
-    let y = App.ship.container.y * scaleY
+  // Ship dots
+  for (let ship of App.ships) {
+    let c = ship.container
+
+    if (!c.visible) {
+      continue
+    }
+
+    let x = c.x * scaleX
+    let y = c.y * scaleY
     let radius = App.dot_radius * scaleX
     context.beginPath()
     context.arc(x, y, radius, 0, 2 * Math.PI, false)
-    context.fillStyle = `#3399FF`
-    context.fill()
     context.lineWidth = 1
+
+    // Own ship
+    if (App.ship && (ship.username === App.ship.username)) {
+      context.fillStyle = `#3399FF`
+    }
+    // Enemy ship
+    else {
+      context.fillStyle = `#FF6666`
+    }
+
+    context.fill()
     context.strokeStyle = `#003300`
     context.stroke()
-  }
-
-  // Enemy dots
-  for (let ship of App.enemy_ships) {
-    let enemy = ship.container
-
-    if (enemy.visible) {
-      let x = enemy.x * scaleX
-      let y = enemy.y * scaleY
-      let radius = App.dot_radius * scaleX
-
-      context.beginPath()
-      context.arc(x, y, radius, 0, 2 * Math.PI, false)
-      context.fillStyle = `#FF6666`
-      context.fill()
-      context.lineWidth = 1
-      context.strokeStyle = `#003300`
-      context.stroke()
-    }
   }
 
   // Placed images
