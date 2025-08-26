@@ -666,8 +666,6 @@ module.exports = (io, App) => {
       y: ship.y,
       lasers: laser_objs,
     })
-
-    App.increase_max_speed(App.ships[0])
   }
 
   App.get_vector_velocities = (ship) => {
