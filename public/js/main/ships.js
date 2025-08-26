@@ -18,8 +18,8 @@ App.update_ships = (data) => {
 
   for (let item of data.ships) {
     if (App.ship && (App.ship.id === item.id)) {
-      let diff_x = item.x - App.ship.x
-      let diff_y = item.y - App.ship.y
+      let diff_x = item.x - App.ship.container.x
+      let diff_y = item.y - App.ship.container.y
 
       App.copy_ship(item)
 
@@ -36,7 +36,6 @@ App.update_ships = (data) => {
       }
 
       changed = true
-      App.ship.image.rotation = item.rotation
 
       if (App.ship.model !== item.model) {
         let image = new Image()
@@ -44,19 +43,17 @@ App.update_ships = (data) => {
         App.ship.container.children[0].image = image
       }
 
-      App.ship.model = item.model
-
-      if (App.ship.x <= 0) {
-        App.move_background(App.ship.x - (App.background.canvas.width / 2) + (App.ship.width / 2), App.background.regY)
+      if (App.ship.container.x <= 0) {
+        App.move_background(App.ship.container.x - (App.background.canvas.width / 2) + (App.ship.width / 2), App.background.regY)
       }
-      else if (App.ship.x >= App.vars.bg_width) {
-        App.move_background(App.ship.x - (App.background.canvas.width / 2) + (App.ship.width / 2), App.background.regY)
+      else if (App.ship.container.x >= App.vars.bg_width) {
+        App.move_background(App.ship.container.x - (App.background.canvas.width / 2) + (App.ship.width / 2), App.background.regY)
       }
-      else if (App.ship.y <= 0) {
-        App.move_background(App.background.regX, App.ship.y - (App.background.canvas.height / 2) + (App.ship.height / 2))
+      else if (App.ship.container.y <= 0) {
+        App.move_background(App.background.regX, App.ship.container.y - (App.background.canvas.height / 2) + (App.ship.height / 2))
       }
-      else if (App.ship.y >= App.vars.bg_height) {
-        App.move_background(App.background.regX, App.ship.y - (App.background.canvas.height / 2) + (App.ship.height / 2))
+      else if (App.ship.container.y >= App.vars.bg_height) {
+        App.move_background(App.background.regX, App.ship.container.y - (App.background.canvas.height / 2) + (App.ship.height / 2))
       }
       else {
         App.move_background(App.background.regX + diff_x, App.background.regY + diff_y)
@@ -202,10 +199,10 @@ App.create_enemy_ship = (enemy, x, y, model) => {
 
 App.check_ship_collision = (laser) => {
   if (App.ship.visible) {
-    let x1 = App.ship.x - (App.ship.width / 4)
-    let x2 = App.ship.x + (App.ship.width / 4)
-    let y1 = App.ship.y - (App.ship.height / 4)
-    let y2 = App.ship.y + (App.ship.height / 4)
+    let x1 = App.ship.container.x - (App.ship.width / 4)
+    let x2 = App.ship.container.x + (App.ship.width / 4)
+    let y1 = App.ship.container.y - (App.ship.height / 4)
+    let y2 = App.ship.container.y + (App.ship.height / 4)
 
     if (((laser.x >= x1) && (laser.x <= x2)) && ((laser.y >= y1) && (laser.y <= y2))) {
       return true
@@ -250,5 +247,8 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src) => {
-  App.copy_obj(src, App.ship, [`rotation`])
+  App.copy_obj(src, App.ship, [`rotation`, `x`, `y`])
+  App.ship.image.rotation = src.rotation
+  App.ship.container.x = src.x
+  App.ship.container.y = src.y
 }

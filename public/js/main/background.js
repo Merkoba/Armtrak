@@ -82,6 +82,6 @@ App.z_order = () => {
   }
 
   if (App.ship) {
-    App.background.setChildIndex(App.ship, App.background.numChildren - 1)
+    App.background.setChildIndex(App.ship.container, App.background.numChildren - 1)
   }
 }

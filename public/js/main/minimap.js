@@ -36,8 +36,8 @@ App.update_minimap = () => {
 
   // Ship dot
   if ((App.ship !== undefined) && App.ship.visible) {
-    let x = App.ship.x * scaleX
-    let y = App.ship.y * scaleY
+    let x = App.ship.container.x * scaleX
+    let y = App.ship.container.y * scaleY
     let radius = App.dot_radius * scaleX
     context.beginPath()
     context.arc(x, y, radius, 0, 2 * Math.PI, false)
