@@ -21,19 +21,13 @@ App.update_ships = (data) => {
       let diff_x = item.x - App.ship.container.x
       let diff_y = item.y - App.ship.container.y
       let og_model = App.ship.model
+      let visibility_change = App.ship.visible !== item.visible
+      let rotation_change = App.ship.image.rotation !== item.rotation
 
       App.copy_ship(item)
 
-      if (!item.visible) {
-        App.ship.visible = false
+      if ((diff_x === 0) && (diff_y === 0) && !rotation_change && !visibility_change) {
         continue
-      }
-
-      if ((diff_x === 0) && (diff_y === 0) &&
-      (App.ship.image.rotation === item.rotation)) {
-        if (App.ship.visible) {
-          continue
-        }
       }
 
       changed = true
@@ -64,17 +58,13 @@ App.update_ships = (data) => {
       let enemy = App.get_enemy_ship_or_create(item)
 
       if (enemy) {
-        if (!item.visible) {
-          enemy.container.visible = false
-          continue
-        }
+        let visibility_change = enemy.container.visible !== item.visible
+        let rotation_change = enemy.image.rotation !== item.rotation
 
         if ((enemy.container.x === item.x) &&
         (enemy.container.y === item.y) &&
-        (enemy.image.rotation === item.rotation)) {
-          if (enemy.container.visible) {
-            continue
-          }
+        !rotation_change && !visibility_change) {
+          continue
         }
 
         changed = true
@@ -249,8 +239,9 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src) => {
-  App.copy_obj(src, App.ship, [`rotation`, `x`, `y`])
+  App.copy_obj(src, App.ship, [`rotation`, `x`, `y`, `visible`])
   App.ship.image.rotation = src.rotation
   App.ship.container.x = src.x
   App.ship.container.y = src.y
+  App.ship.container.visible = src.visible
 }
