@@ -1,5 +1,5 @@
-App.create_background = () => {
-  App.background = new createjs.Stage(`canvas`)
+App.create_stage = () => {
+  App.stage = new createjs.Stage(`canvas`)
   let stars = 3000
   let star_field = new createjs.Shape()
   let star_small_radius_min = 1
@@ -30,64 +30,66 @@ App.create_background = () => {
       )
   }
 
-  App.background.canvas.width = 400
-  App.background.canvas.height = 300
+  App.stage.canvas.width = 400
+  App.stage.canvas.height = 300
 
-  App.x_offset = App.background.canvas.width * 0.2
-  App.y_offset = App.background.canvas.height * 0.2
+  App.x_offset = App.stage.canvas.width * 0.2
+  App.y_offset = App.stage.canvas.height * 0.2
 
-  App.background.regX = 0
-  App.background.regY = 0
-  App.add_to_background(star_field)
+  App.stage.regX = 0
+  App.stage.regY = 0
+  App.add_to_stage(star_field)
 }
 
-App.update_background = () => {
+App.update_stage = () => {
   App.cull_images()
-  App.background.update()
+  App.stage.update()
 }
 
-App.refresh_background = () => {
+App.refresh_stage = () => {
   App.z_order()
   App.update_minimap()
 }
 
-App.add_to_background = (what, refresh = true) => {
-  App.background.addChild(what)
+App.add_to_stage = (what, refresh = true) => {
+  App.stage.addChild(what)
 
   if (refresh) {
-    App.refresh_background()
+    App.refresh_stage()
   }
 }
 
-App.remove_from_background = (what, refresh = true) => {
-  App.background.removeChild(what)
+App.remove_from_stage = (what, refresh = true) => {
+  App.stage.removeChild(what)
 
   if (refresh) {
-    App.refresh_background()
+    App.refresh_stage()
   }
 }
 
-App.move_background = (x, y) => {
-  App.background.regX = x
-  App.background.regY = y
-  App.update_background()
+App.move_stage = (x, y) => {
+  let vwidth = App.stage.canvas.width
+  let vheight = App.stage.canvas.height
+  App.stage.regX = x - (vwidth / 2)
+  App.stage.regY = y - (vheight / 2)
+  App.update_stage()
 }
 
 App.z_order = () => {
   if (App.safe_zone) {
-    App.background.setChildIndex(App.safe_zone, App.background.numChildren - 1)
+    App.stage.setChildIndex(App.safe_zone, App.stage.numChildren - 1)
   }
 
   for (let ship of App.ships) {
-    App.background.setChildIndex(ship.container, App.background.numChildren - 1)
+    App.stage.setChildIndex(ship.container, App.stage.numChildren - 1)
   }
 }
 
 App.viewport_bounds = () => {
-  let cameraX = App.background.regX
-  let cameraY = App.background.regY
-  let vwidth = App.background.canvas.width
-  let vheight = App.background.canvas.height
+  let cameraX = App.stage.regX
+  let cameraY = App.stage.regY
+  let vwidth = App.stage.canvas.width
+  let vheight = App.stage.canvas.height
 
   return {
     left: cameraX,

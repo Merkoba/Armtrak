@@ -52,7 +52,7 @@ App.image_placed = (data) => {
   image.y = data.y
   App.setup_image(image)
   App.push_image(image)
-  App.add_to_background(image)
+  App.add_to_stage(image)
 
   if (!data.silent) {
     App.chat_msg(`${App.image_icon} ${data.title} (${data.username})`)
@@ -66,7 +66,7 @@ App.push_image = (image) => {
     let excess = App.images.slice(0, App.images.length - App.vars.max_images)
 
     for (let image of excess) {
-      App.remove_from_background(image, false)
+      App.remove_from_stage(image, false)
     }
 
     App.images = App.images.slice(-App.vars.max_images)
@@ -113,11 +113,11 @@ App.img_search = (q) => {
 
 App.clear_images = () => {
   for (let image of App.images) {
-    App.remove_from_background(image, false)
+    App.remove_from_stage(image, false)
   }
 
   App.images = []
-  App.refresh_background()
+  App.refresh_stage()
 }
 
 App.image_is_visible = (image) => {
@@ -127,7 +127,7 @@ App.image_is_visible = (image) => {
     return true
   }
 
-  let bg = App.background
+  let bg = App.stage
   let vbounds = App.viewport_bounds()
   let tl = image.localToLocal(img_bounds.x, img_bounds.y, bg)
   let br = image.localToLocal(img_bounds.x + img_bounds.width, img_bounds.y + img_bounds.height, bg)

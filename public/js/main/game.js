@@ -7,7 +7,7 @@ App.prepare_game = () => {
   App.activate_key_detection()
   App.setup_clicks()
   App.setup_focus()
-  App.create_background()
+  App.create_stage()
   App.show_safe_zone()
   App.start_socket()
   App.do_game_update()
@@ -67,7 +67,7 @@ App.get_username = () => {
 App.game_loop = () => {
   if (App.ship) {
     App.move()
-    App.background.update()
+    App.stage.update()
   }
 
   setTimeout(App.game_loop, 1000 / 60)

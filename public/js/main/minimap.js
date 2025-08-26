@@ -23,8 +23,8 @@ App.update_minimap = () => {
 
   // Draw the main canvas's visible area on the minimap
   // This rectangle will show what part of the world is currently visible
-  let visibleX = App.background.canvas.x * scaleX
-  let visibleY = App.background.canvas.y * scaleY
+  let visibleX = App.stage.canvas.x * scaleX
+  let visibleY = App.stage.canvas.y * scaleY
   let visibleWidth = main_canvas_width * scaleX
   let visibleHeight = main_canvas_height * scaleY
 

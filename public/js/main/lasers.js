@@ -30,7 +30,7 @@ App.create_lasers = (data) => {
     laser_image.y = laser_height / 2
     laser_image.rotation = item.rotation
     container.addChild(laser_image)
-    App.background.addChild(container)
+    App.stage.addChild(container)
 
     let velocities = App.get_vector_velocities(container, item.speed)
     laser.vx = velocities[0]
@@ -69,7 +69,7 @@ App.create_enemy_laser = (enemy_laser) => {
   laser_image.rotation = enemy_laser.rotation
 
   laser.addChild(laser_image)
-  App.background.addChild(laser)
+  App.stage.addChild(laser)
 
   laser.vx = enemy_laser.vx
   laser.vy = enemy_laser.vy
@@ -115,7 +115,7 @@ App.move_lasers = () => {
     else {
       App.lasers.splice(i, 1)
       i -= 1
-      App.background.removeChild(laser.container)
+      App.stage.removeChild(laser.container)
     }
   }
 
@@ -141,18 +141,18 @@ App.move_lasers = () => {
       if ((Math.pow((enemy_laser.container.x + (App.vars.laser_width / 2)) - App.vars.bg_width / 2, 2) + Math.pow((enemy_laser.y + (App.vars.laser_height / 2)) - App.vars.bg_height / 2, 2)) < Math.pow(App.safe_zone_radius, 2)) {
         App.enemy_lasers.splice(i, 1)
         i -= 1
-        App.background.removeChild(enemy_laser)
+        App.stage.removeChild(enemy_laser)
       }
       else if (App.check_ship_collision(enemy_laser)) {
         App.enemy_lasers.splice(i, 1)
         i -= 1
-        App.background.removeChild(enemy_laser)
+        App.stage.removeChild(enemy_laser)
       }
     }
     else {
       App.enemy_lasers.splice(i, 1)
       i -= 1
-      App.background.removeChild(enemy_laser)
+      App.stage.removeChild(enemy_laser)
     }
   }
 }
@@ -160,7 +160,7 @@ App.move_lasers = () => {
 App.remove_laser = (id) => {
   for (let [i, laser] of App.lasers.entries()) {
     if (laser.id === id) {
-      App.background.removeChild(laser.container)
+      App.stage.removeChild(laser.container)
       App.lasers.splice(i, 1)
       break
     }

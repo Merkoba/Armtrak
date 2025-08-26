@@ -56,19 +56,19 @@ App.update_ships = (data) => {
       console.log(item.username)
 
       if (App.ship.container.x <= 0) {
-        App.move_background(App.ship.container.x - (App.background.canvas.width / 2) + (App.ship.width / 2), App.background.regY)
+        App.move_stage(App.ship.container.x - (App.stage.canvas.width / 2) + (App.ship.width / 2), App.stage.regY)
       }
       else if (App.ship.container.x >= App.vars.bg_width) {
-        App.move_background(App.ship.container.x - (App.background.canvas.width / 2) + (App.ship.width / 2), App.background.regY)
+        App.move_stage(App.ship.container.x - (App.stage.canvas.width / 2) + (App.ship.width / 2), App.stage.regY)
       }
       else if (App.ship.container.y <= 0) {
-        App.move_background(App.background.regX, App.ship.container.y - (App.background.canvas.height / 2) + (App.ship.height / 2))
+        App.move_stage(App.stage.regX, App.ship.container.y - (App.stage.canvas.height / 2) + (App.ship.height / 2))
       }
       else if (App.ship.container.y >= App.vars.bg_height) {
-        App.move_background(App.background.regX, App.ship.container.y - (App.background.canvas.height / 2) + (App.ship.height / 2))
+        App.move_stage(App.stage.regX, App.ship.container.y - (App.stage.canvas.height / 2) + (App.ship.height / 2))
       }
       else {
-        App.move_background(App.background.regX + diff_x, App.background.regY + diff_y)
+        App.move_stage(App.stage.regX + diff_x, App.stage.regY + diff_y)
       }
     }
     else {
@@ -117,14 +117,14 @@ App.get_or_create_ship = (data) => {
 App.remove_ship = (uname) => {
   for (let [i, ship] of App.ships.entries()) {
     if (ship.username === uname) {
-      App.remove_from_background(ship.container)
+      App.remove_from_stage(ship.container)
       App.ships.splice(i, 1)
       break
     }
   }
 }
 
-App.create_ship = (data, on_image_load = () => {}) => {
+App.create_ship = (data) => {
   let ship = new Ship(data)
   ship.container = new createjs.Container()
 
@@ -135,7 +135,10 @@ App.create_ship = (data, on_image_load = () => {}) => {
 
   let label = App.create_label(App.username)
   ship.container.addChild(label)
-  App.add_to_background(ship.container)
+  App.add_to_stage(ship.container)
+
+  image.x = App.stage.canvas.width / 2;
+  image.y = App.stage.canvas.canvas.height / 2;
 
   image.onload = function() {
     ship.width = App.vars.ship_width
@@ -169,7 +172,7 @@ App.create_a_ship = (enemy, x, y, model) => {
   enemy_ship.addChild(label)
 
   enemy.container = enemy_ship
-  App.add_to_background(enemy_ship)
+  App.add_to_stage(enemy_ship)
 
   image.onload = function() {
     enemy_image.regX = image.width / 2
@@ -203,7 +206,7 @@ App.show_explosion = (x, y) => {
   explosion_animation.x = x - 33
   explosion_animation.y = y - 30
   explosion_animation.currentFrame = 0
-  App.background.addChild(explosion_animation)
+  App.stage.addChild(explosion_animation)
 
   if (App.sound) {
     App.play_audio(`explosion`)
