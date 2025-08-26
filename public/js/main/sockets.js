@@ -5,7 +5,7 @@ App.start_socket = () => {
 
   App.socket.on(`update`, (data) => {
     if (![
-      `chat_announcement`,
+      `chat_msgment`,
       `update_ships`,
       `laser_fired`,
       `laser_hit`,
@@ -15,7 +15,7 @@ App.start_socket = () => {
     }
 
     if (data.type === `chat_msg`) {
-      App.update_chat(data.username, data.msg)
+      App.chat_msg(data.username, data.msg)
     }
     else if (data.type === `joined`) {
       App.greet(data.username)
@@ -31,16 +31,16 @@ App.start_socket = () => {
       App.play_youtube()
     }
     else if (data.type === `youtube_error`) {
-      App.chat_announce(`YouTube search failed: ` + data.message)
+      App.chat_msg(`YouTube search failed: ` + data.message)
     }
     else if (data.type === `image_result`) {
       App.on_image_result(data)
     }
     else if (data.type === `image_error`) {
-      App.chat_announce(`Image search failed: ` + data.message)
+      App.chat_msg(`Image search failed: ` + data.message)
     }
-    else if (data.type === `chat_announcement`) {
-      App.chat_announce(data.msg)
+    else if (data.type === `chat_msgment`) {
+      App.chat_msg(data.msg)
     }
     else if (data.type === `update_ships`) {
       App.on_update_ships(data)
@@ -55,10 +55,10 @@ App.start_socket = () => {
       App.on_laser_hit_safe_zone(data)
     }
     else if (data.type === `success`) {
-      App.chat_announce(data.message)
+      App.chat_msg(data.message)
     }
     else if (data.type === `error`) {
-      App.chat_announce(data.message)
+      App.chat_msg(data.message)
     }
     else if (data.type === `destroyed`) {
       App.on_destroyed(data)

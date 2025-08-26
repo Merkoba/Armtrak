@@ -43,11 +43,7 @@ module.exports = (io, App) => {
 
     socket.on(`sendchat`, (data) => {
       if (socket.ak_username !== undefined) {
-        socket.broadcast.emit(`update`, {
-          type: `chat_msg`,
-          username: socket.ak_username,
-          msg: App.clean_string(data.msg),
-        })
+        App.on_chat_message(socket, data)
       }
     })
 

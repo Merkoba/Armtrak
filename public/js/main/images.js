@@ -40,7 +40,7 @@ App.place_image = (url, title) => {
   }
 
   img.onerror = function() {
-    App.chat_announce(`Failed to load image: ` + url)
+    App.chat_msg(`Failed to load image: ` + url)
   }
 }
 
@@ -55,7 +55,7 @@ App.image_placed = (data) => {
   App.add_to_background(image)
 
   if (!data.silent) {
-    App.chat_announce(`${App.image_icon} ${data.title} (${data.username})`)
+    App.chat_msg(`${App.image_icon} ${data.title} (${data.username})`)
   }
 }
 

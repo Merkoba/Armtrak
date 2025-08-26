@@ -228,7 +228,7 @@ App.on_destroyed = (data) => {
   let u1 = data.destroyer_ship.username
   let u2 = data.destroyed_ship.username
   App.show_explosion(data.destroyed_ship.x, data.destroyed_ship.y)
-  App.chat_announce(`💥 ${u1} destroyed ${u2}${kills}`)
+  App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
 }
 
 App.create_label = (username) => {

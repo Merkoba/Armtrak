@@ -103,11 +103,14 @@ body, html {
 	overflow-y: auto;
 	background-color: rgb(46, 47, 49);
 	color: white;
-	scrollbar-width: none; /* Firefox */
+	scrollbar-width: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
 }
 
 #chat_area::-webkit-scrollbar {
-	display: none; /* Chrome, Safari, and Edge */
+	display: none;
 }
 
 #chat_input {
@@ -124,14 +127,7 @@ body, html {
 	outline: none;
 }
 
-.chat_message {
-	padding-left: 5px;
-	clear: both;
-	color: white;
-	word-wrap: break-word;
-}
-
-.chat_announcement {
+.chat_message_container {
 	padding-left: 5px;
 	clear: both;
 	color: white;
@@ -141,6 +137,10 @@ body, html {
 .chat_username {
 	float: left;
 	font-weight: bold;
+}
+
+.chat_message {
+
 }
 
 a.chat:link, a.chat:visited, a.chat:hover {

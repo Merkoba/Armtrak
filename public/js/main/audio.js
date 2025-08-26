@@ -17,7 +17,7 @@ App.play_youtube = () => {
   }
 
   App.play_yt(data.video_id)
-  App.chat_announce(`${App.radio_icon} ${data.title} (${data.username})`)
+  App.chat_msg(`${App.radio_icon} ${data.title} (${data.username})`)
 }
 
 App.stop_youtube = () => {
