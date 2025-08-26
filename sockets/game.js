@@ -19,6 +19,7 @@ const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
 const LASER_UPGRADE_STEP = 1
 const LASER_HIT = 20
+const LASER_CHARGE_THR = 90
 
 const NUM_MODELS = 15
 const SAFE_ZONE_WIDTH = 150
@@ -51,12 +52,15 @@ module.exports = (io, App) => {
       this.down_arrow = false
       this.left_arrow = false
       this.right_arrow = false
+      this.space_press = false
       this.health = 100
       this.max_health = 100
       this.max_speed = MIN_MAX_SPEED
       this.laser_level = MIN_LASER_LEVEL
       this.in_safe_zone = false
       this.last_fired = now
+      this.laser_charge_blocked = false
+      this.laser_charge = 0
       this.kills = 0
       this.vx = 0
       this.vy = 0
@@ -174,6 +178,7 @@ module.exports = (io, App) => {
     App.move_ships()
     App.move_lasers()
     App.check_lasers()
+    App.check_laser_charges()
   }
 
   App.emit_game_state = () => {
@@ -244,6 +249,26 @@ module.exports = (io, App) => {
             })
           }
         }
+      }
+    }
+  }
+
+  App.check_laser_charges = () => {
+    for (let ship of App.ships) {
+      if (ship.space_press) {
+        if (ship.laser_charge_blocked) {
+          ship.laser_charge = 0
+          continue
+        }
+
+        ship.laser_charge += 1
+
+        if (ship.laser_charge >= LASER_CHARGE_THR) {
+          App.fire_laser_charge(ship)
+        }
+      }
+      else {
+        ship.laser_charge = 0
       }
     }
   }
@@ -338,6 +363,13 @@ module.exports = (io, App) => {
     ship.down_arrow = data.down_arrow
     ship.left_arrow = data.left_arrow
     ship.right_arrow = data.right_arrow
+    ship.space_press = data.space_press
+
+    if (ship.laser_charge_blocked) {
+      if (!ship.space_press) {
+        ship.laser_charge_blocked = false
+      }
+    }
   }
 
   App.reduce_speed = (ship) => {
@@ -483,9 +515,7 @@ module.exports = (io, App) => {
     return null
   }
 
-  App.fire_laser = (socket) => {
-    let ship = socket.ak_ship
-
+  App.fire_laser = (ship) => {
     if (!ship.visible || ship.in_safe_zone) {
       return false
     }
@@ -495,6 +525,7 @@ module.exports = (io, App) => {
     }
 
     let lasers = []
+    ship.laser_charge = 0
 
     let d = App.get_direction(ship)
     d = App.to_radians(d)
@@ -651,9 +682,57 @@ module.exports = (io, App) => {
       level_four(4.2, 120)
     }
 
+    App.send_lasers(ship, lasers, `normal`)
+  }
+
+  App.fire_laser_charge = (ship) => {
+    ship.laser_charge = 0
+    ship.laser_charge_blocked = true
+
+    if (!ship.visible || ship.in_safe_zone) {
+      return false
+    }
+
+    if ((Date.now() - ship.last_fired) < LAST_FIRED_MIN) {
+      return false
+    }
+
+    let lasers = []
+    ship.laser_charge = 0
+
+    let d = App.get_direction(ship)
+    d = App.to_radians(d)
+
+    let x = (ship.width / 2 * 0.6) * Math.cos(d)
+    let y = (ship.width / 2 * 0.6) * Math.sin(d)
+
+    let x_1 = ship.x
+    let y_1 = ship.y
+    let x_2 = ship.x + x
+    let y_2 = ship.y + y
+    let x_3 = ship.x - x
+    let y_3 = ship.y - y
+
+    if (ship.laser_level >= 1) {
+      let speed = 4
+      let max_distance = 100
+
+      lasers.push(new Laser(
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+      ))
+    }
+
+    App.send_lasers(ship, lasers, `charge`)
+  }
+
+  App.send_lasers = (ship, lasers, kind) => {
     ship.last_fired = Date.now()
     App.lasers.push(lasers)
-
     let laser_objs = []
 
     for (let laser of lasers) {
@@ -665,6 +744,7 @@ module.exports = (io, App) => {
       x: ship.x,
       y: ship.y,
       lasers: laser_objs,
+      kind,
     })
   }
 

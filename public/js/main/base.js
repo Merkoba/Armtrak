@@ -2,6 +2,7 @@ App.left_arrow = false
 App.right_arrow = false
 App.up_arrow = false
 App.down_arrow = false
+App.space_press = false
 App.lasers = []
 App.enemy_lasers = []
 App.last_fired = Date.now()
@@ -19,6 +20,7 @@ App.max_images = 18
 App.big_image_width = 2000
 App.big_image_height = 2000
 App.activity = false
+App.space_press_date = Date.now()
 App.audios = []
 
 App.init = () => {

@@ -1,17 +1,22 @@
 App.setup_lasers = () => {
   App.laser_img = new Image()
   App.laser_img.src = `img/laser.png`
-
-  App.laser_img.onload = () => {
-    App.laser_width = App.vars.laser_width
-    App.laser_height = App.vars.laser_height
-  }
+  App.laser_charge_img = new Image()
+  App.laser_charge_img.src = `img/laser_charge.png`
 }
 
 App.create_lasers = (data) => {
   for (let item of data.lasers) {
     let laser = {}
-    let laser_image = new createjs.Bitmap(App.laser_img)
+    let laser_image
+
+    if (data.kind === `normal`) {
+      laser_image = new createjs.Bitmap(App.laser_img)
+    }
+    else if (data.kind === `charge`) {
+      laser_image = new createjs.Bitmap(App.laser_charge_img)
+    }
+
     let container = new createjs.Container()
     laser.container = container
     container.x = data.x
@@ -133,7 +138,7 @@ App.move_lasers = () => {
         enemy_laser.container.y = 0
       }
 
-      if ((Math.pow((enemy_laser.container.x + (App.laser_width / 2)) - App.vars.bg_width / 2, 2) + Math.pow((enemy_laser.y + (App.laser_height / 2)) - App.vars.bg_height / 2, 2)) < Math.pow(App.safe_zone_radius, 2)) {
+      if ((Math.pow((enemy_laser.container.x + (App.vars.laser_width / 2)) - App.vars.bg_width / 2, 2) + Math.pow((enemy_laser.y + (App.vars.laser_height / 2)) - App.vars.bg_height / 2, 2)) < Math.pow(App.safe_zone_radius, 2)) {
         App.enemy_lasers.splice(i, 1)
         i -= 1
         App.background.removeChild(enemy_laser)

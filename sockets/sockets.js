@@ -55,7 +55,7 @@ module.exports = (io, App) => {
 
     socket.on(`fire_laser`, (data) => {
       if (socket.ak_username !== undefined) {
-        App.fire_laser(socket)
+        App.fire_laser(socket.ak_ship)
       }
     })
 

@@ -4,6 +4,14 @@ App.activate_key_detection = () => {
   })
 
   DOM.ev(document, `keydown`, (e) => {
+    if (e.repeat) {
+      if (e.key === ` `) {
+        e.preventDefault()
+      }
+
+      return
+    }
+
     let input = DOM.el(`#chat_input`)
     input.focus()
 
@@ -24,21 +32,24 @@ App.activate_key_detection = () => {
     else if (e.key === `ArrowDown`) {
       App.down_arrow = true
     }
+    else if (e.key === `Escape`) {
+      App.clear_chat_input()
+    }
     else if (e.key === ` `) {
       if (input.value.trim() === ``) {
         input.value = ``
-        App.fire_laser()
+        App.start_space_charge()
         e.preventDefault()
       }
-    }
-    else if (e.key === `Escape`) {
-      App.clear_chat_input()
     }
 
     App.activity = true
   })
 
   DOM.ev(document, `keyup`, (e) => {
+    let input = DOM.el(`#chat_input`)
+    input.focus()
+
     if (e.key === `ArrowLeft`) {
       App.left_arrow = false
     }
@@ -51,9 +62,36 @@ App.activate_key_detection = () => {
     else if (e.key === `ArrowDown`) {
       App.down_arrow = false
     }
+    else if (e.key === ` `) {
+      if (input.value.trim() === ``) {
+        if ((Date.now() - App.space_press_date) < 200) {
+          App.fire_laser()
+        }
+
+        App.cancel_space_charge()
+        input.value = ``
+        e.preventDefault()
+      }
+    }
 
     App.activity = true
   })
+
+  App.space_charge_debouncer = App.create_debouncer(() => {
+    App.space_press = true
+    App.activity = true
+  }, 250)
+}
+
+App.start_space_charge = () => {
+  App.space_press_date = Date.now()
+  App.space_charge_debouncer.call()
+}
+
+App.cancel_space_charge = () => {
+  App.space_charge_debouncer.cancel()
+  App.space_press_date = Date.now()
+  App.space_press = false
 }
 
 App.setup_clicks = () => {
@@ -83,5 +121,6 @@ App.reset_arrows = () => {
   App.right_arrow = false
   App.up_arrow = false
   App.down_arrow = false
+  App.space_press = false
   App.activity = true
 }
