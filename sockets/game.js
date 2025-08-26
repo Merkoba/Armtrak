@@ -61,6 +61,7 @@ module.exports = (io, App) => {
       this.height = App.vars.ship_height
 
       Ship.id += 1
+      this.update_box()
     }
 
     to_obj() {
@@ -316,6 +317,7 @@ module.exports = (io, App) => {
 
       ship.x = coords[0]
       ship.y = coords[1]
+      ship.update_box()
       ship.max_health = MIN_MAX_HEALTH
       ship.health = ship.max_health
       ship.max_speed = MIN_MAX_SPEED
@@ -460,6 +462,10 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       if (laser.ship === ship) {
         continue
+      }
+
+      if (!ship.box) {
+        return null
       }
 
       if (ship.visible) {

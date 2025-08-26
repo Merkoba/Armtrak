@@ -20,6 +20,7 @@ App.update_ships = (data) => {
     if (App.ship && (App.ship.id === item.id)) {
       let diff_x = item.x - App.ship.container.x
       let diff_y = item.y - App.ship.container.y
+      let og_model = App.ship.model
 
       App.copy_ship(item)
 
@@ -37,7 +38,7 @@ App.update_ships = (data) => {
 
       changed = true
 
-      if (App.ship.model !== item.model) {
+      if (og_model !== item.model) {
         let image = new Image()
         image.src = `img/nave` + item.model + `.png`
         App.ship.container.children[0].image = image
@@ -79,8 +80,8 @@ App.update_ships = (data) => {
         changed = true
         enemy.container.x = item.x
         enemy.container.y = item.y
-        enemy.container.visible = true
-        console.log(item.model)
+        enemy.container.visible = item.visible
+        console.log(item.visible)
 
         if (enemy.model !== item.model) {
           let image = new Image()
@@ -122,8 +123,9 @@ App.get_enemy_ship = (uname) => {
 App.remove_enemy = (uname) => {
   for (let [i, ship] of App.enemy_ships.entries()) {
     if (ship.username === uname) {
-      App.background.removeChild(ship.container)
+      App.remove_from_background(ship.container)
       App.enemy_ships.splice(i, 1)
+      break
     }
   }
 }
