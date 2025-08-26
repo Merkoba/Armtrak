@@ -25,7 +25,7 @@ const LASER_CHARGE_THR = 50
 const NUM_MODELS = 15
 const SAFE_ZONE_WIDTH = 150
 const SAFE_ZONE_HEIGHT = 150
-const ROTATION_STEP = 3
+const ROTATION_STEP = 2
 const RESPAWN_TIME = 5 * 1000
 
 // Lasers
@@ -310,6 +310,10 @@ module.exports = (io, App) => {
       }
       else if (laser.kind === `charge`) {
         ship.health -= LASER_HIT_CHARGE
+      }
+
+      if (ship.health < 0) {
+        ship.health = 0
       }
 
       if (ship.health <= 0) {

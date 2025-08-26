@@ -61,6 +61,7 @@ App.update_ships = (data) => {
       if (ship) {
         let visibility_change = ship.container.visible !== item.visible
         let rotation_change = ship.image.rotation !== item.rotation
+        App.copy_ship(item, ship)
 
         if ((ship.container.x === item.x) &&
         (ship.container.y === item.y) &&
@@ -69,18 +70,12 @@ App.update_ships = (data) => {
         }
 
         changed = true
-        ship.container.x = item.x
-        ship.container.y = item.y
-        ship.container.visible = item.visible
 
         if (ship.model !== item.model) {
           let image = new Image()
           image.src = `img/naves/nave${item.model}.png`
           ship.container.children[0].image = image
         }
-
-        ship.model = item.model
-        ship.image.rotation = item.rotation
       }
     }
   }
@@ -188,17 +183,17 @@ App.create_label = (username) => {
   return label
 }
 
-App.copy_ship = (src) => {
-  App.copy_obj(src, App.ship, [`rotation`, `x`, `y`, `visible`])
+App.copy_ship = (src, ship = App.ship) => {
+  App.copy_obj(src, ship, [`rotation`, `x`, `y`, `visible`])
 
-  if (App.ship.image) {
-    App.ship.image.rotation = src.rotation
+  if (ship.image) {
+    ship.image.rotation = src.rotation
   }
 
-  if (App.ship.container) {
-    App.ship.container.x = src.x + (App.ship.width / 2)
-    App.ship.container.y = src.y + (App.ship.height / 2)
-    App.ship.container.visible = src.visible
+  if (ship.container) {
+    ship.container.x = src.x + (ship.width / 2)
+    ship.container.y = src.y + (ship.height / 2)
+    ship.container.visible = src.visible
   }
 }
 
