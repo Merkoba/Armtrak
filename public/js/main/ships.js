@@ -53,23 +53,7 @@ App.update_ships = (data) => {
         App.ship.container.children[0].image = image
       }
 
-      console.log(item.username)
-
-      if (App.ship.container.x <= 0) {
-        App.move_stage(App.ship.container.x - (App.stage.canvas.width / 2) + (App.ship.width / 2), App.stage.regY)
-      }
-      else if (App.ship.container.x >= App.vars.bg_width) {
-        App.move_stage(App.ship.container.x - (App.stage.canvas.width / 2) + (App.ship.width / 2), App.stage.regY)
-      }
-      else if (App.ship.container.y <= 0) {
-        App.move_stage(App.stage.regX, App.ship.container.y - (App.stage.canvas.height / 2) + (App.ship.height / 2))
-      }
-      else if (App.ship.container.y >= App.vars.bg_height) {
-        App.move_stage(App.stage.regX, App.ship.container.y - (App.stage.canvas.height / 2) + (App.ship.height / 2))
-      }
-      else {
-        App.move_stage(App.stage.regX + diff_x, App.stage.regY + diff_y)
-      }
+      App.update_camera()
     }
     else {
       let ship = App.get_or_create_ship(item)
@@ -137,17 +121,12 @@ App.create_ship = (data) => {
   ship.container.addChild(label)
   App.add_to_stage(ship.container)
 
-  image.x = App.stage.canvas.width / 2;
-  image.y = App.stage.canvas.canvas.height / 2;
-
   image.onload = function() {
     ship.width = App.vars.ship_width
     ship.height = App.vars.ship_height
 
     ship.image.regX = ship.width / 2
     ship.image.regY = ship.height / 2
-    ship.image.x = ship.width / 2
-    ship.image.y = ship.height / 2
 
     label.x = ship.width / 2
     label.y = ship.height
@@ -155,33 +134,6 @@ App.create_ship = (data) => {
 
   App.ships.push(ship)
   return ship
-}
-
-App.create_a_ship = (enemy, x, y, model) => {
-  let image = new Image()
-  image.src = `img/naves/nave${model}.png`
-  let enemy_image = new createjs.Bitmap(image)
-  let enemy_ship = new createjs.Container()
-  enemy_ship.x = x
-  enemy_ship.y = y
-  enemy.model = model
-  enemy.image = enemy_image
-  enemy_ship.addChild(enemy_image)
-
-  let label = App.create_label(enemy.username)
-  enemy_ship.addChild(label)
-
-  enemy.container = enemy_ship
-  App.add_to_stage(enemy_ship)
-
-  image.onload = function() {
-    enemy_image.regX = image.width / 2
-    enemy_image.regY = image.height / 2
-    enemy_image.x = image.width / 2
-    enemy_image.y = image.height / 2
-    label.x = image.width / 2
-    label.y = image.height
-  }
 }
 
 App.check_ship_collision = (laser) => {

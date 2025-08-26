@@ -67,11 +67,21 @@ App.remove_from_stage = (what, refresh = true) => {
   }
 }
 
+App.update_camera = () => {
+  let targetX = App.ship.container.x - (App.stage.canvas.width / 2)
+  let targetY = App.ship.container.y - (App.stage.canvas.height / 2)
+  let world_width = App.vars.bg_width
+  let world_height = App.vars.bg_height
+  let screen_width = App.stage.canvas.width
+  let screen_height = App.stage.canvas.height
+  targetX = Math.max(0, Math.min(targetX, world_width - screen_width))
+  targetY = Math.max(0, Math.min(targetY, world_height - screen_height))
+  App.move_stage(targetX, targetY)
+}
+
 App.move_stage = (x, y) => {
-  let vwidth = App.stage.canvas.width
-  let vheight = App.stage.canvas.height
-  App.stage.regX = x - (vwidth / 2)
-  App.stage.regY = y - (vheight / 2)
+  App.stage.regX = x
+  App.stage.regY = y
   App.update_stage()
 }
 
