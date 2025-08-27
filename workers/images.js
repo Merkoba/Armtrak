@@ -4,6 +4,8 @@ const path = require(`path`)
 const https = require(`https`)
 const sharp = require(`sharp`)
 
+const MAX_MB = 3
+
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
     if (data.type === `download`) {
@@ -21,6 +23,7 @@ if (parentPort) {
 
 async function download_image(url) {
   let render_file_path = ``
+  let temp_file_path = ``
 
   try {
     let temp_dir = path.join(__dirname, `../public/images/temp`)
@@ -30,7 +33,7 @@ async function download_image(url) {
 
     if (!fs.existsSync(render_dir)) {fs.mkdirSync(render_dir, {recursive: true})}
 
-    let temp_file_path = path.join(temp_dir, path.basename(url))
+    temp_file_path = path.join(temp_dir, path.basename(url))
 
     await new Promise((resolve, reject) => {
       let file = fs.createWriteStream(temp_file_path)
@@ -51,15 +54,28 @@ async function download_image(url) {
       })
     })
 
+    let stats = fs.statSync(temp_file_path)
+    let size_in_mb = stats.size / (1024 * 1024)
+
+    if (size_in_mb > MAX_MB) {
+      fs.unlinkSync(temp_file_path)
+      return ``
+    }
+
     render_file_path = path.join(render_dir, `${Date.now()}.jpg`)
 
     await sharp(temp_file_path)
       .jpeg({quality: 75})
       .toFile(render_file_path)
 
+    fs.unlinkSync(temp_file_path)
     console.info(`Image processed and saved to: ${render_file_path}`)
   }
   catch (error) {
+    if (temp_file_path) {
+      fs.unlinkSync(temp_file_path)
+    }
+
     console.info(`Failed to download or process image: ${error.message}`)
   }
 

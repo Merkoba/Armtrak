@@ -95,8 +95,11 @@ App.image_placed = (data) => {
     App.add_to_stage(image.bitmap)
 
     if (!data.silent) {
-      App.chat_msg(`${App.image_icon} ${data.title} (${data.username})`)
+      App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)
     }
+
+    App.update_stage()
+    App.refresh_stage()
   }
 }
 

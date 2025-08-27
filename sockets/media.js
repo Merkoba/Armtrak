@@ -228,6 +228,10 @@ module.exports = (io, App) => {
       files.forEach(file => {
         let name = path.basename(file)
 
+        if (name.startsWith(`.`)) {
+          return
+        }
+
         if (!valid_names.has(name)) {
           let file_path = path.join(render_dir, file)
 
