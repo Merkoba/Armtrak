@@ -47,10 +47,6 @@ App.on_join = (data) => {
   App.show_intro()
 }
 
-App.move = () => {
-  App.move_lasers()
-}
-
 App.on_upgrade = (data) => {
   App.chat_msg(`👽 Upgraded ${data.what}`)
   App.copy_ship(data.ship)

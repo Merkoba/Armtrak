@@ -21,16 +21,14 @@ const LASER_UPGRADE_STEP = 1
 const LASER_HIT = 10
 const LASER_HIT_CHARGE = 25
 const LASER_CHARGE_THR = 50
+const LASER_STEP = 1
+const LAST_FIRED_MIN = 300
 
 const NUM_MODELS = 15
 const SAFE_ZONE_WIDTH = 150
 const SAFE_ZONE_HEIGHT = 150
 const ROTATION_STEP = 2
 const RESPAWN_TIME = 5 * 1000
-
-// Lasers
-const LASER_STEP = 1
-const LAST_FIRED_MIN = 300
 
 module.exports = (io, App) => {
   class Ship {
@@ -185,14 +183,26 @@ module.exports = (io, App) => {
   App.emit_game_state = () => {
     let ships = []
 
-    for (let ship_id in App.ships) {
-      let ship = App.ships[ship_id]
+    for (let ship of App.ships) {
       ships.push(ship.to_obj())
     }
 
+    let lasers = []
+
+    for (let laser_group of App.lasers) {
+      let group = []
+
+      for (let laser of laser_group) {
+        group.push(laser.to_obj())
+      }
+
+      lasers.push(group)
+    }
+
     io.sockets.emit(`update`, {
-      type: `update_ships`,
+      type: `game_update`,
       ships,
+      lasers,
     })
   }
 
@@ -210,7 +220,7 @@ module.exports = (io, App) => {
       }
 
       if (ship.left_arrow && ship.right_arrow) {
-        // Do nothing
+        // Rest in this line of code
       }
       else if (ship.left_arrow) {
         App.turn_left(ship)
@@ -750,15 +760,6 @@ module.exports = (io, App) => {
 
     ship.last_fired = Date.now()
     App.lasers.push(lasers)
-
-    io.sockets.emit(`update`, {
-      type: `laser_fired`,
-      x: ship.x,
-      y: ship.y,
-      username: ship.username,
-      lasers: laser_objs,
-      kind,
-    })
   }
 
   App.get_vector_velocities = (ship) => {

@@ -16,14 +16,6 @@ class Ship {
   }
 }
 
-App.on_update_ships = (data) => {
-  if (App.update_ships(data)) {
-    App.update_minimap()
-  }
-
-  App.update_hud()
-}
-
 App.update_ships = (data) => {
   let changed = false
 

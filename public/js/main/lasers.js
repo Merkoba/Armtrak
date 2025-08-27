@@ -1,3 +1,32 @@
+class Laser {
+  constructor(data) {
+    this.id = data.id
+    this.username = data.username
+    this.x = data.x
+    this.y = data.y
+    this.rotation = data.rotation
+    this.speed = data.speed
+    this.max_distance = data.max_distance
+    this.width = App.vars.laser_width
+    this.height = App.vars.laser_height
+
+    if (data.kind === `normal`) {
+      this.image = new createjs.Bitmap(App.laser_img)
+    }
+    else if (data.kind === `charge`) {
+      this.image = new createjs.Bitmap(App.laser_charge_img)
+    }
+
+    this.image.onload = () => {
+      this.image.width = App.vars.laser_width
+      this.image.height = App.vars.laser_height
+
+      this.image.regX = this.image.width / 2
+      this.image.regY = this.image.height / 2
+    }
+  }
+}
+
 App.setup_lasers = () => {
   App.laser_img = new Image()
   App.laser_img.src = `img/laser.png`
@@ -101,71 +130,6 @@ App.laser_sound = (data) => {
   }
 }
 
-App.move_lasers = () => {
-  for (let [i, laser] of App.lasers.entries()) {
-    if (laser.distance < laser.max_distance) {
-      laser.container.x += laser.vx
-      laser.container.y += laser.vy
-      laser.distance += 1
-
-      if (laser.container.x <= 0) {
-        laser.container.x = App.vars.bg_width
-      }
-      else if (laser.container.x >= App.vars.bg_width) {
-        laser.container.x = 0
-      }
-      else if (laser.container.y <= 0) {
-        laser.container.y = App.vars.bg_height
-      }
-      else if (laser.container.y >= App.vars.bg_height) {
-        laser.container.y = 0
-      }
-    }
-    else {
-      App.lasers.splice(i, 1)
-      i -= 1
-      App.stage.removeChild(laser.container)
-    }
-  }
-
-  for (let [i, enemy_laser] of App.enemy_lasers.entries()) {
-    if (enemy_laser.distance < enemy_laser.max_distance) {
-      enemy_laser.container.x += enemy_laser.vx
-      enemy_laser.container.y += enemy_laser.vy
-      enemy_laser.distance += 1
-
-      if (enemy_laser.container.x <= 0) {
-        enemy_laser.container.x = App.vars.bg_width
-      }
-      else if (enemy_laser.container.x >= App.vars.bg_width) {
-        enemy_laser.container.x = 0
-      }
-      else if (enemy_laser.container.y <= 0) {
-        enemy_laser.container.y = App.vars.bg_height
-      }
-      else if (enemy_laser.container.y >= App.vars.bg_height) {
-        enemy_laser.container.y = 0
-      }
-
-      if ((Math.pow((enemy_laser.container.x + (App.vars.laser_width / 2)) - App.vars.bg_width / 2, 2) + Math.pow((enemy_laser.y + (App.vars.laser_height / 2)) - App.vars.bg_height / 2, 2)) < Math.pow(App.safe_zone_radius, 2)) {
-        App.enemy_lasers.splice(i, 1)
-        i -= 1
-        App.stage.removeChild(enemy_laser)
-      }
-      else if (App.check_ship_collision(enemy_laser)) {
-        App.enemy_lasers.splice(i, 1)
-        i -= 1
-        App.stage.removeChild(enemy_laser)
-      }
-    }
-    else {
-      App.enemy_lasers.splice(i, 1)
-      i -= 1
-      App.stage.removeChild(enemy_laser)
-    }
-  }
-}
-
 App.remove_laser = (id) => {
   for (let [i, laser] of App.lasers.entries()) {
     if (laser.id === id) {
@@ -183,4 +147,42 @@ App.on_laser_hit = (data) => {
 
 App.on_laser_hit_safe_zone = (data) => {
   App.remove_laser(data.laser.id)
+}
+
+App.update_lasers = (data) => {
+  App.laser_created = false
+
+  for (let laser_group of data.lasers) {
+    for (let laser_data of laser_group) {
+      let laser = App.get_or_create_laser(laser_data)
+      laser.image.x = laser_data.x + (laser.width / 2)
+      laser.image.y = laser_data.y + (laser.height / 2)
+      laser.image.rotation = laser_data.rotation
+    }
+  }
+
+  if (App.laser_created) {
+    App.refresh_stage()
+  }
+}
+
+App.get_or_create_laser = (data) => {
+  let laser = App.get_laser_by_id(data.id)
+
+  if (!laser) {
+    laser = new Laser(data)
+    App.add_to_stage(laser.image, false)
+    App.lasers.push(laser)
+    App.laser_created = true
+  }
+
+  return laser
+}
+
+App.get_laser_by_id = (id) => {
+  for (let laser of App.lasers) {
+    if (laser.id === id) {
+      return laser
+    }
+  }
 }

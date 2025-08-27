@@ -7,7 +7,6 @@ App.prepare_game = () => {
   App.start_socket()
   App.get_username()
   App.do_game_update()
-  App.game_loop()
 }
 
 App.do_game_update = () => {
@@ -62,16 +61,16 @@ App.get_username = () => {
   App.socket.emit(`adduser`, {username: App.username})
 }
 
-App.game_loop = () => {
-  if (App.ship) {
-    App.move()
-    App.stage.update()
-  }
-
-  setTimeout(App.game_loop, 1000 / 60)
-}
-
 App.on_disconnection = (data) => {
   App.chat_msg(`➡️ ${data.username} has left`)
   App.remove_ship(data.username)
+}
+
+App.on_game_update = (data) => {
+  if (App.update_ships(data)) {
+    App.update_minimap()
+  }
+
+  App.update_lasers(data)
+  App.update_hud()
 }

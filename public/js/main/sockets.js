@@ -37,8 +37,8 @@ App.start_socket = () => {
     else if (data.type === `image_error`) {
       App.chat_msg(`Image search failed: ${data.message}`)
     }
-    else if (data.type === `update_ships`) {
-      App.on_update_ships(data)
+    else if (data.type === `game_update`) {
+      App.on_game_update(data)
     }
     else if (data.type === `laser_fired`) {
       App.create_lasers(data)
