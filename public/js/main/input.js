@@ -1,3 +1,5 @@
+const SPACE_PRESS_DELAY = 225
+
 App.activate_key_detection = () => {
   DOM.ev(`#canvas`, `click`, () => {
     DOM.el(`#chat_input`).blur()
@@ -64,7 +66,7 @@ App.activate_key_detection = () => {
     }
     else if (e.key === ` `) {
       if (input.value.trim() === ``) {
-        if ((Date.now() - App.space_press_date) < 200) {
+        if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
           App.fire_laser()
         }
 

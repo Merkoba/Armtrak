@@ -68,10 +68,6 @@ App.create_enemy_laser = (enemy_laser) => {
 }
 
 App.laser_sound = (data) => {
-  if (!App.sound) {
-    return
-  }
-
   let dx = data.x - App.ship.container.x
   let dy = data.y - App.ship.container.y
   let distance = Math.sqrt((dx * dx) + (dy * dy))

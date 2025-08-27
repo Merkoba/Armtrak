@@ -124,10 +124,7 @@ App.show_explosion = (x, y) => {
   explosion_animation.y = y - 30
   explosion_animation.currentFrame = 0
   App.stage.addChild(explosion_animation)
-
-  if (App.sound) {
-    App.play_audio(`explosion`)
-  }
+  App.play_audio(`explosion`)
 }
 
 App.on_destroyed = (data) => {
