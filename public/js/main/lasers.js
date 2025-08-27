@@ -33,50 +33,6 @@ App.setup_lasers = () => {
   App.laser_charge_img.src = `img/laser_charge.png`
 }
 
-App.create_lasers = (data) => {
-  if (data.username === App.ship.username) {
-    App.stop_audio(`charge`)
-  }
-
-  for (let item of data.lasers) {
-    let laser = {}
-    let laser_image
-
-    if (data.kind === `normal`) {
-      laser_image = new createjs.Bitmap(App.laser_img)
-    }
-    else if (data.kind === `charge`) {
-      laser_image = new createjs.Bitmap(App.laser_charge_img)
-    }
-
-    let container = new createjs.Container()
-    laser.container = container
-    container.x = item.x
-    container.y = item.y
-    laser.distance = 0
-    let laser_width = App.laser_img.width
-    let laser_height = App.laser_img.height
-    laser_image.regX = laser_width / 2
-    laser_image.regY = laser_height / 2
-    laser_image.x = laser_width / 2
-    laser_image.y = laser_height / 2
-    laser_image.rotation = item.rotation
-    container.addChild(laser_image)
-    App.stage.addChild(container)
-
-    let velocities = App.get_vector_velocities(container, item.speed)
-    laser.vx = velocities[0]
-    laser.vy = velocities[1]
-    laser.id = item.id
-    laser.username = data.username
-
-    laser.max_distance = item.max_distance
-    App.lasers.push(laser)
-  }
-
-  App.laser_sound(data)
-}
-
 App.fire_laser = () => {
   App.socket.emit(`fire_laser`)
 }
@@ -130,13 +86,14 @@ App.laser_sound = (data) => {
 }
 
 App.remove_laser = (id) => {
-  for (let [i, laser] of App.lasers.entries()) {
+  App.lasers = App.lasers.filter((laser) => {
     if (laser.id === id) {
-      App.stage.removeChild(laser.container)
-      App.lasers.splice(i, 1)
-      break
+      App.stage.removeChild(laser.image)
+      return false
     }
-  }
+
+    return true
+  })
 }
 
 App.on_laser_hit = (data) => {
@@ -149,7 +106,7 @@ App.on_laser_hit_safe_zone = (data) => {
 }
 
 App.update_lasers = (data) => {
-  App.laser_created = false
+  let laser_ids = []
 
   for (let laser_group of data.lasers) {
     for (let laser_data of laser_group) {
@@ -157,12 +114,20 @@ App.update_lasers = (data) => {
       laser.image.x = laser_data.x
       laser.image.y = laser_data.y
       laser.image.rotation = laser_data.rotation
+      laser_ids.push(laser.id)
     }
   }
 
-  if (App.laser_created) {
-    App.refresh_stage()
-  }
+  App.lasers = App.lasers.filter((laser) => {
+    if (!laser_ids.includes(laser.id)) {
+      App.stage.removeChild(laser.image)
+      return false
+    }
+
+    return true
+  })
+
+  return data.lasers.length > 0
 }
 
 App.get_or_create_laser = (data) => {
@@ -172,7 +137,6 @@ App.get_or_create_laser = (data) => {
     laser = new Laser(data)
     App.add_to_stage(laser.image, false)
     App.lasers.push(laser)
-    App.laser_created = true
   }
 
   return laser

@@ -13,6 +13,7 @@ class Ship {
     this.kills = data.kills
     this.container = null
     this.image = null
+    this.upgrades = 0
   }
 }
 
@@ -178,6 +179,7 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
+  let og_upgrades = ship.upgrades
   App.copy_obj(src, ship, [`rotation`, `x`, `y`, `visible`])
 
   if (ship.image) {
@@ -188,6 +190,10 @@ App.copy_ship = (src, ship = App.ship) => {
     ship.container.x = src.x
     ship.container.y = src.y
     ship.container.visible = src.visible
+  }
+
+  if (ship.upgrades !== og_upgrades) {
+    App.update_hud()
   }
 }
 

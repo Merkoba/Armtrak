@@ -1,10 +1,8 @@
 const tps = (t) => 1000 / t
 
-// Network
 const SIMULATION_DELAY = tps(60)
 const NETWORK_DELAY = tps(20)
 
-// Ship
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
@@ -16,7 +14,7 @@ const SPEED_STEP = 0.1
 const SPEED_STEP_REDUCE = 0.038
 
 const MAX_LASER_LEVEL = 5
-const MIN_LASER_LEVEL = 1
+const MIN_LASER_LEVEL = 3
 const LASER_UPGRADE_STEP = 1
 const LASER_HIT = 10
 const LASER_HIT_CHARGE = 25
@@ -65,6 +63,7 @@ module.exports = (io, App) => {
       this.vy = 0
       this.width = App.vars.ship_width
       this.height = App.vars.ship_height
+      this.upgrades = 0
 
       Ship.id += 1
       this.update_box()
@@ -237,7 +236,7 @@ module.exports = (io, App) => {
         App.check_safe_zone(laser)
 
         if (laser.in_safe_zone) {
-          App.lasers.splice(i, 1)
+          laser_group.splice(i, 1)
           i += 1
 
           io.sockets.emit(`update`, {
@@ -250,7 +249,7 @@ module.exports = (io, App) => {
 
           if (ship_hit) {
             App.ship_hit(ship_hit, laser)
-            App.lasers.splice(i, 1)
+            laser_group.splice(i, 1)
             i -= 1
 
             io.sockets.emit(`update`, {
@@ -306,7 +305,7 @@ module.exports = (io, App) => {
           }
         }
         else {
-          App.lasers.splice(i, 1)
+          laser_group.splice(i, 1)
           i -= 1
         }
       }
@@ -441,6 +440,7 @@ module.exports = (io, App) => {
       what = `speed`
     }
 
+    ship.upgrades += 1
     let socket = App.get_socket_by_username(ship.username)
 
     if (socket) {

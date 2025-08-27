@@ -40,9 +40,6 @@ App.start_socket = () => {
     else if (data.type === `game_update`) {
       App.on_game_update(data)
     }
-    else if (data.type === `laser_fired`) {
-      App.create_lasers(data)
-    }
     else if (data.type === `laser_hit`) {
       App.on_laser_hit(data)
     }
