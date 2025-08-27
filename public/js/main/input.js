@@ -80,7 +80,8 @@ App.activate_key_detection = () => {
   App.space_charge_debouncer = App.create_debouncer(() => {
     App.space_press = true
     App.activity = true
-  }, 250)
+    App.play_audio(`charge`)
+  }, 200)
 }
 
 App.start_space_charge = () => {
@@ -92,6 +93,7 @@ App.cancel_space_charge = () => {
   App.space_charge_debouncer.cancel()
   App.space_press_date = Date.now()
   App.space_press = false
+  App.stop_audio(`charge`)
 }
 
 App.setup_clicks = () => {
@@ -113,6 +115,7 @@ App.setup_clicks = () => {
 App.setup_focus = () => {
   document.addEventListener(`blur`, () => {
     App.reset_arrows()
+    App.cancel_space_charge()
   })
 }
 

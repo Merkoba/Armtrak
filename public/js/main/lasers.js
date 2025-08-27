@@ -6,6 +6,10 @@ App.setup_lasers = () => {
 }
 
 App.create_lasers = (data) => {
+  if (data.username === App.ship.username) {
+    App.stop_audio(`charge`)
+  }
+
   for (let item of data.lasers) {
     let laser = {}
     let laser_image

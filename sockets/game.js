@@ -755,6 +755,7 @@ module.exports = (io, App) => {
       type: `laser_fired`,
       x: ship.x,
       y: ship.y,
+      username: ship.username,
       lasers: laser_objs,
       kind,
     })

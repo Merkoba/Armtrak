@@ -169,6 +169,17 @@ App.play_audio = async (what) => {
   source.start(0)
 }
 
+App.stop_audio = (what) => {
+  App.audios = App.audios.filter((source) => {
+    if (source.type === what) {
+      source.stop()
+      return false
+    }
+
+    return true
+  })
+}
+
 App.create_debouncer = (func, delay) => {
   if (typeof func !== `function`) {
     App.error(`Invalid debouncer function`)
