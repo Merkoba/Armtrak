@@ -23,8 +23,8 @@ App.create_lasers = (data) => {
 
     let container = new createjs.Container()
     laser.container = container
-    container.x = data.x
-    container.y = data.y
+    container.x = item.x
+    container.y = item.y
     laser.distance = 0
     let laser_width = App.laser_img.width
     let laser_height = App.laser_img.height
