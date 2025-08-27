@@ -113,10 +113,28 @@ App.setup_clicks = () => {
 }
 
 App.setup_focus = () => {
-  document.addEventListener(`blur`, () => {
+  DOM.ev(document, `blur`, () => {
     App.reset_arrows()
     App.cancel_space_charge()
   })
+
+  DOM.ev(window, `resize`, () => {
+    App.scroll_to_bottom()
+  })
+}
+
+App.scroll_to_bottom = () => {
+  setTimeout(() => {
+    let el = DOM.el(`#middle`)
+    let main = DOM.el(`#main`)
+
+    if (el) {
+      el.scrollTo({
+        top: main.scrollHeight,
+        behavior: `smooth`,
+      })
+    }
+  }, 1000)
 }
 
 App.reset_arrows = () => {

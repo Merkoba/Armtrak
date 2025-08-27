@@ -32,6 +32,7 @@ body, html {
 	display: flex;
 	flex-direction: row;
 	justify-content: flex-end;
+	overflow-y: auto;
 }
 
 #bottom {
@@ -81,18 +82,15 @@ body, html {
 }
 
 #chat_main {
-	background-color: rgb(96, 98, 101);
+	background-color: rgb(46, 47, 49);
 	flex-grow: 1;
 	flex-shrink: 1;
 	position: relative;
 }
 
 #chat_area_parent {
-	position: absolute;
 	max-width: 100%;
 	width: 100%;
-	top: 0px;
-	bottom: 2em;
 	padding-top: 1rem;
 	padding-bottom: 1rem;
 	background-color: rgb(46, 47, 49);

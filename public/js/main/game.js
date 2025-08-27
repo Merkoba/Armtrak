@@ -10,6 +10,7 @@ App.prepare_game = () => {
   App.setup_focus()
   App.create_stage()
   App.show_safe_zone()
+  App.scroll_to_bottom()
   App.start_socket()
   App.do_game_update()
   App.game_loop()

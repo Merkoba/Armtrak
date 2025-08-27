@@ -34,8 +34,12 @@ App.goto_bottom = () => {
   DOM.el(`#chat_area`).scrollTop = DOM.el(`#chat_area`).scrollHeight
 }
 
-App.start_chat = () => {
+App.focus_chat = () => {
   DOM.el(`#chat_input`).focus()
+}
+
+App.start_chat = () => {
+  App.focus_chat()
   App.goto_bottom()
 }
 
