@@ -1,10 +1,13 @@
 const express = require(`express`)
 const router = express.Router()
 
-router.get(`/`, function(req, res, next) {
-  let c = {}
-  c.title = `trak`
-  res.render(`main`, c)
-})
+module.exports = (routes, vars) => {
+  routes.router = router
 
-module.exports = router
+  routes.router.get(`/`, function(req, res, next) {
+    let c = {}
+    c.title = `trak`
+    c.version = vars.version
+    res.render(`main`, c)
+  })
+}

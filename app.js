@@ -1,8 +1,13 @@
 const fs = require(`fs`)
-const express = require(`express`)
 const path = require(`path`)
+
+let vars_path = path.join(__dirname, `vars.json`)
+let vars_content = JSON.parse(fs.readFileSync(vars_path, `utf8`))
+
+const express = require(`express`)
 const bodyParser = require(`body-parser`)
-const routes = require(`./routes/index`)
+const routes = {}
+require(`./routes/index`)(routes, vars_content)
 
 let app = express()
 
@@ -16,7 +21,7 @@ app.use(bodyParser.json())
 app.use(bodyParser.urlencoded({extended: false}))
 app.use(express.static(path.join(__dirname, `public`)))
 
-app.use(`/`, routes)
+app.use(`/`, routes.router)
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {
@@ -65,8 +70,6 @@ function bundle_main() {
     }
   }
 
-  let vars_path = path.join(__dirname, `vars.json`)
-  let vars_content = JSON.parse(fs.readFileSync(vars_path, `utf8`))
   contents.push(`App.vars = ${JSON.stringify(vars_content, null, 2)}`)
 
   let bundle = contents.join(`\n\n`)
