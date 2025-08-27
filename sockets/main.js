@@ -2,7 +2,6 @@ const fs = require(`fs`)
 const path = require(`path`)
 
 module.exports = (io, App) => {
-  App.usernames = []
   App.images = []
   App.youtube_key = ``
   App.image_instance = ``
