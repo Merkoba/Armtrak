@@ -1,6 +1,7 @@
 class PlacedImage {
   constructor(data) {
     this.url = data.url
+    this.date = data.date
     this.loaded = false
     this.bitmap = null
     this.width = 0
@@ -106,7 +107,7 @@ App.push_image = (image) => {
     let excess = App.images.slice(0, App.images.length - App.vars.max_images)
 
     for (let image of excess) {
-      App.remove_from_stage(image, false)
+      App.remove_from_stage(image.bitmap, false)
     }
 
     App.images = App.images.slice(-App.vars.max_images)
@@ -153,7 +154,7 @@ App.img_search = (q) => {
 
 App.clear_images = () => {
   for (let image of App.images) {
-    App.remove_from_stage(image, false)
+    App.remove_from_stage(image.bitmap, false)
   }
 
   App.images = []

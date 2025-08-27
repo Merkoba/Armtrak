@@ -87,12 +87,26 @@ App.move_stage = (x, y) => {
 }
 
 App.z_order = () => {
+  let items = []
+  let images = [...App.images].sort((a, b) => a.date - b.date)
+
+  for (let image of images) {
+    items.push(image.container)
+  }
+
   if (App.safe_zone) {
-    App.stage.setChildIndex(App.safe_zone, App.stage.numChildren - 1)
+    items.push(App.safe_zone)
   }
 
   for (let ship of App.ships) {
-    App.stage.setChildIndex(ship.container, App.stage.numChildren - 1)
+    items.push(ship.container)
+  }
+
+  items = items.filter(item => App.stage.contains(item))
+    .sort((a, b) => App.stage.getChildIndex(a) - App.stage.getChildIndex(b))
+
+  for (let item of items) {
+    App.stage.setChildIndex(item, App.stage.numChildren - 1)
   }
 }
 

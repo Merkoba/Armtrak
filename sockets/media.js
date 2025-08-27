@@ -8,6 +8,7 @@ module.exports = (io, App) => {
         y: data.y,
         title: data.title,
         username: socket.ak_username,
+        date: Date.now(),
       }
 
       App.add_image(obj)
