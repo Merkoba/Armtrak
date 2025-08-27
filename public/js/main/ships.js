@@ -29,7 +29,7 @@ App.update_ships = (data) => {
     let visibility_change = ship.container.visible !== item.visible
     let rotation_change = ship.image.rotation !== item.rotation
 
-    App.copy_ship(item)
+    App.copy_ship(item, ship)
 
     if (ship.updated) {
       if (!x_change && !y_change && !rotation_change && !visibility_change) {
