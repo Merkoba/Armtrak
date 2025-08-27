@@ -19,6 +19,7 @@ module.exports = (io, App) => {
 
   App.init = () => {
     App.read_file(`images`, `json`, [])
+    App.read_file(`youtube`, `json`)
     App.start_game()
   }
 

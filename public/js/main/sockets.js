@@ -22,6 +22,7 @@ App.start_socket = () => {
       App.already_playing(data)
     }
     else if (data.type === `on_join`) {
+      console.log(data.youtube)
       App.on_join(data)
     }
     else if (data.type === `youtube_result`) {

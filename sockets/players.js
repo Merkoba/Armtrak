@@ -58,4 +58,45 @@ module.exports = (io, App) => {
 
     socket.disconnect()
   }
+
+  App.on_add_user = (socket, data) => {
+    let username = App.clean_username(data.username)
+
+    if (!username || (username.length > App.max_username_length)) {
+      socket.disconnect()
+      return
+    }
+
+    if (App.get_socket_by_username(username)) {
+      socket.emit(`update`, {
+        type: `already`,
+        username,
+      })
+
+      socket.disconnect()
+      return
+    }
+
+    socket.ak_username = App.add_username(username)
+    App.create_ship(socket)
+
+    socket.emit(`update`, {
+      type: `on_join`,
+      username: socket.ak_username,
+      ship: socket.ak_ship,
+      youtube: App.youtube,
+    })
+
+    socket.broadcast.emit(`update`, {
+      type: `joined`,
+      username: socket.ak_username,
+    })
+
+    if (App.images.length) {
+      for (let image of App.images) {
+        image.silent = true
+        io.sockets.emit(`update`, image)
+      }
+    }
+  }
 }

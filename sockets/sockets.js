@@ -1,44 +1,7 @@
 module.exports = (io, App) => {
   io.on(`connection`, (socket) => {
-    socket.on(`adduser`, (data) => {
-      let username = App.clean_username(data.username)
-
-      if (!username || (username.length > App.max_username_length)) {
-        socket.disconnect()
-        return
-      }
-
-      if (App.get_socket_by_username(username)) {
-        socket.emit(`update`, {
-          type: `already`,
-          username,
-        })
-
-        socket.disconnect()
-        return
-      }
-
-      socket.ak_username = App.add_username(username)
-      App.create_ship(socket)
-
-      socket.emit(`update`, {
-        type: `on_join`,
-        username: socket.ak_username,
-        youtube: App.read_file(`youtube`),
-        ship: socket.ak_ship,
-      })
-
-      socket.broadcast.emit(`update`, {
-        type: `joined`,
-        username: socket.ak_username,
-      })
-
-      if (App.images.length) {
-        for (let image of App.images) {
-          image.silent = true
-          io.sockets.emit(`update`, image)
-        }
-      }
+    socket.on(`add_user`, (data) => {
+      App.on_add_user(socket, data)
     })
 
     socket.on(`sendchat`, (data) => {

@@ -58,7 +58,7 @@ App.get_username = () => {
     }
   }
 
-  App.socket.emit(`adduser`, {username: App.username})
+  App.socket.emit(`add_user`, {username: App.username})
 }
 
 App.on_disconnection = (data) => {
