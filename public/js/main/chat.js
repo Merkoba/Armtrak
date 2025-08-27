@@ -96,6 +96,7 @@ App.show_intro = () => {
   App.chat_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
   App.chat_msg(`Upgrade your ship by destroying other players`)
   App.chat_msg(`Go to the Safe Zone in the center to avoid damage`)
+  App.chat_msg(`The green dots on the minimap represent placed images`)
 }
 
 App.clear_chat_input = () => {
