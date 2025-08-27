@@ -18,9 +18,13 @@ Armtrak is a multiplayer space shooting game. It's based on Node.js and EaselJS.
 
 Here are some screenshots:
 
+First version:
+
 ![](screenshots/1.jpg)
 
 ![](screenshots/2.jpg)
+
+Newer version:
 
 ![](screenshots/demo.gif)
 
