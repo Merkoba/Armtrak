@@ -45,6 +45,11 @@ App.on_join = (data) => {
   App.update_minimap()
   App.greet(data.username)
   App.show_intro()
+
+  setTimeout(() => {
+    App.update_stage()
+    App.refresh_stage()
+  }, 800)
 }
 
 App.on_upgrade = (data) => {
