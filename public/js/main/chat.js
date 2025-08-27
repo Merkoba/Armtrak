@@ -89,14 +89,20 @@ App.already_playing = (data) => {
   App.chat_msg(`${data.username} is already playing. Refresh and try again`)
 }
 
+
+App.intro_msg = (s) => {
+  let ico = `👨🏻‍🚀`
+  App.chat_msg(`${ico} ${s}.`)
+}
+
 App.show_intro = () => {
-  App.chat_msg(`Move with the arrow keys and shoot with spacebar`)
-  App.chat_msg(`Press and hold spacebar for a while to make a charged laser`)
-  App.chat_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
-  App.chat_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
-  App.chat_msg(`Upgrade your ship by destroying other players`)
-  App.chat_msg(`Go to the Safe Zone in the center to avoid damage`)
-  App.chat_msg(`The green dots on the minimap represent placed images`)
+  App.intro_msg(`Move with the arrow keys and shoot with spacebar`)
+  App.intro_msg(`Press and hold spacebar for a while to make a charged laser`)
+  App.intro_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
+  App.intro_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
+  App.intro_msg(`Upgrade your ship by destroying other players`)
+  App.intro_msg(`Go to the Safe Zone in the center to avoid damage`)
+  App.intro_msg(`The green dots on the minimap represent placed images`)
 }
 
 App.clear_chat_input = () => {
