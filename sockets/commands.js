@@ -15,12 +15,13 @@ module.exports = (io, App) => {
         App.clear_images()
       }
       else if (cmd === `stop_youtube`) {
-        App.write_file(`youtube`, ``, false)
-        App.youtube = undefined
-
-        io.sockets.emit(`update`, {
-          type: `stop_youtube`,
-        })
+        App.stop_youtube()
+      }
+      else if (cmd === `enable_nsfw`) {
+        App.enable_nsfw()
+      }
+      else if (cmd === `disable_nsfw`) {
+        App.disable_nsfw()
       }
     }
     else if (cmd.startsWith(`kick `)) {

@@ -72,7 +72,7 @@ module.exports = (io, App) => {
 
     let https = require(`https`)
     let encoded_query = encodeURIComponent(query)
-    let url = `${App.image_instance}/api/v1/images?s=${encoded_query}&scraper=${App.image_scraper}`
+    let url = `${App.image_instance}/api/v1/images?s=${encoded_query}&scraper=${App.image_scraper}&nsfw=${App.nsfw}`
 
     https.get(url, (res) => {
       let data = ``
@@ -257,5 +257,22 @@ module.exports = (io, App) => {
     })
 
     App.clean_unused_images()
+  }
+
+  App.enable_nsfw = () => {
+    App.write_file(`nsfw`, `yes`)
+  }
+
+  App.disable_nsfw = () => {
+    App.write_file(`nsfw`, `no`)
+  }
+
+  App.stop_youtube = () => {
+    App.write_file(`youtube`, ``, false)
+    App.youtube = undefined
+
+    io.sockets.emit(`update`, {
+      type: `stop_youtube`,
+    })
   }
 }

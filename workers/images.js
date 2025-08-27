@@ -1,6 +1,7 @@
 const {parentPort} = require(`worker_threads`)
 const fs = require(`fs`)
 const path = require(`path`)
+const http = require(`http`)
 const https = require(`https`)
 const sharp = require(`sharp`)
 
@@ -45,8 +46,9 @@ async function download_image(url) {
 
     await new Promise((resolve, reject) => {
       let file = fs.createWriteStream(temp_file_path)
+      let protocol = url.startsWith(`https`) ? https : http
 
-      https.get(url, (response) => {
+      protocol.get(url, (response) => {
         if (response.statusCode !== 200) {
           reject(new Error(`Failed to download image: ${response.statusCode}`))
           return

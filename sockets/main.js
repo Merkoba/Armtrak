@@ -20,6 +20,12 @@ module.exports = (io, App) => {
   App.init = () => {
     App.read_file(`images`, `json`, [])
     App.read_file(`youtube`, `json`)
+    App.read_file(`nsfw`)
+
+    if (!App.nsfw) {
+      App.write_file(`nsfw`, `no`)
+    }
+
     App.start_game()
   }
 
