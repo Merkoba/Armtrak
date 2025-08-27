@@ -755,6 +755,11 @@ module.exports = (io, App) => {
 
     for (let laser of lasers) {
       laser.kind = kind
+
+      if (kind === `charge`) {
+        laser.max_distance *= 2
+      }
+
       laser_objs.push(laser.to_obj())
     }
 
@@ -806,7 +811,7 @@ module.exports = (io, App) => {
       return [x, y]
     }
 
-    if ((direction >= 181) && (direction <= 269)) {
+    if ((direction > 180) && (direction < 270)) {
       angle = App.to_radians(270 - direction)
       x = - Math.cos(angle) * speed
       y = Math.sin(angle) * speed
