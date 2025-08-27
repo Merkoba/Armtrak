@@ -1,3 +1,6 @@
+const fs = require(`fs`)
+const path = require(`path`)
+
 module.exports = (io, App) => {
   App.on_image_placed = (data) => {
     let url = `images/render/${data.name}`
@@ -11,6 +14,7 @@ module.exports = (io, App) => {
         title: data.title,
         username: data.username,
         date: Date.now(),
+        name: data.name,
       }
 
       App.add_image(obj)
@@ -207,5 +211,47 @@ module.exports = (io, App) => {
     }
 
     App.write_file(`images`, JSON.stringify(App.images), false)
+    App.clean_unused_images()
+  }
+
+  App.clean_unused_images = () => {
+    let render_dir = path.join(__dirname, `../public/images/render`)
+
+    fs.readdir(render_dir, (err, files) => {
+      if (err) {
+        console.error(`Failed to read render directory:`, err)
+        return
+      }
+
+      let valid_names = new Set(App.images.map(image => image.name))
+
+      files.forEach(file => {
+        let name = path.basename(file)
+
+        if (!valid_names.has(name)) {
+          let file_path = path.join(render_dir, file)
+
+          fs.unlink(file_path, (err) => {
+            if (err) {
+              console.error(`Failed to delete file ${file}:`, err)
+            }
+            else {
+              console.log(`Deleted unused image: ${file}`)
+            }
+          })
+        }
+      })
+    })
+  }
+
+  App.clear_images = () => {
+    App.write_file(`images`, ``, false)
+    App.images = []
+
+    io.sockets.emit(`update`, {
+      type: `clear_images`,
+    })
+
+    App.clean_unused_images()
   }
 }
