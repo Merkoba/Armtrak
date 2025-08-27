@@ -35,11 +35,6 @@ module.exports = (io, App) => {
 
   App.write_file = (what, value, set = true) => {
     value = value.trim()
-
-    if (!value) {
-      return
-    }
-
     let file_path = path.join(__dirname, `../data/${what}.txt`)
 
     if (!fs.existsSync(file_path)) {

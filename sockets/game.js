@@ -27,6 +27,7 @@ const SAFE_ZONE_WIDTH = 150
 const SAFE_ZONE_HEIGHT = 150
 const ROTATION_STEP = 2
 const RESPAWN_TIME = 5 * 1000
+const INV_TIME = 5 * 1000
 
 module.exports = (io, App) => {
   class Ship {
@@ -64,6 +65,7 @@ module.exports = (io, App) => {
       this.width = App.vars.ship_width
       this.height = App.vars.ship_height
       this.upgrades = 0
+      this.spawn_time = Date.now()
 
       Ship.id += 1
       this.update_box()
@@ -245,7 +247,7 @@ module.exports = (io, App) => {
           })
         }
         else {
-          let ship_hit = App.check_enemy_collision(laser)
+          let ship_hit = App.check_ship_collision(laser)
 
           if (ship_hit) {
             App.ship_hit(ship_hit, laser)
@@ -372,6 +374,7 @@ module.exports = (io, App) => {
       ship.model = App.get_random_int(1, 15)
       ship.kills = 0
       ship.visible = true
+      ship.spawn_time = Date.now()
     }, RESPAWN_TIME)
   }
 
@@ -513,22 +516,30 @@ module.exports = (io, App) => {
     App.safe_zone.radius_squared = Math.pow(SAFE_ZONE_HEIGHT / 2, 2)
   }
 
-  App.check_enemy_collision = (laser) => {
+  App.check_ship_collision = (laser) => {
+    let now = Date.now()
+
     for (let ship of App.ships) {
       if (laser.ship === ship) {
         continue
       }
 
       if (!ship.box) {
-        return null
+        continue
       }
 
-      if (ship.visible) {
-        let {x1, x2, y1, y2} = ship.box
+      if (!ship.visible) {
+        continue
+      }
 
-        if ((laser.x >= x1) && (laser.x <= x2) && (laser.y >= y1) && (laser.y <= y2)) {
-          return ship
-        }
+      if ((now - ship.spawn_time) < INV_TIME) {
+        continue
+      }
+
+      let {x1, x2, y1, y2} = ship.box
+
+      if ((laser.x >= x1) && (laser.x <= x2) && (laser.y >= y1) && (laser.y <= y2)) {
+        return ship
       }
     }
 

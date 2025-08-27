@@ -73,5 +73,6 @@ App.on_game_update = (data) => {
   if (updated_ships || updated_lasers) {
     App.update_stage()
     App.refresh_stage()
+    App.update_camera()
   }
 }

@@ -22,61 +22,26 @@ App.update_ships = (data) => {
   let changed = false
 
   for (let item of data.ships) {
-    if (App.ship && (App.ship.username === item.username)) {
-      if (!App.ship.container || !App.ship.image) {
+    let ship = App.get_or_create_ship(item)
+    let x_change = ship.x !== item.x
+    let y_change = ship.y !== item.y
+    let model_change = ship.model !== item.model
+    let visibility_change = ship.container.visible !== item.visible
+    let rotation_change = ship.image.rotation !== item.rotation
+
+    App.copy_ship(item)
+
+    if (ship.updated) {
+      if (!x_change && !y_change && !rotation_change && !visibility_change) {
         continue
       }
-
-      let diff_x = item.x - App.ship.container.x
-      let diff_y = item.y - App.ship.container.y
-      let og_model = App.ship.model
-      let visibility_change = App.ship.container.visible !== item.visible
-      let rotation_change = App.ship.image.rotation !== item.rotation
-
-      App.copy_ship(item)
-
-      if (App.ship.updated) {
-        if ((diff_x === 0) && (diff_y === 0) && !rotation_change && !visibility_change) {
-          continue
-        }
-      }
-
-      changed = true
-      App.ship.updated = true
-
-      if (og_model !== item.model) {
-        let image = new Image()
-        image.src = `img/naves/nave${item.model}.png`
-        App.ship.container.children[0].image = image
-      }
-
-      App.update_camera()
     }
-    else {
-      let ship = App.get_or_create_ship(item)
 
-      if (ship) {
-        let visibility_change = ship.container.visible !== item.visible
-        let rotation_change = ship.image.rotation !== item.rotation
-        App.copy_ship(item, ship)
+    changed = true
+    ship.updated = true
 
-        if (ship.updated) {
-          if ((ship.container.x === item.x) &&
-          (ship.container.y === item.y) &&
-          !rotation_change && !visibility_change) {
-            continue
-          }
-        }
-
-        changed = true
-        ship.updated = true
-
-        if (ship.model !== item.model) {
-          let image = new Image()
-          image.src = `img/naves/nave${item.model}.png`
-          ship.container.children[0].image = image
-        }
-      }
+    if (model_change) {
+      App.update_model(ship)
     }
   }
 
@@ -187,7 +152,7 @@ App.create_label = (username) => {
 
 App.copy_ship = (src, ship = App.ship) => {
   let og_upgrades = ship.upgrades
-  App.copy_obj(src, ship, [`rotation`, `x`, `y`, `visible`])
+  App.copy_obj(src, ship, [`rotation`, `visible`])
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -210,4 +175,11 @@ App.get_ship_by_username = (uname) => {
       return ship
     }
   }
+}
+
+App.update_model = (ship) => {
+  console.info(`Updating model: ${ship.model}`)
+  let image = new Image()
+  image.src = `img/naves/nave${ship.model}.png`
+  ship.container.children[0].image = image
 }

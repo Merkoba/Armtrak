@@ -1,11 +1,10 @@
 {
-    "bg_height": 2500,
-    "bg_width": 2500,
+    "bg_height": 2400,
+    "bg_width": 2400,
     "ship_width": 24,
     "ship_height": 24,
     "laser_width": 24,
     "laser_height": 24,
     "max_chat_message_length": 500,
     "max_images": 20
-
 }
