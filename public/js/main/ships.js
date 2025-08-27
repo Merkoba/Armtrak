@@ -14,6 +14,7 @@ class Ship {
     this.container = null
     this.image = null
     this.upgrades = 0
+    this.updated = false
   }
 }
 
@@ -34,11 +35,14 @@ App.update_ships = (data) => {
 
       App.copy_ship(item)
 
-      if ((diff_x === 0) && (diff_y === 0) && !rotation_change && !visibility_change) {
-        continue
+      if (App.ship.updated) {
+        if ((diff_x === 0) && (diff_y === 0) && !rotation_change && !visibility_change) {
+          continue
+        }
       }
 
       changed = true
+      App.ship.updated = true
 
       if (og_model !== item.model) {
         let image = new Image()
@@ -56,13 +60,16 @@ App.update_ships = (data) => {
         let rotation_change = ship.image.rotation !== item.rotation
         App.copy_ship(item, ship)
 
-        if ((ship.container.x === item.x) &&
-        (ship.container.y === item.y) &&
-        !rotation_change && !visibility_change) {
-          continue
+        if (ship.updated) {
+          if ((ship.container.x === item.x) &&
+          (ship.container.y === item.y) &&
+          !rotation_change && !visibility_change) {
+            continue
+          }
         }
 
         changed = true
+        ship.updated = true
 
         if (ship.model !== item.model) {
           let image = new Image()
