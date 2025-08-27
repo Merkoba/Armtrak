@@ -6,6 +6,8 @@ class PlacedImage {
   }
 }
 
+const imageWorker = new Worker(`image_worker.js`)
+
 App.setup_images = () => {
   setInterval(() => {
     let image = App.get_unloaded_image()
@@ -15,8 +17,7 @@ App.setup_images = () => {
     }
 
     image.loaded = true
-    let img = new Image()
-    img.src = image.url
+    imageWorker.postMessage(image.url)
     console.info(`Loading: ${image.url}`)
   }, 5 * 1000)
 }
@@ -62,15 +63,15 @@ App.place_image = (url, title) => {
     let image = new createjs.Bitmap(img)
 
     if ((img.width > 1000) || (img.height > 1000)) {
-      image.bitmap.x = App.ship.container.x - ((img.width / 3) / 2) + (App.ship.width / 2)
-      image.bitmap.y = App.ship.container.y - ((img.height / 3) / 2) + (App.ship.height / 2)
+      image.x = App.ship.container.x - ((img.width / 3) / 2) + (App.ship.width / 2)
+      image.y = App.ship.container.y - ((img.height / 3) / 2) + (App.ship.height / 2)
     }
     else {
-      image.bitmap.x = App.ship.container.x - (img.width / 2) + (App.ship.width / 2)
-      image.bitmap.y = App.ship.container.y - (img.height / 2) + (App.ship.height / 2)
+      image.x = App.ship.container.x - (img.width / 2) + (App.ship.width / 2)
+      image.y = App.ship.container.y - (img.height / 2) + (App.ship.height / 2)
     }
 
-    App.socket.emit(`image_placed`, {url, x: image.bitmap.x, y: image.bitmap.y, title})
+    App.socket.emit(`image_placed`, {url, x: image.x, y: image.y, title})
   }
 
   img.onerror = function() {
