@@ -45,14 +45,16 @@ module.exports = (io, App) => {
       value = App.add_https(value)
     }
 
-    fs.writeFile(file_path, value, (err) => {
-      if (err) {
-        console.error(`Failed to update ${what}.txt:`, err.message)
-      }
-      else if (set) {
+    try {
+      fs.writeFileSync(file_path, value)
+
+      if (set) {
         App[what] = value
       }
-    })
+    }
+    catch {
+      console.error(`Failed to update ${what}.txt:`, err.message)
+    }
   }
 
   App.add_https = (url) => {

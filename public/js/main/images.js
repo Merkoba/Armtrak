@@ -158,6 +158,7 @@ App.clear_images = () => {
   }
 
   App.images = []
+  App.update_stage()
   App.refresh_stage()
 }
 

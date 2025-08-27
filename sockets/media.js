@@ -1,13 +1,15 @@
 module.exports = (io, App) => {
-  App.on_image_placed = (socket, data) => {
-    if (socket.ak_username !== undefined) {
+  App.on_image_placed = (data) => {
+    let url = `images/render/${data.name}`
+
+    if (data.username !== undefined) {
       let obj = {
         type: `image_placed`,
-        url: data.url,
+        url,
         x: data.x,
         y: data.y,
         title: data.title,
-        username: socket.ak_username,
+        username: data.username,
         date: Date.now(),
       }
 

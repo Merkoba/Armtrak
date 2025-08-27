@@ -1,23 +1,23 @@
 const {Worker} = require(`worker_threads`)
 const IMAGE_WORKER = new Worker(`${__dirname}/../workers/images.js`)
 
-IMAGE_WORKER.on(`message`, (result) => {
-  if (result.type === `result`) {
-    socket.emit(`update`, {type: `image_processed`, result: result.result})
-  }
-})
-
-IMAGE_WORKER.on(`error`, (error) => {
-  console.error(`Worker error:`, error);
-})
-
-IMAGE_WORKER.on(`exit`, (code) => {
-  if (code !== 0) {
-    console.error(`Worker stopped with exit code ${code}.`)
-  }
-})
-
 module.exports = (io, App) => {
+  IMAGE_WORKER.on(`message`, (result) => {
+    if (result.type === `result`) {
+      App.on_image_placed(result.data)
+    }
+  })
+
+  IMAGE_WORKER.on(`error`, (error) => {
+    console.error(`Worker error:`, error)
+  })
+
+  IMAGE_WORKER.on(`exit`, (code) => {
+    if (code !== 0) {
+      console.error(`Worker stopped with exit code ${code}.`)
+    }
+  })
+
   io.on(`connection`, (socket) => {
     socket.on(`add_user`, (data) => {
       App.on_add_user(socket, data)
@@ -56,7 +56,8 @@ module.exports = (io, App) => {
     })
 
     socket.on(`image_placed`, (data) => {
-      IMAGE_WORKER.postMessage({type: 'download', url: data.url})
+      data.username = socket.ak_username
+      IMAGE_WORKER.postMessage({type: `download`, data})
     })
 
     socket.on(`get_images`, (data) => {

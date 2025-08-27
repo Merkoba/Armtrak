@@ -12,16 +12,16 @@ module.exports = (io, App) => {
         console.info(App.image_scraper || `No scraper set`)
       }
       else if (cmd === `clear_images`) {
-        App.images = []
         App.write_file(`images`, ``)
+        App.images = []
 
         io.sockets.emit(`update`, {
           type: `clear_images`,
         })
       }
       else if (cmd === `stop_youtube`) {
-        App.youtube = undefined
         App.write_file(`youtube`, ``)
+        App.youtube = undefined
 
         io.sockets.emit(`update`, {
           type: `stop_youtube`,
