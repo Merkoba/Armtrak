@@ -127,7 +127,7 @@ App.create_ship = (data) => {
     ship.image.regY = ship.height / 2
 
     label.x = 0
-    label.y = 20
+    label.y = 17
   }
 
   App.ships.push(ship)
