@@ -1,8 +1,6 @@
 App.start_socket = () => {
   App.socket = io()
 
-  App.get_username()
-
   App.socket.on(`update`, (data) => {
     if (![
       `chat_msg`,
@@ -86,5 +84,9 @@ App.start_socket = () => {
     }
   })
 
-  App.socket.emit(`adduser`, {username: App.username})
+  App.socket.on('disconnect', () => {
+    setTimeout(() => {
+      App.get_username()
+    }, 5 * 1000)
+  })
 }

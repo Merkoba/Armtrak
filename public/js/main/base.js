@@ -23,5 +23,12 @@ App.space_press_date = Date.now()
 App.audios = []
 
 App.init = () => {
+  App.setup_explosions()
+  App.setup_lasers()
+  App.start_chat()
+  App.activate_key_detection()
+  App.setup_clicks()
+  App.setup_images()
+  App.setup_focus()
   App.prepare_game()
 }

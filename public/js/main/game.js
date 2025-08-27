@@ -1,17 +1,11 @@
 const UPDATE_FPS = 30
 
 App.prepare_game = () => {
-  App.setup_explosions()
-  App.setup_lasers()
-  App.start_chat()
-  App.activate_key_detection()
-  App.setup_clicks()
-  App.setup_images()
-  App.setup_focus()
   App.create_stage()
   App.show_safe_zone()
   App.scroll_to_bottom()
   App.start_socket()
+  App.get_username()
   App.do_game_update()
   App.game_loop()
 }
@@ -64,6 +58,8 @@ App.get_username = () => {
       keep_naming = false
     }
   }
+
+  App.socket.emit(`adduser`, {username: App.username})
 }
 
 App.game_loop = () => {
