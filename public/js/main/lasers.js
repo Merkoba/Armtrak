@@ -106,6 +106,7 @@ App.on_laser_hit_safe_zone = (data) => {
 App.update_lasers = (data) => {
   let laser_ids = []
   let origins = []
+  let fired_charge = false
 
   for (let [i, laser_group] of data.lasers.entries()) {
     for (let laser_data of laser_group) {
@@ -113,6 +114,10 @@ App.update_lasers = (data) => {
 
       if (!laser.updated && !origins.some(origin => origin.group === i)) {
         origins.push({group: i, laser})
+      }
+
+      if ((laser.kind === `charge`) && !laser.updated) {
+        fired_charge = laser.username === App.ship.username
       }
 
       laser.updated = true
@@ -131,6 +136,10 @@ App.update_lasers = (data) => {
 
     return true
   })
+
+  if (fired_charge) {
+    App.stop_audio(`charge`)
+  }
 
   for (let origin of origins) {
     App.laser_sound(origin.laser)

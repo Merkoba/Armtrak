@@ -1,4 +1,5 @@
 const SPACE_PRESS_DELAY = 225
+const SPACE_CHARGE_DEB_DELAY = 200
 
 App.activate_key_detection = () => {
   DOM.ev(`#canvas`, `click`, () => {
@@ -83,7 +84,7 @@ App.activate_key_detection = () => {
     App.space_press = true
     App.activity = true
     App.play_audio(`charge`)
-  }, 200)
+  }, SPACE_CHARGE_DEB_DELAY)
 }
 
 App.start_space_charge = () => {
