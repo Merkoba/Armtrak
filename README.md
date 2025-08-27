@@ -28,7 +28,11 @@ First version:
 
 Newer version:
 
-![](screenshots/demo.gif)
+![](screenshots/3.gif)
+
+Latest version:
+
+![](screenshots/4.jpg)
 
 ---
 
