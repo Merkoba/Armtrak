@@ -4,7 +4,9 @@ const IMAGE_WORKER = new Worker(`${__dirname}/../workers/images.js`)
 module.exports = (io, App) => {
   IMAGE_WORKER.on(`message`, (result) => {
     if (result.type === `result`) {
-      App.on_image_placed(result.data)
+      if (result.data.name) {
+        App.on_image_placed(result.data)
+      }
     }
   })
 

@@ -7,7 +7,13 @@ const sharp = require(`sharp`)
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
     if (data.type === `download`) {
-      data.data.name = await download_image(data.data.url)
+      if (data.data.url.length > 255) {
+        data.data.name = ``
+      }
+      else {
+        data.data.name = await download_image(data.data.url)
+      }
+
       parentPort.postMessage({type: `result`, data: data.data})
     }
   })
@@ -45,7 +51,7 @@ async function download_image(url) {
       })
     })
 
-    render_file_path = path.join(render_dir, `${path.parse(url).name}.jpg`)
+    render_file_path = path.join(render_dir, `${Date.now()}.jpg`)
 
     await sharp(temp_file_path)
       .jpeg({quality: 75})
