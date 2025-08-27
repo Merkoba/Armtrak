@@ -6,6 +6,8 @@ class PlacedImage {
     this.bitmap = null
     this.width = 0
     this.height = 0
+    this.x = data.x
+    this.y = data.y
   }
 }
 
@@ -37,16 +39,25 @@ App.get_unloaded_image = () => {
 }
 
 App.setup_image = (image) => {
-  if (image.width >= App.big_image_width) {
-    let scale = App.big_image_width / image.width
-    image.bitmap.scaleX = scale
-    image.bitmap.scaleY = scale
+  let scale = 1
+  let original_width = image.width
+  let original_height = image.height
+
+  if (original_width >= App.big_image_width) {
+    scale = App.big_image_width / original_width
   }
-  else if (image.height >= App.big_image_height) {
-    let scale = App.big_image_height / image.height
-    image.bitmap.scaleX = scale
-    image.bitmap.scaleY = scale
+  else if (original_height >= App.big_image_height) {
+    scale = App.big_image_height / original_height
   }
+
+  image.bitmap.scaleX = scale
+  image.bitmap.scaleY = scale
+
+  let scaled_width = original_width * scale
+  let scaled_height = original_height * scale
+
+  image.bitmap.x = image.x - (scaled_width / 2)
+  image.bitmap.y = image.y - (scaled_height / 2)
 }
 
 App.place_image = (url, title) => {
@@ -60,18 +71,9 @@ App.place_image = (url, title) => {
   img.src = url
 
   img.onload = function() {
-    let image = new createjs.Bitmap(img)
-
-    if ((img.width > 1000) || (img.height > 1000)) {
-      image.x = App.ship.container.x - ((img.width / 3) / 2) + (App.ship.width / 2)
-      image.y = App.ship.container.y - ((img.height / 3) / 2) + (App.ship.height / 2)
-    }
-    else {
-      image.x = App.ship.container.x - (img.width / 2) + (App.ship.width / 2)
-      image.y = App.ship.container.y - (img.height / 2) + (App.ship.height / 2)
-    }
-
-    App.socket.emit(`image_placed`, {url, x: image.x, y: image.y, title})
+    let x = App.ship.container.x + (App.ship.width / 2)
+    let y = App.ship.container.y + (App.ship.height / 2)
+    App.socket.emit(`image_placed`, {url, x, y, title})
   }
 
   img.onerror = function() {
@@ -136,7 +138,7 @@ App.check_img = (msg) => {
 
 App.check_image = (msg) => {
   if (msg.indexOf(` `) === -1) {
-    if (/\.(jpe?g|png)$/i.test(msg)) {
+    if (/\.(jpe?g|png|gif)$/i.test(msg)) {
       for (let image of App.images) {
         if (image.url === msg) {
           return false

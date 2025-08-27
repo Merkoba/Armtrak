@@ -5,15 +5,23 @@ const https = require(`https`)
 const sharp = require(`sharp`)
 
 const MAX_MB = 3
+const IMAGE_QUALITY = 80
+const VALID_IMG = (url) => /(\.jpg|\.png|\.gif)(\?.*|&.*)?$/.test(url)
 
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
+    let url = data.data.url
+
     if (data.type === `download`) {
-      if (data.data.url.length > 255) {
+      if (url.length > 255) {
+        data.data.name = ``
+      }
+
+      if (!VALID_IMG(url)) {
         data.data.name = ``
       }
       else {
-        data.data.name = await download_image(data.data.url)
+        data.data.name = await download_image(url)
       }
 
       parentPort.postMessage({type: `result`, data: data.data})
@@ -65,7 +73,7 @@ async function download_image(url) {
     render_file_path = path.join(render_dir, `${Date.now()}.jpg`)
 
     await sharp(temp_file_path)
-      .jpeg({quality: 75})
+      .jpeg({quality: IMAGE_QUALITY})
       .toFile(render_file_path)
 
     fs.unlinkSync(temp_file_path)
