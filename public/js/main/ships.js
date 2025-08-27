@@ -114,7 +114,7 @@ App.create_ship = (data) => {
   ship.image = new createjs.Bitmap(image)
   ship.container.addChild(ship.image)
 
-  let label = App.create_label(App.username)
+  let label = App.create_label(ship.username)
   ship.container.addChild(label)
 
   App.add_to_stage(ship.container)
