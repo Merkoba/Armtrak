@@ -4,7 +4,7 @@ const path = require(`path`)
 const https = require(`https`)
 const sharp = require(`sharp`)
 
-const MAX_MB = 3
+const MAX_MB = 5
 const IMAGE_QUALITY = 80
 const VALID_IMG = (url) => /(\.jpg|\.png|\.gif)(\?.*|&.*)?$/.test(url)
 
