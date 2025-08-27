@@ -241,3 +241,7 @@ App.shuffle_array = (array) => {
 
   return copy
 }
+
+App.reload = () => {
+  location.reload()
+}
