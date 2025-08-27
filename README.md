@@ -95,3 +95,15 @@ Clears and removes all the images.
 `stop_youtube` with no arguments.
 
 Clears and stops the youtube.
+
+---
+
+`enable_nsfw` with no arguments.
+
+Allow nsfw images in search results.
+
+---
+
+`disable_nsfw` with no arguments.
+
+Try to avoid nsfw images in search results.
