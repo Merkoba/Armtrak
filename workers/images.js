@@ -20,8 +20,9 @@ async function download_image(url) {
     let temp_dir = path.join(__dirname, `../public/images/temp`)
     let render_dir = path.join(__dirname, `../public/images/render`)
 
-    if (!fs.existsSync(temp_dir)) fs.mkdirSync(temp_dir, {recursive: true})
-    if (!fs.existsSync(render_dir)) fs.mkdirSync(render_dir, {recursive: true})
+    if (!fs.existsSync(temp_dir)) {fs.mkdirSync(temp_dir, {recursive: true})}
+
+    if (!fs.existsSync(render_dir)) {fs.mkdirSync(render_dir, {recursive: true})}
 
     let temp_file_path = path.join(temp_dir, path.basename(url))
 

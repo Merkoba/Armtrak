@@ -53,7 +53,7 @@ module.exports = (io, App) => {
       }
     }
     catch {
-      console.error(`Failed to update ${what}.txt:`, err.message)
+      console.error(`Failed to update ${what}.txt:`)
     }
   }
 
