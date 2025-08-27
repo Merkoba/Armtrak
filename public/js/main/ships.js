@@ -167,7 +167,7 @@ App.on_destroyed = (data) => {
   let kills = ``
 
   if (data.kills > 1) {
-    kills = `<br>(` + data.kills + ` kills in a row)`
+    kills = ` (${data.kills} kills in a row)`
   }
 
   let u1 = data.destroyer_ship.username

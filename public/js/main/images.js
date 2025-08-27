@@ -3,6 +3,8 @@ class PlacedImage {
     this.url = data.url
     this.loaded = false
     this.bitmap = null
+    this.width = 0
+    this.height = 0
   }
 }
 
@@ -34,16 +36,13 @@ App.get_unloaded_image = () => {
 }
 
 App.setup_image = (image) => {
-  let width = image.bitmap.width
-  let height = image.bitmap.height
-
-  if (width >= App.big_image_width) {
-    let scale = App.big_image_width / width
+  if (image.width >= App.big_image_width) {
+    let scale = App.big_image_width / image.width
     image.bitmap.scaleX = scale
     image.bitmap.scaleY = scale
   }
-  else if (height >= App.big_image_height) {
-    let scale = App.big_image_height / height
+  else if (image.height >= App.big_image_height) {
+    let scale = App.big_image_height / image.height
     image.bitmap.scaleX = scale
     image.bitmap.scaleY = scale
   }
@@ -86,12 +85,17 @@ App.image_placed = (data) => {
   image.bitmap = new createjs.Bitmap(img_obj)
   image.bitmap.x = data.x
   image.bitmap.y = data.y
-  App.setup_image(image)
-  App.push_image(image)
-  App.add_to_stage(image.bitmap)
 
-  if (!data.silent) {
-    App.chat_msg(`${App.image_icon} ${data.title} (${data.username})`)
+  img_obj.onload = () => {
+    image.width = img_obj.width
+    image.height = img_obj.height
+    App.setup_image(image)
+    App.push_image(image)
+    App.add_to_stage(image.bitmap)
+
+    if (!data.silent) {
+      App.chat_msg(`${App.image_icon} ${data.title} (${data.username})`)
+    }
   }
 }
 
