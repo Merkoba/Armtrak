@@ -120,17 +120,18 @@ body, html {
 
 .chat_message_container {
 	padding-left: 5px;
-	clear: both;
 	color: white;
 	word-wrap: break-word;
 	display: flex;
 	flex-direction: row;
+	flex-wrap: wrap;
 	gap: 0.5rem;
 }
 
 .chat_username {
 	float: left;
 	font-weight: bold;
+	white-space: nowrap;
 }
 
 a.chat:link, a.chat:visited, a.chat:hover {
@@ -148,10 +149,6 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	flex-shrink: 0;
 	font-size: 1rem;
 	outline: none;
-}
-
-.clear {
-	clear: both;
 }
 
 iframe {
