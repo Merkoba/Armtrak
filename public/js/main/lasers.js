@@ -17,13 +17,12 @@ class Laser {
       this.image = new createjs.Bitmap(App.laser_charge_img)
     }
 
-    this.image.onload = () => {
-      this.image.width = App.vars.laser_width
-      this.image.height = App.vars.laser_height
+    this.image.regX = this.width / 2
+    this.image.regY = this.height / 2
 
-      this.image.regX = this.image.width / 2
-      this.image.regY = this.image.height / 2
-    }
+    this.image.x = this.x
+    this.image.y = this.y
+    this.image.rotation = this.rotation
   }
 }
 
@@ -155,8 +154,8 @@ App.update_lasers = (data) => {
   for (let laser_group of data.lasers) {
     for (let laser_data of laser_group) {
       let laser = App.get_or_create_laser(laser_data)
-      laser.image.x = laser_data.x + (laser.width / 2)
-      laser.image.y = laser_data.y + (laser.height / 2)
+      laser.image.x = laser_data.x
+      laser.image.y = laser_data.y
       laser.image.rotation = laser_data.rotation
     }
   }

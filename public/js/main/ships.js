@@ -98,18 +98,15 @@ App.remove_ship = (uname) => {
 App.create_ship = (data) => {
   let ship = new Ship(data)
   ship.container = new createjs.Container()
-  ship.container.x = data.x
-  ship.container.y = data.y
 
   let image = new Image()
   image.src = `/img/naves/nave${data.model}.png`
+
   ship.image = new createjs.Bitmap(image)
   ship.container.addChild(ship.image)
 
   let label = App.create_label(ship.username)
   ship.container.addChild(label)
-
-  App.add_to_stage(ship.container)
 
   image.onload = function() {
     ship.width = App.vars.ship_width
@@ -119,7 +116,12 @@ App.create_ship = (data) => {
     ship.image.regY = ship.height / 2
 
     label.x = 0
-    label.y = 17
+    label.y = ship.height / 2 + 5
+
+    ship.container.x = data.x
+    ship.container.y = data.y
+
+    App.add_to_stage(ship.container)
   }
 
   App.ships.push(ship)
@@ -183,8 +185,8 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (ship.container) {
-    ship.container.x = src.x + (ship.width / 2)
-    ship.container.y = src.y + (ship.height / 2)
+    ship.container.x = src.x
+    ship.container.y = src.y
     ship.container.visible = src.visible
   }
 }
