@@ -68,14 +68,10 @@ App.on_disconnection = (data) => {
 
 App.on_game_update = (data) => {
   let updated_ships = App.update_ships(data)
-
-  if (updated_ships) {
-    App.update_minimap()
-  }
-
   let updated_lasers = App.update_lasers(data)
 
   if (updated_ships || updated_lasers) {
+    App.update_stage()
     App.refresh_stage()
   }
 }

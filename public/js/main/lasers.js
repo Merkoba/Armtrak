@@ -9,6 +9,7 @@ class Laser {
     this.max_distance = data.max_distance
     this.width = App.vars.laser_width
     this.height = App.vars.laser_height
+    this.kind = data.kind
 
     if (data.kind === `normal`) {
       this.image = new createjs.Bitmap(App.laser_img)
@@ -23,6 +24,7 @@ class Laser {
     this.image.x = this.x
     this.image.y = this.y
     this.image.rotation = this.rotation
+    this.updated = false
   }
 }
 
@@ -107,10 +109,17 @@ App.on_laser_hit_safe_zone = (data) => {
 
 App.update_lasers = (data) => {
   let laser_ids = []
+  let origins = []
 
-  for (let laser_group of data.lasers) {
+  for (let [i, laser_group] of data.lasers.entries()) {
     for (let laser_data of laser_group) {
       let laser = App.get_or_create_laser(laser_data)
+
+      if (!laser.updated && !origins.some(origin => origin.group === i)) {
+        origins.push({group: i, laser})
+      }
+
+      laser.updated = true
       laser.image.x = laser_data.x
       laser.image.y = laser_data.y
       laser.image.rotation = laser_data.rotation
@@ -127,7 +136,11 @@ App.update_lasers = (data) => {
     return true
   })
 
-  return data.lasers.length > 0
+  for (let origin of origins) {
+    App.laser_sound(origin.laser)
+  }
+
+  return data.lasers.reduce((count, g) => count + g.length, 0)
 }
 
 App.get_or_create_laser = (data) => {
