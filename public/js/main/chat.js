@@ -89,7 +89,6 @@ App.already_playing = (data) => {
   App.chat_msg(`${data.username} is already playing. Refresh and try again`)
 }
 
-
 App.intro_msg = (s) => {
   let ico = `👨🏻‍🚀`
   App.chat_msg(`${ico} ${s}.`)
