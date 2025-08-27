@@ -125,12 +125,11 @@ App.setup_focus = () => {
 
 App.scroll_to_bottom = () => {
   setTimeout(() => {
-    let el = DOM.el(`#middle`)
-    let main = DOM.el(`#main`)
+    let el = DOM.el(`#canvas_container`)
 
     if (el) {
       el.scrollTo({
-        top: main.scrollHeight,
+        top: el.scrollHeight,
         behavior: `smooth`,
       })
     }

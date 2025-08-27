@@ -84,7 +84,7 @@ App.start_socket = () => {
     }
   })
 
-  App.socket.on('disconnect', () => {
+  App.socket.on(`disconnect`, () => {
     setTimeout(() => {
       App.get_username()
     }, 5 * 1000)
