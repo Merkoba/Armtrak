@@ -124,6 +124,46 @@ App.setup_focus = () => {
   DOM.ev(window, `resize`, () => {
     App.scroll_to_bottom()
   })
+
+  DOM.ev(document, `dragover`, (e) => {
+    e.preventDefault()
+  })
+
+  DOM.ev(document, `drop`, (e) => {
+    e.preventDefault()
+    let files = e.dataTransfer.files
+
+    if (files.length > 0) {
+      let file = files[0]
+
+      if (file.type.startsWith(`image/`)) {
+        let form_data = new FormData()
+        form_data.append(`file`, file)
+        form_data.append(`username`, App.ship.username)
+        form_data.append(`x`, App.ship.x)
+        form_data.append(`y`, App.ship.y)
+
+        fetch(`/upload`, {
+          method: `POST`,
+          body: form_data,
+        })
+          .then((response) => {
+            if (response.ok) {
+              console.log(`File uploaded successfully`)
+            }
+            else {
+              console.error(`Failed to upload file`)
+            }
+          })
+          .catch((error) => {
+            console.error(`Error uploading file:`, error)
+          })
+      }
+      else {
+        console.warn(`Dropped file is not an image`)
+      }
+    }
+  })
 }
 
 App.scroll_to_bottom = () => {

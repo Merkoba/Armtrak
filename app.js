@@ -6,76 +6,109 @@ let vars_content = JSON.parse(fs.readFileSync(vars_path, `utf8`))
 
 const express = require(`express`)
 const bodyParser = require(`body-parser`)
+const multer = require(`multer`)
+const upload = multer()
+const {get_temp_path} = require(`./workers/images`)
 const routes = {}
 require(`./routes/index`)(routes, vars_content)
 
-let app = express()
+module.exports = (App) => {
+  let app = express()
 
-// view engine setup
-app.set(`views`, path.join(__dirname, `views`))
-app.set(`view engine`, `ejs`)
+  // view engine setup
+  app.set(`views`, path.join(__dirname, `views`))
+  app.set(`view engine`, `ejs`)
 
-// uncomment after placing your favicon in /public
-//app.use(favicon(path.join(__dirname, 'public', 'favicon.ico')));
-app.use(bodyParser.json())
-app.use(bodyParser.urlencoded({extended: false}))
-app.use(express.static(path.join(__dirname, `public`)))
+  // uncomment after placing your favicon in /public
+  //app.use(favicon(path.join(__dirname, 'public', 'favicon.ico')));
+  app.use(bodyParser.json())
+  app.use(bodyParser.urlencoded({extended: false}))
+  app.use(express.static(path.join(__dirname, `public`)))
 
-app.use(`/`, routes.router)
+  app.use(`/`, routes.router)
 
-// catch 404 and forward to error handler
-app.use(function(req, res, next) {
-  let err = new Error(`Not Found`)
-  err.status = 404
-  next(err)
-})
+  // Endpoint to handle image blob upload
+  app.post(`/upload_image`, upload.single(`image`), (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).send(`No file uploaded.`)
+      }
 
-// error handlers
+      let temp_path = get_temp_path(req.file.originalname)
+      let temp_name = path.basename(temp_path)
+      fs.writeFileSync(temp_path, req.file.buffer)
+      res.status(200).send({message: `Image saved successfully.`, temp_path})
 
-// development error handler
-// will print stacktrace
-if (app.get(`env`) === `development`) {
-  app.use(function(err, req, res, next) {
-    res.status(err.status || 500)
-    res.render(`error`, {
-      message: err.message,
-      error: err,
-    })
-  })
-}
-
-// production error handler
-// no stacktraces leaked to user
-app.use(function(err, req, res, next) {
-  res.status(err.status || 500)
-  res.render(`error`, {
-    message: err.message,
-    error: {},
-  })
-})
-
-function bundle_main() {
-  let main_dir = path.join(__dirname, `public`, `js`, `main`)
-  let files = fs.readdirSync(main_dir)
-
-  let contents = [
-    `const App = {}`,
-  ]
-
-  for (let file of files) {
-    if (file.endsWith(`.js`)) {
-      let file_path = path.join(main_dir, file)
-      let content = fs.readFileSync(file_path, `utf8`)
-      contents.push(content)
+      App.image_worker.postMessage({
+        type: `process`,
+        data: {
+          name: temp_name,
+          username: req.body.username,
+          x: req.body.x,
+          y: req.body.y,
+        },
+      })
     }
+    catch (error) {
+      console.error(`Error saving image:`, error)
+      res.status(500).send(`Failed to save image.`)
+    }
+  })
+
+  // catch 404 and forward to error handler
+  app.use(function(req, res, next) {
+    let err = new Error(`Not Found`)
+    err.status = 404
+    next(err)
+  })
+
+  // error handlers
+
+  // development error handler
+  // will print stacktrace
+  if (app.get(`env`) === `development`) {
+    app.use(function(err, req, res, next) {
+      res.status(err.status || 500)
+      res.render(`error`, {
+        message: err.message,
+        error: err,
+      })
+    })
   }
 
-  contents.push(`App.vars = ${JSON.stringify(vars_content, null, 2)}`)
+  // production error handler
+  // no stacktraces leaked to user
+  app.use(function(err, req, res, next) {
+    res.status(err.status || 500)
 
-  let bundle = contents.join(`\n\n`)
-  let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)
-  fs.writeFileSync(bundle_path, bundle)
+    res.render(`error`, {
+      message: err.message,
+      error: {},
+    })
+  })
+
+  function bundle_main() {
+    let main_dir = path.join(__dirname, `public`, `js`, `main`)
+    let files = fs.readdirSync(main_dir)
+
+    let contents = [
+      `const App = {}`,
+    ]
+
+    for (let file of files) {
+      if (file.endsWith(`.js`)) {
+        let file_path = path.join(main_dir, file)
+        let content = fs.readFileSync(file_path, `utf8`)
+        contents.push(content)
+      }
+    }
+
+    contents.push(`App.vars = ${JSON.stringify(vars_content, null, 2)}`)
+    let bundle = contents.join(`\n\n`)
+    let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)
+    fs.writeFileSync(bundle_path, bundle)
+  }
+
+  bundle_main()
+  App.app = app
 }
-
-bundle_main()
-module.exports = app

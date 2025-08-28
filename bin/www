@@ -5,24 +5,44 @@
  */
 
 const App = {}
-const app = require(`../app`)
+require(`../app`)(App)
 const debug = require(`debug`)(`armtrak:server`)
 const fs = require(`fs`)
 const http = require(`http`)
 const readline = require(`readline`)
+const {Worker} = require(`worker_threads`)
+App.image_worker = new Worker(`${__dirname}/../workers/images.js`)
+
+App.image_worker.on(`message`, (result) => {
+  if (result.type === `result`) {
+    if (result.data.name) {
+      App.on_image_placed(result.data)
+    }
+  }
+})
+
+App.image_worker.on(`error`, (error) => {
+  console.error(`Worker error:`, error)
+})
+
+App.image_worker.on(`exit`, (code) => {
+  if (code !== 0) {
+    console.error(`Worker stopped with exit code ${code}.`)
+  }
+})
 
 /**
  * Get port from environment and store in Express.
  */
 
 let port = normalizePort(process.env.PORT || `3000`)
-app.set(`port`, port)
+App.app.set(`port`, port)
 
 /**
  * Create HTTP server.
  */
 
-let server = http.createServer(app)
+let server = http.createServer(App.app)
 
 /**
  * Listen on provided port, on all network interfaces.

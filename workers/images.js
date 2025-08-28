@@ -7,7 +7,10 @@ const sharp = require(`sharp`)
 
 const MAX_MB = 5
 const IMAGE_QUALITY = 80
+const RENDER_EXT = `jpg`
 const VALID_IMG = (url) => /(\.jpe?g|\.png|\.gif)(\?.*|&.*)?$/.test(url)
+const RENDER_DIR = path.join(__dirname, `../public/images/render`)
+const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
 
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
@@ -27,27 +30,34 @@ if (parentPort) {
 
       parentPort.postMessage({type: `result`, data: data.data})
     }
+    else if (data.type === `process`) {
+      await process_image(data.data.name)
+      parentPort.postMessage({type: `result`, data: data.data})
+    }
   })
 }
 
+function get_render_path () {
+  let now = Date.now()
+  if (!fs.existsSync(RENDER_DIR)) {fs.mkdirSync(RENDER_DIR, {recursive: true})}
+  return path.join(RENDER_DIR, `${now}.${RENDER_EXT}`)
+}
+
+function get_temp_path (url) {
+  let now = Date.now()
+  let ext = path.extname(url).slice(1)
+  if (!fs.existsSync(TEMP_DIR)) {fs.mkdirSync(TEMP_DIR, {recursive: true})}
+  return path.join(TEMP_DIR, `${now}.${ext}`)
+}
+
 async function download_image(url) {
-  let render_file_path = ``
-  let temp_file_path = ``
+  let temp_path = ``
 
   try {
-    let now = Date.now()
-    let ext = path.extname(url).slice(1)
-    let temp_dir = path.join(__dirname, `../public/images/temp`)
-    let render_dir = path.join(__dirname, `../public/images/render`)
-
-    if (!fs.existsSync(temp_dir)) {fs.mkdirSync(temp_dir, {recursive: true})}
-
-    if (!fs.existsSync(render_dir)) {fs.mkdirSync(render_dir, {recursive: true})}
-
-    temp_file_path = path.join(temp_dir, `${now}.${ext}`)
+    temp_path = get_temp_path(url)
 
     await new Promise((resolve, reject) => {
-      let file = fs.createWriteStream(temp_file_path)
+      let file = fs.createWriteStream(temp_path)
       let protocol = url.startsWith(`https`) ? https : http
 
       protocol.get(url, (response) => {
@@ -62,34 +72,48 @@ async function download_image(url) {
           file.close(resolve)
         })
       }).on(`error`, (err) => {
-        fs.unlink(temp_file_path, () => reject(err))
+        fs.unlink(temp_path, () => reject(err))
       })
     })
 
-    let stats = fs.statSync(temp_file_path)
+    let stats = fs.statSync(temp_path)
     let size_in_mb = stats.size / (1024 * 1024)
 
     if (size_in_mb > MAX_MB) {
-      fs.unlinkSync(temp_file_path)
+      unlink_file(temp_path)
       return ``
     }
 
-    render_file_path = path.join(render_dir, `${now}.jpg`)
-
-    await sharp(temp_file_path)
-      .jpeg({quality: IMAGE_QUALITY})
-      .toFile(render_file_path)
-
-    fs.unlinkSync(temp_file_path)
-    console.info(`Image processed and saved to: ${render_file_path}`)
+    return process_image(path.basename(temp_path))
   }
   catch (error) {
-    if (temp_file_path) {
-      fs.unlinkSync(temp_file_path)
-    }
-
+    unlink_file(temp_path)
     console.info(`Failed to download or process image: ${error.message}`)
   }
 
-  return path.basename(render_file_path)
+  return ``
+}
+
+async function process_image (name) {
+  let temp_path = path.join(TEMP_DIR, name)
+
+  try {
+    await sharp(temp_path)
+    .jpeg({quality: IMAGE_QUALITY})
+    .toFile(get_render_path())
+  }
+  catch {
+    unlink_file(temp_path)
+    return ``
+  }
+
+  unlink_file(temp_path)
+  console.info(`Image processed`)
+  return name
+}
+
+function unlink_file (file_path) {
+  if (fs.existsSync(file_path)) {
+    fs.unlinfkSync(file_path)
+  }
 }
