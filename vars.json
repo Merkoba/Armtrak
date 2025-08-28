@@ -8,5 +8,6 @@
     "laser_height": 24,
     "max_chat_message_length": 500,
     "max_images": 20,
-    "session_secret": "supermarket"
+    "session_secret": "supermarket",
+    "max_image_size": 5
 }

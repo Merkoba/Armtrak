@@ -5,12 +5,13 @@ const http = require(`http`)
 const https = require(`https`)
 const sharp = require(`sharp`)
 
-const MAX_MB = 5
 const IMAGE_QUALITY = 80
 const RENDER_EXT = `jpg`
 const VALID_IMG = (url) => /(\.jpe?g|\.png|\.gif)(\?.*|&.*)?$/.test(url)
 const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
+
+const VARS = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
 
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
@@ -81,7 +82,7 @@ async function download_image(url) {
     let stats = fs.statSync(temp_path)
     let size_in_mb = stats.size / (1024 * 1024)
 
-    if (size_in_mb > MAX_MB) {
+    if (size_in_mb > VARS.max_image_size) {
       unlink_file(temp_path)
       return ``
     }

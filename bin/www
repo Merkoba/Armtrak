@@ -9,7 +9,7 @@ const http = require(`http`)
 const readline = require(`readline`)
 
 const App = {}
-App.vars = JSON.parse(fs.readFileSync(`vars.json`, `utf8`))
+App.vars = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
 
 require(`../app`)(App)
 

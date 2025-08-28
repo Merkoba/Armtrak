@@ -11,10 +11,12 @@ const multer = require(`multer`)
 const upload = multer()
 const {get_temp_path} = require(`./workers/images`)
 const routes = {}
+
 require(`./routes/index`)(routes, vars_content)
 
 module.exports = (App) => {
   let app = express()
+  const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
 
   App.session_mw = session({
     secret: App.vars.session_secret,
@@ -43,6 +45,10 @@ module.exports = (App) => {
     try {
       if (!req.file) {
         return res.status(400).send(`No file uploaded.`)
+      }
+
+      if (req.file.size > MAX_IMAGE_BYTES) {
+        return res.status(400).send(`File size exceeds limit.`)
       }
 
       let temp_path = get_temp_path(req.file.originalname)

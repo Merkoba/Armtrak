@@ -129,12 +129,19 @@ App.setup_focus = () => {
     e.preventDefault()
   })
 
+  const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
+
   DOM.ev(document, `drop`, (e) => {
     e.preventDefault()
     let files = e.dataTransfer.files
 
     if (files.length > 0) {
       let file = files[0]
+
+      if (file.size > MAX_IMAGE_BYTES) {
+        console.info(`Image is too big.`)
+        return
+      }
 
       if (file.type.startsWith(`image/`)) {
         let form_data = new FormData()
@@ -148,7 +155,7 @@ App.setup_focus = () => {
         })
           .then((response) => {
             if (response.ok) {
-              console.log(`File uploaded successfully`)
+              console.info(`File uploaded successfully`)
             }
             else {
               console.error(`Failed to upload file`)
