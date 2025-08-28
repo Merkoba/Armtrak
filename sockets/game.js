@@ -312,13 +312,12 @@ module.exports = (io, App) => {
   }
 
   App.check_lasers = () => {
-    for (let laser_group of App.lasers) {
-      for (let [i, laser] of laser_group.entries()) {
+    for (let [i, laser_group] of App.lasers.entries()) {
+      for (let [ii, laser] of laser_group.entries()) {
         App.check_safe_zone(laser)
 
         if (laser.in_safe_zone) {
-          laser_group.splice(i, 1)
-          i += 1
+          [i, ii] = App.remove_laser(i, ii)
 
           io.sockets.emit(`update`, {
             type: `laser_hit_safe_zone`,
@@ -369,8 +368,8 @@ module.exports = (io, App) => {
   }
 
   App.move_lasers = () => {
-    for (let laser_group of App.lasers) {
-      for (let [i, laser] of laser_group.entries()) {
+    for (let [i, laser_group] of App.lasers.entries()) {
+      for (let [ii, laser] of laser_group.entries()) {
         if (laser.distance < laser.max_distance) {
           laser.x += laser.vx
           laser.y += laser.vy
@@ -390,8 +389,7 @@ module.exports = (io, App) => {
           }
         }
         else {
-          laser_group.splice(i, 1)
-          i -= 1
+          [i, ii] = App.remove_laser(i, ii)
         }
       }
     }
@@ -951,5 +949,18 @@ module.exports = (io, App) => {
     }
 
     socket.ak_ship.model = model
+  }
+
+  App.remove_laser = (i, ii) => {
+    let laser_group = App.lasers[i]
+    laser_group.splice(ii, 1)
+    ii -= 1
+
+    if (!laser_group.length) {
+      App.lasers.splice(i, 1)
+      i -= 1
+    }
+
+    return [i, ii]
   }
 }
