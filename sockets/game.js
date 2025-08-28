@@ -30,7 +30,6 @@ const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
 const LAST_FIRED_MIN = 300
 
-const NUM_MODELS = 15
 const SAFE_ZONE_WIDTH = 150
 const SAFE_ZONE_HEIGHT = 150
 const ROTATION_STEP = 3
@@ -41,9 +40,17 @@ module.exports = (io, App) => {
   class Ship {
     static id = 1
 
-    constructor(username) {
+    constructor(username, model) {
       let coords = App.get_random_coords()
-      let model = App.get_random_int(1, NUM_MODELS)
+
+      if (model === `random`) {
+        model = App.get_random_int(1, App.vars.num_models)
+      }
+
+      if (model > App.vars.num_models) {
+        model = 1
+      }
+
       let now = Date.now()
 
       this.id = Ship.id
@@ -151,8 +158,8 @@ module.exports = (io, App) => {
   App.ships = []
   App.lasers = []
 
-  App.create_ship = (socket) => {
-    socket.ak_ship = new Ship(socket.ak_username)
+  App.create_ship = (socket, data) => {
+    socket.ak_ship = new Ship(socket.ak_username, data.model)
     App.ships.push(socket.ak_ship)
   }
 
@@ -934,5 +941,15 @@ module.exports = (io, App) => {
 
   App.turn_right = (ship) => {
     ship.rotation += ROTATION_STEP
+  }
+
+  App.model_change = (socket, data) => {
+    let model = data.model
+
+    if (model !== `random`) {
+      model = parseInt(model)
+    }
+
+    socket.ak_ship.model = model
   }
 }

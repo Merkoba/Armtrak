@@ -147,6 +147,24 @@ App.setup_clicks = () => {
   DOM.ev(`#volume_container`, `wheel`, (e) => {
     App.volume_wheel(e)
   })
+
+  let models = DOM.el(`#models`)
+
+  DOM.ev(models, `change`, () => {
+    let model = models.value
+
+    if (model !== `random`) {
+      model = parseInt(model)
+    }
+
+    App.config.model = model
+    App.save_config()
+    App.socket.emit(`model_change`, {model})
+  })
+
+  if (App.config.model) {
+    models.value = App.config.model
+  }
 }
 
 App.setup_focus = () => {

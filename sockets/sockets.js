@@ -59,6 +59,12 @@ module.exports = (io, App) => {
       }
     })
 
+    socket.on(`model_change`, (data) => {
+      if (socket.ak_username !== undefined) {
+        App.model_change(socket, data)
+      }
+    })
+
     socket.on(`change_instance`, (data) => {
       if (data.query) {
         App.write_file(`image_instance`, data.query)

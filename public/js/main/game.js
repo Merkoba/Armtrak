@@ -43,26 +43,6 @@ App.setup_explosions = () => {
   }
 }
 
-App.get_username = () => {
-  let keep_naming = true
-
-  while (keep_naming) {
-    let uname = App.config.username || ``
-    App.username = App.clean_username(prompt(`Pick Your Name`, uname))
-
-    if ((App.username === null) || (App.username.length < 1) ||
-      (App.username.length > App.max_username_length) ||
-      (App.username.indexOf(`<`) !== -1)) {
-      keep_naming = true
-    }
-    else {
-      keep_naming = false
-    }
-  }
-
-  App.socket.emit(`add_user`, {username: App.username})
-}
-
 App.on_disconnection = (data) => {
   App.chat_msg(`➡️ ${data.username} has left`)
   App.remove_ship(data.username)

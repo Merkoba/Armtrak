@@ -1,3 +1,25 @@
+App.get_username = () => {
+  let keep_naming = true
+
+  while (keep_naming) {
+    let uname = App.config.username || ``
+    App.username = App.clean_username(prompt(`Pick Your Name`, uname))
+
+    if ((App.username === null) || (App.username.length < 1) ||
+      (App.username.length > App.max_username_length) ||
+      (App.username.indexOf(`<`) !== -1)) {
+      keep_naming = true
+    }
+    else {
+      keep_naming = false
+    }
+  }
+
+  let model = App.config.model || `random`
+  App.socket.emit(`add_user`, {username: App.username, model})
+}
+
+
 App.update_hud = () => {
   if (!App.ship) {
     return

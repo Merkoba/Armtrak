@@ -32,7 +32,7 @@ App.update_ships = (data) => {
     App.copy_ship(item, ship)
 
     if (ship.updated) {
-      if (!x_change && !y_change && !rotation_change && !visibility_change) {
+      if (!x_change && !y_change && !rotation_change && !visibility_change && !model_change) {
         continue
       }
     }

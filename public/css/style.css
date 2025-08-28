@@ -162,7 +162,7 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	color: white;
 	flex-shrink: 0;
 	flex-grow: 0;
-	background-color: rgb(71, 60, 158);
+	background-color: rgb(80, 79, 115);
 	padding-left: 0.5rem;
 	padding-right: 0.5rem;
 	user-select: none;
@@ -211,4 +211,12 @@ iframe {
 
 #volume_container {
 	cursor: default;
+}
+
+#models {
+	color: white;
+	background-color: rgb(80, 79, 115);
+	outline: none;
+	border: none;
+	font-size: 1rem;
 }

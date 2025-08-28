@@ -1,9 +1,5 @@
 const fs = require(`fs`)
 const path = require(`path`)
-
-let vars_path = path.join(__dirname, `vars.json`)
-let vars_content = JSON.parse(fs.readFileSync(vars_path, `utf8`))
-
 const express = require(`express`)
 const session = require(`express-session`)
 const bodyParser = require(`body-parser`)
@@ -12,9 +8,9 @@ const upload = multer()
 const {get_temp_path} = require(`./workers/images`)
 const routes = {}
 
-require(`./routes/index`)(routes, vars_content)
-
 module.exports = (App) => {
+  require(`./routes/index`)(routes, App)
+
   let app = express()
   const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
 
@@ -121,7 +117,7 @@ module.exports = (App) => {
       }
     }
 
-    contents.push(`App.vars = ${JSON.stringify(vars_content, null, 2)}`)
+    contents.push(`App.vars = ${JSON.stringify(App.vars, null, 2)}`)
     let bundle = contents.join(`\n\n`)
     let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)
     fs.writeFileSync(bundle_path, bundle)
