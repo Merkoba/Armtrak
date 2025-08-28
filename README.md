@@ -107,3 +107,13 @@ Allow nsfw images in search results.
 `disable_nsfw` with no arguments.
 
 Try to avoid nsfw images in search results.
+
+---
+
+## Credits
+
+lolcat: Maker of `4get` which is an important component, to search for images.
+
+whale: Tester and suggestions.
+
+su: Tester and suggestions.
