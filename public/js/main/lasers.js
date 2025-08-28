@@ -92,6 +92,8 @@ App.remove_laser = (id) => {
 
     return true
   })
+
+  App.stage_changed = true
 }
 
 App.on_laser_hit = (data) => {
@@ -129,14 +131,18 @@ App.update_lasers = (data) => {
     }
   }
 
-  App.lasers = App.lasers.filter((laser) => {
-    if (!laser_ids.includes(laser.id)) {
-      App.remove_from_stage(laser.image)
-      return false
-    }
+  if (laser_ids.length) {
+    App.lasers = App.lasers.filter((laser) => {
+      if (!laser_ids.includes(laser.id)) {
+        App.remove_from_stage(laser.image)
+        return false
+      }
 
-    return true
-  })
+      return true
+    })
+
+    App.stage_changed = true
+  }
 
   if (fired_charge) {
     App.stop_audio(`charge`)

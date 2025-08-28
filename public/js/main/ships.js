@@ -62,6 +62,8 @@ App.remove_ship = (uname) => {
       break
     }
   }
+
+  App.stage_changed = true
 }
 
 App.create_ship = (data) => {
