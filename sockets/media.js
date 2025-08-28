@@ -52,10 +52,11 @@ module.exports = (io, App) => {
   }
 
   App.do_image_search = async (socket, data) => {
-    let ans = await App.perform_image_search(socket, data.query)
+    let ans = await App.perform_image_search(data.query)
 
     if (ans) {
-      data.url = ans.image_url
+      data.url = ans.url
+      data.title = ans.title
       data.username = socket.ak_username
       App.image_worker.postMessage({type: `download`, data})
     }
@@ -64,7 +65,7 @@ module.exports = (io, App) => {
     }
   }
 
-  App.perform_image_search = async (socket, query) => {
+  App.perform_image_search = async (query) => {
     App.read_file(`image_instance`)
     App.read_file(`image_scraper`)
 
@@ -104,7 +105,7 @@ module.exports = (io, App) => {
         if (first_image.source && (first_image.source.length > 0) && first_image.source[0].url) {
           ans = {
             success: true,
-            image_url: first_image.source[0].url,
+            url: first_image.source[0].url,
             title: first_image.title || `Image`,
           }
         }
