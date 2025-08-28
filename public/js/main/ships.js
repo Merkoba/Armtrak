@@ -37,7 +37,7 @@ App.update_ships = (data) => {
 
     ship.updated = true
 
-    if (ship.username === App.ship.username) {
+    if (App.my_thing(ship)) {
       if (x_change || y_change) {
         App.update_camera()
       }

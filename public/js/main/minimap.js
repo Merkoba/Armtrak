@@ -50,7 +50,7 @@ App.update_minimap = () => {
     context.lineWidth = 1
 
     // Own ship
-    if (App.ship && (ship.username === App.ship.username)) {
+    if (App.ship && App.my_thing(ship)) {
       context.fillStyle = `#3399FF`
     }
     // Enemy ship

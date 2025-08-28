@@ -117,7 +117,7 @@ App.update_lasers = (data) => {
       }
 
       if ((laser.kind === `charge`) && !laser.updated) {
-        fired_charge = laser.username === App.ship.username
+        fired_charge = App.my_thing(laser)
       }
 
       laser.updated = true

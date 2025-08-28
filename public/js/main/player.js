@@ -56,3 +56,7 @@ App.on_upgrade = (data) => {
   App.chat_msg(`👽 Upgraded ${data.what}`)
   App.copy_ship(data.ship)
 }
+
+App.my_thing = (thing) => {
+  return thing.username === App.ship.username
+}
