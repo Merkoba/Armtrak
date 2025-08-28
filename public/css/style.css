@@ -140,16 +140,42 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	text-decoration: underline;
 }
 
+#chat_bottom {
+	display: flex;
+	flex-direction: row;
+	gap: 0.2rem;
+	align-items: center;
+}
+
 #chat_input {
 	border: none;
 	background-color: rgb(60, 61, 63);
 	color: white;
 	padding: 0.25rem;
 	box-sizing: border-box;
-	width: 100%;
-	flex-shrink: 0;
 	font-size: 1rem;
 	outline: none;
+	flex-shrink: 1;
+	flex-grow: 1;
+}
+
+#upload_image {
+	color: white;
+	flex-shrink: 0;
+	flex-grow: 0;
+	background-color: rgb(71, 60, 158);
+	padding-left: 0.5rem;
+	padding-right: 0.5rem;
+	user-select: none;
+	cursor: pointer;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+#upload_image:hover {
+	background-color: rgb(109, 67, 198);
 }
 
 iframe {

@@ -28,5 +28,6 @@ App.init = () => {
   App.setup_clicks()
   App.setup_images()
   App.setup_focus()
+  App.setup_upload()
   App.prepare_game()
 }

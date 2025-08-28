@@ -14,6 +14,8 @@ class PlacedImage {
 const imageWorker = new Worker(`image_worker.js`)
 
 App.setup_images = () => {
+  App.max_image_bytes = App.vars.max_image_size * 1024 * 1024
+
   setInterval(() => {
     let image = App.get_unloaded_image()
 
@@ -190,5 +192,44 @@ App.image_is_visible = (image) => {
 App.cull_images = () => {
   for (let image of App.images) {
     image.bitmap.visible = App.image_is_visible(image)
+  }
+}
+
+App.upload_image = (files) => {
+  if (files.length > 0) {
+    let file = files[0]
+
+    if (file.size > App.max_image_bytes) {
+      console.info(`Image is too big.`)
+      return
+    }
+
+    if (file.type.startsWith(`image/`)) {
+      let form_data = new FormData()
+      form_data.append(`image`, file)
+      form_data.append(`x`, App.ship.x)
+      form_data.append(`y`, App.ship.y)
+
+      fetch(`/upload`, {
+        method: `POST`,
+        body: form_data,
+      })
+        .then((response) => {
+          if (response.ok) {
+            console.info(`File uploaded successfully`)
+          }
+          else {
+            console.error(`Failed to upload file`)
+          }
+        })
+        .catch((error) => {
+          console.error(`Error uploading file:`, error)
+        })
+
+      App.chat_msg(`📤 Uploading`)
+    }
+    else {
+      console.warn(`Dropped file is not an image`)
+    }
   }
 }

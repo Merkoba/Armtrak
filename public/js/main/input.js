@@ -124,53 +124,32 @@ App.setup_focus = () => {
   DOM.ev(window, `resize`, () => {
     App.scroll_to_bottom()
   })
+}
 
+App.setup_upload = () => {
   DOM.ev(document, `dragover`, (e) => {
     e.preventDefault()
   })
 
-  const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
-
   DOM.ev(document, `drop`, (e) => {
     e.preventDefault()
     let files = e.dataTransfer.files
+    App.upload_image(files)
+  })
 
-    if (files.length > 0) {
-      let file = files[0]
+  App.file_picker = DOM.create(`input`)
 
-      if (file.size > MAX_IMAGE_BYTES) {
-        console.info(`Image is too big.`)
-        return
-      }
+  App.file_picker.addEventListener(`change`, (e) => {
+    let files = e.target.files
+    App.upload_image(files)
+  })
 
-      if (file.type.startsWith(`image/`)) {
-        let form_data = new FormData()
-        form_data.append(`image`, file)
-        form_data.append(`x`, App.ship.x)
-        form_data.append(`y`, App.ship.y)
+  App.file_picker.type = `file`
+  App.file_picker.accept = `image/jpeg, image/png, image/gif`
+  App.file_picker.multiple = false
 
-        fetch(`/upload`, {
-          method: `POST`,
-          body: form_data,
-        })
-          .then((response) => {
-            if (response.ok) {
-              console.info(`File uploaded successfully`)
-            }
-            else {
-              console.error(`Failed to upload file`)
-            }
-          })
-          .catch((error) => {
-            console.error(`Error uploading file:`, error)
-          })
-
-        App.chat_msg(`📤 Uploading`)
-      }
-      else {
-        console.warn(`Dropped file is not an image`)
-      }
-    }
+  DOM.ev(`#upload_image`, `click`, () => {
+    App.file_picker.click()
   })
 }
 
