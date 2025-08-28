@@ -42,7 +42,7 @@ module.exports = (io, App) => {
     })
   }
 
-  App.perform_image_search = (socket, query, callback) => {
+  App.perform_image_search = async (socket, query, callback) => {
     App.read_file(`image_instance`)
     App.read_file(`image_scraper`)
 
@@ -56,67 +56,63 @@ module.exports = (io, App) => {
       return
     }
 
+    let ans
     let https = require(`https`)
     let encoded_query = encodeURIComponent(query)
     let url = `${App.image_instance}/api/v1/images?s=${encoded_query}&scraper=${App.image_scraper}&nsfw=${App.nsfw}`
 
-    https.get(url, (res) => {
-      let data = ``
+    try {
+      let data = await new Promise((resolve, reject) => {
+        https.get(url, (res) => {
+          let data = ``
 
-      res.on(`data`, (chunk) => {
-        data += chunk
+          res.on(`data`, (chunk) => {
+            data += chunk
+          })
+
+          res.on(`end`, () => resolve(data))
+          res.on(`error`, (error) => reject(error))
+        }).on(`error`, (error) => reject(error))
       })
 
-      res.on(`end`, () => {
-        try {
-          let response = JSON.parse(data)
+      let response = JSON.parse(data)
 
-          if (response && response.image && (response.image.length > 0)) {
-            let first_image = response.image[0]
+      if (response && response.image && (response.image.length > 0)) {
+        let first_image = response.image[0]
 
-            if (first_image.source && (first_image.source.length > 0) && first_image.source[0].url) {
-              callback({
-                success: true,
-                imageUrl: first_image.source[0].url,
-                title: first_image.title || `Image`,
-              })
-            }
-            else {
-              callback({
-                success: false,
-                message: `No valid image URL found`,
-              })
-
-              App.search_error(socket)
-            }
-          }
-          else {
-            callback({
-              success: false,
-              message: `No image results found`,
-            })
-
-            App.search_error(socket)
-          }
+        if (first_image.source && (first_image.source.length > 0) && first_image.source[0].url) {
+          callback({
+            success: true,
+            imageUrl: first_image.source[0].url,
+            title: first_image.title || `Image`,
+          })
         }
-        catch (error) {
+        else {
           callback({
             success: false,
-            message: `Failed to parse image search response`,
+            message: `No valid image URL found`,
           })
 
           App.search_error(socket)
         }
-      })
-    })
-      .on(`error`, (error) => {
+      }
+      else {
         callback({
           success: false,
-          message: `Image search request failed`,
+          message: `No image results found`,
         })
 
         App.search_error(socket)
+      }
+    }
+    catch (error) {
+      callback({
+        success: false,
+        message: `Failed to parse image search response`,
       })
+
+      App.search_error(socket)
+    }
   }
 
   App.perform_youtube_search = (query, callback) => {
