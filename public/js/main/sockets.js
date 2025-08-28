@@ -4,7 +4,7 @@ App.start_socket = () => {
   App.socket.on(`update`, (data) => {
     if (![
       `chat_msg`,
-      `update_ships`,
+      `game_update`,
       `laser_fired`,
       `laser_hit`,
       `laser_hit_safe_zone`,

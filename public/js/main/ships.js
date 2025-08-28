@@ -1,3 +1,5 @@
+const BIG_KILL = 10
+
 class Ship {
   constructor(data) {
     this.id = data.id
@@ -131,8 +133,12 @@ App.show_explosion = (x, y) => {
 App.on_destroyed = (data) => {
   let kills = ``
 
+  if (data.destroyed_ship.kills >= BIG_KILL) {
+    kills += ` (Big Kill)`
+  }
+
   if (data.kills > 1) {
-    kills = ` (${data.kills} kills in a row)`
+    kills += ` (${data.kills} kills in a row)`
   }
 
   let u1 = data.destroyer_ship.username
