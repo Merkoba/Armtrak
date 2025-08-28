@@ -1,3 +1,5 @@
+App.ls_config = `config_v1`
+
 App.left_arrow = false
 App.right_arrow = false
 App.up_arrow = false
@@ -22,6 +24,7 @@ App.space_press_date = Date.now()
 App.audios = []
 
 App.init = () => {
+  App.get_config()
   App.setup_explosions()
   App.setup_lasers()
   App.start_chat()
