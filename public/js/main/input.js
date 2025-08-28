@@ -164,6 +164,8 @@ App.setup_focus = () => {
           .catch((error) => {
             console.error(`Error uploading file:`, error)
           })
+
+        App.chat_msg(`📤 Uploading`)
       }
       else {
         console.warn(`Dropped file is not an image`)

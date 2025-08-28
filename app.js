@@ -63,6 +63,7 @@ module.exports = (App) => {
           username: req.session.ak_username,
           x: req.body.x,
           y: req.body.y,
+          title: `Uploaded`,
         },
       })
     }
