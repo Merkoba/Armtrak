@@ -49,13 +49,13 @@ module.exports = (io, App) => {
 
     socket.on(`youtube_search`, (data) => {
       if ((socket.ak_username !== undefined) && data.query) {
-        App.do_youtube_search(data, socket)
+        App.do_youtube_search(socket, data)
       }
     })
 
     socket.on(`image_search`, (data) => {
       if ((socket.ak_username !== undefined) && data.query) {
-        App.perform_image_search(data.query, socket.ak_username, (result) => {
+        App.perform_image_search(socket, data.query, (result) => {
           if (result.success) {
             socket.emit(`update`, {
               type: `image_result`,
@@ -65,10 +65,7 @@ module.exports = (io, App) => {
             })
           }
           else {
-            socket.emit(`update`, {
-              type: `image_error`,
-              message: result.message,
-            })
+            App.search_error(socket)
           }
         })
       }

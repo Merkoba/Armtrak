@@ -22,27 +22,14 @@ module.exports = (io, App) => {
     }
   }
 
-  App.do_youtube_search = (data, socket) => {
-    let username
-
-    if (socket) {
-      username = socket.ak_username
-    }
-    else {
-      username = data.username
-    }
-
-    if (!username) {
-      return
-    }
-
-    App.perform_youtube_search(data.query, username, (result) => {
+  App.do_youtube_search = (socket, data) => {
+    App.perform_youtube_search(data.query, (result) => {
       if (result.success) {
         let obj = {
           type: `youtube_result`,
           video_id: result.video_id,
           title: result.title,
-          username,
+          username: socket.ak_username,
         }
 
         io.sockets.emit(`update`, obj)
@@ -50,15 +37,12 @@ module.exports = (io, App) => {
         App.youtube = obj
       }
       else {
-        socket.emit(`update`, {
-          type: `youtube_error`,
-          message: result.message,
-        })
+        App.search_error(socket)
       }
     })
   }
 
-  App.perform_image_search = (query, username, callback) => {
+  App.perform_image_search = (socket, query, callback) => {
     App.read_file(`image_instance`)
     App.read_file(`image_scraper`)
 
@@ -68,6 +52,7 @@ module.exports = (io, App) => {
         message: `Image search configuration not properly set`,
       })
 
+      App.search_error(socket)
       return
     }
 
@@ -101,6 +86,8 @@ module.exports = (io, App) => {
                 success: false,
                 message: `No valid image URL found`,
               })
+
+              App.search_error(socket)
             }
           }
           else {
@@ -108,6 +95,8 @@ module.exports = (io, App) => {
               success: false,
               message: `No image results found`,
             })
+
+            App.search_error(socket)
           }
         }
         catch (error) {
@@ -115,6 +104,8 @@ module.exports = (io, App) => {
             success: false,
             message: `Failed to parse image search response`,
           })
+
+          App.search_error(socket)
         }
       })
     })
@@ -123,10 +114,12 @@ module.exports = (io, App) => {
           success: false,
           message: `Image search request failed`,
         })
+
+        App.search_error(socket)
       })
   }
 
-  App.perform_youtube_search = (query, username, callback) => {
+  App.perform_youtube_search = (query, callback) => {
     App.read_file(`youtube_key`)
 
     if (!App.youtube_key) {
@@ -274,6 +267,12 @@ module.exports = (io, App) => {
 
     io.sockets.emit(`update`, {
       type: `stop_youtube`,
+    })
+  }
+
+  App.search_error = (socket) => {
+    socket.emit(`update`, {
+      type: `search_error`,
     })
   }
 }

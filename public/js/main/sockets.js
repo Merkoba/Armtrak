@@ -28,14 +28,11 @@ App.start_socket = () => {
       App.youtube = data
       App.play_youtube()
     }
-    else if (data.type === `youtube_error`) {
-      App.chat_msg(`YouTube search failed: ${data.message}`)
+    else if (data.type === `search_error`) {
+      App.chat_msg(`(Nothing was found)`)
     }
     else if (data.type === `image_result`) {
       App.on_image_result(data)
-    }
-    else if (data.type === `image_error`) {
-      App.chat_msg(`Image search failed: ${data.message}`)
     }
     else if (data.type === `game_update`) {
       App.on_game_update(data)

@@ -36,7 +36,8 @@ App.check_yt = (msg) => {
     let q = msg.split(`yt `)[1].trim()
 
     if (q !== ``) {
-      App.yt_search(q)
+      App.socket.emit(`youtube_search`, {query: q})
+      App.searching()
       return true
     }
   }

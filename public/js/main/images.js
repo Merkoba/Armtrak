@@ -79,7 +79,7 @@ App.place_image = (url, title) => {
   }
 
   img.onerror = function() {
-    App.chat_msg(`Failed to load image: ` + url)
+    App.chat_msg(`(Failed to load image)`)
   }
 }
 
@@ -157,6 +157,7 @@ App.check_image = (msg) => {
 
 App.img_search = (q) => {
   App.socket.emit(`image_search`, {query: q})
+  App.searching()
 }
 
 App.clear_images = () => {

@@ -1,7 +1,3 @@
-App.yt_search = (q) => {
-  App.socket.emit(`youtube_search`, {query: q})
-}
-
 App.send_to_chat = () => {
   let send = true
   let input = DOM.el(`#chat_input`)
@@ -21,12 +17,13 @@ App.send_to_chat = () => {
     send = false
   }
 
+  if (!send) {
+    return
+  }
+
   if (App.msg_is_ok(msg)) {
     App.chat_msg(msg, App.username)
-
-    if (send) {
-      App.socket.emit(`sendchat`, {msg})
-    }
+    App.socket.emit(`sendchat`, {msg})
   }
 }
 
@@ -107,4 +104,8 @@ App.show_intro = () => {
 
 App.clear_chat_input = () => {
   DOM.el(`#chat_input`).value = ``
+}
+
+App.searching = () => {
+  App.chat_msg(`🌎 Searching...`)
 }
