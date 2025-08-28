@@ -11,7 +11,7 @@ const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
 
 const VARS = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
-const RENDER_EXT = `jpg`
+const RENDER_EXT = `png`
 
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
@@ -32,7 +32,7 @@ if (parentPort) {
       parentPort.postMessage({type: `result`, data: data.data})
     }
     else if (data.type === `process`) {
-      await process_image(data.data.name)
+      data.data.name = await process_image(data.data.name)
       parentPort.postMessage({type: `result`, data: data.data})
     }
   })
@@ -94,6 +94,14 @@ async function process_image(name) {
   let temp_path = path.join(TEMP_DIR, name)
   let render_path = path.join(RENDER_DIR, name)
   render_path = render_path.replace(/\.[^/.]+$/, `.${RENDER_EXT}`)
+  let ext = path.extname(temp_path).slice(1).toLowerCase()
+
+  if ([`jpg`, `jpeg`].includes(ext)) {
+    ext = `jpg`
+  }
+  else {
+    ext = RENDER_EXT
+  }
 
   try {
     await sharp(temp_path)
@@ -102,7 +110,7 @@ async function process_image(name) {
         height: VARS.image_height,
         fit: `inside`,
       })
-      .jpeg({quality: IMAGE_QUALITY})
+      .toFormat(ext, {quality: IMAGE_QUALITY})
       .toFile(render_path)
   }
   catch (error) {
