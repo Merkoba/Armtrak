@@ -7,9 +7,20 @@
 const fs = require(`fs`)
 const http = require(`http`)
 const readline = require(`readline`)
+const path = require('path');
 
 const App = {}
 App.vars = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
+
+try {
+  let naves_dir = path.join(__dirname, `../public/img/naves`)
+  let files = fs.readdirSync(naves_dir)
+  App.vars.num_models = files.filter(x => x.startsWith(`nave`)).length
+  console.info(`Models: ${App.vars.num_models}`)
+}
+catch (err) {
+  console.error(`Error reading directory:`, err)
+}
 
 require(`../app`)(App)
 
@@ -144,9 +155,6 @@ rl.on(`line`, (input) => {
 
 function onListening() {
   let addr = server.address()
-  let bind = typeof addr === `string`
-    ? `pipe ` + addr
-    : `port ` + addr.port
 
   // Console colors
   const colors = {

@@ -447,7 +447,7 @@ module.exports = (io, App) => {
       ship.health = ship.max_health
       ship.max_speed = MIN_MAX_SPEED
       ship.laser_level = MIN_LASER_LEVEL
-      ship.model = App.get_random_int(1, 15)
+      ship.model = App.get_random_int(1, App.vars.num_models)
       ship.kills = 0
       ship.visible = true
       ship.spawn_time = Date.now()

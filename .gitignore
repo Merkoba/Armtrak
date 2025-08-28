@@ -3,3 +3,5 @@ data/*
 .eslintcache
 **/bundle.main.js
 package-lock.json
+naves_source/
+public/img/naves
