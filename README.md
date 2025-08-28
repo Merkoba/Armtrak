@@ -117,3 +117,5 @@ lolcat: Maker of `4get` which is an important component, to search for images.
 whale: Tester and suggestions.
 
 su: Tester and suggestions.
+
+sprites guy: I don't remember who you are but thank you.
