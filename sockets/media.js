@@ -23,6 +23,14 @@ module.exports = (io, App) => {
     }
   }
 
+  App.on_image_error = (data) => {
+    let socket = App.get_socket_by_username(data.username)
+
+    if (socket) {
+      App.search_error(socket)
+    }
+  }
+
   App.do_youtube_search = (socket, data) => {
     App.perform_youtube_search(data.query, (result) => {
       if (result.success) {

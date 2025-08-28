@@ -21,6 +21,9 @@ App.image_worker.on(`message`, (result) => {
     if (result.data.name) {
       App.on_image_placed(result.data)
     }
+    else {
+      App.on_image_error(result.data)
+    }
   }
 })
 
