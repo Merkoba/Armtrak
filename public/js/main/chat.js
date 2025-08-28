@@ -98,6 +98,7 @@ App.show_intro = () => {
   App.intro_msg(`Move with the arrow keys and shoot with spacebar`)
   App.intro_msg(`Press and hold spacebar for a while to make a charged laser`)
   App.intro_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
+  App.intro_msg(`Images can also be drag and dropped from your computer`)
   App.intro_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
   App.intro_msg(`Upgrade your ship by destroying other players`)
   App.intro_msg(`Go to the Safe Zone in the center to avoid damage`)

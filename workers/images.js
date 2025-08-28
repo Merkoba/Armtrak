@@ -37,16 +37,18 @@ if (parentPort) {
   })
 }
 
-function get_render_path () {
+function get_render_path() {
   let now = Date.now()
   if (!fs.existsSync(RENDER_DIR)) {fs.mkdirSync(RENDER_DIR, {recursive: true})}
+
   return path.join(RENDER_DIR, `${now}.${RENDER_EXT}`)
 }
 
-function get_temp_path (url) {
+function get_temp_path(url) {
   let now = Date.now()
   let ext = path.extname(url).slice(1)
   if (!fs.existsSync(TEMP_DIR)) {fs.mkdirSync(TEMP_DIR, {recursive: true})}
+
   return path.join(TEMP_DIR, `${now}.${ext}`)
 }
 
@@ -94,14 +96,14 @@ async function download_image(url) {
   return ``
 }
 
-async function process_image (name) {
+async function process_image(name) {
   let temp_path = path.join(TEMP_DIR, name)
   let render_path = path.join(RENDER_DIR, name)
 
   try {
     await sharp(temp_path)
-    .jpeg({quality: IMAGE_QUALITY})
-    .toFile(render_path)
+      .jpeg({quality: IMAGE_QUALITY})
+      .toFile(render_path)
   }
   catch (error) {
     unlink_file(temp_path)
@@ -114,7 +116,7 @@ async function process_image (name) {
   return name
 }
 
-function unlink_file (file_path) {
+function unlink_file(file_path) {
   if (fs.existsSync(file_path)) {
     fs.unlinkSync(file_path)
   }
