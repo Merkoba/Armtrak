@@ -171,7 +171,9 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (ship === App.ship) {
-    if ((ship.upgrades !== og_upgrades) || (ship.health !== og_health)) {
+    let changed = (ship.upgrades !== og_upgrades) || (ship.health !== og_health)
+
+    if (changed || !App.hud_updated) {
       App.update_hud()
     }
   }

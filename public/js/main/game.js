@@ -17,6 +17,7 @@ App.do_game_update = () => {
       left_arrow: App.left_arrow,
       right_arrow: App.right_arrow,
       space_press: App.space_press,
+      shift_press: App.shift_press,
     })
 
     App.activity = false

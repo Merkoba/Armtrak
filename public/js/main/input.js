@@ -24,25 +24,38 @@ App.activate_key_detection = () => {
       return false
     }
     else if (e.key === `ArrowLeft`) {
-      App.left_arrow = true
+      if (App.empty_input()) {
+        App.left_arrow = true
+      }
     }
     else if (e.key === `ArrowUp`) {
-      App.up_arrow = true
+      if (App.empty_input()) {
+        App.up_arrow = true
+      }
     }
     else if (e.key === `ArrowRight`) {
-      App.right_arrow = true
+      if (App.empty_input()) {
+        App.right_arrow = true
+      }
     }
     else if (e.key === `ArrowDown`) {
-      App.down_arrow = true
+      if (App.empty_input()) {
+        App.down_arrow = true
+      }
     }
     else if (e.key === `Escape`) {
       App.clear_chat_input()
     }
-    else if (e.key === ` `) {
-      if (input.value.trim() === ``) {
+    else if ((e.key === ` `) || (e.key === `Control`)) {
+      if (App.empty_input()) {
         input.value = ``
         App.start_space_charge()
         e.preventDefault()
+      }
+    }
+    else if (e.key === `Shift`) {
+      if (App.empty_input()) {
+        App.shift_press = true
       }
     }
 
@@ -65,7 +78,7 @@ App.activate_key_detection = () => {
     else if (e.key === `ArrowDown`) {
       App.down_arrow = false
     }
-    else if (e.key === ` `) {
+    else if ((e.key === ` `) || (e.key === `Control`)) {
       if (input.value.trim() === ``) {
         if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
           App.fire_laser()
@@ -75,6 +88,9 @@ App.activate_key_detection = () => {
         input.value = ``
         e.preventDefault()
       }
+    }
+    else if (e.key === `Shift`) {
+      App.shift_press = false
     }
 
     App.activity = true

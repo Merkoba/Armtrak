@@ -3,6 +3,7 @@ const tps = (t) => 1000 / t
 const SIMULATION_DELAY = tps(60)
 const NETWORK_DELAY = tps(20)
 const REGEN_DELAY = tps(1)
+const BOOST_DELAY = tps(2)
 
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
@@ -15,6 +16,10 @@ const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.03
 const SPEED_STEP = 0.1
 const SPEED_STEP_REDUCE = 0.038
+
+const BOOST_INC = 0.5
+const BOOST_DEC = 1
+const BOOST_MIN = 10
 
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
@@ -46,6 +51,7 @@ module.exports = (io, App) => {
       this.x = coords[0]
       this.y = coords[1]
       this.speed = 0
+      this.boost = 0
       this.rotation = 0
       this.model = model
       this.visible = true
@@ -54,6 +60,7 @@ module.exports = (io, App) => {
       this.left_arrow = false
       this.right_arrow = false
       this.space_press = false
+      this.shift_press = false
       this.health = 100
       this.max_health = 100
       this.max_speed = MIN_MAX_SPEED
@@ -109,6 +116,7 @@ module.exports = (io, App) => {
       this.ship = ship
       this.username = ship.username
       this.speed = speed
+      this.boost = 0
       this.max_distance = max_distance
       this.rotation = rotation
       this.x = x
@@ -161,6 +169,7 @@ module.exports = (io, App) => {
     App.setup_safe_zone()
     App.start_game_loop()
     App.start_regen_loop()
+    App.start_boost_loop()
   }
 
   App.start_game_loop = () => {
@@ -214,18 +223,20 @@ module.exports = (io, App) => {
   App.start_regen_loop = () => {
     function regen() {
       for (let ship of App.ships) {
-        if (ship.visible) {
-          if (ship.health < ship.max_health) {
-            if (ship.in_safe_zone) {
-              ship.health += REGEN_STEP_EXTRA
-            }
-            else {
-              ship.health += REGEN_STEP
-            }
+        if (!ship.visible) {
+          continue
+        }
 
-            if (ship.health > ship.max_health) {
-              ship.health = ship.max_health
-            }
+        if (ship.health < ship.max_health) {
+          if (ship.in_safe_zone) {
+            ship.health += REGEN_STEP_EXTRA
+          }
+          else {
+            ship.health += REGEN_STEP
+          }
+
+          if (ship.health > ship.max_health) {
+            ship.health = ship.max_health
           }
         }
       }
@@ -236,6 +247,36 @@ module.exports = (io, App) => {
     }
 
     regen()
+  }
+
+  App.start_boost_loop = () => {
+    function boost() {
+      for (let ship of App.ships) {
+        if (!ship.visible) {
+          continue
+        }
+
+        if (ship.shift_press) {
+          let diff = ship.health - BOOST_DEC
+
+          if (diff < BOOST_MIN) {
+            diff = BOOST_MIN
+          }
+
+          ship.boost = BOOST_INC
+          ship.health = diff
+        }
+        else {
+          ship.boost = 0
+        }
+      }
+
+      setTimeout(() => {
+        boost()
+      }, BOOST_DELAY)
+    }
+
+    boost()
   }
 
   App.move_ships = () => {
@@ -417,6 +458,7 @@ module.exports = (io, App) => {
     ship.left_arrow = data.left_arrow
     ship.right_arrow = data.right_arrow
     ship.space_press = data.space_press
+    ship.shift_press = data.shift_press
 
     if (ship.laser_charge_blocked) {
       if (!ship.space_press) {
@@ -809,9 +851,9 @@ module.exports = (io, App) => {
     App.lasers.push(lasers)
   }
 
-  App.get_vector_velocities = (ship) => {
-    let direction = App.get_direction(ship)
-    let speed = ship.speed
+  App.get_vector_velocities = (thing) => {
+    let speed = thing.speed + thing.boost
+    let direction = App.get_direction(thing)
     let angle
     let x, y
 

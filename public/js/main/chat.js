@@ -92,14 +92,16 @@ App.intro_msg = (s) => {
 }
 
 App.show_intro = () => {
-  App.intro_msg(`Move with the arrow keys and shoot with spacebar`)
-  App.intro_msg(`Press and hold spacebar for a while to make a charged laser`)
+  App.intro_msg(`Move with the arrow keys and shoot with Space or Ctrl`)
+  App.intro_msg(`Press and hold attack for a while to make a charged laser`)
   App.intro_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
   App.intro_msg(`Images can also be drag and dropped from your computer`)
   App.intro_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
   App.intro_msg(`Upgrade your ship by destroying other players`)
   App.intro_msg(`Go to the Safe Zone in the center to avoid damage`)
   App.intro_msg(`The green dots on the minimap represent placed images`)
+  App.intro_msg(`Press and hold Shift to get a speed boost at the detriment of health`)
+  App.intro_msg(`Health regens over time. It regens faster at the Safe Zone`)
 }
 
 App.clear_chat_input = () => {
@@ -108,4 +110,8 @@ App.clear_chat_input = () => {
 
 App.searching = () => {
   App.chat_msg(`🌎 Searching...`)
+}
+
+App.empty_input = () => {
+  return DOM.el(`#chat_input`).value.trim() === ``
 }
