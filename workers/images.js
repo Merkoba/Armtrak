@@ -6,7 +6,6 @@ const https = require(`https`)
 const sharp = require(`sharp`)
 
 const IMAGE_QUALITY = 80
-const RENDER_EXT = `jpg`
 const VALID_IMG = (url) => /(\.jpe?g|\.png|\.gif)(\?.*|&.*)?$/.test(url)
 const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
@@ -36,13 +35,6 @@ if (parentPort) {
       parentPort.postMessage({type: `result`, data: data.data})
     }
   })
-}
-
-function get_render_path() {
-  let now = Date.now()
-  if (!fs.existsSync(RENDER_DIR)) {fs.mkdirSync(RENDER_DIR, {recursive: true})}
-
-  return path.join(RENDER_DIR, `${now}.${RENDER_EXT}`)
 }
 
 function get_temp_path(url) {
@@ -103,13 +95,18 @@ async function process_image(name) {
 
   try {
     await sharp(temp_path)
+      .resize({
+        width: VARS.image_width,
+        height: VARS.image_height,
+        fit: `inside`,
+      })
       .jpeg({quality: IMAGE_QUALITY})
       .toFile(render_path)
   }
   catch (error) {
     unlink_file(temp_path)
     console.error(error)
-    return ``
+    return ''
   }
 
   unlink_file(temp_path)

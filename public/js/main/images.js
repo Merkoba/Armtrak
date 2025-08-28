@@ -43,11 +43,11 @@ App.setup_image = (image) => {
   let original_width = image.width
   let original_height = image.height
 
-  if (original_width >= App.big_image_width) {
-    scale = App.big_image_width / original_width
+  if (original_width >= App.vars.image_width) {
+    scale = App.vars.image_width / original_width
   }
-  else if (original_height >= App.big_image_height) {
-    scale = App.big_image_height / original_height
+  else if (original_height >= App.vars.image_height) {
+    scale = App.vars.image_height / original_height
   }
 
   image.bitmap.scaleX = scale
