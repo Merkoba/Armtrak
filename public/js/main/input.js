@@ -97,6 +97,10 @@ App.activate_key_detection = () => {
   })
 
   App.space_charge_debouncer = App.create_debouncer(() => {
+    if (App.ship.in_safe_zone) {
+      return
+    }
+
     App.space_press = true
     App.activity = true
     App.play_audio(`charge`)
@@ -104,6 +108,10 @@ App.activate_key_detection = () => {
 }
 
 App.start_space_charge = () => {
+  if (App.ship.in_safe_zone) {
+    return
+  }
+
   App.space_press_date = Date.now()
   App.space_charge_debouncer.call()
 }

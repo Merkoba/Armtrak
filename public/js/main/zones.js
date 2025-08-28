@@ -10,12 +10,3 @@ App.show_safe_zone = () => {
     App.safe_zone_radius = image.height / 2
   }
 }
-
-App.check_safe_zone = () => {
-  if ((Math.pow((App.ship.container.x + (App.ship.width / 2)) - App.vars.bg_width / 2, 2) + Math.pow((App.ship.container.y + (App.ship.height / 2)) - App.vars.bg_height / 2, 2)) < Math.pow(App.safe_zone_radius, 2)) {
-    App.in_safe_zone = true
-  }
-  else {
-    App.in_safe_zone = false
-  }
-}

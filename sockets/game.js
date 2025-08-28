@@ -340,6 +340,10 @@ module.exports = (io, App) => {
   App.check_laser_charges = () => {
     for (let ship of App.ships) {
       if (ship.space_press) {
+        if (ship.in_safe_zone) {
+          continue
+        }
+
         if (ship.laser_charge_blocked) {
           ship.laser_charge = 0
           continue
