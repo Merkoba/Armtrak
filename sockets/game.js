@@ -210,7 +210,7 @@ module.exports = (io, App) => {
   }
 
   App.start_regen_loop = () => {
-    function regen () {
+    function regen() {
       for (let ship of App.ships) {
         if (ship.visible) {
           if (ship.health < ship.max_health) {
