@@ -138,8 +138,7 @@ App.setup_focus = () => {
 
       if (file.type.startsWith(`image/`)) {
         let form_data = new FormData()
-        form_data.append(`file`, file)
-        form_data.append(`username`, App.ship.username)
+        form_data.append(`image`, file)
         form_data.append(`x`, App.ship.x)
         form_data.append(`y`, App.ship.y)
 

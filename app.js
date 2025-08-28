@@ -5,6 +5,7 @@ let vars_path = path.join(__dirname, `vars.json`)
 let vars_content = JSON.parse(fs.readFileSync(vars_path, `utf8`))
 
 const express = require(`express`)
+const session = require(`express-session`)
 const bodyParser = require(`body-parser`)
 const multer = require(`multer`)
 const upload = multer()
@@ -14,6 +15,16 @@ require(`./routes/index`)(routes, vars_content)
 
 module.exports = (App) => {
   let app = express()
+
+  App.session_mw = session({
+    secret: App.vars.session_secret,
+    resave: false,
+    saveUninitialized: true,
+    cookie: {secure: false},
+  })
+
+  app.use(App.session_mw)
+  App.session = session
 
   // view engine setup
   app.set(`views`, path.join(__dirname, `views`))
@@ -28,7 +39,7 @@ module.exports = (App) => {
   app.use(`/`, routes.router)
 
   // Endpoint to handle image blob upload
-  app.post(`/upload_image`, upload.single(`image`), (req, res) => {
+  app.post(`/upload`, upload.single(`image`), (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).send(`No file uploaded.`)
@@ -43,7 +54,7 @@ module.exports = (App) => {
         type: `process`,
         data: {
           name: temp_name,
-          username: req.body.username,
+          username: req.session.ak_username,
           x: req.body.x,
           y: req.body.y,
         },

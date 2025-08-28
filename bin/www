@@ -4,12 +4,15 @@
  * Module dependencies.
  */
 
-const App = {}
-require(`../app`)(App)
-const debug = require(`debug`)(`armtrak:server`)
 const fs = require(`fs`)
 const http = require(`http`)
 const readline = require(`readline`)
+
+const App = {}
+App.vars = JSON.parse(fs.readFileSync(`vars.json`, `utf8`))
+
+require(`../app`)(App)
+
 const {Worker} = require(`worker_threads`)
 App.image_worker = new Worker(`${__dirname}/../workers/images.js`)
 
@@ -62,11 +65,11 @@ const io = new Server(server, {
   cors: {
     origin: allowedOrigins,
     methods: [`GET`, `POST`],
-    credentials: false // Set to true if you need authentication
+    credentials: false,
   }
 })
 
-App.vars = JSON.parse(fs.readFileSync(`vars.json`, 'utf8'))
+io.engine.use(App.session_mw)
 require(`../sockets/main`)(io, App)
 
 /**
@@ -153,7 +156,5 @@ function onListening() {
 
   console.info(`${colors.bright}${colors.green}✈ Server has started${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}⚓ Port ${colors.yellow}${addr.port}${colors.reset}`)
-
-  debug(`Listening on ` + bind)
   rl.prompt()
 }

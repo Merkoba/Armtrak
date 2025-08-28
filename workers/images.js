@@ -96,24 +96,30 @@ async function download_image(url) {
 
 async function process_image (name) {
   let temp_path = path.join(TEMP_DIR, name)
+  let render_path = path.join(RENDER_DIR, name)
 
   try {
     await sharp(temp_path)
     .jpeg({quality: IMAGE_QUALITY})
-    .toFile(get_render_path())
+    .toFile(render_path)
   }
-  catch {
+  catch (error) {
     unlink_file(temp_path)
+    console.error(error)
     return ``
   }
 
   unlink_file(temp_path)
-  console.info(`Image processed`)
+  console.info(`Image processed: ${name}`)
   return name
 }
 
 function unlink_file (file_path) {
   if (fs.existsSync(file_path)) {
-    fs.unlinfkSync(file_path)
+    fs.unlinkSync(file_path)
   }
+}
+
+module.exports = {
+  get_temp_path,
 }

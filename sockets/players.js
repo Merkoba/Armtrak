@@ -60,6 +60,7 @@ module.exports = (io, App) => {
   }
 
   App.on_add_user = (socket, data) => {
+    let session = socket.request.session
     let username = App.clean_username(data.username)
 
     if (!username || (username.length > App.max_username_length)) {
@@ -78,6 +79,8 @@ module.exports = (io, App) => {
     }
 
     socket.ak_username = App.add_username(username)
+    session.ak_username = socket.ak_username
+    session.save()
     App.create_ship(socket)
 
     socket.emit(`update`, {
