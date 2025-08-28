@@ -35,6 +35,8 @@ async function download_image(url) {
   let temp_file_path = ``
 
   try {
+    let now = Date.now()
+    let ext = path.extname(url).slice(1)
     let temp_dir = path.join(__dirname, `../public/images/temp`)
     let render_dir = path.join(__dirname, `../public/images/render`)
 
@@ -42,7 +44,7 @@ async function download_image(url) {
 
     if (!fs.existsSync(render_dir)) {fs.mkdirSync(render_dir, {recursive: true})}
 
-    temp_file_path = path.join(temp_dir, path.basename(url))
+    temp_file_path = path.join(temp_dir, `${now}.${ext}`)
 
     await new Promise((resolve, reject) => {
       let file = fs.createWriteStream(temp_file_path)
@@ -72,7 +74,7 @@ async function download_image(url) {
       return ``
     }
 
-    render_file_path = path.join(render_dir, `${Date.now()}.jpg`)
+    render_file_path = path.join(render_dir, `${now}.jpg`)
 
     await sharp(temp_file_path)
       .jpeg({quality: IMAGE_QUALITY})

@@ -119,19 +119,20 @@ body, html {
 }
 
 .chat_message_container {
-	padding-left: 5px;
-	color: white;
-	word-wrap: break-word;
-	display: flex;
-	flex-direction: row;
-	flex-wrap: wrap;
-	gap: 0.5rem;
+    padding-left: 5px;
+    word-wrap: break-word;
+    color: white;
 }
 
 .chat_username {
-	float: left;
-	font-weight: bold;
-	white-space: nowrap;
+    font-weight: bold;
+    white-space: nowrap;
+    margin-right: 0.5rem;
+	display: inline;
+}
+
+.chat_message {
+	display: inline;
 }
 
 a.chat:link, a.chat:visited, a.chat:hover {
