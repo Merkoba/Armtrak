@@ -2,6 +2,7 @@ const tps = (t) => 1000 / t
 
 const SIMULATION_DELAY = tps(60)
 const NETWORK_DELAY = tps(20)
+const REGEN_DELAY = tps(1)
 
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
@@ -157,6 +158,7 @@ module.exports = (io, App) => {
   App.start_game = () => {
     App.setup_safe_zone()
     App.start_game_loop()
+    App.start_regen_loop()
   }
 
   App.start_game_loop = () => {
@@ -205,6 +207,24 @@ module.exports = (io, App) => {
       ships,
       lasers,
     })
+  }
+
+  App.start_regen_loop = () => {
+    function regen () {
+      for (let ship of App.ships) {
+        if (ship.visible) {
+          if (ship.health < ship.max_health) {
+            ship.health += 1
+          }
+        }
+      }
+
+      setTimeout(() => {
+        regen()
+      }, REGEN_DELAY)
+    }
+
+    regen()
   }
 
   App.move_ships = () => {
