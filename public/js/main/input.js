@@ -160,6 +160,7 @@ App.setup_clicks = () => {
     App.config.model = model
     App.save_config()
     App.socket.emit(`model_change`, {model})
+    models.blur()
   })
 
   if (App.config.model) {
