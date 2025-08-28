@@ -44,7 +44,7 @@ App.start_chat = () => {
 }
 
 App.chat_urlize = (msg) => {
-  return msg.replace(/[^\s"\\]+\.\w{2,}[^\s"\\]*/g, `<a class="chat" target="_blank" href="$&"> $& </a>`)
+  return msg.replace(/\S+\.\w{2,}\S*/g, `<a class="chat" target="_blank" href="$&">$&</a>`)
 }
 
 App.chat_msg = (msg, uname = ``) => {
