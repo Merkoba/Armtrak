@@ -25,11 +25,11 @@ App.update_minimap = () => {
   // This rectangle will show what part of the world is currently visible
   let visibleX = App.stage.canvas.x * scaleX
   let visibleY = App.stage.canvas.y * scaleY
-  let visibleWidth = main_canvas_width * scaleX
-  let visibleHeight = main_canvas_height * scaleY
+  let visible_width = main_canvas_width * scaleX
+  let visible_height = main_canvas_height * scaleY
 
   context.beginPath()
-  context.rect(visibleX, visibleY, visibleWidth, visibleHeight)
+  context.rect(visibleX, visibleY, visible_width, visible_height)
   context.strokeStyle = `#FFFFFF`
   context.lineWidth = 2
   context.stroke()
@@ -77,4 +77,18 @@ App.update_minimap = () => {
     context.strokeStyle = `#003300`
     context.stroke()
   }
+
+  // Safe Zone
+  let szr = App.safe_zone_radius
+  let x = (App.safe_zone.x + szr) * scaleX
+  let y = (App.safe_zone.y + szr) * scaleY
+  let radius = App.dot_radius_small * scaleX
+
+  context.beginPath()
+  context.arc(x, y, radius, 0, 2 * Math.PI, false)
+  context.fillStyle = `#b48ead`
+  context.fill()
+  context.lineWidth = 1
+  context.strokeStyle = `#003300`
+  context.stroke()
 }
