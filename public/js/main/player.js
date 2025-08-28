@@ -19,7 +19,6 @@ App.get_username = () => {
   App.socket.emit(`add_user`, {username: App.username, model})
 }
 
-
 App.update_hud = () => {
   if (!App.ship) {
     return
