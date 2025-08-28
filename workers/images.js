@@ -78,7 +78,7 @@ async function download_image(url) {
       return ``
     }
 
-    return await process_image(path.path.basename(temp_path))
+    return await process_image(path.basename(temp_path))
   }
   catch (error) {
     unlink_file(temp_path)
