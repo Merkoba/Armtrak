@@ -7,6 +7,8 @@ const REGEN_DELAY = tps(1)
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
+const REGEN_STEP = 1
+const REGEN_STEP_EXTRA = 3
 
 const MIN_MAX_SPEED = 1.5
 const MAX_MAX_SPEED = 1.8
@@ -214,7 +216,16 @@ module.exports = (io, App) => {
       for (let ship of App.ships) {
         if (ship.visible) {
           if (ship.health < ship.max_health) {
-            ship.health += 1
+            if (ship.in_safe_zone) {
+              ship.health += REGEN_STEP_EXTRA
+            }
+            else {
+              ship.health += REGEN_STEP
+            }
+
+            if (ship.health > ship.max_health) {
+              ship.health = ship.max_health
+            }
           }
         }
       }
