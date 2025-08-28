@@ -46,7 +46,8 @@ module.exports = (io, App) => {
         }
 
         io.sockets.emit(`update`, obj)
-        App.write_file(`youtube`, JSON.stringify(obj))
+        App.write_file(`youtube`, JSON.stringify(obj), false)
+        App.youtube = obj
       }
       else {
         socket.emit(`update`, {
