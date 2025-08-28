@@ -11,6 +11,7 @@ const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
 
 const VARS = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
+const RENDER_EXT = `jpg`
 
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
@@ -79,7 +80,7 @@ async function download_image(url) {
       return ``
     }
 
-    return process_image(path.basename(temp_path))
+    return await process_image(path.path.basename(temp_path))
   }
   catch (error) {
     unlink_file(temp_path)
@@ -92,6 +93,7 @@ async function download_image(url) {
 async function process_image(name) {
   let temp_path = path.join(TEMP_DIR, name)
   let render_path = path.join(RENDER_DIR, name)
+  render_path = render_path.replace(/\.[^/.]+$/, `.${RENDER_EXT}`)
 
   try {
     await sharp(temp_path)
@@ -106,12 +108,13 @@ async function process_image(name) {
   catch (error) {
     unlink_file(temp_path)
     console.error(error)
-    return ''
+    return ``
   }
 
   unlink_file(temp_path)
-  console.info(`Image processed: ${name}`)
-  return name
+  let fname = path.basename(render_path)
+  console.info(`Image processed: ${fname}`)
+  return fname
 }
 
 function unlink_file(file_path) {
