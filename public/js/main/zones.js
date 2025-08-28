@@ -2,7 +2,7 @@ App.show_safe_zone = () => {
   let image = new Image()
   image.src = `img/safe_zone.png`
   App.safe_zone = new createjs.Bitmap(image)
-  App.stage.addChild(App.safe_zone)
+  App.add_to_stage(App.safe_zone)
 
   image.onload = function() {
     App.safe_zone.x = (App.vars.bg_width / 2) - (image.width / 2)

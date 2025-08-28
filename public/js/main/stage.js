@@ -51,23 +51,21 @@ App.refresh_stage = () => {
   App.update_minimap()
 }
 
-App.add_to_stage = (what, refresh = true) => {
+App.add_to_stage = (what) => {
   App.stage.addChild(what)
-
-  if (refresh) {
-    App.refresh_stage()
-  }
+  App.stage_changed = true
 }
 
-App.remove_from_stage = (what, refresh = true) => {
+App.remove_from_stage = (what) => {
   App.stage.removeChild(what)
-
-  if (refresh) {
-    App.refresh_stage()
-  }
+  App.stage_changed = false
 }
 
 App.update_camera = () => {
+  if (!App.ship) {
+    return
+  }
+
   let targetX = App.ship.container.x - (App.stage.canvas.width / 2)
   let targetY = App.ship.container.y - (App.stage.canvas.height / 2)
   let world_width = App.vars.bg_width

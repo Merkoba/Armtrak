@@ -19,8 +19,6 @@ class Ship {
 }
 
 App.update_ships = (data) => {
-  let changed = false
-
   for (let item of data.ships) {
     let ship = App.get_or_create_ship(item)
     let x_change = ship.x !== item.x
@@ -37,15 +35,13 @@ App.update_ships = (data) => {
       }
     }
 
-    changed = true
     ship.updated = true
+    App.stage_changed = true
 
     if (model_change) {
       App.update_model(ship)
     }
   }
-
-  return changed
 }
 
 App.get_or_create_ship = (data) => {
@@ -123,7 +119,7 @@ App.show_explosion = (x, y) => {
   explosion_animation.x = x - 33
   explosion_animation.y = y - 30
   explosion_animation.currentFrame = 0
-  App.stage.addChild(explosion_animation)
+  App.add_to_stage(explosion_animation)
   App.play_audio(`explosion`)
 }
 
@@ -148,7 +144,9 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
+  let og_health = ship.health
   let og_upgrades = ship.upgrades
+
   App.copy_obj(src, ship, [`rotation`, `visible`])
 
   if (ship.image) {
@@ -161,8 +159,11 @@ App.copy_ship = (src, ship = App.ship) => {
     ship.container.visible = src.visible
   }
 
-  if (ship.upgrades !== og_upgrades) {
-    App.update_hud()
+  if (ship === App.ship) {
+    if ((ship.upgrades !== og_upgrades) || (ship.health !== og_health)) {
+      console.log(44)
+      App.update_hud()
+    }
   }
 }
 

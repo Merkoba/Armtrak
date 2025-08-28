@@ -20,6 +20,7 @@ App.big_image_width = 2000
 App.big_image_height = 2000
 App.activity = false
 App.space_press_date = Date.now()
+App.stage_changed = false
 App.audios = []
 
 App.init = () => {

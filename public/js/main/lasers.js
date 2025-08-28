@@ -59,7 +59,7 @@ App.create_enemy_laser = (enemy_laser) => {
   laser_image.rotation = enemy_laser.rotation
 
   laser.addChild(laser_image)
-  App.stage.addChild(laser)
+  App.add_to_stage(laser)
 
   laser.vx = enemy_laser.vx
   laser.vy = enemy_laser.vy
@@ -86,7 +86,7 @@ App.laser_sound = (data) => {
 App.remove_laser = (id) => {
   App.lasers = App.lasers.filter((laser) => {
     if (laser.id === id) {
-      App.stage.removeChild(laser.image)
+      App.remove_from_stage(laser.image)
       return false
     }
 
@@ -125,12 +125,13 @@ App.update_lasers = (data) => {
       laser.image.y = laser_data.y
       laser.image.rotation = laser_data.rotation
       laser_ids.push(laser.id)
+      App.stage_changed = true
     }
   }
 
   App.lasers = App.lasers.filter((laser) => {
     if (!laser_ids.includes(laser.id)) {
-      App.stage.removeChild(laser.image)
+      App.remove_from_stage(laser.image)
       return false
     }
 
@@ -144,8 +145,6 @@ App.update_lasers = (data) => {
   for (let origin of origins) {
     App.laser_sound(origin.laser)
   }
-
-  return data.lasers.reduce((count, g) => count + g.length, 0)
 }
 
 App.get_or_create_laser = (data) => {
@@ -153,7 +152,7 @@ App.get_or_create_laser = (data) => {
 
   if (!laser) {
     laser = new Laser(data)
-    App.add_to_stage(laser.image, false)
+    App.add_to_stage(laser.image)
     App.lasers.push(laser)
   }
 
