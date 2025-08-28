@@ -216,7 +216,6 @@ module.exports = (io, App) => {
   }
 
   App.clean_unused_images = () => {
-    return
     let render_dir = path.join(__dirname, `../public/images/render`)
 
     fs.readdir(render_dir, (err, files) => {
