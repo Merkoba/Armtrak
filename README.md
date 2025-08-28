@@ -118,4 +118,4 @@ whale: Tester and suggestions.
 
 su: Tester and suggestions.
 
-sprites guy: I don't remember who you are but thank you.
+sprites: Awesome sprites.
