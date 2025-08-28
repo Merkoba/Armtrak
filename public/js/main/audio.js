@@ -80,10 +80,10 @@ App.toggle_sound = () => {
   let toggle = DOM.el(`#sound_toggle`)
 
   if (App.sound) {
-    toggle.textContent = `Turn Off Sound`
+    toggle.textContent = `Sound: On`
   }
   else {
-    toggle.textContent = `Turn On Sound`
+    toggle.textContent = `Sound: Off`
   }
 }
 
@@ -92,11 +92,11 @@ App.toggle_music = () => {
   let toggle = DOM.el(`#music_toggle`)
 
   if (App.music) {
-    toggle.textContent = `Turn Off Music`
+    toggle.textContent = `Music: On`
     App.play_youtube()
   }
   else {
-    toggle.textContent = `Turn On Music`
+    toggle.textContent = `Music: Off`
     App.loaded_youtube = null
     App.stop_yt_player()
   }
