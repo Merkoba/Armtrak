@@ -130,12 +130,22 @@ App.setup_clicks = () => {
     }, 500)
   }, {once: true})
 
-  DOM.el(`#sound_toggle`).addEventListener(`click`, () => {
+  DOM.ev(`#sound_toggle`, `click`, () => {
     App.toggle_sound()
   })
 
-  DOM.el(`#music_toggle`).addEventListener(`click`, () => {
+  let music = DOM.el(`#music_toggle`)
+
+  DOM.ev(music, `click`, () => {
     App.toggle_music()
+  })
+
+  DOM.ev(music, `wheel`, (e) => {
+    App.volume_wheel(e)
+  })
+
+  DOM.ev(`#volume_container`, `wheel`, (e) => {
+    App.volume_wheel(e)
   })
 }
 
@@ -163,7 +173,7 @@ App.setup_upload = () => {
 
   App.file_picker = DOM.create(`input`)
 
-  App.file_picker.addEventListener(`change`, (e) => {
+  DOM.ev(App.file_picker, `change`, (e) => {
     let files = e.target.files
     App.upload_image(files)
   })

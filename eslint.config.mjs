@@ -99,6 +99,7 @@ export default [
         "$": "readable",
         io: "readable",
         setImmediate: "readable",
+        YT: "readable",
       }
     }
   }

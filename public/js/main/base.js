@@ -22,9 +22,11 @@ App.radio_icon = `🔊`
 App.activity = false
 App.space_press_date = Date.now()
 App.audios = []
+App.volume = 100
 
 App.init = () => {
   App.get_config()
+  App.after_volume()
   App.setup_explosions()
   App.setup_lasers()
   App.start_chat()

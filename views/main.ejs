@@ -11,6 +11,8 @@
 		<script src="/js/libs/dom.js"></script>
 		<script src="/js/bundle.main.js"></script>
 
+		<script src="https://www.youtube.com/iframe_api"></script>
+
 		<script>
 			window.onload = () => {
 				App.init()
@@ -27,6 +29,11 @@
 					<span id="laser_level"> Laser Level: 1 </span>
 					<span id="sound_toggle" class="button"> Turn Off Sound </span>
 					<span id="music_toggle" class="button"> Turn Off Music </span>
+
+					<span id="volume_container" tite="Use the mousewheel to change">
+						<span>Vol: </span>
+						<span id="volume_value"></span>
+					</span>
 				</div>
 
 				<div id="about">
@@ -56,7 +63,7 @@
 					</div>
 				</div>
 
-				<iframe id="yt_player" width="200" height="200" src="" frameborder="0" allowfullscreen></iframe>
+				<div id="yt_player"></div>
 			</div>
 
 			<div id="bottom">

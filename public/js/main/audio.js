@@ -10,11 +10,23 @@ App.play_yt = (id) => {
     }
 
     App.loaded_youtube = id
-    DOM.el(`#yt_player`).src = `https://www.youtube.com/embed/${id}?&autoplay=1&enablejsapi=1&version=3`
+
+    if (App.yt_player && App.yt_player.loadVideoById) {
+      App.set_youtube_volume()
+      App.yt_player.loadVideoById(id)
+    }
+    else {
+      console.error(`YouTube Player is not initialized`)
+    }
   }
 }
 
-App.play_youtube = () => {
+App.youtube_msg = () => {
+  let data = App.youtube
+  App.chat_msg(`${App.radio_icon} ${data.title} (${data.username})`)
+}
+
+App.play_youtube = (msg = false) => {
   let data = App.youtube
 
   if (!data) {
@@ -22,13 +34,22 @@ App.play_youtube = () => {
   }
 
   App.play_yt(data.video_id)
-  App.chat_msg(`${App.radio_icon} ${data.title} (${data.username})`)
+
+  if (msg) {
+    App.youtube_msg()
+  }
 }
 
 App.stop_youtube = () => {
   App.youtube = undefined
   App.loaded_youtube = undefined
-  DOM.el(`#yt_player`).src = ``
+  App.stop_yt_player()
+}
+
+App.stop_yt_player = () => {
+  if (App.yt_player && App.yt_player.stopVideo) {
+    App.yt_player.stopVideo()
+  }
 }
 
 App.check_yt = (msg) => {
@@ -69,7 +90,6 @@ App.toggle_sound = () => {
 App.toggle_music = () => {
   App.music = !App.music
   let toggle = DOM.el(`#music_toggle`)
-  let player = DOM.el(`#yt_player`)
 
   if (App.music) {
     toggle.textContent = `Turn Off Music`
@@ -77,8 +97,8 @@ App.toggle_music = () => {
   }
   else {
     toggle.textContent = `Turn On Music`
-    player.src = ``
     App.loaded_youtube = null
+    App.stop_yt_player()
   }
 }
 
@@ -147,4 +167,65 @@ App.stop_audio = (what) => {
 
     return true
   })
+}
+
+App.volume_step = 5
+
+App.volume_up = () => {
+  App.volume += App.volume_step
+
+  if (App.volume > 100) {
+    App.volume = 100
+  }
+
+  App.after_volume()
+}
+
+App.volume_down = () => {
+  App.volume -= App.volume_step
+
+  if (App.volume < 0) {
+    App.volume = 0
+  }
+
+  App.after_volume()
+}
+
+App.after_volume = () => {
+  App.set_youtube_volume()
+  let vol = App.padnum(App.volume, 3)
+  DOM.el(`#volume_value`).textContent = `${vol}%`
+}
+
+App.set_youtube_volume = () => {
+  if (App.yt_player && App.yt_player.setVolume) {
+    App.yt_player.setVolume(App.volume)
+  }
+}
+
+function onYouTubeIframeAPIReady() {
+  App.yt_player = new YT.Player(`yt_player`, {
+    height: 390,
+    width: 640,
+    playerVars: {
+      controls: 1,
+      showinfo: 0,
+    },
+    events: {
+      onReady: () => {
+        console.info(`YouTube player ready.`)
+      },
+    },
+  })
+}
+
+App.volume_wheel = (e) => {
+  let direction = e.deltaY < 0 ? `up` : `down`
+
+  if (direction === `up`) {
+    App.volume_up()
+  }
+  else if (direction === `down`) {
+    App.volume_down()
+  }
 }
