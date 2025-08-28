@@ -9,9 +9,7 @@ const IMAGE_QUALITY = 80
 const VALID_IMG = (url) => /(\.jpe?g|\.png|\.gif)(\?.*|&.*)?$/.test(url)
 const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
-
 const VARS = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
-const RENDER_EXT = `png`
 
 if (parentPort) {
   parentPort.on(`message`, async (data) => {
@@ -93,15 +91,16 @@ async function download_image(url) {
 async function process_image(name) {
   let temp_path = path.join(TEMP_DIR, name)
   let render_path = path.join(RENDER_DIR, name)
-  render_path = render_path.replace(/\.[^/.]+$/, `.${RENDER_EXT}`)
   let ext = path.extname(temp_path).slice(1).toLowerCase()
 
-  if ([`jpg`, `jpeg`].includes(ext)) {
-    ext = `jpg`
+  if ([`png`].includes(ext)) {
+    ext = `png`
   }
   else {
-    ext = RENDER_EXT
+    ext = `jpg`
   }
+
+  render_path = render_path.replace(/\.[^/.]+$/, `.${ext}`)
 
   try {
     await sharp(temp_path)

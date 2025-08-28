@@ -10,6 +10,6 @@
     "max_images": 20,
     "session_secret": "supermarket",
     "max_image_size": 5,
-    "image_width": 1440,
-    "image_height": 1440
+    "image_width": 1200,
+    "image_height": 1200
 }
