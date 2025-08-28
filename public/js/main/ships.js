@@ -191,3 +191,9 @@ App.update_model = (ship) => {
   image.src = `img/naves/nave${ship.model}.png`
   ship.container.children[0].image = image
 }
+
+App.get_ship_coords = () => {
+  let x = App.ship.container.x + (App.ship.width / 2)
+  let y = App.ship.container.y + (App.ship.height / 2)
+  return [x, y]
+}

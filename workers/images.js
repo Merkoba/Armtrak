@@ -6,7 +6,6 @@ const https = require(`https`)
 const sharp = require(`sharp`)
 
 const IMAGE_QUALITY = 80
-const VALID_IMG = (url) => /(\.jpe?g|\.png|\.gif)(\?.*|&.*)?$/.test(url)
 const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
 const VARS = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
@@ -20,13 +19,7 @@ if (parentPort) {
         data.data.name = ``
       }
 
-      if (!VALID_IMG(url)) {
-        data.data.name = ``
-      }
-      else {
-        data.data.name = await download_image(url)
-      }
-
+      data.data.name = await download_image(url)
       parentPort.postMessage({type: `result`, data: data.data})
     }
     else if (data.type === `process`) {

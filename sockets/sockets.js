@@ -55,19 +55,7 @@ module.exports = (io, App) => {
 
     socket.on(`image_search`, (data) => {
       if ((socket.ak_username !== undefined) && data.query) {
-        App.perform_image_search(socket, data.query, (result) => {
-          if (result.success) {
-            socket.emit(`update`, {
-              type: `image_result`,
-              image_url: result.imageUrl,
-              title: result.title,
-              username: socket.ak_username,
-            })
-          }
-          else {
-            App.search_error(socket)
-          }
-        })
+        App.do_image_search(socket, data)
       }
     })
 

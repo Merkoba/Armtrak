@@ -63,24 +63,8 @@ App.setup_image = (image) => {
 }
 
 App.place_image = (url, title) => {
-  for (let image of App.images) {
-    if (image.url === url) {
-      return false
-    }
-  }
-
-  let img = new Image()
-  img.src = url
-
-  img.onload = function() {
-    let x = App.ship.container.x + (App.ship.width / 2)
-    let y = App.ship.container.y + (App.ship.height / 2)
-    App.socket.emit(`image_placed`, {url, x, y, title})
-  }
-
-  img.onerror = function() {
-    App.chat_msg(`(Failed to load image)`)
-  }
+  let [x, y] = App.get_ship_coords()
+  App.socket.emit(`image_placed`, {url, x, y, title})
 }
 
 App.image_placed = (data) => {
@@ -121,10 +105,6 @@ App.push_image = (image) => {
   }
 }
 
-App.on_image_result = (data) => {
-  App.place_image(data.image_url, data.title)
-}
-
 App.check_img = (msg) => {
   if (msg.startsWith(`img `)) {
     let q = msg.split(`img `)[1].trim()
@@ -156,7 +136,8 @@ App.check_image = (msg) => {
 }
 
 App.img_search = (q) => {
-  App.socket.emit(`image_search`, {query: q})
+  let [x, y] = App.get_ship_coords()
+  App.socket.emit(`image_search`, {query: q, x, y})
   App.searching()
 }
 

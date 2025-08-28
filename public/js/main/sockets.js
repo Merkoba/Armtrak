@@ -31,9 +31,6 @@ App.start_socket = () => {
     else if (data.type === `search_error`) {
       App.chat_msg(`(Nothing was found)`)
     }
-    else if (data.type === `image_result`) {
-      App.on_image_result(data)
-    }
     else if (data.type === `game_update`) {
       App.on_game_update(data)
     }

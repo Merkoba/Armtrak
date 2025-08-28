@@ -1,5 +1,6 @@
 const fs = require(`fs`)
 const path = require(`path`)
+const IMAGE_SEARCH_TIMEOUT = 8000
 
 module.exports = (io, App) => {
   App.on_image_placed = (data) => {
@@ -42,28 +43,36 @@ module.exports = (io, App) => {
     })
   }
 
-  App.perform_image_search = async (socket, query, callback) => {
+  App.do_image_search = async (socket, data) => {
+    let ans = await App.perform_image_search(socket, data.query)
+
+    if (ans) {
+      data.url = ans.image_url
+      data.username = socket.ak_username
+      App.image_worker.postMessage({type: `download`, data})
+    }
+    else {
+      App.search_error(socket)
+    }
+  }
+
+  App.perform_image_search = async (socket, query) => {
     App.read_file(`image_instance`)
     App.read_file(`image_scraper`)
 
-    if (!App.image_instance || !App.image_scraper) {
-      callback({
-        success: false,
-        message: `Image search configuration not properly set`,
-      })
+    let ans
 
-      App.search_error(socket)
-      return
+    if (!App.image_instance || !App.image_scraper) {
+      return ans
     }
 
-    let ans
     let https = require(`https`)
     let encoded_query = encodeURIComponent(query)
     let url = `${App.image_instance}/api/v1/images?s=${encoded_query}&scraper=${App.image_scraper}&nsfw=${App.nsfw}`
 
     try {
       let data = await new Promise((resolve, reject) => {
-        https.get(url, (res) => {
+        let req = https.get(url, (res) => {
           let data = ``
 
           res.on(`data`, (chunk) => {
@@ -73,6 +82,10 @@ module.exports = (io, App) => {
           res.on(`end`, () => resolve(data))
           res.on(`error`, (error) => reject(error))
         }).on(`error`, (error) => reject(error))
+
+        req.setTimeout(IMAGE_SEARCH_TIMEOUT, () => {
+          req.destroy(new Error(`Request timed out`))
+        })
       })
 
       let response = JSON.parse(data)
@@ -81,38 +94,19 @@ module.exports = (io, App) => {
         let first_image = response.image[0]
 
         if (first_image.source && (first_image.source.length > 0) && first_image.source[0].url) {
-          callback({
+          ans = {
             success: true,
-            imageUrl: first_image.source[0].url,
+            image_url: first_image.source[0].url,
             title: first_image.title || `Image`,
-          })
+          }
         }
-        else {
-          callback({
-            success: false,
-            message: `No valid image URL found`,
-          })
-
-          App.search_error(socket)
-        }
-      }
-      else {
-        callback({
-          success: false,
-          message: `No image results found`,
-        })
-
-        App.search_error(socket)
       }
     }
     catch (error) {
-      callback({
-        success: false,
-        message: `Failed to parse image search response`,
-      })
-
-      App.search_error(socket)
+      //
     }
+
+    return ans
   }
 
   App.perform_youtube_search = (query, callback) => {
