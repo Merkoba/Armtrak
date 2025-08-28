@@ -36,7 +36,12 @@ App.update_ships = (data) => {
     }
 
     ship.updated = true
-    App.stage_changed = true
+
+    if (ship.username === App.ship.username) {
+      if (x_change || y_change) {
+        App.update_camera()
+      }
+    }
 
     if (model_change) {
       App.update_model(ship)
@@ -62,8 +67,6 @@ App.remove_ship = (uname) => {
       break
     }
   }
-
-  App.stage_changed = true
 }
 
 App.create_ship = (data) => {

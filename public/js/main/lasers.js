@@ -92,8 +92,6 @@ App.remove_laser = (id) => {
 
     return true
   })
-
-  App.stage_changed = true
 }
 
 App.on_laser_hit = (data) => {
@@ -127,7 +125,6 @@ App.update_lasers = (data) => {
       laser.image.y = laser_data.y
       laser.image.rotation = laser_data.rotation
       laser_ids.push(laser.id)
-      App.stage_changed = true
     }
   }
 
@@ -140,8 +137,6 @@ App.update_lasers = (data) => {
 
       return true
     })
-
-    App.stage_changed = true
   }
 
   if (fired_charge) {

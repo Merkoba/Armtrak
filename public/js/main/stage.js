@@ -53,12 +53,10 @@ App.refresh_stage = () => {
 
 App.add_to_stage = (what) => {
   App.stage.addChild(what)
-  App.stage_changed = true
 }
 
 App.remove_from_stage = (what) => {
   App.stage.removeChild(what)
-  App.stage_changed = false
 }
 
 App.update_camera = () => {
@@ -81,7 +79,6 @@ App.update_camera = () => {
 App.move_stage = (x, y) => {
   App.stage.regX = x
   App.stage.regY = y
-  App.update_stage()
 }
 
 App.z_order = () => {

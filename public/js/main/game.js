@@ -69,11 +69,6 @@ App.on_disconnection = (data) => {
 App.on_game_update = (data) => {
   App.update_ships(data)
   App.update_lasers(data)
-
-  if (App.stage_changed) {
-    App.update_stage()
-    App.refresh_stage()
-    App.update_camera()
-    App.stage_changed = false
-  }
+  App.update_stage()
+  App.refresh_stage()
 }
