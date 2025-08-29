@@ -9,6 +9,9 @@ module.exports = (routes, App) => {
     c.title = `trak`
     c.version = App.vars.version
     c.num_models = App.vars.num_models
+    c.name = App.vars.name
+    c.company = App.vars.company
+    c.year = App.vars.year
     res.render(`main`, c)
   })
 }
