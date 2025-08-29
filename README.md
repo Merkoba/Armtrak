@@ -112,10 +112,16 @@ Try to avoid nsfw images in search results.
 
 ## Credits
 
-lolcat: Maker of `4get` which is an important component, to search for images.
+lolcat: Maker of `4get` which is an important component.
 
 whale: Tester and suggestions.
 
 su: Tester and suggestions.
 
 sprites: Awesome sprites.
+
+gemini: Useful assistant.
+
+claude: Useful assistant.
+
+chatgpt: Useful assistant.
