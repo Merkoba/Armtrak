@@ -91,16 +91,18 @@ App.update_minimap = () => {
   }
 
   // Safe Zone
-  let szr = App.safe_zone_radius
-  let x = (App.safe_zone.x + szr) * scaleX
-  let y = (App.safe_zone.y + szr) * scaleY
-  let radius = App.dot_radius_small * scaleX
+  if (App.safe_zone) {
+    let szr = App.safe_zone_radius
+    let x = (App.safe_zone.x + szr) * scaleX
+    let y = (App.safe_zone.y + szr) * scaleY
+    let radius = App.dot_radius_small * scaleX
 
-  context.beginPath()
-  context.arc(x, y, radius, 0, 2 * Math.PI, false)
-  context.fillStyle = `#b48ead`
-  context.fill()
-  context.lineWidth = 1
-  context.strokeStyle = `#003300`
-  context.stroke()
+    context.beginPath()
+    context.arc(x, y, radius, 0, 2 * Math.PI, false)
+    context.fillStyle = `#b48ead`
+    context.fill()
+    context.lineWidth = 1
+    context.strokeStyle = `#003300`
+    context.stroke()
+  }
 }
