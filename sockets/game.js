@@ -44,7 +44,7 @@ module.exports = (io, App) => {
       let coords = App.get_random_coords()
 
       if (model === `random`) {
-        model = App.get_random_int(1, App.vars.num_models)
+        model = App.get_random_model()
       }
 
       if (model > App.vars.num_models) {
@@ -941,11 +941,15 @@ module.exports = (io, App) => {
     ship.rotation += ROTATION_STEP
   }
 
+  App.get_random_model = () => {
+    return App.get_random_int(1, App.vars.num_models)
+  }
+
   App.model_change = (socket, data) => {
     let model = data.model
 
-    if (model !== `random`) {
-      model = parseInt(model)
+    if (model === `random`) {
+      model = App.get_random_model()
     }
 
     socket.ak_ship.model = model
