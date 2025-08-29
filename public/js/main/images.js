@@ -11,22 +11,13 @@ class PlacedImage {
   }
 }
 
-const imageWorker = new Worker(`image_worker.js`)
-
 App.setup_images = () => {
-  App.max_image_bytes = App.vars.max_image_size * 1024 * 1024
+  if (App.config.images === undefined) {
+    App.config.images = true
+    App.save_config()
+  }
 
-  setInterval(() => {
-    let image = App.get_unloaded_image()
-
-    if (!image) {
-      return
-    }
-
-    image.loaded = true
-    imageWorker.postMessage(image.url)
-    console.info(`Loading: ${image.url}`)
-  }, 5 * 1000)
+  App.check_images()
 }
 
 App.get_unloaded_image = () => {
@@ -169,13 +160,12 @@ App.image_is_visible = (image) => {
 }
 
 App.cull_images = () => {
+  if (!App.config.images) {
+    return
+  }
+
   for (let image of App.images) {
-    if (!App.images_enabled) {
-      image.bitmap.visible = false
-    }
-    else {
-      image.bitmap.visible = App.image_is_visible(image)
-    }
+    image.bitmap.visible = App.image_is_visible(image)
   }
 }
 
@@ -219,13 +209,20 @@ App.upload_image = (files) => {
 }
 
 App.toggle_images = () => {
-  App.images_enabled = !App.images_enabled
+  App.config.images = !App.config.images
+  App.save_config()
+  App.check_images()
+}
+
+App.check_images = () => {
   let toggle = DOM.el(`#images_toggle`)
 
-  if (App.images_enabled) {
+  if (App.config.images) {
     toggle.textContent = `Images: On`
+    App.image_layer.visible = true
   }
   else {
     toggle.textContent = `Images: Off`
+    App.image_layer.visible = false
   }
 }

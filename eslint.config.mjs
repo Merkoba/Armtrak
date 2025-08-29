@@ -32,7 +32,7 @@ export default [
       "no-useless-escape": "error",
       "default-param-last": "error",
       "dot-notation": "error",
-      "keyword-spacing": "error",
+      "keyworg imd-spacing": "error",
       "space-infix-ops": "error",
       "comma-spacing": "error",
       "comma-dangle": ["error", "always-multiline"],

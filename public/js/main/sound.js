@@ -3,11 +3,25 @@ const MAX_AUDIOS = 5
 App.audio_context = new (window.AudioContext || window.webkitAudioContext)()
 App.audio_buffers = {}
 
+App.setup_sound = () => {
+  if (App.config.sound === undefined) {
+    App.config.sound = true
+    App.save_config()
+  }
+
+  App.check_sound()
+}
+
 App.toggle_sound = () => {
-  App.sound = !App.sound
+  App.config.sound = !App.config.sound
+  App.save_config()
+  App.check_sound()
+}
+
+App.check_sound = () => {
   let toggle = DOM.el(`#sound_toggle`)
 
-  if (App.sound) {
+  if (App.config.sound) {
     toggle.textContent = `Sound: On`
   }
   else {
@@ -32,7 +46,7 @@ App.load_audio = async (what) => {
 App.audios = []
 
 App.play_audio = async (what) => {
-  if (!App.sound) {
+  if (!App.config.sound) {
     return
   }
 
@@ -83,7 +97,7 @@ App.stop_audio = (what) => {
 }
 
 App.boost_sound = () => {
-  if (!App.sound || App.boost_nodes) {
+  if (!App.config.sound || App.boost_nodes) {
     return
   }
 
@@ -155,7 +169,7 @@ App.boost_sound = () => {
 }
 
 App.boost_sound = () => {
-  if (!App.sound || App.boost_nodes) {
+  if (!App.config.sound || App.boost_nodes) {
     return
   }
 

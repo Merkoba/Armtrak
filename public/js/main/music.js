@@ -1,5 +1,14 @@
 App.volume_step = 5
 
+App.setup_music = () => {
+  if (App.config.music === undefined) {
+    App.config.music = true
+    App.save_config()
+  }
+
+  App.check_music()
+}
+
 App.volume_up = () => {
   App.volume += App.volume_step
 
@@ -60,22 +69,33 @@ App.volume_wheel = (e) => {
 }
 
 App.toggle_music = () => {
-  App.music = !App.music
-  let toggle = DOM.el(`#music_toggle`)
+  App.config.music = !App.config.music
 
-  if (App.music) {
-    toggle.textContent = `Music: On`
+  if (App.config.music) {
     App.play_youtube()
   }
   else {
-    toggle.textContent = `Music: Off`
     App.loaded_youtube = null
     App.stop_yt_player()
+  }
+
+  App.save_config()
+  App.check_music()
+}
+
+App.check_music = () => {
+  let toggle = DOM.el(`#music_toggle`)
+
+  if (App.config.music) {
+    toggle.textContent = `Music: On`
+  }
+  else {
+    toggle.textContent = `Music: Off`
   }
 }
 
 App.play_yt = (id) => {
-  if (App.music) {
+  if (App.config.music) {
     if (App.loaded_youtube === id) {
       return
     }

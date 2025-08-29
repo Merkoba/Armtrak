@@ -2,6 +2,7 @@ const UPDATE_FPS = 30
 
 App.prepare_game = () => {
   App.create_stage()
+  App.setup_images()
   App.scroll_to_bottom()
   App.start_socket()
   App.get_username()

@@ -10,8 +10,6 @@ App.lasers = []
 App.enemy_lasers = []
 App.last_fired = Date.now()
 App.ships = []
-App.sound = true
-App.music = true
 App.images = []
 App.max_username_length = 28
 App.dot_radius = 45
@@ -23,17 +21,17 @@ App.activity = false
 App.space_press_date = Date.now()
 App.audios = []
 App.volume = 100
-App.images_enabled = true
 
 App.init = () => {
   App.get_config()
   App.after_volume()
   App.setup_explosions()
   App.setup_lasers()
+  App.setup_sound()
+  App.setup_music()
   App.start_chat()
   App.activate_key_detection()
   App.setup_clicks()
-  App.setup_images()
   App.setup_focus()
   App.setup_upload()
   App.prepare_game()
