@@ -113,10 +113,6 @@ App.start_space_charge = () => {
     return
   }
 
-  if (App.ship.boost > 0) {
-    return
-  }
-
   App.space_press_date = Date.now()
   App.space_charge_debouncer.call()
 }
