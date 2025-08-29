@@ -53,7 +53,7 @@ module.exports = (io, App) => {
       this.boost = 0
       this.booster = 100
       this.rotation = 0
-      this.model_mode = model || 1
+      this.model_mode = model || `random`
       this.model = 1
       this.visible = true
       this.up_arrow = false
