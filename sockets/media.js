@@ -36,9 +36,10 @@ module.exports = (io, App) => {
       if (result.success) {
         let obj = {
           type: `youtube_result`,
-          video_id: result.video_id,
+          id: result.id,
           title: result.title,
           username: socket.ak_username,
+          date: Date.now(),
         }
 
         io.sockets.emit(`update`, obj)
@@ -160,7 +161,7 @@ module.exports = (io, App) => {
             if (video.id && video.id.videoId) {
               callback({
                 success: true,
-                video_id: video.id.videoId,
+                id: video.id.videoId,
                 title: video.snippet.title,
               })
             }

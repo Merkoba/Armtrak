@@ -126,7 +126,7 @@ App.cancel_space_charge = () => {
 App.setup_clicks = () => {
   DOM.ev(document, `click`, () => {
     setTimeout(() => {
-      App.play_youtube()
+      App.autoplay_youtube()
     }, 500)
   }, {once: true})
 
