@@ -7,7 +7,7 @@ App.show_safe_zone = () => {
   let radius = image_height / 2
 
   // 2. Create the circle
-  let circle_radius = radius = App.vars.safe_zone_border
+  let circle_radius = radius + App.vars.safe_zone_border
 
   let circle = new createjs.Shape()
   // The circle's registration point is its center (0, 0)
@@ -32,7 +32,7 @@ App.show_safe_zone = () => {
   App.add_to_stage(App.safe_zone, `zone`)
 }
 
-App.change_safe_zone_border = () => {
+App.change_safe_zone_color = () => {
   if (App.safe_zone_border) {
     App.safe_zone_border.graphics.clear()
     let color = App.safe_zone_color
