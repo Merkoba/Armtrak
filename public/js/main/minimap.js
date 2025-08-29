@@ -91,10 +91,9 @@ App.update_minimap = () => {
   }
 
   // Safe Zone
-  if (App.safe_zone) {
-    let szr = App.safe_zone_radius
-    let x = (App.safe_zone.x + szr) * scaleX
-    let y = (App.safe_zone.y + szr) * scaleY
+  if (App.safe_zone_center) {
+    let x = App.safe_zone_center.x * scaleX
+    let y = App.safe_zone_center.y * scaleY
     let radius = App.dot_radius_small * scaleX
 
     context.beginPath()
