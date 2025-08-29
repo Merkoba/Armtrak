@@ -332,7 +332,7 @@ module.exports = (io, App) => {
   App.check_lasers = () => {
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
-        App.check_safe_zone(laser)
+        App.check_safe_zone_laser(laser)
 
         if (laser.in_safe_zone) {
           [i, ii] = App.remove_laser(i, ii)
@@ -575,10 +575,16 @@ module.exports = (io, App) => {
     ship.laser_level += LASER_UPGRADE_STEP
   }
 
-  App.check_safe_zone = (obj) => {
-    let dx = obj.x + (obj.width / 2) - App.safe_zone.centerX
-    let dy = obj.y + (obj.height / 2) - App.safe_zone.centerY
-    obj.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
+  App.check_safe_zone_ship = (ship) => {
+    let dx = ship.x + (ship.width / 2) - App.safe_zone.centerX
+    let dy = ship.y + (ship.height / 2) - App.safe_zone.centerY
+    ship.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
+  }
+
+  App.check_safe_zone_laser = (laser) => {
+    let dx = laser.x - App.safe_zone.centerX
+    let dy = laser.y - App.safe_zone.centerY
+    laser.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
   }
 
   App.move_ship = (ship) => {
@@ -609,11 +615,11 @@ module.exports = (io, App) => {
     ship.vx = vx
     ship.vy = vy
     ship.update_box()
-    App.check_safe_zone(ship)
+    App.check_safe_zone_ship(ship)
   }
 
   App.setup_safe_zone = () => {
-    let height = App.vars.safe_zone_height + App.vars.safe_zone_border
+    let height = App.vars.safe_zone_height + (App.vars.safe_zone_border * 2)
 
     App.safe_zone = {}
     App.safe_zone.x = (App.vars.bg_width / 2) - (height / 2)

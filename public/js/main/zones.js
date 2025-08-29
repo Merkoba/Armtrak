@@ -6,7 +6,8 @@ App.show_safe_zone = () => {
   let stage_centerY = App.vars.bg_height / 2
 
   // 2. Create the circle
-  let circle_radius = (image_height + App.vars.safe_zone_border) / 2
+  let circle_radius = (image_height / 2) + App.vars.safe_zone_border
+
   let circle = new createjs.Shape()
   // The circle's registration point is its center (0, 0)
   circle.graphics.beginFill(App.safe_zone_color).drawCircle(0, 0, circle_radius)
