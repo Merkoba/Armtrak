@@ -21,6 +21,7 @@ module.exports = (io, App) => {
     App.read_file(`images`, `json`, [])
     App.read_file(`youtube`, `json`)
     App.read_file(`nsfw`)
+    App.safe_zone_color = App.get_random_color()
 
     if (!App.nsfw) {
       App.write_file(`nsfw`, `no`)

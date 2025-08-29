@@ -1,6 +1,8 @@
 const fs = require(`fs`)
 const path = require(`path`)
 
+const LETTERS = `0123456789ABCDEF`
+
 module.exports = (io, App) => {
   App.def_args = (def, args) => {
     for (let key in def) {
@@ -137,5 +139,15 @@ module.exports = (io, App) => {
     }
 
     return null
+  }
+
+  App.get_random_color = () => {
+    let color = `#`
+
+    for (let i = 0; i < 6; i++) {
+      color += LETTERS[Math.floor(Math.random() * 16)]
+    }
+
+    return color
   }
 }

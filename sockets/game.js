@@ -31,8 +31,6 @@ const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
 const LAST_FIRED_MIN = 300
 
-const SAFE_ZONE_WIDTH = 150
-const SAFE_ZONE_HEIGHT = 150
 const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
@@ -342,6 +340,7 @@ module.exports = (io, App) => {
           io.sockets.emit(`update`, {
             type: `laser_hit_safe_zone`,
             laser: laser.to_obj(),
+            safe_zone_color: App.get_random_color(),
           })
         }
         else {
@@ -615,12 +614,12 @@ module.exports = (io, App) => {
 
   App.setup_safe_zone = () => {
     App.safe_zone = {}
-    App.safe_zone.x = (App.vars.bg_width / 2) - (SAFE_ZONE_WIDTH / 2)
-    App.safe_zone.y = (App.vars.bg_height / 2) - (SAFE_ZONE_HEIGHT / 2)
-    App.safe_zone.radius = SAFE_ZONE_HEIGHT / 2
+    App.safe_zone.x = (App.vars.bg_width / 2) - (App.vars.safe_zone_width / 2)
+    App.safe_zone.y = (App.vars.bg_height / 2) - (App.vars.safe_zone_height / 2)
+    App.safe_zone.radius = App.vars.safe_zone_height / 2
     App.safe_zone.centerX = App.vars.bg_width / 2
     App.safe_zone.centerY = App.vars.bg_height / 2
-    App.safe_zone.radius_squared = Math.pow(SAFE_ZONE_HEIGHT / 2, 2)
+    App.safe_zone.radius_squared = Math.pow(App.vars.safe_zone_height / 2, 2)
   }
 
   App.check_ship_collision = (laser) => {
