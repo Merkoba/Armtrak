@@ -348,15 +348,20 @@ module.exports = (io, App) => {
           let ship_hit = App.check_ship_collision(laser)
 
           if (ship_hit) {
-            App.ship_hit(ship_hit, laser)
+            if ((laser.kind === `normal`) && (ship_hit.boost > 0)) {
+              App.reflect_laser(ship_hit, laser)
+            }
+            else {
+              App.ship_hit(ship_hit, laser)
 
-            io.sockets.emit(`update`, {
-              type: `laser_hit`,
-              ship_hit: ship_hit.to_obj(),
-              laser: laser.to_obj(),
-            });
+              io.sockets.emit(`update`, {
+                type: `laser_hit`,
+                ship_hit: ship_hit.to_obj(),
+                laser: laser.to_obj(),
+              });
 
-            [i, ii] = App.remove_laser(i, ii)
+              [i, ii] = App.remove_laser(i, ii)
+            }
           }
         }
       }
@@ -981,5 +986,26 @@ module.exports = (io, App) => {
     }
 
     return [i, ii]
+  }
+
+  App.reflect_laser = (ship, laser) => {
+    if (laser.y < ship.y) {
+      if (laser.x < ship.x) {
+        laser.rotation = App.get_random_int(180, 270)
+      }
+      else {
+        laser.rotation = App.get_random_int(90, 180)
+      }
+    }
+    else if (laser.x < ship.x) {
+      laser.rotation = App.get_random_int(270, 360)
+    }
+    else {
+      laser.rotation = App.get_random_int(0, 90)
+    }
+
+    let velocities = App.get_vector_velocities(laser)
+    laser.vx = velocities[0]
+    laser.vy = velocities[1]
   }
 }
