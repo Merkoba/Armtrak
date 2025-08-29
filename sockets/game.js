@@ -29,7 +29,8 @@ const LASER_HIT = 10
 const LASER_HIT_CHARGE = 100
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
-const LAST_FIRED_MIN = 300
+const LASER_LOCK_NORMAL = 300
+const LASER_LOCK_CHARGE = 600
 
 const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * 1000
@@ -78,6 +79,7 @@ module.exports = (io, App) => {
       this.height = App.vars.ship_height
       this.upgrades = 0
       this.spawn_time = Date.now()
+      this.laser_lock = 0
 
       Ship.id += 1
       this.update_box()
@@ -671,7 +673,7 @@ module.exports = (io, App) => {
       return false
     }
 
-    if ((Date.now() - ship.last_fired) < LAST_FIRED_MIN) {
+    if (Date.now() < ship.laser_lock) {
       return false
     }
 
@@ -872,7 +874,7 @@ module.exports = (io, App) => {
       return false
     }
 
-    if ((Date.now() - ship.last_fired) < LAST_FIRED_MIN) {
+    if (Date.now() < ship.laser_lock) {
       return false
     }
 
@@ -883,12 +885,6 @@ module.exports = (io, App) => {
     let source = `ship`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
-
-    let x = (ship.width / 2 * 0.6) * Math.cos(d)
-    let y = (ship.width / 2 * 0.6) * Math.sin(d)
-
-    let x_1 = ship.x
-    let y_1 = ship.y
 
     if (ship.laser_level >= 1) {
       let speed = 4
@@ -901,8 +897,8 @@ module.exports = (io, App) => {
         speed,
         max_distance,
         ship.rotation,
-        x_1,
-        y_1,
+        ship.x,
+        ship.y,
       ))
     }
 
@@ -911,16 +907,32 @@ module.exports = (io, App) => {
 
   App.send_lasers = (ship, lasers) => {
     let laser_objs = []
+    let charged = false
 
     for (let laser of lasers) {
       if (laser.kind === `charge`) {
         laser.max_distance *= 2
       }
 
+      if (laser.kind === `charge`) {
+        charged = true
+      }
+
       laser_objs.push(laser.to_obj())
     }
 
     ship.last_fired = Date.now()
+
+    let lock
+
+    if (charged) {
+      lock = LASER_LOCK_CHARGE
+    }
+    else {
+      lock = LASER_LOCK_NORMAL
+    }
+
+    ship.laser_lock = ship.last_fired + lock
     App.lasers.push(lasers)
   }
 

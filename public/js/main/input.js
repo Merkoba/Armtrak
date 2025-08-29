@@ -79,12 +79,13 @@ App.activate_key_detection = () => {
       App.down_arrow = false
     }
     else if (e.key === ` `) {
+      App.cancel_space_charge()
+
       if (input.value.trim() === ``) {
         if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
           App.fire_laser()
         }
 
-        App.cancel_space_charge()
         input.value = ``
         e.preventDefault()
       }
