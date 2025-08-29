@@ -42,15 +42,6 @@ module.exports = (io, App) => {
 
     constructor(username, model) {
       let coords = App.get_random_coords()
-
-      if (model === `random`) {
-        model = App.get_random_model()
-      }
-
-      if (model > App.vars.num_models) {
-        model = 1
-      }
-
       let now = Date.now()
 
       this.id = Ship.id
@@ -60,7 +51,8 @@ module.exports = (io, App) => {
       this.speed = 0
       this.boost = 0
       this.rotation = 0
-      this.model = model
+      this.model_mode = model || 1
+      this.model = 1
       this.visible = true
       this.up_arrow = false
       this.down_arrow = false
@@ -86,6 +78,7 @@ module.exports = (io, App) => {
 
       Ship.id += 1
       this.update_box()
+      this.update_model()
     }
 
     to_obj() {
@@ -101,7 +94,7 @@ module.exports = (io, App) => {
       return obj
     }
 
-    update_box = function() {
+    update_box() {
       let num = 4
       let nw = this.width / num
       let nh = this.height / num
@@ -112,6 +105,20 @@ module.exports = (io, App) => {
         y1: this.y - nh,
         y2: this.y + nh,
       }
+    }
+
+    update_model() {
+      let mode = this.model_mode
+      let model
+
+      if (mode === `random`) {
+        model = App.get_random_model()
+      }
+      else {
+        model = mode
+      }
+
+      this.model = model
     }
   }
 
@@ -448,11 +455,11 @@ module.exports = (io, App) => {
       ship.x = coords[0]
       ship.y = coords[1]
       ship.update_box()
+      ship.update_model()
       ship.max_health = MIN_MAX_HEALTH
       ship.health = ship.max_health
       ship.max_speed = MIN_MAX_SPEED
       ship.laser_level = MIN_LASER_LEVEL
-      ship.model = App.get_random_int(1, App.vars.num_models)
       ship.kills = 0
       ship.visible = true
       ship.spawn_time = Date.now()
@@ -946,13 +953,8 @@ module.exports = (io, App) => {
   }
 
   App.model_change = (socket, data) => {
-    let model = data.model
-
-    if (model === `random`) {
-      model = App.get_random_model()
-    }
-
-    socket.ak_ship.model = model
+    socket.ak_ship.model_mode = data.model
+    socket.ak_ship.update_model()
   }
 
   App.remove_laser = (i, ii) => {
