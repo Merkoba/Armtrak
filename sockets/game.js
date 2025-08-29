@@ -14,7 +14,7 @@ const REGEN_STEP_EXTRA = 3
 const MIN_MAX_SPEED = 1.5
 const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.03
-const SPEED_STEP = 0.1
+const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 
 const BOOST_INC = 0.5
@@ -127,9 +127,10 @@ module.exports = (io, App) => {
   class Laser {
     static id = 1
 
-    constructor(kind, ship, speed, max_distance, rotation, x, y) {
+    constructor(kind, source, ship, speed, max_distance, rotation, x, y) {
       this.id = Laser.id
       this.kind = kind
+      this.source = source
       this.ship = ship
       this.username = ship.username
       this.speed = speed
@@ -634,7 +635,9 @@ module.exports = (io, App) => {
 
     for (let ship of App.ships) {
       if (laser.ship === ship) {
-        continue
+        if (laser.source !== `zone`) {
+          continue
+        }
       }
 
       if (!ship.box) {
@@ -672,6 +675,7 @@ module.exports = (io, App) => {
     ship.laser_charge = 0
 
     let kind = `normal`
+    let source = `ship`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
 
@@ -691,6 +695,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -706,6 +711,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -716,6 +722,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -731,6 +738,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -741,6 +749,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -751,6 +760,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -761,6 +771,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -773,6 +784,7 @@ module.exports = (io, App) => {
     function level_four(speed, max_distance) {
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -783,6 +795,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -793,6 +806,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -803,6 +817,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -813,6 +828,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -823,6 +839,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -859,6 +876,7 @@ module.exports = (io, App) => {
     ship.laser_charge = 0
 
     let kind = `charge`
+    let source = `ship`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
 
@@ -867,10 +885,6 @@ module.exports = (io, App) => {
 
     let x_1 = ship.x
     let y_1 = ship.y
-    let x_2 = ship.x + x
-    let y_2 = ship.y + y
-    let x_3 = ship.x - x
-    let y_3 = ship.y - y
 
     if (ship.laser_level >= 1) {
       let speed = 4
@@ -878,6 +892,7 @@ module.exports = (io, App) => {
 
       lasers.push(new Laser(
         kind,
+        source,
         ship,
         speed,
         max_distance,
@@ -1069,12 +1084,14 @@ module.exports = (io, App) => {
     let speed = 4
     let max_distance = 100
     let kind = `normal`
+    let source = `zone`
     let rotation = 0
     let rotation_inc = 360 / num_lasers
 
     for (let i = 0; i < num_lasers; i++) {
       lasers.push(new Laser(
         kind,
+        source,
         laser.ship,
         speed,
         max_distance,
