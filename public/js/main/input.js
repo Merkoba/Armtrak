@@ -99,6 +99,7 @@ App.activate_key_detection = () => {
 
   App.space_charge_debouncer = App.create_debouncer(() => {
     if (App.ship.in_safe_zone) {
+      App.cancel_space_charge()
       return
     }
 
@@ -110,6 +111,7 @@ App.activate_key_detection = () => {
 
 App.start_space_charge = () => {
   if (App.ship.in_safe_zone) {
+    App.cancel_space_charge()
     return
   }
 
