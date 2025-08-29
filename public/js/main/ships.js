@@ -64,7 +64,7 @@ App.get_or_create_ship = (data) => {
 App.remove_ship = (uname) => {
   for (let [i, ship] of App.ships.entries()) {
     if (ship.username === uname) {
-      App.remove_from_stage(ship.container)
+      App.remove_from_stage(ship.container, `ship`)
       App.ships.splice(i, 1)
       break
     }

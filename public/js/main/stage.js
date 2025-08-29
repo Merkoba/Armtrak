@@ -76,8 +76,13 @@ App.add_to_stage = (what, layer = ``) => {
   }
 }
 
-App.remove_from_stage = (what) => {
-  App.stage.removeChild(what)
+App.remove_from_stage = (what, layer = ``) => {
+  if (layer) {
+    App[`${layer}_layer`].removeChild(what)
+  }
+  else {
+    App.stage.removeChild(what)
+  }
 }
 
 App.update_camera = () => {
@@ -103,41 +108,14 @@ App.move_stage = (x, y) => {
 }
 
 App.z_order = () => {
-  return
-  // 1. Build an array of all items in the desired final order (bottom to top).
-  // This part of the logic remains the same.
-  const desiredOrder = [];
-
-  [...App.images]
+  let sorted = [...App.images]
     .sort((a, b) => a.date - b.date)
-    .forEach(image => desiredOrder.push(image.container));
+    .map(image => image.bitmap)
 
-  if (App.safe_zone) {
-    desiredOrder.push(App.safe_zone);
-  }
-
-  App.ships.forEach(ship => desiredOrder.push(ship.container));
-
-  // 2. Filter this list to only include items that are currently on the stage.
-  const itemsToReorder = desiredOrder.filter(item => App.stage.contains(item));
-
-  // If there are no items to reorder, we're done.
-  if (itemsToReorder.length === 0) {
-    return;
-  }
-
-  // 3. CRITICAL STEP: Find the lowest current index of any item in our list.
-  // This will be the starting ("base") index for our reordering.
-  const currentIndices = itemsToReorder.map(item => App.stage.getChildIndex(item));
-  const baseIndex = Math.min(...currentIndices);
-
-  // 4. Loop through our correctly ordered array and set the child index
-  // for each item, starting from the calculated baseIndex.
-  itemsToReorder.forEach((item, i) => {
-    // The new index is the base index plus its position in the sorted list.
-    App.stage.setChildIndex(item, baseIndex + i);
-  });
-};
+  sorted.forEach((bitmap, i) => {
+    App.image_layer.setChildIndex(bitmap, i)
+  })
+}
 
 App.viewport_bounds = () => {
   let cameraX = App.stage.regX

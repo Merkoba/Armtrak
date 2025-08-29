@@ -58,7 +58,7 @@ App.laser_sound = (data) => {
 App.remove_laser = (id) => {
   App.lasers = App.lasers.filter((laser) => {
     if (laser.id === id) {
-      App.remove_from_stage(laser.image)
+      App.remove_from_stage(laser.image, `laser`)
       return false
     }
 
@@ -102,7 +102,7 @@ App.update_lasers = (data) => {
 
   App.lasers = App.lasers.filter((laser) => {
     if (!laser_ids.includes(laser.id)) {
-      App.remove_from_stage(laser.image)
+      App.remove_from_stage(laser.image, `laser`)
       return false
     }
 
