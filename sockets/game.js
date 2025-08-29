@@ -18,9 +18,9 @@ const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 
 const BOOST_INC = 0.5
-const BOOSTER_DEC = 5
-const BOOSTER_INC = 5
-const BOOSTER_MIN = 25
+const BOOSTER_DEC = 6
+const BOOSTER_INC = 3
+const BOOSTER_MIN = 45
 
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
@@ -663,7 +663,7 @@ module.exports = (io, App) => {
   }
 
   App.fire_laser = (ship) => {
-    if (!ship.visible || ship.in_safe_zone) {
+    if (!ship.visible || ship.in_safe_zone || ship.boost) {
       return false
     }
 
@@ -864,7 +864,7 @@ module.exports = (io, App) => {
     ship.laser_charge = 0
     ship.laser_charge_blocked = true
 
-    if (!ship.visible || ship.in_safe_zone) {
+    if (!ship.visible || ship.in_safe_zone || ship.boost) {
       return false
     }
 

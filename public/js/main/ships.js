@@ -23,30 +23,20 @@ class Ship {
 App.update_ships = (data) => {
   for (let item of data.ships) {
     let ship = App.get_or_create_ship(item)
-    let x_change = ship.x !== item.x
-    let y_change = ship.y !== item.y
-    let model_change = ship.model !== item.model
-    let visibility_change = ship.container.visible !== item.visible
-    let rotation_change = ship.image.rotation !== item.rotation
+    let changed = App.copy_ship(item, ship)
 
-    App.copy_ship(item, ship)
+    if (changed.length) {
+      ship.updated = true
 
-    if (ship.updated) {
-      if (!x_change && !y_change && !rotation_change && !visibility_change && !model_change) {
-        continue
+      if (App.my_thing(ship)) {
+        if (changed.includes(`x`) || changed.includes(`y`)) {
+          App.update_camera()
+        }
       }
-    }
 
-    ship.updated = true
-
-    if (App.my_thing(ship)) {
-      if (x_change || y_change) {
-        App.update_camera()
+      if (changed.includes(`model`)) {
+        App.update_model(ship)
       }
-    }
-
-    if (model_change) {
-      App.update_model(ship)
     }
   }
 }
@@ -158,8 +148,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let og_health = ship.health
   let og_upgrades = ship.upgrades
   let og_boost = ship.boost
-
-  App.copy_obj(src, ship)
+  let changed = App.copy_obj(src, ship, [`box`])
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -188,6 +177,8 @@ App.copy_ship = (src, ship = App.ship) => {
       }
     }
   }
+
+  return changed
 }
 
 App.get_ship_by_username = (uname) => {

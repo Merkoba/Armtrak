@@ -151,13 +151,20 @@ App.padnum = (num, amount = 3) => {
 }
 
 App.copy_obj = (from, to, exclude = []) => {
+  let changed = []
+
   Object.keys(from).forEach(key => {
     if (exclude.includes(key)) {
       return
     }
 
-    to[key] = from[key]
+    if (to[key] !== from[key]) {
+      to[key] = from[key]
+      changed.push(key)
+    }
   })
+
+  return changed
 }
 
 App.create_debouncer = (func, delay) => {
