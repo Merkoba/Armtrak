@@ -52,7 +52,7 @@ App.stop_yt_player = () => {
   }
 }
 
-App.check_yt = (msg) => {
+App.check_yt_command = (msg) => {
   if (msg.startsWith(`yt `)) {
     let q = msg.split(`yt `)[1].trim()
 

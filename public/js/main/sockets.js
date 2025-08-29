@@ -55,8 +55,8 @@ App.start_socket = () => {
     else if (data.type === `upgrade`) {
       App.on_upgrade(data)
     }
-    else if (data.type === `image_placed`) {
-      App.image_placed(data)
+    else if (data.type === `add_image`) {
+      App.add_image(data)
     }
     else if (data.type === `connection_lost`) {
       window.location = `/`

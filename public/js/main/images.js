@@ -62,12 +62,7 @@ App.setup_image = (image) => {
   image.bitmap.y = image.y - (scaled_height / 2)
 }
 
-App.place_image = (url, title) => {
-  let [x, y] = App.get_ship_coords()
-  App.socket.emit(`image_placed`, {url, x, y, title})
-}
-
-App.image_placed = (data) => {
+App.add_image = (data) => {
   let image = new PlacedImage(data)
   let img_obj = new Image()
   img_obj.src = data.url
@@ -105,7 +100,7 @@ App.push_image = (image) => {
   }
 }
 
-App.check_img = (msg) => {
+App.check_img_command = (msg) => {
   if (msg.startsWith(`img `)) {
     let q = msg.split(`img `)[1].trim()
 
@@ -118,7 +113,7 @@ App.check_img = (msg) => {
   return false
 }
 
-App.check_image = (msg) => {
+App.check_image_url = (msg) => {
   if (msg.indexOf(` `) === -1) {
     if (/\.(jpe?g|png|gif)$/i.test(msg)) {
       for (let image of App.images) {
@@ -127,7 +122,9 @@ App.check_image = (msg) => {
         }
       }
 
-      App.place_image(msg)
+      let [x, y] = App.get_ship_coords()
+      App.socket.emit(`image_url`, {url: msg, x, y})
+      App.uploading()
       return true
     }
   }
@@ -208,7 +205,7 @@ App.upload_image = (files) => {
           console.error(`Error uploading file:`, error)
         })
 
-      App.chat_msg(`📤 Uploading...`)
+      App.uploading()
     }
     else {
       console.warn(`Dropped file is not an image`)

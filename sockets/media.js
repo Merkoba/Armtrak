@@ -3,12 +3,12 @@ const path = require(`path`)
 const IMAGE_SEARCH_TIMEOUT = 8000
 
 module.exports = (io, App) => {
-  App.on_image_placed = (data) => {
+  App.on_image_processed = (data) => {
     let url = `images/render/${data.name}`
 
     if (data.username !== undefined) {
       let obj = {
-        type: `image_placed`,
+        type: `add_image`,
         url,
         x: data.x,
         y: data.y,

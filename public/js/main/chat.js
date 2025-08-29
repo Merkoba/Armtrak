@@ -1,23 +1,18 @@
 App.send_to_chat = () => {
-  let send = true
   let input = DOM.el(`#chat_input`)
   let msg = App.clean_string(input.value)
   input.value = ``
   input.focus()
 
-  if (App.check_yt(msg)) {
-    send = false
+  if (App.check_yt_command(msg)) {
+    return
   }
 
-  if (App.check_img(msg)) {
-    send = false
+  if (App.check_img_command(msg)) {
+    return
   }
 
-  if (App.check_image(msg)) {
-    send = false
-  }
-
-  if (!send) {
+  if (App.check_image_url(msg)) {
     return
   }
 
@@ -92,7 +87,7 @@ App.intro_msg = (s) => {
 }
 
 App.show_intro = () => {
-  App.intro_msg(`Move with the arrow keys and shoot with Space or Ctrl`)
+  App.intro_msg(`Move with the arrow keys and shoot with spacebar`)
   App.intro_msg(`Press and hold attack for a while to make a charged laser`)
   App.intro_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
   App.intro_msg(`Images can also be drag and dropped from your computer`)
@@ -114,4 +109,8 @@ App.searching = () => {
 
 App.empty_input = () => {
   return DOM.el(`#chat_input`).value.trim() === ``
+}
+
+App.uploading = () => {
+  App.chat_msg(`📤 Uploading...`)
 }

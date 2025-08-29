@@ -89,6 +89,9 @@ async function process_image(name) {
   if ([`png`].includes(ext)) {
     ext = `png`
   }
+  else if ([`gif`].includes(ext)) {
+    ext = `gif`
+  }
   else {
     ext = `jpg`
   }
@@ -96,14 +99,22 @@ async function process_image(name) {
   render_path = render_path.replace(/\.[^/.]+$/, `.${ext}`)
 
   try {
-    await sharp(temp_path)
-      .resize({
-        width: VARS.image_width,
-        height: VARS.image_height,
-        fit: `inside`,
-      })
-      .toFormat(ext, {quality: IMAGE_QUALITY})
-      .toFile(render_path)
+    let metadata = await sharp(temp_path).metadata()
+
+    if ((metadata.width > VARS.image_width) || (metadata.height > VARS.image_height)) {
+      await sharp(temp_path)
+        .resize({
+          width: VARS.image_width,
+          height: VARS.image_height,
+          fit: `inside`,
+        })
+        .toFormat(ext, {quality: IMAGE_QUALITY})
+        .toFile(render_path)
+    }
+    else {
+      // If no resizing is needed, just copy the file to the render directory
+      fs.copyFileSync(temp_path, render_path)
+    }
   }
   catch (error) {
     unlink_file(temp_path)

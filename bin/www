@@ -30,7 +30,7 @@ App.image_worker = new Worker(`${__dirname}/../workers/images.js`)
 App.image_worker.on(`message`, (result) => {
   if (result.type === `result`) {
     if (result.data.name) {
-      App.on_image_placed(result.data)
+      App.on_image_processed(result.data)
     }
     else {
       App.on_image_error(result.data)

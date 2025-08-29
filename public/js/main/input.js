@@ -46,7 +46,7 @@ App.activate_key_detection = () => {
     else if (e.key === `Escape`) {
       App.clear_chat_input()
     }
-    else if ((e.key === ` `) || (e.key === `Control`)) {
+    else if (e.key === ` `) {
       if (App.empty_input()) {
         input.value = ``
         App.start_space_charge()
@@ -78,7 +78,7 @@ App.activate_key_detection = () => {
     else if (e.key === `ArrowDown`) {
       App.down_arrow = false
     }
-    else if ((e.key === ` `) || (e.key === `Control`)) {
+    else if (e.key === ` `) {
       if (input.value.trim() === ``) {
         if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
           App.fire_laser()

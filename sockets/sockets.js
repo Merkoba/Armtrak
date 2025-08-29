@@ -36,7 +36,7 @@ module.exports = (io, App) => {
       }
     })
 
-    socket.on(`image_placed`, (data) => {
+    socket.on(`image_url`, (data) => {
       data.username = socket.ak_username
       App.image_worker.postMessage({type: `download`, data})
     })
