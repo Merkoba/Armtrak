@@ -112,6 +112,10 @@ App.start_space_charge = () => {
     return
   }
 
+  if (App.ship.boost > 0) {
+    return
+  }
+
   App.space_press_date = Date.now()
   App.space_charge_debouncer.call()
 }
@@ -230,5 +234,6 @@ App.reset_arrows = () => {
   App.up_arrow = false
   App.down_arrow = false
   App.space_press = false
+  App.shift_press = false
   App.activity = true
 }
