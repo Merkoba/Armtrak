@@ -125,8 +125,9 @@ module.exports = (io, App) => {
   class Laser {
     static id = 1
 
-    constructor(ship, speed, max_distance, rotation, x, y) {
+    constructor(kind, ship, speed, max_distance, rotation, x, y) {
       this.id = Laser.id
+      this.kind = kind
       this.ship = ship
       this.username = ship.username
       this.speed = speed
@@ -336,12 +337,7 @@ module.exports = (io, App) => {
 
         if (laser.in_safe_zone) {
           [i, ii] = App.remove_laser(i, ii)
-
-          io.sockets.emit(`update`, {
-            type: `laser_hit_safe_zone`,
-            laser: laser.to_obj(),
-            safe_zone_color: App.get_random_color(),
-          })
+          App.on_safe_zone_hit(laser)
         }
         else {
           let ship_hit = App.check_ship_collision(laser)
@@ -672,6 +668,7 @@ module.exports = (io, App) => {
     let lasers = []
     ship.laser_charge = 0
 
+    let kind = `normal`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
 
@@ -690,6 +687,7 @@ module.exports = (io, App) => {
       let max_distance = 100
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -704,6 +702,7 @@ module.exports = (io, App) => {
       let max_distance = 100
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -713,6 +712,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -727,6 +727,7 @@ module.exports = (io, App) => {
       let max_distance = 100
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -736,6 +737,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -745,6 +747,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -754,6 +757,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -765,6 +769,7 @@ module.exports = (io, App) => {
 
     function level_four(speed, max_distance) {
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -774,6 +779,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -783,6 +789,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -792,6 +799,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -801,6 +809,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -810,6 +819,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -827,7 +837,7 @@ module.exports = (io, App) => {
       level_four(4.2, 120)
     }
 
-    App.send_lasers(ship, lasers, `normal`)
+    App.send_lasers(ship, lasers)
   }
 
   App.fire_laser_charge = (ship) => {
@@ -845,6 +855,7 @@ module.exports = (io, App) => {
     let lasers = []
     ship.laser_charge = 0
 
+    let kind = `charge`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
 
@@ -863,6 +874,7 @@ module.exports = (io, App) => {
       let max_distance = 100
 
       lasers.push(new Laser(
+        kind,
         ship,
         speed,
         max_distance,
@@ -872,16 +884,14 @@ module.exports = (io, App) => {
       ))
     }
 
-    App.send_lasers(ship, lasers, `charge`)
+    App.send_lasers(ship, lasers)
   }
 
-  App.send_lasers = (ship, lasers, kind) => {
+  App.send_lasers = (ship, lasers) => {
     let laser_objs = []
 
     for (let laser of lasers) {
-      laser.kind = kind
-
-      if (kind === `charge`) {
+      if (laser.kind === `charge`) {
         laser.max_distance *= 2
       }
 
@@ -1014,5 +1024,55 @@ module.exports = (io, App) => {
     let velocities = App.get_vector_velocities(laser)
     laser.vx = velocities[0]
     laser.vy = velocities[1]
+  }
+
+  App.on_safe_zone_hit = (laser) => {
+    io.sockets.emit(`update`, {
+      type: `laser_hit_safe_zone`,
+      laser: laser.to_obj(),
+      safe_zone_color: App.get_random_color(),
+    })
+
+    if (laser.kind === `charge`) {
+      let lasers = []
+      let num_lasers = 5
+      let points = App.get_safe_zone_coords(num_lasers)
+      let speed = 4
+      let max_distance = 100
+      let kind = `normal`
+      let rotation = 0
+      let rotation_inc = 360 / num_lasers
+
+      for (let i = 0; i < num_lasers; i++) {
+        lasers.push(new Laser(
+          kind,
+          laser.ship,
+          speed,
+          max_distance,
+          rotation,
+          points[i].x,
+          points[i].y,
+        ))
+
+        rotation += rotation_inc
+      }
+
+      App.send_lasers(laser.ship, lasers)
+    }
+  }
+
+  App.get_safe_zone_coords = (num) => {
+    let coords = []
+    let {centerX, centerY, radius} = App.safe_zone
+    let angleStep = (2 * Math.PI) / num
+
+    for (let i = 0; i < num; i++) {
+      let current_angle = (i * angleStep) - (Math.PI / 2)
+      let x = centerX + radius * Math.cos(current_angle)
+      let y = centerY + radius * Math.sin(current_angle)
+      coords.push({x, y})
+    }
+
+    return coords
   }
 }

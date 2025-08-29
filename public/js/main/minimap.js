@@ -98,7 +98,7 @@ App.update_minimap = () => {
 
     context.beginPath()
     context.arc(x, y, radius, 0, 2 * Math.PI, false)
-    context.fillStyle = `#b48ead`
+    context.fillStyle = `#c299c4`
     context.fill()
     context.lineWidth = 1
     context.strokeStyle = `#003300`
