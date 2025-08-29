@@ -170,7 +170,12 @@ App.image_is_visible = (image) => {
 
 App.cull_images = () => {
   for (let image of App.images) {
-    image.bitmap.visible = App.image_is_visible(image)
+    if (!App.images_enabled) {
+      image.bitmap.visible = false
+    }
+    else {
+      image.bitmap.visible = App.image_is_visible(image)
+    }
   }
 }
 
@@ -210,5 +215,17 @@ App.upload_image = (files) => {
     else {
       console.warn(`Dropped file is not an image`)
     }
+  }
+}
+
+App.toggle_images = () => {
+  App.images_enabled = !App.images_enabled
+  let toggle = DOM.el(`#images_toggle`)
+
+  if (App.images_enabled) {
+    toggle.textContent = `Images: On`
+  }
+  else {
+    toggle.textContent = `Images: Off`
   }
 }

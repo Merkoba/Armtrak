@@ -23,6 +23,7 @@ App.activity = false
 App.space_press_date = Date.now()
 App.audios = []
 App.volume = 100
+App.images_enabled = true
 
 App.init = () => {
   App.get_config()

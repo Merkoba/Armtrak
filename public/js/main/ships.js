@@ -158,7 +158,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let og_health = ship.health
   let og_upgrades = ship.upgrades
 
-  App.copy_obj(src, ship, [`rotation`, `visible`])
+  App.copy_obj(src, ship)
 
   if (ship.image) {
     ship.image.rotation = src.rotation

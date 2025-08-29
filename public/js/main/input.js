@@ -130,6 +130,10 @@ App.setup_clicks = () => {
     }, 500)
   }, {once: true})
 
+  DOM.ev(`#images_toggle`, `click`, () => {
+    App.toggle_images()
+  })
+
   DOM.ev(`#sound_toggle`, `click`, () => {
     App.toggle_sound()
   })

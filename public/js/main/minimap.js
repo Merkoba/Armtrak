@@ -61,6 +61,18 @@ App.update_minimap = () => {
     context.fill()
     context.strokeStyle = `#003300`
     context.stroke()
+
+    if (ship.rotation !== undefined) {
+      let angle = (ship.rotation - 90) * (Math.PI / 180)
+      let dotOffsetX = x + radius * Math.cos(angle)
+      let dotOffsetY = y + radius * Math.sin(angle)
+      let dotRadius = 2
+
+      context.beginPath()
+      context.arc(dotOffsetX, dotOffsetY, dotRadius, 0, 2 * Math.PI, false)
+      context.fillStyle = `white`
+      context.fill()
+    }
   }
 
   // Placed images
