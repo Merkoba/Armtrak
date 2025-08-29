@@ -334,7 +334,7 @@ module.exports = (io, App) => {
               type: `laser_hit`,
               ship_hit: ship_hit.to_obj(),
               laser: laser.to_obj(),
-            })
+            });
 
             [i, ii] = App.remove_laser(i, ii)
           }
