@@ -35,6 +35,8 @@ const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
 
+const SAFE_ZONE_RECHARGE = 3 * 1000
+
 module.exports = (io, App) => {
   class Ship {
     static id = 1
@@ -624,6 +626,7 @@ module.exports = (io, App) => {
     App.safe_zone.centerX = App.vars.bg_width / 2
     App.safe_zone.centerY = App.vars.bg_height / 2
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
+    App.safe_zone_charge_date = Date.now()
   }
 
   App.check_ship_collision = (laser) => {
@@ -1034,30 +1037,11 @@ module.exports = (io, App) => {
     })
 
     if (laser.kind === `charge`) {
-      let num_lasers = App.random_int(2, 12)
-      let lasers = []
-      let points = App.get_safe_zone_coords(num_lasers)
-      let speed = 4
-      let max_distance = 100
-      let kind = `normal`
-      let rotation = 0
-      let rotation_inc = 360 / num_lasers
+      let charged = (Date.now() - App.safe_zone_charge_date) > SAFE_ZONE_RECHARGE
 
-      for (let i = 0; i < num_lasers; i++) {
-        lasers.push(new Laser(
-          kind,
-          laser.ship,
-          speed,
-          max_distance,
-          rotation,
-          points[i].x,
-          points[i].y,
-        ))
-
-        rotation += rotation_inc
+      if (charged) {
+        App.safe_zone_lasers(laser)
       }
-
-      App.send_lasers(laser.ship, lasers)
     }
   }
 
@@ -1074,5 +1058,35 @@ module.exports = (io, App) => {
     }
 
     return coords
+  }
+
+  App.safe_zone_lasers = (laser) => {
+    let min = 4
+    let max = 12
+    let num_lasers = App.random_int(min, max)
+    let lasers = []
+    let points = App.get_safe_zone_coords(num_lasers)
+    let speed = 4
+    let max_distance = 100
+    let kind = `normal`
+    let rotation = 0
+    let rotation_inc = 360 / num_lasers
+
+    for (let i = 0; i < num_lasers; i++) {
+      lasers.push(new Laser(
+        kind,
+        laser.ship,
+        speed,
+        max_distance,
+        rotation,
+        points[i].x,
+        points[i].y,
+      ))
+
+      rotation += rotation_inc
+    }
+
+    App.send_lasers(laser.ship, lasers)
+    App.safe_zone_charge_date = Date.now()
   }
 }
