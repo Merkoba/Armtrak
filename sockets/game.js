@@ -329,14 +329,14 @@ module.exports = (io, App) => {
 
           if (ship_hit) {
             App.ship_hit(ship_hit, laser)
-            laser_group.splice(i, 1)
-            i -= 1
 
             io.sockets.emit(`update`, {
               type: `laser_hit`,
               ship_hit: ship_hit.to_obj(),
               laser: laser.to_obj(),
             })
+
+            [i, ii] = App.remove_laser(i, ii)
           }
         }
       }
