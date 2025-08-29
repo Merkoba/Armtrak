@@ -97,7 +97,7 @@ App.create_ship = (data) => {
     ship.container.x = data.x
     ship.container.y = data.y
 
-    App.add_to_stage(ship.container)
+    App.add_to_stage(ship.container, `ship`)
   }
 
   App.ships.push(ship)
@@ -126,7 +126,7 @@ App.show_explosion = (x, y) => {
   explosion_animation.x = x - 33
   explosion_animation.y = y - 30
   explosion_animation.currentFrame = 0
-  App.add_to_stage(explosion_animation)
+  App.add_to_stage(explosion_animation, `explosion`)
   App.play_audio(`explosion`)
 }
 

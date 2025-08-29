@@ -75,7 +75,7 @@ App.add_image = (data) => {
     image.height = img_obj.height
     App.setup_image(image)
     App.push_image(image)
-    App.add_to_stage(image.bitmap)
+    App.add_to_stage(image.bitmap, `image`)
 
     if (!data.silent) {
       App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)

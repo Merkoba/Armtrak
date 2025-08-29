@@ -17,7 +17,7 @@ const SPEED_UPGRADE_STEP = 0.03
 const SPEED_STEP = 0.1
 const SPEED_STEP_REDUCE = 0.038
 
-const BOOST_INC = 0.3
+const BOOST_INC = 0.38
 const BOOST_DEC = 3
 const BOOST_MIN = 1
 

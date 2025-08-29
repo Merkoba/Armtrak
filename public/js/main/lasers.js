@@ -39,34 +39,6 @@ App.fire_laser = () => {
   App.socket.emit(`fire_laser`)
 }
 
-App.create_enemy_laser = (enemy_laser) => {
-  let laser_image = new createjs.Bitmap(App.laser_img)
-
-  let laser = new createjs.Container()
-  laser.x = enemy_laser.x
-  laser.y = enemy_laser.y
-  laser.distance = 0
-  laser.max_distance = enemy_laser.max_distance
-  laser.username = enemy_laser.username
-
-  let laser_width = App.laser_img.width
-  let laser_height = App.laser_img.height
-
-  laser_image.regX = laser_width / 2
-  laser_image.regY = laser_height / 2
-  laser_image.x = laser_width / 2
-  laser_image.y = laser_height / 2
-  laser_image.rotation = enemy_laser.rotation
-
-  laser.addChild(laser_image)
-  App.add_to_stage(laser)
-
-  laser.vx = enemy_laser.vx
-  laser.vy = enemy_laser.vy
-
-  App.enemy_lasers.push(laser)
-}
-
 App.laser_sound = (data) => {
   let dx = data.x - App.ship.container.x
   let dy = data.y - App.ship.container.y
@@ -151,7 +123,7 @@ App.get_or_create_laser = (data) => {
 
   if (!laser) {
     laser = new Laser(data)
-    App.add_to_stage(laser.image)
+    App.add_to_stage(laser.image, `laser`)
     App.lasers.push(laser)
   }
 

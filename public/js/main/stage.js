@@ -5,6 +5,22 @@ App.create_stage = () => {
   let star_small_radius_min = 1
   let star_small_radius_var = 2
 
+  App.star_layer = new createjs.Container()
+  App.image_layer = new createjs.Container()
+  App.zone_layer = new createjs.Container()
+  App.ship_layer = new createjs.Container()
+  App.laser_layer = new createjs.Container()
+  App.explosion_layer = new createjs.Container()
+
+  App.stage.addChild(
+    App.star_layer,
+    App.image_layer,
+    App.zone_layer,
+    App.ship_layer,
+    App.laser_layer,
+    App.explosion_layer,
+  )
+
   for (let i = 0; i < stars; i++) {
     let radius
     radius = star_small_radius_min + (Math.random() * star_small_radius_var)
@@ -38,7 +54,7 @@ App.create_stage = () => {
 
   App.stage.regX = 0
   App.stage.regY = 0
-  App.add_to_stage(star_field)
+  App.add_to_stage(star_field, `star`)
 }
 
 App.update_stage = () => {
@@ -51,8 +67,13 @@ App.refresh_stage = () => {
   App.update_minimap()
 }
 
-App.add_to_stage = (what) => {
-  App.stage.addChild(what)
+App.add_to_stage = (what, layer = ``) => {
+  if (layer) {
+    App[`${layer}_layer`].addChild(what)
+  }
+  else {
+    App.stage.addChild(what)
+  }
 }
 
 App.remove_from_stage = (what) => {
@@ -82,28 +103,41 @@ App.move_stage = (x, y) => {
 }
 
 App.z_order = () => {
-  let items = []
-  let images = [...App.images].sort((a, b) => a.date - b.date)
+  return
+  // 1. Build an array of all items in the desired final order (bottom to top).
+  // This part of the logic remains the same.
+  const desiredOrder = [];
 
-  for (let image of images) {
-    items.push(image.container)
-  }
+  [...App.images]
+    .sort((a, b) => a.date - b.date)
+    .forEach(image => desiredOrder.push(image.container));
 
   if (App.safe_zone) {
-    items.push(App.safe_zone)
+    desiredOrder.push(App.safe_zone);
   }
 
-  for (let ship of App.ships) {
-    items.push(ship.container)
+  App.ships.forEach(ship => desiredOrder.push(ship.container));
+
+  // 2. Filter this list to only include items that are currently on the stage.
+  const itemsToReorder = desiredOrder.filter(item => App.stage.contains(item));
+
+  // If there are no items to reorder, we're done.
+  if (itemsToReorder.length === 0) {
+    return;
   }
 
-  items = items.filter(item => App.stage.contains(item))
-    .sort((a, b) => App.stage.getChildIndex(a) - App.stage.getChildIndex(b))
+  // 3. CRITICAL STEP: Find the lowest current index of any item in our list.
+  // This will be the starting ("base") index for our reordering.
+  const currentIndices = itemsToReorder.map(item => App.stage.getChildIndex(item));
+  const baseIndex = Math.min(...currentIndices);
 
-  for (let item of items) {
-    App.stage.setChildIndex(item, App.stage.numChildren - 1)
-  }
-}
+  // 4. Loop through our correctly ordered array and set the child index
+  // for each item, starting from the calculated baseIndex.
+  itemsToReorder.forEach((item, i) => {
+    // The new index is the base index plus its position in the sorted list.
+    App.stage.setChildIndex(item, baseIndex + i);
+  });
+};
 
 App.viewport_bounds = () => {
   let cameraX = App.stage.regX
