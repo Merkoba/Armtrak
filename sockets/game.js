@@ -20,6 +20,7 @@ const SPEED_STEP_REDUCE = 0.038
 const BOOST_INC = 0.5
 const BOOSTER_DEC = 8
 const BOOSTER_INC = 4
+const BOOST_LOCK = 10
 
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
@@ -284,7 +285,7 @@ module.exports = (io, App) => {
 
           if (booster <= 0) {
             booster = 0
-            ship.boost_lock = 5
+            ship.boost_lock = BOOST_LOCK
             ship.boost = 0
           }
           else {
