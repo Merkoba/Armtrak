@@ -155,8 +155,6 @@ App.boost_sound = () => {
 }
 
 App.boost_sound = () => {
-  App.boost_sound_debouncer.call()
-
   if (!App.sound || App.boost_nodes) {
     return
   }
@@ -237,7 +235,7 @@ App.stop_boost_sound = () => {
   let fade_out_durations = 0.25
 
   // --- Smoothly fade out the volume ---
-  let { master_gain, oscillator, lfo, noise_source } = App.boost_nodes
+  let {master_gain, oscillator, lfo, noise_source} = App.boost_nodes
   master_gain.gain.cancelScheduledValues(now) // Clear any previous volume changes
   master_gain.gain.linearRampToValueAtTime(0, now + fade_out_durations)
 
