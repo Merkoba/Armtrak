@@ -27,8 +27,8 @@ App.update_hud = () => {
   let health = App.padnum(App.ship.health, 3)
   let speed = App.ship.max_speed + App.ship.boost
   DOM.el(`#health`).innerText = `Health: ${health}/${App.ship.max_health}`
-  DOM.el(`#max_speed`).innerText = `Max Speed: ${speed.toFixed(2)}`
-  DOM.el(`#laser_level`).innerText = `Laser Level: ${App.ship.laser_level}`
+  DOM.el(`#max_speed`).innerText = `Speed: ${speed.toFixed(2)}`
+  DOM.el(`#laser_level`).innerText = `Laser: ${App.ship.laser_level}`
   App.hud_updated = true
 }
 
