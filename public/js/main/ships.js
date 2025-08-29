@@ -157,6 +157,7 @@ App.create_label = (username) => {
 App.copy_ship = (src, ship = App.ship) => {
   let og_health = ship.health
   let og_upgrades = ship.upgrades
+  let og_boost = ship.boost
 
   App.copy_obj(src, ship)
 
@@ -172,9 +173,19 @@ App.copy_ship = (src, ship = App.ship) => {
 
   if (ship === App.ship) {
     let changed = (ship.upgrades !== og_upgrades) || (ship.health !== og_health)
+    let boosted = ship.boost !== og_boost
 
-    if (changed || !App.hud_updated) {
+    if (changed || boosted || !App.hud_updated) {
       App.update_hud()
+    }
+
+    if (boosted) {
+      if (App.ship.boost) {
+        App.boost_sound()
+      }
+      else {
+        App.stop_boost_sound()
+      }
     }
   }
 }

@@ -18,8 +18,9 @@ const SPEED_STEP = 0.1
 const SPEED_STEP_REDUCE = 0.038
 
 const BOOST_INC = 0.38
-const BOOST_DEC = 3
-const BOOST_MIN = 1
+const BOOSTER_DEC = 5
+const BOOSTER_INC = 5
+const BOOSTER_MIN = 25
 
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
@@ -50,6 +51,7 @@ module.exports = (io, App) => {
       this.y = coords[1]
       this.speed = 0
       this.boost = 0
+      this.booster = 100
       this.rotation = 0
       this.model_mode = model || 1
       this.model = 1
@@ -271,17 +273,28 @@ module.exports = (io, App) => {
         }
 
         if (ship.shift_press) {
-          let diff = ship.health - BOOST_DEC
+          let booster = ship.booster - BOOSTER_DEC
 
-          if (diff < BOOST_MIN) {
-            diff = BOOST_MIN
+          if (booster < 0) {
+            booster = 0
           }
 
-          ship.boost = BOOST_INC
-          ship.health = diff
+          ship.booster = booster
+
+          if (ship.booster >= BOOSTER_MIN) {
+            ship.boost = BOOST_INC
+          }
+          else {
+            ship.boost = 0
+          }
         }
         else {
           ship.boost = 0
+          ship.booster += BOOSTER_INC
+
+          if (ship.booster > 100) {
+            ship.booster = 100
+          }
         }
       }
 
