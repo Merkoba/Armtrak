@@ -114,7 +114,7 @@ module.exports = (io, App) => {
       let model
 
       if (mode === `random`) {
-        model = App.get_random_model()
+        model = App.get_random_model(this.model)
       }
       else {
         model = mode
@@ -461,8 +461,8 @@ module.exports = (io, App) => {
   }
 
   App.get_random_coords = () => {
-    let x = App.get_random_int(10, App.vars.bg_width - 10)
-    let y = App.get_random_int(10, App.vars.bg_height - 10)
+    let x = App.random_int(10, App.vars.bg_width - 10)
+    let y = App.random_int(10, App.vars.bg_height - 10)
     return [x, y]
   }
 
@@ -966,8 +966,8 @@ module.exports = (io, App) => {
     ship.rotation += ROTATION_STEP
   }
 
-  App.get_random_model = () => {
-    return App.get_random_int(1, App.vars.num_models)
+  App.get_random_model = (model) => {
+    return App.random_number({min: 1, max: App.vars.num_models, exclude: [model]})
   }
 
   App.model_change = (socket, data) => {
@@ -991,17 +991,17 @@ module.exports = (io, App) => {
   App.reflect_laser = (ship, laser) => {
     if (laser.y < ship.y) {
       if (laser.x < ship.x) {
-        laser.rotation = App.get_random_int(180, 270)
+        laser.rotation = App.random_int(180, 270)
       }
       else {
-        laser.rotation = App.get_random_int(90, 180)
+        laser.rotation = App.random_int(90, 180)
       }
     }
     else if (laser.x < ship.x) {
-      laser.rotation = App.get_random_int(270, 360)
+      laser.rotation = App.random_int(270, 360)
     }
     else {
-      laser.rotation = App.get_random_int(0, 90)
+      laser.rotation = App.random_int(0, 90)
     }
 
     let velocities = App.get_vector_velocities(laser)

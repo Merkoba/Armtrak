@@ -19,7 +19,7 @@ module.exports = (io, App) => {
       }
 
       if (matched) {
-        username = username + App.get_random_int(2, 9)
+        username = username + App.random_int(2, 9)
         keep_going = true
         matched = false
       }
