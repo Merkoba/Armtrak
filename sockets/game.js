@@ -1034,8 +1034,8 @@ module.exports = (io, App) => {
     })
 
     if (laser.kind === `charge`) {
+      let num_lasers = App.random_int(2, 12)
       let lasers = []
-      let num_lasers = 5
       let points = App.get_safe_zone_coords(num_lasers)
       let speed = 4
       let max_distance = 100
