@@ -60,6 +60,21 @@ App.setup_images = () => {
   }
 
   App.check_images()
+  let t = DOM.el(`#image_viewer_template`)
+  App.msg_image_viewer = Msg.factory()
+  App.msg_image_viewer.set(t.innerHTML)
+
+  DOM.ev(`#image_viewer_prev`, `click`, () => {
+    App.image_viewer_prev()
+  })
+
+  DOM.ev(`#image_viewer_next`, `click`, () => {
+    App.image_viewer_next()
+  })
+
+  DOM.ev(`#images_stats`, `click`, () => {
+    App.show_image_viewer()
+  })
 }
 
 App.get_unloaded_image = () => {
@@ -313,4 +328,37 @@ App.check_images = () => {
     toggle.textContent = `Images: Off`
     App.image_layer.visible = false
   }
+}
+
+App.show_image_viewer = () => {
+  App.msg_image_viewer.show()
+  App.image_viewer_image = 0
+  App.load_image_viewer()
+}
+
+App.load_image_viewer = () => {
+  let url = App.images[App.image_viewer_image].url
+  DOM.el(`#image_viewer_image`).src = url
+}
+
+App.image_viewer_prev = () => {
+  if (App.image_viewer_image === 0) {
+    App.image_viewer_image = App.images.length - 1
+  }
+  else {
+    App.image_viewer_image -= 1
+  }
+
+  App.load_image_viewer()
+}
+
+App.image_viewer_next = () => {
+  if (App.image_viewer_image >= App.images.length - 1) {
+    App.image_viewer_image = 0
+  }
+  else {
+    App.image_viewer_image += 1
+  }
+
+  App.load_image_viewer()
 }

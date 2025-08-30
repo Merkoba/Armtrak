@@ -30,7 +30,10 @@ App.activate_key_detection = () => {
       return false
     }
     else if (e.key === `ArrowLeft`) {
-      if (App.empty_input()) {
+      if (App.msg_image_viewer.is_open()) {
+        App.image_viewer_prev()
+      }
+      else if (App.empty_input()) {
         App.left_arrow = true
       }
     }
@@ -40,7 +43,10 @@ App.activate_key_detection = () => {
       }
     }
     else if (e.key === `ArrowRight`) {
-      if (App.empty_input()) {
+      if (App.msg_image_viewer.is_open()) {
+        App.image_viewer_next()
+      }
+      else if (App.empty_input()) {
         App.right_arrow = true
       }
     }

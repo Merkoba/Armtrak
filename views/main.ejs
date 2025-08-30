@@ -65,25 +65,24 @@
 
 						<div class="sep">|</div>
 
-						<div>
+						<div id="hit_rate_stats" class="pointer">
 							<span>Hit Rate:</span>
 							<span id="hit_rate">0</span>
 						</div>
 
 						<div class="sep">|</div>
 
-						<div id="ship_stats">
+						<div id="ship_stats" class="pointer">
 							<span>Ships:</span>
 							<span id="num_ships">0</span>
 						</div>
 
 						<div class="sep">|</div>
 
-						<div>
+						<div id="images_stats" class="pointer">
 							<span>Images:</span>
 							<span id="num_images">0</span>
 						</div>
-
 
 						<div class="sep">|</div>
 
@@ -129,5 +128,17 @@
 				<!-- Nothing for now -->
 			</div>
 		</div>
+
+		<template id="image_viewer_template">
+			<div id="image_viewer_container">
+				<div id="image_viewer_top">
+					<div class="image_viewer_button" id="image_viewer_prev">Prev</div>
+					<div id="image_viewer_middle">Images</div>
+					<div class="image_viewer_button" id="image_viewer_next">Next</div>
+				</div>
+
+				<img id="image_viewer_image">
+			</div>
+		</template>
 	</body>
 </html>

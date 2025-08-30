@@ -268,7 +268,6 @@ select:hover {
 	align-items: center;
 	justify-content: flex-start;
 	padding-left: 1rem;
-	cursor: pointer;
 	user-select: none;
 }
 
@@ -300,4 +299,53 @@ select:hover {
 
 .ship_stats_uname {
 	font-weight: bold;
+}
+
+.pointer {
+	cursor: pointer;
+}
+
+#image_viewer_container {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+#image_viewer_top {
+	display: flex;
+	flex-direction: row;
+}
+
+#image_viewer_middle {
+	flex-grow: 1;
+	flex-shrink: 1;
+	user-select: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.image_viewer_button {
+	flex-grow: 1;
+	flex-shrink: 0;
+	cursor: pointer;
+	font-weight: bold;
+	background-color: rgb(100, 122, 142);
+	color: white;
+	padding: 0.25rem;
+	user-select: none;
+}
+
+.image_viewer_button:hover {
+	outline: 2px solid rgb(114, 102, 240);
+}
+
+#image_viewer_image {
+	width: 600px;
+	height: auto;
+	max-height: 600px;
+	border: none;
+	outline: none;
+	object-fit: contain;
+	background-color: rgb(148, 148, 148);
 }

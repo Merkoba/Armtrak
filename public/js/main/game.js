@@ -53,9 +53,11 @@ App.on_game_update = (data) => {
 }
 
 App.on_destroyed = (data) => {
+  let d = data.destroyer_ship
+  let dd = data.destroyed_ship
   let kills = ``
 
-  if (data.destroyed_ship.kills >= BIG_KILL) {
+  if (dd.kills >= BIG_KILL) {
     kills += ` (Big Kill)`
   }
 
@@ -63,13 +65,13 @@ App.on_destroyed = (data) => {
     kills += ` (${data.kills} kills in a row)`
   }
 
-  if (App.my_thing(data.destroyed_ship)) {
+  if (App.my_thing(dd)) {
     App.stop_stuff()
   }
 
-  let u1 = data.destroyer_ship.username
-  let u2 = data.destroyed_ship.username
-  App.show_explosion(data.destroyed_ship.x, data.destroyed_ship.y)
+  let u1 = d.username
+  let u2 = dd.username
+  App.show_explosion(dd.x, dd.y)
   App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
 }
 

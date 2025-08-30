@@ -83,6 +83,8 @@ module.exports = (io, App) => {
       this.laser_lock = 0
       this.lasers_fired = 0
       this.lasers_hit = 0
+      this.lasers_fired_total = 0
+      this.lasers_hit_total = 0
       this.respawn = false
 
       this.update_box()
@@ -485,6 +487,7 @@ module.exports = (io, App) => {
       }
 
       laser.ship.lasers_hit += 1
+      laser.ship.lasers_hit_total += 1
     }
   }
 
@@ -507,6 +510,8 @@ module.exports = (io, App) => {
       kills: laser.ship.kills,
     })
 
+    ship.lasers_fired = 0
+    ship.lasers_hit = 0
     ship.killed_time = Date.now()
     ship.respawn = true
   }
@@ -989,6 +994,7 @@ module.exports = (io, App) => {
 
       laser_objs.push(laser.to_obj())
       ship.lasers_fired += 1
+      ship.lasers_fired_total += 1
     }
 
     ship.last_fired = Date.now()
