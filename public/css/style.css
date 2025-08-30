@@ -59,6 +59,10 @@ body, html {
     overflow: auto;
 }
 
+#canvas_container.disabled {
+	opacity: 0.5;
+}
+
 #canvas_container.kicked {
 	background-color: red;
 }
