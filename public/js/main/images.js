@@ -1,4 +1,5 @@
 const OVERLAP_DELAY = 500
+const OVERLAP_MIN = 0.15
 
 class PlacedImage {
   static id = 1
@@ -126,7 +127,7 @@ App.remove_overlaps = () => {
         continue
       }
 
-      if (App.images_overlap(image, other, 0.33)) {
+      if (App.images_overlap(image, other, OVERLAP_MIN)) {
         App.remove_image(other.id)
         other.removed = true
       }
