@@ -14,7 +14,7 @@ App.activate_key_detection = () => {
     let input = DOM.el(`#chat_input`)
 
     if (e.repeat) {
-      if (e.key = ` `) {
+      if (e.key === ` `) {
         if (input.value.trim() === ``) {
           input.value = ``
         }
