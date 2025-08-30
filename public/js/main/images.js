@@ -87,6 +87,7 @@ App.add_image = (data) => {
     image.height = img_obj.height
     image.update_coords()
     image.update_box()
+    App.stage_image(image)
     App.push_image(image)
     App.last_image = image
 
@@ -99,84 +100,63 @@ App.add_image = (data) => {
 }
 
 App.flag_overlaps = () => {
-  let images = App.images
+  // A Set is much faster for checking if an image has been visited.
+  let visited = new Set()
 
-  // 1. Reset all flags.
-  for (let image of images) {
+  // Initialize all images. You can do this here or before calling the function.
+  for (let image of App.images) {
     image.overlap = false
   }
 
-  let visited = new Set() // Keep track of images already processed.
-
-  for (let image of images) {
-    // 2. If we've already handled this image, skip it.
-    if (visited.has(image.id)) {
+  // Loop through every image to find starting points for new groups.
+  for (let startImage of App.images) {
+    // If we've already processed this image as part of another group, skip it.
+    if (visited.has(startImage)) {
       continue
     }
 
-    let full_group = []
-    let to_check = [image]
-    visited.add(image.id)
+    // This is a new, unvisited image. It's the start of a new component (group).
+    let component = [] // This will hold all images in the current overlapping group.
+    let stack = [startImage] // Use a stack for our DFS traversal.
+    visited.add(startImage)
 
-    // 3. Find the ENTIRE group of connected images.
-    while (to_check.length > 0) {
-      let current = to_check.pop()
-      full_group.push(current)
+    // 1. Find the entire group of overlapping images (the connected component).
+    while (stack.length > 0) {
+      let current_image = stack.pop()
+      component.push(current_image)
 
-      for (let other of images) {
-        if (!visited.has(other.id) && App.images_overlap(current, other)) {
-          visited.add(other.id)
-          to_check.push(other)
+      // Find all unvisited neighbors (overlapping images).
+      for (let other_image of App.images) {
+        if (!visited.has(other_image) && App.images_overlap(current_image, other_image)) {
+          visited.add(other_image)
+          stack.push(other_image)
         }
       }
     }
 
-    // 4. From that group, get just the VISIBLE members.
-    let visible_members = full_group.filter(img => img.visible)
+    // 2. If the group has more than one image, process it.
+    if (component.length > 1) {
+      // Find the newest image in the group to keep.
+      let newestImage = component.reduce((newest, current) =>
+          current.date > newest.date ? current : newest
+      )
 
-    // 5. If there's no conflict among visible images, there's nothing to do.
-    if (visible_members.length <= 1) {
-      continue
-    }
-
-    let image_to_keep = null
-
-    // 6. From the visible group, find which ones are inside the viewport.
-    let in_viewport_members = visible_members.filter(img => App.image_is_visible(img))
-
-    // 7. Only if there are candidates in the viewport, select the newest one to keep.
-    // The 'else' block has been removed. If no images are in the viewport,
-    // 'image_to_keep' will remain null.
-    if (in_viewport_members.length > 0) {
-      image_to_keep = in_viewport_members.reduce((newest, current) => {
-        return current.date > newest.date ? current : newest
-      }, in_viewport_members[0])
-    }
-
-    // 8. Flag every visible image that was NOT chosen to be kept.
-    // If 'image_to_keep' is null (because the whole group was off-screen),
-    // this will flag ALL images in the visible_members group.
-    for (let img of visible_members) {
-      if (!image_to_keep || (img.id !== image_to_keep.id)) {
-        img.overlap = true
+      // Flag all other images in the group for removal.
+      for (let img_in_component of component) {
+        if (img_in_component !== newestImage) {
+          img_in_component.overlap = true
+        }
       }
     }
   }
 }
 
 App.clean_images = () => {
-  if (App.no_clean_images) {
-    return
-  }
-
   App.flag_overlaps()
 
   for (let image of App.images) {
-    if (image.overlap || !image.visible) {
+    if (App.overlap) {
       App.unstage_image(image)
-    }
-    else if (!image.overlap && image.visible) {
-      App.stage_image(image)
     }
   }
 
@@ -308,17 +288,9 @@ App.cull_images = () => {
     let og_visible = image.visible
     image.visible = App.image_is_visible(image)
 
-    if (image.visible) {
-      console.log(image.x, image.y)
-    }
-
     if (og_visible !== image.visible) {
       changed = true
     }
-  }
-
-  if (changed) {
-    App.clean_images_debouncer.call()
   }
 }
 
