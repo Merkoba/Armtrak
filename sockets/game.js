@@ -173,10 +173,12 @@ module.exports = (io, App) => {
 
   App.ships = []
   App.lasers = []
+  App.activity = false
 
   App.create_ship = (socket, data) => {
     socket.ak_ship = new Ship(socket.ak_username, data.model)
     App.ships.push(socket.ak_ship)
+    App.activity = true
   }
 
   App.remove_ship = (socket) => {
@@ -186,6 +188,8 @@ module.exports = (io, App) => {
         return
       }
     }
+
+    App.activity = true
   }
 
   App.start_game = () => {
@@ -202,7 +206,11 @@ module.exports = (io, App) => {
     }
 
     let network_loop = () => {
-      App.emit_game_state()
+      if (App.activity) {
+        App.emit_game_state()
+        App.activity = false
+      }
+
       setTimeout(network_loop, NETWORK_DELAY)
     }
 
@@ -405,6 +413,7 @@ module.exports = (io, App) => {
           laser.x += laser.vx
           laser.y += laser.vy
           laser.distance += LASER_STEP
+          App.activity = true
 
           if (laser.x <= 0) {
             laser.x = App.vars.bg_width
@@ -607,6 +616,7 @@ module.exports = (io, App) => {
 
     ship.x += vx
     ship.y += vy
+    App.activity = true
 
     if (ship.x <= 0) {
       ship.x = App.vars.bg_width

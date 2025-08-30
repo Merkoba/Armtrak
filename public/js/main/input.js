@@ -7,6 +7,10 @@ App.activate_key_detection = () => {
   })
 
   DOM.ev(document, `keydown`, (e) => {
+    if (!App.started) {
+      return
+    }
+
     if (e.repeat) {
       if (e.key === ` `) {
         e.preventDefault()
@@ -63,6 +67,10 @@ App.activate_key_detection = () => {
   })
 
   DOM.ev(document, `keyup`, (e) => {
+    if (!App.started) {
+      return
+    }
+
     let input = DOM.el(`#chat_input`)
     input.focus()
 

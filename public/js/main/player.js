@@ -64,6 +64,7 @@ App.turn_right = () => {
 }
 
 App.on_join = (data) => {
+  App.started = true
   App.username = data.username
   App.youtube = data.youtube
   App.safe_zone_color = data.safe_zone_color

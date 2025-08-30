@@ -19,6 +19,11 @@ App.setup_stats = () => {
   createjs.Ticker.on(`tick`, handle_tick)
   App.stats_enabled = true
   App.fps = 0
+
+  DOM.ev(`#ship_stats`, `mouseenter`, (e) => {
+    let unames = App.ships.map(x => x.username).join(` | `)
+    e.target.title = unames
+  })
 }
 
 App.update_stats = () => {

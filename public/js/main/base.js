@@ -23,6 +23,7 @@ App.audios = []
 App.volume = 100
 App.stats_enabled = false
 App.hit_rate = 0
+App.started = false
 
 App.init = () => {
   App.get_config()
