@@ -12,10 +12,6 @@ App.activate_key_detection = () => {
     }
 
     if (e.repeat) {
-      if (e.key === ` `) {
-        e.preventDefault()
-      }
-
       return
     }
 
@@ -24,7 +20,6 @@ App.activate_key_detection = () => {
 
     if (e.key === `Enter`) {
       App.send_to_chat()
-      e.preventDefault()
       return false
     }
     else if (e.key === `ArrowLeft`) {
@@ -54,7 +49,6 @@ App.activate_key_detection = () => {
       if (App.empty_input()) {
         input.value = ``
         App.start_space_charge()
-        e.preventDefault()
       }
     }
     else if (e.key === `Shift`) {
@@ -95,7 +89,6 @@ App.activate_key_detection = () => {
         }
 
         input.value = ``
-        e.preventDefault()
       }
     }
     else if (e.key === `Shift`) {
