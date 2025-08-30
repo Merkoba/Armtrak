@@ -71,7 +71,7 @@ App.add_to_stage = (what, layer = ``) => {
 
     if (layer === `ship`) {
       App.ship_layer.sortChildren((a, b) => {
-          return a.y - b.y
+        return a.y - b.y
       })
     }
   }
