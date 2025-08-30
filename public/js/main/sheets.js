@@ -5,14 +5,14 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/ships/sheet.png`],
         frames: {width: 24, height: 24, count: App.vars.num_ships},
-      }
+      },
     },
     {
       key: `laser_sheet`,
       options: {
         images: [`/img/lasers/sheet.png`],
         frames: {width: 24, height: 24, count: 2},
-      }
+      },
     },
     {
       key: `explosion_sheet`,
@@ -22,8 +22,8 @@ App.setup_sheets = async () => {
         animations: {
           explode: [0, 71, false],
         },
-      }
-    }
+      },
+    },
   ]
 
   try {
@@ -37,6 +37,6 @@ App.setup_sheets = async () => {
     })
   }
   catch (error) {
-    console.error("💥 Failed to load one or more spritesheets:", error)
+    console.error(`💥 Failed to load one or more spritesheets:`, error)
   }
 }
