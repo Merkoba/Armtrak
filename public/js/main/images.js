@@ -111,7 +111,7 @@ App.remove_overlaps = () => {
         continue
       }
 
-      if (App.images_overlap(image, other)) {
+      if (App.images_overlap(image, other, 0.33)) {
         App.remove_image(other.id)
         other.removed = true
       }
@@ -136,16 +136,36 @@ App.stage_image = (image) => {
   App.add_to_stage(image.bitmap, `image`)
 }
 
-App.images_overlap = (img_a, img_b) => {
+App.images_overlap = (img_a, img_b, amount) => {
   let a = img_a.box
   let b = img_b.box
 
-  return !(
-    (a.x > (b.x + b.width)) ||
-    ((a.x + a.width) < b.x) ||
-    (a.y > (b.y + b.height)) ||
-    ((a.y + a.height) < b.y)
-  )
+  // 1. Calculate the coordinates of the intersection rectangle
+  let x_overlap = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
+  let y_overlap = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+
+  // 2. Calculate the area of the intersection
+  let intersection = x_overlap * y_overlap
+
+  // If there is no intersection, we can stop early
+  if (intersection === 0) {
+    return false
+  }
+
+  // 3. Calculate the areas of the individual boxes
+  let area_a = a.width * a.height
+  let area_b = b.width * b.height
+
+  // Avoid division by zero for boxes with no area
+  if ((area_a <= 0) || (area_b <= 0)) {
+    return false
+  }
+
+  // 4. Check if the intersection area is at least `amount` of either box's area
+  let ratio_a = intersection / area_a
+  let ratio_b = intersection / area_b
+
+  return (ratio_a >= amount) || (ratio_b >= amount)
 }
 
 App.beyond_edge = (image) => {
