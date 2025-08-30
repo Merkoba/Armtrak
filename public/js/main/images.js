@@ -117,6 +117,8 @@ App.remove_overlaps = () => {
       }
     }
   }
+
+  App.update_minimap()
 }
 
 App.remove_image = (image) => {
