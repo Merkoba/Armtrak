@@ -103,7 +103,7 @@ App.remove_overlaps = () => {
         continue
       }
 
-      if (App.box_touch(image, other)) {
+      if (App.images_overlap(image, other)) {
         overlaps.push(other)
       }
     }
@@ -131,12 +131,12 @@ App.remove_image = (image) => {
   })
 }
 
-App.box_touch = (a, b) => {
+App.images_overlap = (a, b) => {
   return !(
-    (a.x > (b.bitmap.x + b.width)) ||
-    ((a.x + a.width) < b.bitmap.x) ||
-    (a.y > (b.bitmap.y + b.height)) ||
-    ((a.y + a.height) < b.bitmap.y)
+    (a.bitmap.x > (b.bitmap.x + b.width)) ||
+    ((a.bitmap.x + a.width) < b.bitmap.x) ||
+    (a.bitmap.y > (b.bitmap.y + b.height)) ||
+    ((a.bitmap.y + a.height) < b.bitmap.y)
   )
 }
 
