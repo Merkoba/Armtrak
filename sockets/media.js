@@ -1,9 +1,24 @@
 const fs = require(`fs`)
 const path = require(`path`)
 const IMAGE_SEARCH_TIMEOUT = 8000
+const MEDIA_LEVEL_DELAY = 3 * 1000
 
 module.exports = (io, App) => {
+  App.max_media_level = 3
+  App.media_level = 0
+
+  setInterval(() => {
+    if (App.media_level > 0) {
+      App.media_level -= 1
+    }
+  }, MEDIA_LEVEL_DELAY)
+
   App.on_image_processed = (data) => {
+    if (App.media_level >= App.max_media_level) {
+      return
+    }
+
+    App.media_level += 1
     let url = `images/render/${data.name}`
 
     if (data.username !== undefined) {
@@ -32,6 +47,12 @@ module.exports = (io, App) => {
   }
 
   App.do_youtube_search = (socket, data) => {
+    if (App.media_level >= App.max_media_level) {
+      return
+    }
+
+    App.media_level += 1
+
     App.perform_youtube_search(data.query, (result) => {
       if (result.success) {
         let obj = {
@@ -53,6 +74,11 @@ module.exports = (io, App) => {
   }
 
   App.do_image_search = async (socket, data) => {
+    if (App.media_level >= App.max_media_level) {
+      return
+    }
+
+    App.media_level += 1
     let ans = await App.perform_image_search(data.query)
 
     if (ans) {

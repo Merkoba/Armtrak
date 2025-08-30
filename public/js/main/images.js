@@ -14,9 +14,8 @@ class PlacedImage {
     this.x = data.x
     this.y = data.y
     this.box = null
-    this.overlap = false
-    this.added = false
     this.visible = false
+    this.removed = false
     PlacedImage.id += 1
   }
 
@@ -100,37 +99,21 @@ App.add_image = (data) => {
 }
 
 App.remove_overlaps = () => {
-  for (let image of App.images) {
-    image.overlap = false
-  }
+  let images = [...App.images].sort((a, b) => b.date - a.date)
 
-  for (let image of App.images) {
-    if (image.overlap) {
+  for (let image of images) {
+    if (image.overlap || image.removed) {
       continue
     }
 
-    let overlaps = [image]
-
-    for (let other of App.images) {
-      if (image === other) {
-        continue
-      }
-
-      if (other.overlap) {
+    for (let other of images) {
+      if ((image === other) || other.removed) {
         continue
       }
 
       if (App.images_overlap(image, other)) {
-        overlaps.push(other)
-      }
-    }
-
-    if (overlaps.length > 1) {
-      let sorted = [...overlaps].sort((a, b) => a.date - b.date)
-      sorted.pop()
-
-      for (let img of sorted) {
-        App.remove_image(img)
+        App.remove_image(other.id)
+        other.removed = true
       }
     }
   }
@@ -138,10 +121,10 @@ App.remove_overlaps = () => {
   App.update_minimap()
 }
 
-App.remove_image = (image) => {
-  App.images = App.images.filter(x => {
-    if (x === image) {
-      App.remove_from_stage(image.bitmap, `image`)
+App.remove_image = (id) => {
+  App.images = App.images.filter(img => {
+    if (img.id === id) {
+      App.remove_from_stage(img.bitmap, `image`)
       return false
     }
 
@@ -150,15 +133,7 @@ App.remove_image = (image) => {
 }
 
 App.stage_image = (image) => {
-  if (!image.added) {
-    App.add_to_stage(image.bitmap, `image`)
-    console.info(`Image staged: ${image.id}`)
-    image.added = true
-    App.remove_overlaps_debouncer.call()
-    return true
-  }
-
-  return false
+  App.add_to_stage(image.bitmap, `image`)
 }
 
 App.images_overlap = (img_a, img_b) => {

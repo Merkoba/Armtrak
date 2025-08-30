@@ -33,11 +33,18 @@ module.exports = (App) => {
   app.use(bodyParser.json())
   app.use(bodyParser.urlencoded({extended: false}))
   app.use(express.static(path.join(__dirname, `public`)))
-
   app.use(`/`, routes.router)
 
   // Endpoint to handle image blob upload
-  app.post(`/upload`, upload.single(`image`), (req, res) => {
+  app.post(`/upload`, (req, res, next) => {
+    if (App.media_level >= App.max_media_level) {
+      return res.status(429).json({error: `Media limit reached`})
+    }
+
+    next()
+  }, upload.single(`image`), (req, res) => {
+    App.media_level += 1
+
     try {
       if (!req.file) {
         return res.status(400).send(`No file uploaded.`)
