@@ -11,11 +11,18 @@ App.activate_key_detection = () => {
       return
     }
 
+    let input = DOM.el(`#chat_input`)
+
     if (e.repeat) {
+      if (e.key = ` `) {
+        if (input.value.trim() === ``) {
+          input.value = ``
+        }
+      }
+
       return
     }
 
-    let input = DOM.el(`#chat_input`)
     input.focus()
 
     if (e.key === `Enter`) {

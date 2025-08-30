@@ -1153,7 +1153,16 @@ module.exports = (io, App) => {
     let points = App.get_safe_zone_coords(num_lasers)
     let speed = 4
     let max_distance = 100
-    let kind = `normal`
+    let n = App.random_int(1, 5)
+    let kind
+
+    if (n === 5) {
+      kind = `charge`
+    }
+    else {
+      kind = `normal`
+    }
+
     let source = `zone`
     let rotation = 0
     let rotation_inc = 360 / num_lasers
