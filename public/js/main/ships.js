@@ -1,5 +1,3 @@
-const BIG_KILL = 10
-
 class Ship {
   constructor(data) {
     this.id = data.id
@@ -119,23 +117,6 @@ App.show_explosion = (x, y) => {
   explosion_animation.currentFrame = 0
   App.add_to_stage(explosion_animation, `explosion`)
   App.play_audio(`explosion`)
-}
-
-App.on_destroyed = (data) => {
-  let kills = ``
-
-  if (data.destroyed_ship.kills >= BIG_KILL) {
-    kills += ` (Big Kill)`
-  }
-
-  if (data.kills > 1) {
-    kills += ` (${data.kills} kills in a row)`
-  }
-
-  let u1 = data.destroyer_ship.username
-  let u2 = data.destroyed_ship.username
-  App.show_explosion(data.destroyed_ship.x, data.destroyed_ship.y)
-  App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
 }
 
 App.create_label = (username) => {

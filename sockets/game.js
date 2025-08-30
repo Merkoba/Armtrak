@@ -363,7 +363,9 @@ module.exports = (io, App) => {
 
           if (ship_hit) {
             if ((laser.kind === `normal`) && (ship_hit.boost > 0)) {
-              App.reflect_laser(ship_hit, laser)
+              if (App.random_int(1, 3) === 3) {
+                App.reflect_laser(ship_hit, laser)
+              }
             }
             else {
               App.ship_hit(ship_hit, laser)
@@ -616,7 +618,21 @@ module.exports = (io, App) => {
 
     ship.x += vx
     ship.y += vy
+
     App.activity = true
+
+    let mh = App.vars.bg_height
+    let mw = App.vars.bg_width
+    let cm = 25
+
+    if (((ship.x <= cm) && (ship.y <= cm)) ||
+    ((ship.x >= (mw - cm)) && (ship.y >= (mh - cm))) ||
+    ((ship.x <= cm) && (ship.y >= (mh - cm))) ||
+    ((ship.x >= (mw - cm)) && (ship.y <= cm))) {
+      let [rx, ry] = App.get_random_coords()
+      ship.x = rx
+      ship.y = ry
+    }
 
     if (ship.x <= 0) {
       ship.x = App.vars.bg_width
@@ -625,7 +641,7 @@ module.exports = (io, App) => {
       ship.x = 0
     }
     else if (ship.y <= 0) {
-      ship.y = App.vars.bg_height
+      ship.y = mh
     }
     else if (ship.y >= App.vars.bg_height) {
       ship.y = 0

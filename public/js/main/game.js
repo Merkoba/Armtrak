@@ -1,5 +1,6 @@
 const UPDATE_GAME_FPS = 30
 const UPDATE_STAGE_FPS = 60
+const BIG_KILL = 10
 
 App.prepare_game = () => {
   App.create_stage()
@@ -64,4 +65,30 @@ App.on_game_update = (data) => {
   App.update_ships(data)
   App.update_lasers(data)
   App.refresh_stage()
+}
+
+App.on_destroyed = (data) => {
+  let kills = ``
+
+  if (data.destroyed_ship.kills >= BIG_KILL) {
+    kills += ` (Big Kill)`
+  }
+
+  if (data.kills > 1) {
+    kills += ` (${data.kills} kills in a row)`
+  }
+
+  if (App.my_thing(data.destroyed_ship)) {
+    App.stop_stuff()
+  }
+
+  let u1 = data.destroyer_ship.username
+  let u2 = data.destroyed_ship.username
+  App.show_explosion(data.destroyed_ship.x, data.destroyed_ship.y)
+  App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
+}
+
+App.stop_stuff = () => {
+  App.cancel_space_charge()
+  App.stop_boost_sound()
 }

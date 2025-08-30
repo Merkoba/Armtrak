@@ -199,8 +199,7 @@ App.setup_clicks = () => {
 App.setup_focus = () => {
   DOM.ev(document, `blur`, () => {
     App.reset_arrows()
-    App.cancel_space_charge()
-    App.stop_boost_sound()
+    App.stop_stuff()
   })
 
   DOM.ev(window, `resize`, () => {
