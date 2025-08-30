@@ -76,6 +76,10 @@ App.start_socket = () => {
   })
 
   App.socket.on(`disconnect`, () => {
+    if (!App.started) {
+      return
+    }
+
     App.started = false
     DOM.el(`#canvas_container`).classList.add(`disabled`)
     App.chat_msg(`⛓️‍💥 You were disconnected. Maybe there's a new version. Try reloading.`)
