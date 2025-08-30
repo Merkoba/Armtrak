@@ -31,8 +31,18 @@ body, html {
     flex-shrink: 1;
     display: flex;
     flex-direction: row;
-    justify-content: flex-end;
+    justify-content: flex-start;
     overflow: hidden;
+}
+
+#center {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	flex-grow: 1;
+	flex-shrink: 1;
 }
 
 #bottom {
@@ -41,7 +51,6 @@ body, html {
 }
 
 #canvas_container {
-    position: relative;
     flex-grow: 1;
     flex-shrink: 1;
     display: flex;
@@ -156,6 +165,7 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	outline: none;
 	flex-shrink: 1;
 	flex-grow: 1;
+	height: 2rem;
 }
 
 #upload_image {
@@ -228,4 +238,24 @@ iframe {
 .sep {
 	user-select: none;
 	opacity: 0.5;
+}
+
+#stats {
+	height: 2rem;
+	width: 100%;
+	color: white;
+	font-family: monospace;
+	background-color: rgb(71, 71, 71);
+	flex-grow: 0;
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: row;
+	gap: 0.8rem;
+	align-items: center;
+	justify-content: flex-start;
+	padding-left: 1rem;
+}
+
+#stats > div {
+	white-space: nowrap;
 }

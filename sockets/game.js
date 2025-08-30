@@ -80,6 +80,8 @@ module.exports = (io, App) => {
       this.upgrades = 0
       this.spawn_time = Date.now()
       this.laser_lock = 0
+      this.lasers_fired = 0
+      this.lasers_hit = 0
 
       Ship.id += 1
       this.update_box()
@@ -440,6 +442,8 @@ module.exports = (io, App) => {
       if (ship.health <= 0) {
         App.destroyed(ship, laser)
       }
+
+      laser.ship.lasers_hit += 1
     }
   }
 
@@ -919,6 +923,7 @@ module.exports = (io, App) => {
       }
 
       laser_objs.push(laser.to_obj())
+      ship.lasers_fired += 1
     }
 
     ship.last_fired = Date.now()

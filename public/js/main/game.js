@@ -10,6 +10,15 @@ App.prepare_game = () => {
 }
 
 App.do_game_update = () => {
+  App.send_activity()
+  App.update_stats()
+
+  setTimeout(() => {
+    App.do_game_update()
+  }, 1000 / UPDATE_FPS)
+}
+
+App.send_activity = () => {
   if (App.activity) {
     App.socket.emit(`ship_update`, {
       up_arrow: App.up_arrow,
@@ -22,10 +31,6 @@ App.do_game_update = () => {
 
     App.activity = false
   }
-
-  setTimeout(() => {
-    App.do_game_update()
-  }, 1000 / UPDATE_FPS)
 }
 
 App.setup_explosions = () => {
