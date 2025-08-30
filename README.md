@@ -125,3 +125,5 @@ gemini: Useful assistant.
 claude: Useful assistant.
 
 chatgpt: Useful assistant.
+
+youtube: Current source of music.
