@@ -75,9 +75,10 @@ App.on_join = (data) => {
   App.config.username = data.username
   App.save_config()
   App.show_intro()
+  App.do_game_update()
+  App.do_stage_update()
 
   setTimeout(() => {
-    App.update_stage()
     App.refresh_stage()
   }, 800)
 }

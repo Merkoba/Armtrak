@@ -1,4 +1,5 @@
-const UPDATE_FPS = 30
+const UPDATE_GAME_FPS = 30
+const UPDATE_STAGE_FPS = 60
 
 App.prepare_game = () => {
   App.create_stage()
@@ -6,7 +7,6 @@ App.prepare_game = () => {
   App.scroll_to_bottom()
   App.start_socket()
   App.get_username()
-  App.do_game_update()
 }
 
 App.do_game_update = () => {
@@ -15,7 +15,14 @@ App.do_game_update = () => {
 
   setTimeout(() => {
     App.do_game_update()
-  }, 1000 / UPDATE_FPS)
+  }, 1000 / UPDATE_GAME_FPS)
+}
+
+App.do_stage_update = () => {
+  App.update_stage()
+  setTimeout(() => {
+    App.do_stage_update()
+  }, 1000 / UPDATE_STAGE_FPS)
 }
 
 App.send_activity = () => {
@@ -56,6 +63,5 @@ App.on_disconnection = (data) => {
 App.on_game_update = (data) => {
   App.update_ships(data)
   App.update_lasers(data)
-  App.update_stage()
   App.refresh_stage()
 }

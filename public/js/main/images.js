@@ -72,7 +72,6 @@ App.add_image = (data) => {
       App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)
     }
 
-    App.update_stage()
     App.refresh_stage()
   }
 }
@@ -135,7 +134,6 @@ App.clear_images = () => {
   }
 
   App.images = []
-  App.update_stage()
   App.refresh_stage()
 }
 
