@@ -90,5 +90,9 @@ App.on_upgrade = (data) => {
 }
 
 App.my_thing = (thing) => {
+  if (!App.ship) {
+    return false
+  }
+
   return thing.username === App.ship.username
 }
