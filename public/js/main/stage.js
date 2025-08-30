@@ -130,3 +130,19 @@ App.viewport_bounds = () => {
     bottom: cameraY + vheight,
   }
 }
+
+App.set_view = () => {
+  DOM.el(`#hud`).classList.remove(`full`)
+  DOM.el(`#stats`).classList.remove(`full`)
+  DOM.show(`#canvas_container`)
+  DOM.show(`#sidebar`)
+
+  if (App.config.view === `map`) {
+    DOM.hide(`#sidebar`)
+  }
+  else if (App.config.view === `minimap`) {
+    DOM.hide(`#canvas_container`)
+    DOM.el(`#hud`).classList.add(`full`)
+    DOM.el(`#stats`).classList.add(`full`)
+  }
+}

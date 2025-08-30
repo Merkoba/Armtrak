@@ -26,6 +26,7 @@ App.hit_rate = 0
 
 App.init = () => {
   App.get_config()
+  App.set_view()
   App.after_volume()
   App.setup_explosions()
   App.setup_lasers()

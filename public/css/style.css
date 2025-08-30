@@ -70,7 +70,7 @@ body, html {
 	background-color: black;
 }
 
-#panel {
+#sidebar {
 	display: flex;
 	flex-direction: column;
 	width: 400px;
@@ -206,6 +206,10 @@ iframe {
 	white-space: nowrap;
 }
 
+#hud.full {
+	flex-wrap: wrap;
+}
+
 #about {
 	color: white;
 	text-shadow: 1px 1px black;
@@ -227,12 +231,17 @@ iframe {
 	cursor: default;
 }
 
-#models {
+select {
 	color: white;
 	background-color: rgb(80, 79, 115);
 	outline: none;
 	border: none;
 	font-size: 1rem;
+}
+
+select:hover {
+	background-color: rgb(91, 90, 129);
+	cursor: pointer;
 }
 
 .sep {
@@ -258,4 +267,13 @@ iframe {
 
 #stats > div {
 	white-space: nowrap;
+}
+
+#stats.full {
+	height: 100%;
+	flex-wrap: wrap;
+}
+
+.hidden {
+	display: none !important;
 }

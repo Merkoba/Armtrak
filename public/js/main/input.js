@@ -173,6 +173,19 @@ App.setup_clicks = () => {
   if (App.config.model) {
     models.value = App.config.model
   }
+
+  let views = DOM.el(`#views`)
+
+  DOM.ev(views, `change`, () => {
+    App.config.view = views.value
+    App.save_config()
+    App.set_view()
+    views.blur()
+  })
+
+  if (App.config.view) {
+    views.value = App.config.view
+  }
 }
 
 App.setup_focus = () => {

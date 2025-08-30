@@ -43,20 +43,10 @@
 						<span>Vol: </span>
 						<span id="volume_value"></span>
 					</div>
-
-					<div class="sep">|</div>
-
-					<select id="models">
-						<option value="random">Random</option>
-
-						<% for (let i = 1; i <= num_models; i++) { %>
-							<option value="<%= i %>">Model <%= i %></option>
-						<% } %>
-					</select>
 				</div>
 
 				<div id="about" title="By <%= company %> since <%= year %>">
-					<%= name %> v<%= version %>
+					<%= name %> <%= version %>
 				</div>
 			</div>
 
@@ -92,10 +82,29 @@
 							<span>Images:</span>
 							<span id="num_images">0</span>
 						</div>
+
+
+						<div class="sep">|</div>
+
+						<select id="models">
+							<option value="random">Random</option>
+
+							<% for (let i = 1; i <= num_models; i++) { %>
+								<option value="<%= i %>">Model <%= i %></option>
+							<% } %>
+						</select>
+
+						<div class="sep">|</div>
+
+						<select id="views">
+							<option value="full">Full View</option>
+							<option value="map">Map View</option>
+							<option value="minimap">Minimap</option>
+						</select>
 					</div>
 				</div>
 
-				<div id="panel">
+				<div id="sidebar">
 					<div id="minimap_container">
 						<canvas id="minimap"></canvas>
 					</div>
