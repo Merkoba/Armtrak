@@ -80,13 +80,13 @@ App.add_image = (data) => {
   let img_obj = new Image()
   img_obj.src = data.url
   image.bitmap = new createjs.Bitmap(img_obj)
+  App.stage_image(image)
 
   img_obj.onload = () => {
     image.width = img_obj.width
     image.height = img_obj.height
     image.update_coords()
     image.update_box()
-    App.stage_image(image)
     App.push_image(image)
     App.last_image = image
 

@@ -62,7 +62,6 @@ App.update_stage = () => {
 }
 
 App.refresh_stage = () => {
-  App.z_order()
   App.update_minimap()
 }
 
@@ -112,16 +111,6 @@ App.update_camera = () => {
 App.move_stage = (x, y) => {
   App.stage.regX = x
   App.stage.regY = y
-}
-
-App.z_order = () => {
-  let sorted = [...App.images]
-    .sort((a, b) => a.date - b.date)
-    .map(image => image.bitmap)
-
-  sorted.forEach((bitmap, i) => {
-    App.image_layer.setChildIndex(bitmap, i)
-  })
 }
 
 App.viewport_bounds = () => {
