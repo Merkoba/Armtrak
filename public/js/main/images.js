@@ -1,5 +1,8 @@
 class PlacedImage {
+  static id = 1
+
   constructor(data) {
+    this.id = PlacedImage.id
     this.url = data.url
     this.date = data.date
     this.loaded = false
@@ -8,10 +11,45 @@ class PlacedImage {
     this.height = 0
     this.x = data.x
     this.y = data.y
+    this.box = null
+    PlacedImage.id += 1
+  }
+
+  update_box() {
+    this.box = {
+      x: this.bitmap.x, y: this.bitmap.y,
+      width: this.width, height: this.height,
+    }
+  }
+
+  update_coords() {
+    this.bitmap.x = this.x - (this.width / 2)
+    this.bitmap.y = this.y - (this.height / 2)
+
+    let x = this.bitmap.x + this.width
+    let y = this.bitmap.y + this.height
+
+    if (x > App.vars.bg_width) {
+      this.bitmap.x = this.bitmap.x - (x - App.vars.bg_width)
+    }
+    else if (this.bitmap.x < 0) {
+      this.bitmap.x = 0
+    }
+
+    if (y > App.vars.bg_height) {
+      this.bitmap.y = this.bitmap.y - (y - App.vars.bg_height)
+    }
+    else if (this.bitmap.y < 0) {
+      this.bitmap.y = 0
+    }
   }
 }
 
 App.setup_images = () => {
+  App.remove_overlaps_debouncer = App.create_debouncer(() => {
+    App.remove_overlaps()
+  }, 1000)
+
   if (App.config.images === undefined) {
     App.config.images = true
     App.save_config()
@@ -31,49 +69,81 @@ App.get_unloaded_image = () => {
   return shuffled[0]
 }
 
-App.setup_image = (image) => {
-  let scale = 1
-  let original_width = image.width
-  let original_height = image.height
-
-  if (original_width >= App.vars.image_width) {
-    scale = App.vars.image_width / original_width
-  }
-  else if (original_height >= App.vars.image_height) {
-    scale = App.vars.image_height / original_height
-  }
-
-  image.bitmap.scaleX = scale
-  image.bitmap.scaleY = scale
-
-  let scaled_width = original_width * scale
-  let scaled_height = original_height * scale
-
-  image.bitmap.x = image.x - (scaled_width / 2)
-  image.bitmap.y = image.y - (scaled_height / 2)
-}
-
 App.add_image = (data) => {
+  data.x = parseInt(data.x)
+  data.y = parseInt(data.y)
   let image = new PlacedImage(data)
   let img_obj = new Image()
   img_obj.src = data.url
   image.bitmap = new createjs.Bitmap(img_obj)
-  image.bitmap.x = data.x
-  image.bitmap.y = data.y
 
   img_obj.onload = () => {
     image.width = img_obj.width
     image.height = img_obj.height
-    App.setup_image(image)
+    image.update_coords()
+    image.update_box()
     App.push_image(image)
+    App.last_image = image
     App.add_to_stage(image.bitmap, `image`)
 
     if (!data.silent) {
       App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)
     }
 
-    App.refresh_stage()
+    App.remove_overlaps_debouncer.call()
   }
+}
+
+App.remove_overlaps = () => {
+  for (let image of App.images) {
+    let overlaps = [image]
+
+    for (let other of App.images) {
+      if (image === other) {
+        continue
+      }
+
+      if (App.box_touch(image, other)) {
+        overlaps.push(other)
+      }
+    }
+
+    if (overlaps.length > 1) {
+      let sorted = App.get_sorted_images(overlaps)
+      sorted.pop()
+
+      for (let img of sorted) {
+        App.remove_image(img)
+      }
+    }
+  }
+}
+
+App.remove_image = (image) => {
+  App.images = App.images.filter(img => {
+    if (img.id === image.id) {
+      App.remove_from_stage(img.bitmap, `image`)
+      console.info(`Removed image.`)
+      return false
+    }
+
+    return true
+  })
+}
+
+App.box_touch = (a, b) => {
+  return !(
+    (a.x > (b.bitmap.x + b.width)) ||
+    ((a.x + a.width) < b.bitmap.x) ||
+    (a.y > (b.bitmap.y + b.height)) ||
+    ((a.y + a.height) < b.bitmap.y)
+  )
+}
+
+App.beyond_edge = (image) => {
+  let x = (image.x + image.width) > App.vars.bg_width
+  let y = (image.y + image.height) > App.vars.bg_height
+  return {x, y}
 }
 
 App.push_image = (image) => {
@@ -223,4 +293,9 @@ App.check_images = () => {
     toggle.textContent = `Images: Off`
     App.image_layer.visible = false
   }
+}
+
+App.get_sorted_images = (images = App.images) => {
+  return [...images]
+    .sort((a, b) => a.date - b.date)
 }

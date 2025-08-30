@@ -108,9 +108,7 @@ App.move_stage = (x, y) => {
 }
 
 App.z_order = () => {
-  let sorted = [...App.images]
-    .sort((a, b) => a.date - b.date)
-    .map(image => image.bitmap)
+  let sorted = App.get_sorted_images().map(x => x.bitmap)
 
   sorted.forEach((bitmap, i) => {
     App.image_layer.setChildIndex(bitmap, i)

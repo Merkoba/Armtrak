@@ -10,8 +10,8 @@ module.exports = (io, App) => {
       let obj = {
         type: `add_image`,
         url,
-        x: data.x,
-        y: data.y,
+        x: parseInt(data.x),
+        y: parseInt(data.y),
         title: data.title,
         username: data.username,
         date: Date.now(),
