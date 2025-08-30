@@ -362,10 +362,11 @@ module.exports = (io, App) => {
           let ship_hit = App.check_ship_collision(laser)
 
           if (ship_hit) {
-            if ((laser.kind === `normal`) && (ship_hit.boost > 0)) {
-              if (App.random_int(1, 3) === 3) {
-                App.reflect_laser(ship_hit, laser)
-              }
+            let can_reflect = (laser.kind === `normal`) &&
+            (ship_hit.boost > 0) && (App.random_int(1, 3) === 3)
+
+            if (can_reflect) {
+              App.reflect_laser(ship_hit, laser)
             }
             else {
               App.ship_hit(ship_hit, laser)
