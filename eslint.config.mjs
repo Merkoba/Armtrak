@@ -100,6 +100,7 @@ export default [
         io: "readable",
         setImmediate: "readable",
         YT: "readable",
+        Msg: "readable",
       }
     }
   }

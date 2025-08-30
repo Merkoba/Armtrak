@@ -264,7 +264,8 @@ select:hover {
 	align-items: center;
 	justify-content: flex-start;
 	padding-left: 1rem;
-	cursor: default;
+	cursor: pointer;
+	user-select: none;
 }
 
 #stats > div {
@@ -278,4 +279,14 @@ select:hover {
 
 .hidden {
 	display: none !important;
+}
+
+#ship_stats_container {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.ship_stats_item {
+	max-width: 200px;
 }

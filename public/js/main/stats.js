@@ -2,7 +2,7 @@ App.setup_stats = () => {
   let frame_count = 0
   let last_time = createjs.Ticker.getTime()
 
-  function handle_tick(event) {
+  function handle_tick() {
     frame_count += 1
 
     let currentTime = createjs.Ticker.getTime()
@@ -19,11 +19,20 @@ App.setup_stats = () => {
   createjs.Ticker.on(`tick`, handle_tick)
   App.stats_enabled = true
   App.fps = 0
+  let stats = DOM.el(`#ship_stats`)
 
-  DOM.ev(`#ship_stats`, `mouseenter`, (e) => {
+  DOM.ev(stats, `mouseenter`, (e) => {
     let unames = App.ships.map(x => x.username).join(` | `)
     e.target.title = unames
   })
+
+  DOM.ev(stats, `click`, () => {
+    App.show_ship_stats()
+  })
+
+  App.msg_ship_stats = Msg.factory()
+  let c = DOM.create(`div`, undefined, `ship_stats_container`)
+  App.msg_ship_stats.set(c)
 }
 
 App.update_stats = () => {
@@ -32,9 +41,20 @@ App.update_stats = () => {
   }
 
   let fps = App.padnum(parseInt(App.fps), 3)
+  let hit_rate = App.get_hit_rate(App.ship)
+  let num_images = App.images.length
+  let num_players = App.ships.length
+
+  DOM.el(`#fps`).textContent = fps
+  DOM.el(`#hit_rate`).textContent = `${hit_rate}%`
+  DOM.el(`#num_images`).textContent = num_images
+  DOM.el(`#num_ships`).textContent = num_players
+}
+
+App.get_hit_rate = (ship) => {
   let hit_rate
-  let lasers_fired = App.ship.lasers_fired
-  let lasers_hit = App.ship.lasers_hit
+  let lasers_fired = ship.lasers_fired
+  let lasers_hit = ship.lasers_hit
 
   if ((lasers_fired === 0) || (lasers_hit === 0)) {
     hit_rate = 0
@@ -43,11 +63,24 @@ App.update_stats = () => {
     hit_rate = App.padnum(parseInt((lasers_hit / lasers_fired) * 100), 3)
   }
 
-  let num_images = App.images.length
-  let num_players = App.ships.length
+  return hit_rate
+}
 
-  DOM.el(`#fps`).textContent = fps
-  DOM.el(`#hit_rate`).textContent = `${hit_rate}%`
-  DOM.el(`#num_images`).textContent = num_images
-  DOM.el(`#num_ships`).textContent = num_players
+App.show_ship_stats = () => {
+  if (!App.ships.length) {
+    return
+  }
+
+  let c = DOM.el(`#ship_stats_container`)
+  c.innerHTML = ``
+
+  for (let ship of App.ships) {
+    let el = DOM.create(`div`, `ship_stats_item`, `ship`)
+    let hit_rate = App.get_hit_rate(ship)
+    let s = `🚀 ${ship.username} = Health: ${ship.max_health} - Speed: ${ship.max_speed.toFixed(2)} - Laser: ${ship.laser_level} - Kills: ${ship.kills} - Deaths: ${ship.deaths} - Lasers Fired: ${ship.lasers_fired} - Lasers Hit: ${ship.lasers_hit} - Hit Rate: ${hit_rate}%`
+    el.textContent = s
+    c.appendChild(el)
+  }
+
+  App.msg_ship_stats.show()
 }

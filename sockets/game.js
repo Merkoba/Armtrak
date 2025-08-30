@@ -73,6 +73,7 @@ module.exports = (io, App) => {
       this.laser_charge_blocked = false
       this.laser_charge = 0
       this.kills = 0
+      this.deaths = 0
       this.vx = 0
       this.vy = 0
       this.width = App.vars.ship_width
@@ -496,6 +497,7 @@ module.exports = (io, App) => {
 
     ship.visible = false
     laser.ship.kills += 1
+    ship.deaths += 1
     App.upgrade(laser.ship)
 
     io.sockets.emit(`update`, {
