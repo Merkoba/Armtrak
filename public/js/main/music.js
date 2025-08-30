@@ -41,7 +41,7 @@ App.set_youtube_volume = () => {
   }
 }
 
-function onYouTubeIframeAPIReady() {
+window.onYouTubeIframeAPIReady = () => {
   App.yt_player = new YT.Player(`yt_player`, {
     height: 390,
     width: 640,

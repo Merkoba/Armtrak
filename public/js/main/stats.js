@@ -34,7 +34,10 @@ App.setup_stats = () => {
     App.show_ship_stats()
   })
 
-  App.msg_ship_stats = Msg.factory()
+  App.msg_ship_stats = Msg.factory({
+    class: `red`,
+  })
+
   let c = DOM.create(`div`, undefined, `ship_stats_container`)
   App.msg_ship_stats.set(c)
 }

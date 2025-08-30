@@ -62,7 +62,11 @@ App.setup_images = () => {
 
   App.check_images()
   let t = DOM.el(`#image_viewer_template`)
-  App.msg_image_viewer = Msg.factory()
+
+  App.msg_image_viewer = Msg.factory({
+    class: `black`,
+  })
+
   App.msg_image_viewer.set(t.innerHTML)
 
   DOM.ev(`#image_viewer_prev`, `click`, () => {
@@ -337,7 +341,7 @@ App.show_image_viewer = () => {
   }
 
   App.msg_image_viewer.show()
-  App.image_viewer_image = 0
+  App.image_viewer_image = App.images.length - 1
   App.load_image_viewer()
 }
 

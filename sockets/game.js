@@ -20,7 +20,7 @@ const SPEED_STEP_REDUCE = 0.038
 const BOOST_INC = 0.5
 const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
-const BOOST_LOCK = 8
+const BOOST_LOCK = 5
 
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
@@ -329,6 +329,10 @@ module.exports = (io, App) => {
           ship.booster = booster
         }
         else {
+          if (ship.boost) {
+            ship.boost_lock = BOOST_LOCK
+          }
+
           ship.boost = 0
           ship.booster += BOOSTER_INC
 
@@ -667,7 +671,7 @@ module.exports = (io, App) => {
 
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
-    let cm = 25
+    let cm = 33
 
     if (((ship.x <= cm) && (ship.y <= cm)) ||
     ((ship.x >= (mw - cm)) && (ship.y >= (mh - cm))) ||
