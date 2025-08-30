@@ -58,6 +58,8 @@ App.remove_ship = (uname) => {
       break
     }
   }
+
+  App.update_minimap()
 }
 
 App.create_ship = (data) => {

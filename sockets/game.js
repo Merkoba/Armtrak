@@ -36,7 +36,7 @@ const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
 
-const SAFE_ZONE_RECHARGE = 3 * 1000
+const SAFE_ZONE_RECHARGE = 2 * 1000
 
 module.exports = (io, App) => {
   class Ship {
@@ -1172,8 +1172,8 @@ module.exports = (io, App) => {
   }
 
   App.safe_zone_lasers = (laser) => {
-    let min = 4
-    let max = 12
+    let min = 6
+    let max = 14
     let num_lasers = App.random_int(min, max)
     let lasers = []
     let points = App.get_safe_zone_coords(num_lasers)

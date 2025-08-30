@@ -331,6 +331,10 @@ App.check_images = () => {
 }
 
 App.show_image_viewer = () => {
+  if (!App.images.length) {
+    return
+  }
+
   App.msg_image_viewer.show()
   App.image_viewer_image = 0
   App.load_image_viewer()
