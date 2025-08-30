@@ -12,6 +12,7 @@ App.activate_key_detection = () => {
     }
 
     let input = DOM.el(`#chat_input`)
+    App.laser_fire_down = false
 
     if (e.repeat) {
       if (e.key === ` `) {
@@ -62,6 +63,7 @@ App.activate_key_detection = () => {
       if (App.empty_input()) {
         input.value = ``
         App.start_space_charge()
+        App.laser_fire_down = true
       }
       else {
         input.focus()
@@ -102,8 +104,10 @@ App.activate_key_detection = () => {
       App.cancel_space_charge()
 
       if (input.value.trim() === ``) {
-        if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
-          App.fire_laser()
+        if (App.laser_fire_down) {
+          if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
+            App.fire_laser()
+          }
         }
 
         input.value = ``
@@ -122,6 +126,7 @@ App.activate_key_detection = () => {
       return
     }
 
+    App.laser_fire_down = false
     App.space_press = true
     App.activity = true
     App.play_audio(`charge`)
