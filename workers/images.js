@@ -84,14 +84,7 @@ async function download_image(url) {
 async function process_image(name) {
   let temp_path = path.join(TEMP_DIR, name)
   let render_path = path.join(RENDER_DIR, name)
-  let ext = path.extname(temp_path).slice(1).toLowerCase()
-
-  if ([`gif`].includes(ext)) {
-    ext = `gif`
-  }
-  else {
-    ext = `jpg`
-  }
+  let ext = `jpg`
 
   try {
     let metadata = await sharp(temp_path).metadata()

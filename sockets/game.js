@@ -82,6 +82,7 @@ module.exports = (io, App) => {
       this.laser_lock = 0
       this.lasers_fired = 0
       this.lasers_hit = 0
+      this.respawn = false
 
       this.update_box()
       this.set_model_mode(model_mode)
@@ -344,9 +345,18 @@ module.exports = (io, App) => {
 
   App.move_ships = () => {
     for (let ship of App.ships) {
-      if (ship.visible) {
-        App.move_ship(ship)
+      if (ship.respawn) {
+        if (ship.up_arrow || ship.down_arrow || ship.left_arrow || ship.right_arrow) {
+          App.respawn(ship)
+          continue
+        }
       }
+
+      if (!ship.visible) {
+        continue
+      }
+
+      App.move_ship(ship)
 
       if (ship.up_arrow) {
         App.increase_speed(ship)
@@ -495,7 +505,8 @@ module.exports = (io, App) => {
       kills: laser.ship.kills,
     })
 
-    App.respawn(ship)
+    ship.killed_time = Date.now()
+    ship.respawn = true
   }
 
   App.get_random_coords = () => {
@@ -505,6 +516,13 @@ module.exports = (io, App) => {
   }
 
   App.respawn = (ship) => {
+    ship.respawn = false
+    let delay = RESPAWN_TIME - (Date.now() - ship.killed_time)
+
+    if (delay < 0) {
+      delay = 0
+    }
+
     setTimeout(function() {
       let coords = App.get_random_coords()
 
@@ -519,7 +537,7 @@ module.exports = (io, App) => {
       ship.kills = 0
       ship.visible = true
       ship.spawn_time = Date.now()
-    }, RESPAWN_TIME)
+    }, delay)
   }
 
   App.ship_update = (socket, data) => {
