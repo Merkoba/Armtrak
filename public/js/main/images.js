@@ -95,26 +95,31 @@ App.add_image = (data) => {
 }
 
 App.remove_overlaps = () => {
-  for (let image of App.images) {
-    let overlaps = [image]
+  let removed = false
 
-    for (let other of App.images) {
-      if (image === other) {
-        continue
+  for (let n = 1; n < 20; n ++) {
+    for (let image of App.images) {
+      let overlaps = [image]
+
+      for (let other of App.images) {
+        if (image === other) {
+          continue
+        }
+
+        if (App.images_overlap(image, other)) {
+          overlaps.push(other)
+        }
       }
 
-      if (App.images_overlap(image, other)) {
-        overlaps.push(other)
+      if (overlaps.length > 1) {
+        let sorted = App.get_sorted_images(overlaps)
+        App.remove_image(sorted[0])
+        removed = true
       }
     }
 
-    if (overlaps.length > 1) {
-      let sorted = App.get_sorted_images(overlaps)
-      sorted.pop()
-
-      for (let img of sorted) {
-        App.remove_image(img)
-      }
+    if (!removed) {
+      break
     }
   }
 
