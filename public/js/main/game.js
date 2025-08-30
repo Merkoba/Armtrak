@@ -1,5 +1,5 @@
 const UPDATE_GAME_FPS = 30
-const UPDATE_STAGE_FPS = 60
+const UPDATE_STAGE_FPS = 33
 const BIG_KILL = 10
 
 App.prepare_game = () => {
@@ -28,6 +28,7 @@ App.do_stage_update = () => {
 
 App.send_activity = () => {
   if (App.activity) {
+    console.log(44)
     App.socket.emit(`ship_update`, {
       up_arrow: App.up_arrow,
       down_arrow: App.down_arrow,
