@@ -12,6 +12,7 @@ App.activate_key_detection = () => {
     }
 
     let input = DOM.el(`#chat_input`)
+    input.blur()
 
     if (e.repeat) {
       if (e.key === ` `) {
@@ -22,8 +23,6 @@ App.activate_key_detection = () => {
 
       return
     }
-
-    input.focus()
 
     if (e.key === `Enter`) {
       App.send_to_chat()
@@ -63,11 +62,17 @@ App.activate_key_detection = () => {
         input.value = ``
         App.start_space_charge()
       }
+      else {
+        input.focus()
+      }
     }
     else if (e.key === `Shift`) {
       if (App.empty_input()) {
         App.shift_press = true
       }
+    }
+    else {
+      input.focus()
     }
 
     App.activity = true
@@ -79,7 +84,6 @@ App.activate_key_detection = () => {
     }
 
     let input = DOM.el(`#chat_input`)
-    input.focus()
 
     if (e.key === `ArrowLeft`) {
       App.left_arrow = false
