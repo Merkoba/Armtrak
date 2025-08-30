@@ -1,3 +1,5 @@
+const OVERLAP_DELAY = 500
+
 class PlacedImage {
   static id = 1
 
@@ -12,6 +14,9 @@ class PlacedImage {
     this.x = data.x
     this.y = data.y
     this.box = null
+    this.overlap = false
+    this.added = false
+    this.visible = false
     PlacedImage.id += 1
   }
 
@@ -46,9 +51,9 @@ class PlacedImage {
 }
 
 App.setup_images = () => {
-  App.remove_overlaps_debouncer = App.create_debouncer(() => {
-    App.remove_overlaps()
-  }, 1000)
+  App.clean_images_debouncer = App.create_debouncer(() => {
+    App.clean_images()
+  }, OVERLAP_DELAY)
 
   if (App.config.images === undefined) {
     App.config.images = true
@@ -84,66 +89,132 @@ App.add_image = (data) => {
     image.update_box()
     App.push_image(image)
     App.last_image = image
-    App.add_to_stage(image.bitmap, `image`)
 
     if (!data.silent) {
       App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)
     }
 
-    App.remove_overlaps_debouncer.call()
+    App.clean_images_debouncer.call()
   }
 }
 
-App.remove_overlaps = () => {
-  let removed = false
+App.flag_overlaps = () => {
+  let images = App.images
 
-  for (let n = 1; n < 20; n ++) {
-    for (let image of App.images) {
-      let overlaps = [image]
+  // 1. Reset all flags.
+  for (let image of images) {
+    image.overlap = false
+  }
 
-      for (let other of App.images) {
-        if (image === other) {
-          continue
+  let visited = new Set() // Keep track of images already processed.
+
+  for (let image of images) {
+    // 2. If we've already handled this image, skip it.
+    if (visited.has(image.id)) {
+      continue
+    }
+
+    let full_group = []
+    let to_check = [image]
+    visited.add(image.id)
+
+    // 3. Find the ENTIRE group of connected images.
+    while (to_check.length > 0) {
+      let current = to_check.pop()
+      full_group.push(current)
+
+      for (let other of images) {
+        if (!visited.has(other.id) && App.images_overlap(current, other)) {
+          visited.add(other.id)
+          to_check.push(other)
         }
-
-        if (App.images_overlap(image, other)) {
-          overlaps.push(other)
-        }
-      }
-
-      if (overlaps.length > 1) {
-        let sorted = App.get_sorted_images(overlaps)
-        App.remove_image(sorted[0])
-        removed = true
       }
     }
 
-    if (!removed) {
-      break
+    // 4. From that group, get just the VISIBLE members.
+    let visible_members = full_group.filter(img => img.visible)
+
+    // 5. If there's no conflict among visible images, there's nothing to do.
+    if (visible_members.length <= 1) {
+      continue
+    }
+
+    let image_to_keep = null
+
+    // 6. From the visible group, find which ones are inside the viewport.
+    let in_viewport_members = visible_members.filter(img => App.image_is_visible(img))
+
+    // 7. Only if there are candidates in the viewport, select the newest one to keep.
+    // The 'else' block has been removed. If no images are in the viewport,
+    // 'image_to_keep' will remain null.
+    if (in_viewport_members.length > 0) {
+      image_to_keep = in_viewport_members.reduce((newest, current) => {
+        return current.date > newest.date ? current : newest
+      }, in_viewport_members[0])
+    }
+
+    // 8. Flag every visible image that was NOT chosen to be kept.
+    // If 'image_to_keep' is null (because the whole group was off-screen),
+    // this will flag ALL images in the visible_members group.
+    for (let img of visible_members) {
+      if (!image_to_keep || (img.id !== image_to_keep.id)) {
+        img.overlap = true
+      }
+    }
+  }
+}
+
+App.clean_images = () => {
+  if (App.no_clean_images) {
+    return
+  }
+
+  App.flag_overlaps()
+
+  for (let image of App.images) {
+    if (image.overlap || !image.visible) {
+      App.unstage_image(image)
+    }
+    else if (!image.overlap && image.visible) {
+      App.stage_image(image)
     }
   }
 
   App.update_minimap()
 }
 
-App.remove_image = (image) => {
-  App.images = App.images.filter(img => {
-    if (img.id === image.id) {
-      App.remove_from_stage(img.bitmap, `image`)
-      console.info(`Removed image.`)
-      return false
-    }
-
+App.unstage_image = (image) => {
+  if (image.added) {
+    App.remove_from_stage(image.bitmap, `image`)
+    console.info(`Image unstaged: ${image.id}`)
+    image.added = false
     return true
-  })
+  }
+
+  return false
 }
 
-App.images_overlap = (a, b) => {
+App.stage_image = (image) => {
+  if (!image.added) {
+    App.add_to_stage(image.bitmap, `image`)
+    console.info(`Image staged: ${image.id}`)
+    image.added = true
+    App.clean_images_debouncer.call()
+    return true
+  }
+
+  return false
+}
+
+App.images_overlap = (img_a, img_b) => {
+  let a = img_a.box
+  let b = img_b.box
+
   return !(
-    (a.bitmap.x > (b.bitmap.x + b.width)) ||
-    ((a.bitmap.x + a.width) < b.bitmap.x) ||
-    (a.bitmap.y > (b.bitmap.y + b.height)) ||
-    ((a.bitmap.y + a.height) < b.bitmap.y)
+    (a.x > (b.x + b.width)) ||
+    ((a.x + a.width) < b.x) ||
+    (a.y > (b.y + b.height)) ||
+    ((a.y + a.height) < b.y)
   )
 }
 
@@ -215,22 +286,14 @@ App.clear_images = () => {
 }
 
 App.image_is_visible = (image) => {
-  let img_bounds = image.bitmap.getBounds()
+  let a = image.box
+  let b = App.camera_box
 
-  if (!img_bounds) {
-    return true
-  }
-
-  let bg = App.stage
-  let vbounds = App.viewport_bounds()
-  let tl = image.bitmap.localToLocal(img_bounds.x, img_bounds.y, bg)
-  let br = image.bitmap.localToLocal(img_bounds.x + img_bounds.width, img_bounds.y + img_bounds.height, bg)
-
-  return (
-    (tl.x < vbounds.right) &&
-    (br.x > vbounds.left) &&
-    (tl.y < vbounds.bottom) &&
-    (br.y > vbounds.top)
+  return !(
+    (a.x > (b.x + b.width)) ||
+    ((a.x + a.width) < b.x) ||
+    (a.y > (b.y + b.height)) ||
+    ((a.y + a.height) < b.y)
   )
 }
 
@@ -239,8 +302,23 @@ App.cull_images = () => {
     return
   }
 
+  let changed = false
+
   for (let image of App.images) {
-    image.bitmap.visible = App.image_is_visible(image)
+    let og_visible = image.visible
+    image.visible = App.image_is_visible(image)
+
+    if (image.visible) {
+      console.log(image.x, image.y)
+    }
+
+    if (og_visible !== image.visible) {
+      changed = true
+    }
+  }
+
+  if (changed) {
+    App.clean_images_debouncer.call()
   }
 }
 
@@ -300,9 +378,4 @@ App.check_images = () => {
     toggle.textContent = `Images: Off`
     App.image_layer.visible = false
   }
-}
-
-App.get_sorted_images = (images = App.images) => {
-  return [...images]
-    .sort((a, b) => a.date - b.date)
 }

@@ -58,7 +58,6 @@ App.create_stage = () => {
 }
 
 App.update_stage = () => {
-  App.cull_images()
   App.stage.update()
 }
 
@@ -100,6 +99,14 @@ App.update_camera = () => {
   targetX = Math.max(0, Math.min(targetX, world_width - screen_width))
   targetY = Math.max(0, Math.min(targetY, world_height - screen_height))
   App.move_stage(targetX, targetY)
+  let vb = App.viewport_bounds()
+
+  App.camera_box = {
+    x: vb.left,
+    width: vb.right - vb.left,
+    y: vb.top,
+    height: vb.bottom - vb.top,
+  }
 }
 
 App.move_stage = (x, y) => {
@@ -108,7 +115,9 @@ App.move_stage = (x, y) => {
 }
 
 App.z_order = () => {
-  let sorted = App.get_sorted_images().map(x => x.bitmap)
+  let sorted = [...App.images]
+    .sort((a, b) => a.date - b.date)
+    .map(image => image.bitmap)
 
   sorted.forEach((bitmap, i) => {
     App.image_layer.setChildIndex(bitmap, i)

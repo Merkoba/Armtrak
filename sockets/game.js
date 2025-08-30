@@ -1026,10 +1026,12 @@ module.exports = (io, App) => {
 
   App.turn_left = (ship) => {
     ship.rotation -= ROTATION_STEP
+    App.activity = true
   }
 
   App.turn_right = (ship) => {
     ship.rotation += ROTATION_STEP
+    App.activity = true
   }
 
   App.get_random_model = (model) => {

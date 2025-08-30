@@ -29,8 +29,9 @@ App.update_ships = (data) => {
       ship.updated = true
 
       if (App.my_thing(ship)) {
-        if (changed.includes(`x`) || changed.includes(`y`)) {
+        if ([`x`, `y`].some(k => changed.includes(k))) {
           App.update_camera()
+          App.cull_images()
         }
       }
 
