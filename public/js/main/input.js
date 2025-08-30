@@ -12,7 +12,6 @@ App.activate_key_detection = () => {
     }
 
     let input = DOM.el(`#chat_input`)
-    input.blur()
 
     if (e.repeat) {
       if (e.key === ` `) {
@@ -23,6 +22,8 @@ App.activate_key_detection = () => {
 
       return
     }
+
+    input.blur()
 
     if (e.key === `Enter`) {
       App.send_to_chat()
