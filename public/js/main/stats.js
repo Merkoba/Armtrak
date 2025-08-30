@@ -1,10 +1,24 @@
 App.setup_stats = () => {
+  let frame_count = 0
+  let last_time = createjs.Ticker.getTime()
+
   function handle_tick(event) {
-    App.fps = createjs.Ticker.getMeasuredFPS()
+    frame_count += 1
+
+    let currentTime = createjs.Ticker.getTime()
+    let timeElapsed = currentTime - last_time
+
+    if (timeElapsed >= 1000) {
+      App.fps = frame_count
+
+      frame_count = 0
+      last_time = currentTime
+    }
   }
 
   createjs.Ticker.on(`tick`, handle_tick)
   App.stats_enabled = true
+  App.fps = 0
 }
 
 App.update_stats = () => {
