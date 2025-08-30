@@ -28,7 +28,6 @@ App.do_stage_update = () => {
 
 App.send_activity = () => {
   if (App.activity) {
-    console.log(44)
     App.socket.emit(`ship_update`, {
       up_arrow: App.up_arrow,
       down_arrow: App.down_arrow,
