@@ -18,9 +18,9 @@ const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 
 const BOOST_INC = 0.5
-const BOOSTER_DEC = 8
-const BOOSTER_INC = 4
-const BOOST_LOCK = 10
+const BOOSTER_DEC = 7
+const BOOSTER_INC = 5
+const BOOST_LOCK = 8
 
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
