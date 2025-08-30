@@ -13,9 +13,9 @@ const App = {}
 App.vars = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
 
 try {
-  let naves_dir = path.join(__dirname, `../public/img/naves`)
-  let files = fs.readdirSync(naves_dir)
-  App.vars.num_models = files.filter(x => x.startsWith(`nave`)).length
+  let ships_dir = path.join(__dirname, `../public/img/ships`)
+  let files = fs.readdirSync(ships_dir)
+  App.vars.num_models = files.filter(x => x.startsWith(`ship`)).length
   console.info(`Models: ${App.vars.num_models}`)
 }
 catch (err) {

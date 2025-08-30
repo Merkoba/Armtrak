@@ -3,5 +3,6 @@ data/*
 .eslintcache
 **/bundle.main.js
 package-lock.json
-public/img/naves
+public/img/ships/*
+public/img/lasers/*
 venv/*

@@ -25,12 +25,10 @@ App.stats_enabled = false
 App.hit_rate = 0
 App.started = false
 
-App.init = () => {
+App.init = async () => {
   App.get_config()
   App.set_view()
   App.after_volume()
-  App.setup_explosions()
-  App.setup_lasers()
   App.setup_sound()
   App.setup_music()
   App.start_chat()
@@ -38,5 +36,6 @@ App.init = () => {
   App.setup_clicks()
   App.setup_focus()
   App.setup_upload()
+  await App.setup_sheets()
   App.prepare_game()
 }

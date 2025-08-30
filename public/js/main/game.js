@@ -41,21 +41,6 @@ App.send_activity = () => {
   }
 }
 
-App.setup_explosions = () => {
-  App.explosion_image = new Image()
-  App.explosion_image.src = `/img/explosion.png`
-
-  App.explosion_image.onload = () => {
-    App.explosion_sheet = new createjs.SpriteSheet({
-      images: [App.explosion_image],
-      frames: {width: 96, height: 96, regX: 0, regY: 0},
-      animations: {
-        explode: [0, 71, false],
-      },
-    })
-  }
-}
-
 App.on_disconnection = (data) => {
   App.chat_msg(`➡️ ${data.username} has left`)
   App.remove_ship(data.username)

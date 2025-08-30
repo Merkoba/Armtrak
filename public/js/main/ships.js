@@ -64,30 +64,26 @@ App.create_ship = (data) => {
   let ship = new Ship(data)
   ship.container = new createjs.Container()
 
-  let image = new Image()
-  image.src = `/img/naves/nave${data.model}.png`
-
-  ship.image = new createjs.Bitmap(image)
+  ship.image = new createjs.Sprite(App.ship_sheet)
+  ship.image.gotoAndStop(data.model - 1)
   ship.container.addChild(ship.image)
 
   let label = App.create_label(ship.username)
   ship.container.addChild(label)
 
-  image.onload = function() {
-    ship.width = App.vars.ship_width
-    ship.height = App.vars.ship_height
+  ship.width = App.vars.ship_width
+  ship.height = App.vars.ship_height
 
-    ship.image.regX = ship.width / 2
-    ship.image.regY = ship.height / 2
+  ship.image.regX = ship.width / 2
+  ship.image.regY = ship.height / 2
 
-    label.x = 0
-    label.y = ship.height / 2 + 5
+  label.x = 0
+  label.y = ship.height / 2 + 5
 
-    ship.container.x = data.x
-    ship.container.y = data.y
+  ship.container.x = data.x
+  ship.container.y = data.y
 
-    App.add_to_stage(ship.container, `ship`)
-  }
+  App.add_to_stage(ship.container, `ship`)
 
   App.ships.push(ship)
   return ship
@@ -170,9 +166,7 @@ App.get_ship_by_username = (uname) => {
 
 App.update_model = (ship) => {
   console.info(`Updating model: ${ship.model}`)
-  let image = new Image()
-  image.src = `img/naves/nave${ship.model}.png`
-  ship.container.children[0].image = image
+  ship.image.gotoAndStop(ship.model - 1)
 }
 
 App.get_ship_coords = () => {

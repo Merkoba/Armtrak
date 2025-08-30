@@ -1,0 +1,42 @@
+App.setup_sheets = async () => {
+  let sheets = [
+    {
+      key: `ship_sheet`,
+      options: {
+        images: [`/img/ships/sheet.png`],
+        frames: {width: 24, height: 24, count: App.vars.num_ships},
+      }
+    },
+    {
+      key: `laser_sheet`,
+      options: {
+        images: [`/img/lasers/sheet.png`],
+        frames: {width: 24, height: 24, count: 2},
+      }
+    },
+    {
+      key: `explosion_sheet`,
+      options: {
+        images: [`/img/explosion.png`],
+        frames: {width: 96, height: 96, regX: 0, regY: 0},
+        animations: {
+          explode: [0, 71, false],
+        },
+      }
+    }
+  ]
+
+  try {
+    let loading = sheets.map(sheet => new createjs.SpriteSheet(sheet.options))
+    let loaded = await Promise.all(loading)
+
+    loaded.forEach((sheet, index) => {
+      let key = sheets[index].key
+      App[key] = sheet
+      console.info(` > ${key} assigned.`)
+    })
+  }
+  catch (error) {
+    console.error("💥 Failed to load one or more spritesheets:", error)
+  }
+}

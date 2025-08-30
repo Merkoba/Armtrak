@@ -42,7 +42,7 @@ module.exports = (io, App) => {
   class Ship {
     static id = 1
 
-    constructor(username, model) {
+    constructor(username, model_mode) {
       let coords = App.get_random_coords()
       let now = Date.now()
 
@@ -55,7 +55,7 @@ module.exports = (io, App) => {
       this.booster = 100
       this.boost_lock = 0
       this.rotation = 0
-      this.model_mode = model || `random`
+      this.model_mode = 1
       this.model = 1
       this.visible = true
       this.up_arrow = false
@@ -83,9 +83,11 @@ module.exports = (io, App) => {
       this.lasers_fired = 0
       this.lasers_hit = 0
 
-      Ship.id += 1
       this.update_box()
       this.update_model()
+      this.set_model_mode(model_mode)
+
+      Ship.id += 1
     }
 
     to_obj() {
@@ -126,6 +128,22 @@ module.exports = (io, App) => {
       }
 
       this.model = model
+    }
+
+    set_model_mode(model_mode) {
+      if (!model_mode) {
+        this.model_mode = `random`
+      }
+      else if (model_mode === `random`) {
+        this.model_mode = model_mode
+      }
+      else {
+        this.model_mode = model_mode
+
+        if (isNaN(model_mode)) {
+          this.model_mode = `random`
+        }
+      }
     }
   }
 
@@ -1058,6 +1076,7 @@ module.exports = (io, App) => {
   App.model_change = (socket, data) => {
     socket.ak_ship.model_mode = data.model
     socket.ak_ship.update_model()
+    App.activity = true
   }
 
   App.remove_laser = (i, ii) => {
@@ -1070,6 +1089,7 @@ module.exports = (io, App) => {
       i -= 1
     }
 
+    App.activity = true
     return [i, ii]
   }
 

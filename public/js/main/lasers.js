@@ -11,11 +11,13 @@ class Laser {
     this.height = App.vars.laser_height
     this.kind = data.kind
 
+    this.image = new createjs.Sprite(App.laser_sheet)
+
     if (data.kind === `normal`) {
-      this.image = new createjs.Bitmap(App.laser_img)
+      this.image.gotoAndStop(0)
     }
     else if (data.kind === `charge`) {
-      this.image = new createjs.Bitmap(App.laser_charge_img)
+      this.image.gotoAndStop(1)
     }
 
     this.image.regX = this.width / 2
@@ -26,13 +28,6 @@ class Laser {
     this.image.rotation = this.rotation
     this.updated = false
   }
-}
-
-App.setup_lasers = () => {
-  App.laser_img = new Image()
-  App.laser_img.src = `img/laser.png`
-  App.laser_charge_img = new Image()
-  App.laser_charge_img.src = `img/laser_charge.png`
 }
 
 App.fire_laser = () => {
