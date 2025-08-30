@@ -37,6 +37,7 @@ const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
 
 const SAFE_ZONE_RECHARGE = 2 * 1000
+const WARP_CORNER = 80
 
 module.exports = (io, App) => {
   class Ship {
@@ -526,6 +527,30 @@ module.exports = (io, App) => {
     return [x, y]
   }
 
+  App.get_far_coords = (thing, min_distance) => {
+    let x, y
+    let distance_squared
+
+    // We compare squared distances to avoid the expensive Math.sqrt() calculation inside the loop.
+    let min_distance_squared = min_distance * min_distance
+
+    do {
+      // 1. Generate a random candidate point
+      x = App.random_int(10, App.vars.bg_width - 10) // Assuming you have App.random_int
+      y = App.random_int(10, App.vars.bg_height - 10)
+
+      // 2. Calculate the squared distance from the ship to the new point
+      let dx = x - thing.x
+      let dy = y - thing.y
+      distance_squared = dx * dx + dy * dy
+
+      // 3. If the point is too close, the loop will repeat and try again
+    } while (distance_squared < min_distance_squared)
+
+    // 4. Return the coordinates once a suitable point is found
+    return [x, y]
+  }
+
   App.respawn = (ship) => {
     ship.respawn = false
     let delay = RESPAWN_TIME - (Date.now() - ship.killed_time)
@@ -671,15 +696,23 @@ module.exports = (io, App) => {
 
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
-    let cm = 33
+    let cm = WARP_CORNER
 
     if (((ship.x <= cm) && (ship.y <= cm)) ||
     ((ship.x >= (mw - cm)) && (ship.y >= (mh - cm))) ||
     ((ship.x <= cm) && (ship.y >= (mh - cm))) ||
     ((ship.x >= (mw - cm)) && (ship.y <= cm))) {
-      let [rx, ry] = App.get_random_coords()
+      let [rx, ry] = App.get_far_coords(ship, 500)
       ship.x = rx
       ship.y = ry
+
+      let socket = App.get_socket_by_username(ship.username)
+
+      if (socket) {
+        socket.emit(`update`, {
+          type: `warp`,
+        })
+      }
     }
 
     if (ship.x <= 0) {

@@ -1,9 +1,9 @@
 const MAX_AUDIOS = 5
 
-App.audio_context = new (window.AudioContext || window.webkitAudioContext)()
-App.audio_buffers = {}
-
 App.setup_sound = () => {
+  App.audio_context = new (window.AudioContext || window.webkitAudioContext)()
+  App.audio_buffers = {}
+
   if (App.config.sound === undefined) {
     App.config.sound = true
     App.save_config()
@@ -260,4 +260,44 @@ App.stop_boost_sound = () => {
 
   // Clean up references to allow the sound to be played again
   App.boost_nodes = null
+}
+
+App.warp_sound_effect = () => {
+  // If the AudioContext is not running (e.g., due to browser autoplay policies), resume it.
+  if (App.audio_context.state === `suspended`) {
+    App.audio_context.resume()
+  }
+
+  let duration = 0.6
+  let now = App.audio_context.currentTime
+
+  // --- 1. Create the Oscillator (Sound Source) ---
+  let oscillator = App.audio_context.createOscillator()
+  oscillator.type = `triangle`
+
+  // --- 2. Create the Pitch Sweep ---
+  // Start at a low frequency
+  oscillator.frequency.setValueAtTime(100, now)
+  // Sweep up to a high frequency exponentially for a "whoosh" effect
+  oscillator.frequency.exponentialRampToValueAtTime(3300, now + duration)
+
+  // --- 3. Create the Gain Node (Volume Control) ---
+  let gain_node = App.audio_context.createGain()
+
+  // --- 4. Create the Volume Envelope ---
+  // Start silent
+  gain_node.gain.setValueAtTime(0, now)
+  // Quickly ramp up to 40% volume to prevent clipping
+  gain_node.gain.linearRampToValueAtTime(0.4, now + 0.05)
+  // Fade out exponentially to near silence over the duration
+  gain_node.gain.exponentialRampToValueAtTime(0.001, now + duration)
+
+  // --- 5. Connect the audio graph ---
+  // Oscillator -> Gain -> Speakers
+  oscillator.connect(gain_node)
+  gain_node.connect(App.audio_context.destination)
+
+  // --- 6. Schedule the sound to play and stop ---
+  oscillator.start(now)
+  oscillator.stop(now + duration)
 }

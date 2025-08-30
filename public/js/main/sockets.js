@@ -67,6 +67,9 @@ App.start_socket = () => {
     else if (data.type === `kicked`) {
       App.on_kicked()
     }
+    else if (data.type === `warp`) {
+      App.on_warped()
+    }
     else if (data.type === `clear_images`) {
       App.clear_images()
     }

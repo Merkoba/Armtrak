@@ -10,20 +10,20 @@ App.setup_music = () => {
 }
 
 App.volume_up = () => {
-  App.volume += App.volume_step
+  App.config.volume += App.volume_step
 
-  if (App.volume > 100) {
-    App.volume = 100
+  if (App.config.volume > 100) {
+    App.config.volume = 100
   }
 
   App.after_volume()
 }
 
 App.volume_down = () => {
-  App.volume -= App.volume_step
+  App.config.volume -= App.volume_step
 
-  if (App.volume < 0) {
-    App.volume = 0
+  if (App.config.volume < 0) {
+    App.config.volume = 0
   }
 
   App.after_volume()
@@ -31,13 +31,19 @@ App.volume_down = () => {
 
 App.after_volume = () => {
   App.set_youtube_volume()
-  let vol = App.padnum(App.volume, 3)
+  let vol = App.padnum(App.config.volume, 3)
   DOM.el(`#volume_value`).textContent = `${vol}%`
+  App.save_config()
 }
 
 App.set_youtube_volume = () => {
+  if (App.config.volume === undefined) {
+    App.config.volume = 100
+    App.save_config()
+  }
+
   if (App.yt_player && App.yt_player.setVolume) {
-    App.yt_player.setVolume(App.volume)
+    App.yt_player.setVolume(App.config.volume)
   }
 }
 
