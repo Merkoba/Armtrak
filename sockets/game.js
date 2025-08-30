@@ -84,8 +84,8 @@ module.exports = (io, App) => {
       this.lasers_hit = 0
 
       this.update_box()
-      this.update_model()
       this.set_model_mode(model_mode)
+      this.update_model()
 
       Ship.id += 1
     }
