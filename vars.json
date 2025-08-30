@@ -2,7 +2,7 @@
     "name": "Armtrak",
     "company": "Merkoba",
     "year": "2015",
-    "version": "5.3",
+    "version": "5.4",
     "bg_height": 2400,
     "bg_width": 2400,
     "ship_width": 24,
@@ -17,5 +17,6 @@
     "image_height": 900,
     "safe_zone_width": 150,
     "safe_zone_height": 150,
-    "safe_zone_border": 5
+    "safe_zone_border": 5,
+    "warp_corner": 80
 }

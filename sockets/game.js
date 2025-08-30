@@ -37,7 +37,6 @@ const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
 
 const SAFE_ZONE_RECHARGE = 2 * 1000
-const WARP_CORNER = 80
 
 module.exports = (io, App) => {
   class Ship {
@@ -696,7 +695,7 @@ module.exports = (io, App) => {
 
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
-    let cm = WARP_CORNER
+    let cm = App.vars.warp_corner
 
     if (((ship.x <= cm) && (ship.y <= cm)) ||
     ((ship.x >= (mw - cm)) && (ship.y >= (mh - cm))) ||

@@ -291,10 +291,11 @@ select:hover {
 }
 
 .ship_stats_item {
-	max-width: 200px;
+	max-width: 260px;
 	display: flex;
 	flex-direction: column;
 	gap: 0.35rem;
+	font-size: 1rem;
 }
 
 .ship_stats_uname {

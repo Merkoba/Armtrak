@@ -8,6 +8,7 @@ App.create_stage = () => {
   App.star_layer = new createjs.Container()
   App.image_layer = new createjs.Container()
   App.zone_layer = new createjs.Container()
+  App.corner_layer = new createjs.Container()
   App.ship_layer = new createjs.Container()
   App.laser_layer = new createjs.Container()
   App.explosion_layer = new createjs.Container()
@@ -16,6 +17,7 @@ App.create_stage = () => {
     App.star_layer,
     App.image_layer,
     App.zone_layer,
+    App.corner_layer,
     App.ship_layer,
     App.laser_layer,
     App.explosion_layer,
@@ -49,11 +51,27 @@ App.create_stage = () => {
   App.stage.canvas.width = 400
   App.stage.canvas.height = 300
 
+  // Corners
+  let corner_markers = new createjs.Shape()
+  let corner_size = App.vars.warp_corner
+  let corner_color = `#504f73`
+  let w = App.vars.bg_width
+  let h = App.vars.bg_height
+  let leg_length = (corner_size * Math.sqrt(2)) + App.vars.ship_height
+
+  corner_markers.graphics.beginFill(corner_color)
+  corner_markers.graphics.moveTo(0, 0).lineTo(leg_length, 0).lineTo(0, leg_length).closePath()
+  corner_markers.graphics.moveTo(w, 0).lineTo(w - leg_length, 0).lineTo(w, leg_length).closePath()
+  corner_markers.graphics.moveTo(0, h).lineTo(0, h - leg_length).lineTo(leg_length, h).closePath()
+  corner_markers.graphics.moveTo(w, h).lineTo(w, h - leg_length).lineTo(w - leg_length, h).closePath()
+
+  App.corner_layer.addChild(corner_markers)
   App.x_offset = App.stage.canvas.width * 0.2
   App.y_offset = App.stage.canvas.height * 0.2
 
   App.stage.regX = 0
   App.stage.regY = 0
+
   App.add_to_stage(star_field, `star`)
 }
 
