@@ -293,4 +293,11 @@ select:hover {
 
 .ship_stats_item {
 	max-width: 200px;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.ship_stats_uname {
+	font-weight: bold;
 }

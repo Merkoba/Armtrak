@@ -75,11 +75,19 @@ App.show_ship_stats = () => {
   c.innerHTML = ``
 
   for (let ship of App.ships) {
-    let el = DOM.create(`div`, `ship_stats_item`, `ship`)
+    let item = DOM.create(`div`, `ship_stats_item`, `ship`)
+
+    let uname_el = DOM.create(`div`, `ship_stats_uname`)
+    uname_el.textContent = `🚀 ${ship.username}`
+
+    let info_el = DOM.create(`div`, `ship_stats_info`)
     let hit_rate = App.get_hit_rate(ship)
-    let s = `🚀 ${ship.username} = Health: ${ship.max_health} - Speed: ${ship.max_speed.toFixed(2)} - Laser: ${ship.laser_level} - Kills: ${ship.kills} - Deaths: ${ship.deaths} - Lasers Fired: ${ship.lasers_fired} - Lasers Hit: ${ship.lasers_hit} - Hit Rate: ${hit_rate}%`
-    el.textContent = s
-    c.appendChild(el)
+    let info = `Health: ${ship.max_health} - Speed: ${ship.max_speed.toFixed(2)} - Laser: ${ship.laser_level} - Kills: ${ship.kills} - Deaths: ${ship.deaths} - Lasers Fired: ${ship.lasers_fired} - Lasers Hit: ${ship.lasers_hit} - Hit Rate: ${hit_rate}%`
+    info_el.textContent = info
+
+    item.append(uname_el)
+    item.append(info_el)
+    c.appendChild(item)
   }
 
   App.msg_ship_stats.show()
