@@ -50,10 +50,6 @@ App.msg_is_ok = (msg) => {
   return (msg.length > 0) && (msg.length < max)
 }
 
-App.greet = (username) => {
-  App.chat_msg(`🚀 ${username} has joined`)
-}
-
 App.format_msg = (msg, uname = ``) => {
   let el = DOM.create(`div`, `chat_message_container`)
 

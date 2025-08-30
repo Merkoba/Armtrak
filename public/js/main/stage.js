@@ -68,6 +68,12 @@ App.refresh_stage = () => {
 App.add_to_stage = (what, layer = ``) => {
   if (layer) {
     App[`${layer}_layer`].addChild(what)
+
+    if (layer === `ship`) {
+      App.ship_layer.sortChildren((a, b) => {
+          return a.y - b.y
+      })
+    }
   }
   else {
     App.stage.addChild(what)

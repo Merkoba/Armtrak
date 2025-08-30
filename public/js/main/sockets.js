@@ -16,7 +16,7 @@ App.start_socket = () => {
       App.chat_msg(data.msg, data.username)
     }
     else if (data.type === `joined`) {
-      App.greet(data.username)
+      App.on_player_join(data.username)
     }
     else if (data.type === `already`) {
       App.already_playing(data)

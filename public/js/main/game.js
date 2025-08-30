@@ -41,6 +41,10 @@ App.send_activity = () => {
   }
 }
 
+App.on_player_join = (username) => {
+  App.chat_msg(`🚀 ${username} has joined`)
+}
+
 App.on_disconnection = (data) => {
   App.chat_msg(`➡️ ${data.username} has left`)
   App.remove_ship(data.username)

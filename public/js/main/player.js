@@ -72,7 +72,7 @@ App.on_join = (data) => {
   App.ship = App.create_ship(data.ship)
   App.update_minimap()
   App.setup_stats()
-  App.greet(data.username)
+  App.on_player_join(data.username)
   App.config.username = data.username
   App.save_config()
   App.show_intro()
