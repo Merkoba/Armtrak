@@ -51,8 +51,8 @@ class PlacedImage {
 }
 
 App.setup_images = () => {
-  App.clean_images_debouncer = App.create_debouncer(() => {
-    App.clean_images()
+  App.remove_overlaps_debouncer = App.create_debouncer(() => {
+    App.remove_overlaps()
   }, OVERLAP_DELAY)
 
   if (App.config.images === undefined) {
@@ -95,83 +95,58 @@ App.add_image = (data) => {
       App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)
     }
 
-    App.clean_images_debouncer.call()
+    App.remove_overlaps_debouncer.call()
   }
 }
 
-App.flag_overlaps = () => {
-  // A Set is much faster for checking if an image has been visited.
-  let visited = new Set()
-
-  // Initialize all images. You can do this here or before calling the function.
+App.remove_overlaps = () => {
   for (let image of App.images) {
     image.overlap = false
   }
 
-  // Loop through every image to find starting points for new groups.
-  for (let startImage of App.images) {
-    // If we've already processed this image as part of another group, skip it.
-    if (visited.has(startImage)) {
+  for (let image of App.images) {
+    if (image.overlap) {
       continue
     }
 
-    // This is a new, unvisited image. It's the start of a new component (group).
-    let component = [] // This will hold all images in the current overlapping group.
-    let stack = [startImage] // Use a stack for our DFS traversal.
-    visited.add(startImage)
+    let overlaps = [image]
 
-    // 1. Find the entire group of overlapping images (the connected component).
-    while (stack.length > 0) {
-      let current_image = stack.pop()
-      component.push(current_image)
+    for (let other of App.images) {
+      if (image === other) {
+        continue
+      }
 
-      // Find all unvisited neighbors (overlapping images).
-      for (let other_image of App.images) {
-        if (!visited.has(other_image) && App.images_overlap(current_image, other_image)) {
-          visited.add(other_image)
-          stack.push(other_image)
-        }
+      if (other.overlap) {
+        continue
+      }
+
+      if (App.images_overlap(image, other)) {
+        overlaps.push(other)
       }
     }
 
-    // 2. If the group has more than one image, process it.
-    if (component.length > 1) {
-      // Find the newest image in the group to keep.
-      let newestImage = component.reduce((newest, current) =>
-          current.date > newest.date ? current : newest
-      )
+    if (overlaps.length > 1) {
+      let sorted = [...overlaps].sort((a, b) => a.date - b.date)
+      sorted.pop()
 
-      // Flag all other images in the group for removal.
-      for (let img_in_component of component) {
-        if (img_in_component !== newestImage) {
-          img_in_component.overlap = true
-        }
+      for (let img of sorted) {
+        App.remove_image(img)
       }
-    }
-  }
-}
-
-App.clean_images = () => {
-  App.flag_overlaps()
-
-  for (let image of App.images) {
-    if (App.overlap) {
-      App.unstage_image(image)
     }
   }
 
   App.update_minimap()
 }
 
-App.unstage_image = (image) => {
-  if (image.added) {
-    App.remove_from_stage(image.bitmap, `image`)
-    console.info(`Image unstaged: ${image.id}`)
-    image.added = false
-    return true
-  }
+App.remove_image = (image) => {
+  App.images = App.images.filter(x => {
+    if (x === image) {
+      App.remove_from_stage(image.bitmap, `image`)
+      return false
+    }
 
-  return false
+    return true
+  })
 }
 
 App.stage_image = (image) => {
@@ -179,7 +154,7 @@ App.stage_image = (image) => {
     App.add_to_stage(image.bitmap, `image`)
     console.info(`Image staged: ${image.id}`)
     image.added = true
-    App.clean_images_debouncer.call()
+    App.remove_overlaps_debouncer.call()
     return true
   }
 
@@ -282,15 +257,8 @@ App.cull_images = () => {
     return
   }
 
-  let changed = false
-
   for (let image of App.images) {
-    let og_visible = image.visible
     image.visible = App.image_is_visible(image)
-
-    if (og_visible !== image.visible) {
-      changed = true
-    }
   }
 }
 
