@@ -125,8 +125,8 @@ App.show_explosion = (x, y) => {
   let explosion_animation = new createjs.Sprite(App.explosion_sheet)
   explosion_animation.gotoAndPlay(`explode`)
   explosion_animation.name = `explosion`
-  explosion_animation.x = x - 33
-  explosion_animation.y = y - 30
+  explosion_animation.x = x - 33 - (App.vars.ship_width / 2)
+  explosion_animation.y = y - 30 - (App.vars.ship_height / 2)
   explosion_animation.currentFrame = 0
   App.add_to_stage(explosion_animation, `explosion`)
 
