@@ -88,7 +88,7 @@ App.on_destroyed = (data) => {
   else if (data.mode === `explosion`) {
     App.chat_msg(`❤️‍🔥 ${u1} OBLITERATED ${u2}${kills}`)
   }
-  else if (data.mode === `crashed`) {
+  else if (data.mode === `crash`) {
     App.chat_msg(`🚛 ${u1} SMASHED ${u2}${kills}`)
   }
 }
