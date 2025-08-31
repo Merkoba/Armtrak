@@ -818,8 +818,7 @@ module.exports = (io, App) => {
         return
       }
 
-      App.activity = true
-      ship.bounce()
+      App.bounce_ship(ship)
       return
     }
 
@@ -850,8 +849,7 @@ module.exports = (io, App) => {
     ship.check_safe_zone()
 
     if (ship.in_safe_zone && outside && App.safe_zone.locked) {
-      ship.bounce()
-      App.activity = true
+      App.bounce_ship(ship)
       return
     }
   }
@@ -900,6 +898,7 @@ module.exports = (io, App) => {
       })
     }
 
+    App.activity = true
     return
   }
 
@@ -1455,5 +1454,18 @@ module.exports = (io, App) => {
 
     App.send_lasers(laser.ship, lasers)
     App.safe_zone.charge_date = Date.now()
+  }
+
+  App.bounce_ship = (ship) => {
+    ship.bounce()
+    let socket = App.get_socket_by_username(ship.username)
+
+    if (socket) {
+      socket.emit(`update`, {
+        type: `bounce`,
+      })
+    }
+
+    App.activity = true
   }
 }

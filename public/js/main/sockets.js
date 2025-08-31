@@ -52,6 +52,9 @@ App.start_socket = () => {
     else if (data.type === `respawn`) {
       App.on_respawn(data)
     }
+    else if (data.type === `bounce`) {
+      App.on_bounce(data)
+    }
     else if (data.type === `upgrade`) {
       App.on_upgrade(data)
     }

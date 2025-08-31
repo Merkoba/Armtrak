@@ -99,3 +99,7 @@ App.my_thing = (thing) => {
 
   return thing.username === App.ship.username
 }
+
+App.on_bounce = (data) => {
+  App.bounce_sound_effect()
+}
