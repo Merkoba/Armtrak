@@ -39,9 +39,10 @@ App.chat_urlize = (msg) => {
   return msg.replace(/\S+\.\w{2,}\S*/g, `<a class="chat" target="_blank" href="$&">$&</a>`)
 }
 
-App.chat_msg = (msg, uname = ``) => {
+App.chat_msg = (msg, uname = ``, type = `normal`) => {
   let fmt = App.format_msg(msg, uname)
   DOM.el(`#chat_area`).append(fmt)
+  App.last_msg_type = type
   App.goto_bottom()
 }
 
