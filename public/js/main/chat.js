@@ -55,8 +55,7 @@ App.format_msg = (msg, uname = ``) => {
 
   if (uname) {
     let uc = DOM.create(`div`, `chat_username`)
-    let ship = App.get_ship_by_username(uname)
-    uc.textContent = `${uname} (${ship.kills}):`
+    uc.textContent = `${uname}:`
     el.append(uc)
   }
 

@@ -21,6 +21,7 @@ const BOOST_INC = 0.5
 const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
 const BOOST_LOCK = 5
+const MAX_BOOSTER = 100
 
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
@@ -39,6 +40,7 @@ const INV_TIME = 5 * 1000
 const SAFE_ZONE_RECHARGE = 2 * 1000
 const REGEN_STEP_WARP = 3
 const WARP_HEALTH = 300
+const BASE_HEALTH = 100
 
 module.exports = (io, App) => {
   class Ship {
@@ -54,7 +56,7 @@ module.exports = (io, App) => {
       this.y = coords[1]
       this.speed = 0
       this.boost = 0
-      this.booster = 100
+      this.booster = MAX_BOOSTER
       this.boost_lock = 0
       this.rotation = 0
       this.model_mode = 1
@@ -66,8 +68,8 @@ module.exports = (io, App) => {
       this.right_arrow = false
       this.space_press = false
       this.shift_press = false
-      this.health = 100
-      this.max_health = 100
+      this.health = BASE_HEALTH
+      this.max_health = BASE_HEALTH
       this.max_speed = MIN_MAX_SPEED
       this.laser_level = MIN_LASER_LEVEL
       this.in_safe_zone = false
@@ -417,8 +419,8 @@ module.exports = (io, App) => {
           ship.boost = 0
           ship.booster += BOOSTER_INC
 
-          if (ship.booster > 100) {
-            ship.booster = 100
+          if (ship.booster > MAX_BOOSTER) {
+            ship.booster = MAX_BOOSTER
           }
         }
       }
@@ -480,7 +482,7 @@ module.exports = (io, App) => {
 
         if (ship_hit) {
           let can_reflect = (laser.kind === `normal`) &&
-          (ship_hit.boost > 0) && (App.random_int(1, 3) === 3)
+          (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
 
           if (can_reflect) {
             App.reflect_laser(ship_hit, laser)
@@ -656,6 +658,7 @@ module.exports = (io, App) => {
       ship.health = ship.max_health
       ship.max_speed = MIN_MAX_SPEED
       ship.laser_level = MIN_LASER_LEVEL
+      ship.booster = MAX_BOOSTER
       ship.kills = 0
       ship.visible = true
       ship.spawn_time = Date.now()
