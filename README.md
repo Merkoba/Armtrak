@@ -112,7 +112,7 @@ Try to avoid nsfw images in search results.
 
 ## Credits
 
-lolcat: Maker of `4get` which is an important component.
+lolcat: 4get, tester, and suggestions.
 
 whale: Tester and suggestions.
 
