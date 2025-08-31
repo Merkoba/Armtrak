@@ -20,9 +20,6 @@ class Laser {
       this.image.gotoAndStop(1)
     }
 
-    this.image.regX = this.width / 2
-    this.image.regY = this.height / 2
-
     this.image.x = this.x
     this.image.y = this.y
     this.image.rotation = this.rotation

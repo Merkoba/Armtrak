@@ -4,14 +4,26 @@ App.setup_sheets = async () => {
       key: `ship_sheet`,
       options: {
         images: [`/img/ships/sheet.png`],
-        frames: {width: 24, height: 24, count: App.vars.num_ships},
+        frames: {
+          width: App.vars.ship_width,
+          height: App.vars.ship_height,
+          regX: App.vars.ship_width / 2,
+          regY: App.vars.ship_height / 2,
+          count: App.vars.num_ships,
+        },
       },
     },
     {
       key: `laser_sheet`,
       options: {
         images: [`/img/lasers/sheet.png`],
-        frames: {width: 24, height: 24, count: 2},
+        frames: {
+          width: App.vars.laser_width,
+          height: App.vars.laser_height,
+          regX: App.vars.laser_width / 2,
+          regY: App.vars.laser_height / 2,
+          count: 2,
+        },
       },
     },
     {

@@ -70,14 +70,17 @@ App.create_ship = (data) => {
   ship.image.gotoAndStop(data.model - 1)
   ship.container.addChild(ship.image)
 
+  // Uncomment this to have a debugging dot:
+  // -----------
+  // let ground_truth_dot = new createjs.Shape()
+  // ground_truth_dot.graphics.beginFill("magenta").drawCircle(0, 0, 4);
+  // ship.container.addChild(ground_truth_dot)
+
   let label = App.create_label(ship.username)
   ship.container.addChild(label)
 
   ship.width = App.vars.ship_width
   ship.height = App.vars.ship_height
-
-  ship.image.regX = ship.width / 2
-  ship.image.regY = ship.height / 2
 
   label.x = 0
   label.y = ship.height / 2 + 5

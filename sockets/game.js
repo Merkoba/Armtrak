@@ -175,9 +175,9 @@ module.exports = (io, App) => {
     }
 
     check_safe_zone() {
-      let dx = this.x + (this.width / 2) - App.safe_zone.centerX
-      let dy = this.y + (this.height / 2) - App.safe_zone.centerY
-      this.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
+      let dx = this.x - App.safe_zone.centerX
+      let dy = this.y - App.safe_zone.centerY
+      this.in_safe_zone = (dx * dx + dy * dy) < App.safe_zone.radius_squared
     }
   }
 
@@ -516,6 +516,18 @@ module.exports = (io, App) => {
         laser.check_safe_zone()
 
         if (laser.in_safe_zone) {
+          // --- BEGIN DEBUG CODE ---
+          const dx = laser.x - App.safe_zone.centerX;
+          const dy = laser.y - App.safe_zone.centerY;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          console.log("--- SAFE ZONE COLLISION ---");
+          console.log(`Laser is at { x: ${Math.round(laser.x)}, y: ${Math.round(laser.y)} }`);
+          console.log(`Distance from center: ${distance}`);
+          console.log(`Safe Zone Radius is: ${App.safe_zone.radius}`);
+          console.log("---------------------------");
+          // --- END DEBUG CODE ---
+
           [i, ii] = App.remove_laser(i, ii)
           App.on_safe_zone_hit(laser)
           continue
