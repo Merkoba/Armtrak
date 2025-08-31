@@ -37,7 +37,7 @@ const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
 
 const SAFE_ZONE_RECHARGE = 2 * 1000
-const REGEN_STEP_WARP = 100
+const REGEN_STEP_WARP = 3
 const WARP_HEALTH = 300
 
 module.exports = (io, App) => {
@@ -222,18 +222,22 @@ module.exports = (io, App) => {
 
   App.warps = {
     topleft: {
-      health: WARP_HEALTH,
-      active: true,
-    },
-    bottomright: {
+      name: `Warp 1`,
       health: WARP_HEALTH,
       active: true,
     },
     topright: {
+      name: `Warp 2`,
       health: WARP_HEALTH,
       active: true,
     },
     bottomleft: {
+      name: `Warp 3`,
+      health: WARP_HEALTH,
+      active: true,
+    },
+    bottomright: {
+      name: `Warp 4`,
       health: WARP_HEALTH,
       active: true,
     },

@@ -301,3 +301,46 @@ App.warp_sound_effect = () => {
   oscillator.start(now)
   oscillator.stop(now + duration)
 }
+
+App.bounce_sound_effect = () => {
+  // If the AudioContext is not running, resume it.
+  if (App.audio_context.state === `suspended`) {
+    App.audio_context.resume()
+  }
+
+  let duration = 0.2 // Shorter duration for a punchier effect 💥
+  let now = App.audio_context.currentTime
+
+  // --- 1. Create the Oscillator (Sound Source) ---
+  let oscillator = App.audio_context.createOscillator()
+  oscillator.type = `sawtooth` // Changed for a more "digital" or "buzzy" texture
+
+  // --- 2. Create the Pitch Envelope for a "Bounce" ---
+  // This is the key change: the pitch goes up and then quickly down.
+  const peak_time = now + 0.05
+  // Start at a medium pitch
+  oscillator.frequency.setValueAtTime(200, now)
+  // Quickly sweep up to a high pitch for the "impact"
+  oscillator.frequency.exponentialRampToValueAtTime(800, peak_time)
+  // Then sweep down for the "rebound" effect
+  oscillator.frequency.exponentialRampToValueAtTime(50, now + duration)
+
+  // --- 3. Create the Gain Node (Volume Control) ---
+  let gain_node = App.audio_context.createGain()
+
+  // --- 4. Create a Punchy Volume Envelope ---
+  // Start silent
+  gain_node.gain.setValueAtTime(0, now)
+  // Very quick attack to a higher peak to make it pop
+  gain_node.gain.linearRampToValueAtTime(0.5, now + 0.02)
+  // Decay quickly to silence
+  gain_node.gain.exponentialRampToValueAtTime(0.001, now + duration)
+
+  // --- 5. Connect the audio graph ---
+  oscillator.connect(gain_node)
+  gain_node.connect(App.audio_context.destination)
+
+  // --- 6. Schedule the sound to play and stop ---
+  oscillator.start(now)
+  oscillator.stop(now + duration)
+}

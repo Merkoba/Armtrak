@@ -8,7 +8,8 @@ App.create_stage = () => {
   App.star_layer = new createjs.Container()
   App.image_layer = new createjs.Container()
   App.zone_layer = new createjs.Container()
-  App.corner_layer = new createjs.Container()
+  App.warp_layer_image = new createjs.Container()
+  App.warp_layer_fill = new createjs.Container()
   App.ship_layer = new createjs.Container()
   App.laser_layer = new createjs.Container()
   App.explosion_layer = new createjs.Container()
@@ -17,7 +18,8 @@ App.create_stage = () => {
     App.star_layer,
     App.image_layer,
     App.zone_layer,
-    App.corner_layer,
+    App.warp_layer_fill,
+    App.warp_layer_image,
     App.ship_layer,
     App.laser_layer,
     App.explosion_layer,
@@ -51,8 +53,19 @@ App.create_stage = () => {
   App.stage.canvas.width = 400
   App.stage.canvas.height = 300
 
-  App.corner_markers = new createjs.Shape()
-  App.corner_layer.addChild(App.corner_markers)
+  App.warp_markers = new createjs.Shape()
+  App.warp_layer_fill.addChild(App.warp_markers)
+
+  App.warp_sprites = {
+    topleft: new createjs.Sprite(App.warp_sheet, `cycle`),
+    topright: new createjs.Sprite(App.warp_sheet, `cycle`),
+    bottomleft: new createjs.Sprite(App.warp_sheet, `cycle`),
+    bottomright: new createjs.Sprite(App.warp_sheet, `cycle`),
+  }
+
+  for (let key in App.warp_sprites) {
+    App.warp_layer_image.addChild(App.warp_sprites[key])
+  }
 
   App.x_offset = App.stage.canvas.width * 0.2
   App.y_offset = App.stage.canvas.height * 0.2

@@ -3,14 +3,17 @@ import shutil
 from PIL import Image
 size = 24
 
-def resize_ship_files(source_dir, target_dir):
+def copy_files(thing):
+    source_dir = f"sources/{thing}s"
+    target_dir = f"public/img/{thing}s"
+
     if os.path.exists(target_dir):
         shutil.rmtree(target_dir)
 
     os.makedirs(target_dir)
 
     for filename in os.listdir(source_dir):
-        if filename.startswith("ship"):
+        if filename.startswith(f"{thing}"):
             source_path = os.path.join(source_dir, filename)
             target_path = os.path.join(target_dir, filename)
 
@@ -22,8 +25,7 @@ def resize_ship_files(source_dir, target_dir):
             except Exception as e:
                 print(f"Error processing {filename}: {e}")
 
-# Usage
-source_dir = "ships_source"
-target_dir = "public/img/ships"
 
-resize_ship_files(source_dir, target_dir)
+copy_files("ship")
+copy_files("laser")
+copy_files("warp")
