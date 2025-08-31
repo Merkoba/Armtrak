@@ -97,8 +97,24 @@ App.show_ship_stats = () => {
 
     let info_el = DOM.create(`div`, `ship_stats_info`)
     let hit_rate = App.get_hit_rate(ship, false)
-    let info = `Health: ${ship.max_health} - Speed: ${ship.max_speed.toFixed(2)} - Laser: ${ship.laser_level} - Kills: ${ship.kills} - Deaths: ${ship.deaths} - Lasers Fired: ${ship.lasers_fired} - Lasers Hit: ${ship.lasers_hit} - Hit Rate: ${hit_rate}%`
-    info_el.textContent = info
+    let infos = []
+
+    infos.push(`Health: ${ship.max_health}`)
+    infos.push(`Speed: ${ship.max_speed.toFixed(2)}`)
+    infos.push(`Laser: ${ship.laser_level}`)
+    infos.push(`Kills: ${ship.kills}`)
+    infos.push(`Deaths: ${ship.deaths}`)
+    infos.push(`Lasers Fired: ${ship.lasers_fired}`)
+    infos.push(`Lasers Hit: ${ship.lasers_hit}`)
+    infos.push(`Hit Rate: ${hit_rate}%`)
+    infos.push(`Self-Destructs: ${ship.self_destructs}`)
+    infos.push(`Crashes: ${ship.crashes}`)
+
+    for (let info of infos) {
+      let el = DOM.create(`div`)
+      el.textContent = info
+      info_el.append(el)
+    }
 
     item.append(uname_el)
     item.append(info_el)

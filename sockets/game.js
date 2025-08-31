@@ -101,7 +101,7 @@ module.exports = (io, App) => {
       this.lasers_hit_total = 0
       this.respawn = false
       this.damage_date = Date.now()
-      this.self_destroys = 0
+      this.self_destructs = 0
       this.crashes = 0
       this.crashes_total = 0
 
@@ -1568,7 +1568,7 @@ module.exports = (io, App) => {
 
     ship.visible = false
     ship.deaths += 1
-    ship.self_destroys += 1
+    ship.self_destructs += 1
 
     io.sockets.emit(`update`, {
       type: `self_destroy`,

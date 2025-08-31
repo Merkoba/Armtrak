@@ -376,4 +376,5 @@ select:hover {
 	outline: none;
 	object-fit: contain;
 	background-color: rgb(148, 148, 148);
+	user-select: none;
 }
