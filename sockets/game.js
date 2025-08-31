@@ -526,7 +526,7 @@ module.exports = (io, App) => {
     return [x, y]
   }
 
-  App.get_far_coords = (thing, min_distance) => {
+  App.get_far_coords = (thing, min_distance, padding) => {
     let x, y
     let distance_squared
 
@@ -534,19 +534,20 @@ module.exports = (io, App) => {
     let min_distance_squared = min_distance * min_distance
 
     do {
-      // 1. Generate a random candidate point
-      x = App.random_int(10, App.vars.bg_width - 10) // Assuming you have App.random_int
-      y = App.random_int(10, App.vars.bg_height - 10)
+      // 1. Generate a random candidate point within the padded boundaries.
+      // The range for the random number now respects the padding.
+      x = App.random_int(padding, App.vars.bg_width - padding)
+      y = App.random_int(padding, App.vars.bg_height - padding)
 
-      // 2. Calculate the squared distance from the ship to the new point
+      // 2. Calculate the squared distance from the thing to the new point.
       let dx = x - thing.x
       let dy = y - thing.y
       distance_squared = dx * dx + dy * dy
 
-      // 3. If the point is too close, the loop will repeat and try again
+      // 3. If the point is too close, the loop will repeat and try again.
     } while (distance_squared < min_distance_squared)
 
-    // 4. Return the coordinates once a suitable point is found
+    // 4. Return the coordinates once a suitable point is found.
     return [x, y]
   }
 
@@ -701,9 +702,10 @@ module.exports = (io, App) => {
     ((ship.x >= (mw - cm)) && (ship.y >= (mh - cm))) ||
     ((ship.x <= cm) && (ship.y >= (mh - cm))) ||
     ((ship.x >= (mw - cm)) && (ship.y <= cm))) {
-      let [rx, ry] = App.get_far_coords(ship, 500)
+      let [rx, ry] = App.get_far_coords(ship, 500, 500)
       ship.x = rx
       ship.y = ry
+      ship.rotation = App.random_int(0, 359)
 
       let socket = App.get_socket_by_username(ship.username)
 
