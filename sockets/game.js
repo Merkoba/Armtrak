@@ -4,6 +4,7 @@ const SIMULATION_DELAY = tps(60)
 const NETWORK_DELAY = tps(20)
 const REGEN_DELAY = tps(1)
 const BOOST_DELAY = tps(2)
+const WARP_DELAY = 60 * 1000
 
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
@@ -253,39 +254,33 @@ module.exports = (io, App) => {
   App.lasers = []
   App.activity = false
 
-  App.warps = {
-    topleft: {
-      name: `Warp 1`,
-      health: WARP_HEALTH,
-      max_health: WARP_HEALTH,
-      active: true,
-      x: 0,
-      y: 0,
-    },
-    topright: {
-      name: `Warp 2`,
-      health: WARP_HEALTH,
-      max_health: WARP_HEALTH,
-      active: true,
-      x: App.vars.bg_width,
-      y: 0,
-    },
-    bottomleft: {
-      name: `Warp 3`,
-      health: WARP_HEALTH,
-      max_health: WARP_HEALTH,
-      active: true,
-      x: 0,
-      y: App.vars.bg_height,
-    },
-    bottomright: {
-      name: `Warp 4`,
-      health: WARP_HEALTH,
-      max_health: WARP_HEALTH,
-      active: true,
-      x: App.vars.bg_width,
-      y: App.vars.bg_height,
-    },
+  App.start_warps = () => {
+    App.warps = {
+      topleft: {
+        name: `Warp 1`,
+      },
+      topright: {
+        name: `Warp 2`,
+      },
+      bottomleft: {
+        name: `Warp 3`,
+      },
+      bottomright: {
+        name: `Warp 4`,
+      },
+    }
+
+    for (let key in App.warps) {
+      let warp = App.warps[key]
+
+      let coords = App.get_random_coords()
+      warp.x = coords[0]
+      warp.y = coords[1]
+
+      warp.health = WARP_HEALTH
+      warp.max_health = WARP_HEALTH
+      warp.active = true
+    }
   }
 
   App.create_ship = (socket, data) => {
@@ -307,9 +302,11 @@ module.exports = (io, App) => {
 
   App.start_game = () => {
     App.setup_safe_zone()
+    App.start_warps()
     App.start_game_loop()
     App.start_regen_loop()
     App.start_boost_loop()
+    App.start_warp_loop()
   }
 
   App.start_game_loop = () => {
@@ -480,6 +477,28 @@ module.exports = (io, App) => {
     }
 
     boost()
+  }
+
+  App.start_warp_loop = () => {
+    function move() {
+      for (let key in App.warps) {
+        let warp = App.warps[key]
+        let coords = App.get_far_coords(warp, 500, App.vars.warp_size)
+        warp.x = coords[0]
+        warp.y = coords[1]
+      }
+
+      io.sockets.emit(`update`, {
+        type: `warps_moved`,
+        warps: App.warps,
+      })
+
+      setTimeout(() => {
+        move()
+      }, WARP_DELAY)
+    }
+
+    move()
   }
 
   App.move_ships = () => {
@@ -916,7 +935,7 @@ module.exports = (io, App) => {
   App.at_warp = (thing) => {
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
-    let cm = App.vars.warp_corner
+    let cm = App.vars.warp_size
 
     if ((thing.x <= cm) && (thing.y <= cm)) {
       return `topleft`

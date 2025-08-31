@@ -41,6 +41,13 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/warps/sheet.png`],
         frames: {width: 72, height: 72, count: 4},
+        frames: {
+          width: 72,
+          height: 72,
+          count: 4,
+          regX: 36,
+          regY: 36,
+        },
         framerate: 8,
         animations: {
           cycle_normal: {frames: [0, 1, 2, 3], next: `cycle_normal`, speed: 0.8},
