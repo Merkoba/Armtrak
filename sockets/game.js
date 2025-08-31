@@ -46,6 +46,7 @@ const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
 const BOOM_ATTACK = 100
 const CRASH_DAMAGE = 25
+const RESPAWN_REST = 2 * 1000
 
 module.exports = (io, App) => {
   class Ship {
@@ -485,7 +486,10 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       if (ship.respawn) {
         if (ship.up_arrow || ship.down_arrow || ship.left_arrow || ship.right_arrow) {
-          App.respawn(ship)
+          if ((Date.now() - ship.killed_time) > RESPAWN_REST) {
+            App.respawn(ship)
+          }
+
           continue
         }
       }
