@@ -223,7 +223,7 @@ App.check_img_command = (msg) => {
 
 App.check_image_url = (msg) => {
   if (msg.indexOf(` `) === -1) {
-    if (/\.(jpe?g|png|gif)$/i.test(msg)) {
+    if (/\.(jpe?g|png|gif|webp)$/i.test(msg)) {
       for (let image of App.images) {
         if (image.url === msg) {
           return false

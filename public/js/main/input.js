@@ -242,7 +242,7 @@ App.setup_upload = () => {
   })
 
   App.file_picker.type = `file`
-  App.file_picker.accept = `image/jpeg, image/png, image/gif`
+  App.file_picker.accept = `image/jpeg, image/png, image/gif, image/webp`
   App.file_picker.multiple = false
 
   DOM.ev(`#upload_image`, `click`, () => {
