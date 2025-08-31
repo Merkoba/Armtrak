@@ -933,23 +933,30 @@ module.exports = (io, App) => {
   }
 
   App.at_warp = (thing) => {
-    let mh = App.vars.bg_height
-    let mw = App.vars.bg_width
-    let cm = App.vars.warp_size
+    let warp_size = App.vars.warp_size
+    let half_size = warp_size / 2
 
-    if ((thing.x <= cm) && (thing.y <= cm)) {
-      return `topleft`
-    }
-    else if ((thing.x >= (mw - cm)) && (thing.y <= cm)) {
-      return `topright`
-    }
-    else if ((thing.x <= cm) && (thing.y >= (mh - cm))) {
-      return `bottomleft`
-    }
-    else if ((thing.x >= (mw - cm)) && (thing.y >= (mh - cm))) {
-      return `bottomright`
+    // Loop through all available warps
+    for (let key in App.warps) {
+      let warp = App.warps[key]
+
+      // Define the bounding box around the warp's center
+      let x_min = warp.x - half_size
+      let x_max = warp.x + half_size
+      let y_min = warp.y - half_size
+      let y_max = warp.y + half_size
+
+      // Check if the 'thing' is inside this warp's bounding box
+      if (
+        (thing.x >= x_min) && (thing.x <= x_max) &&
+        (thing.y >= y_min) && (thing.y <= y_max)
+      ) {
+        // If it is, we found our warp, so return its key
+        return key
+      }
     }
 
+    // If the loop completes and no warp was found, return an empty string
     return ``
   }
 

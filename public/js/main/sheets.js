@@ -40,7 +40,6 @@ App.setup_sheets = async () => {
       key: `warp_sheet`,
       options: {
         images: [`/img/warps/sheet.png`],
-        frames: {width: 72, height: 72, count: 4},
         frames: {
           width: 72,
           height: 72,
