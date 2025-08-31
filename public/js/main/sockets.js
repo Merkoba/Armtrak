@@ -70,6 +70,9 @@ App.start_socket = () => {
     else if (data.type === `warp`) {
       App.on_warped()
     }
+    else if (data.type === `warp_hit`) {
+      App.on_warp_hit(data)
+    }
     else if (data.type === `warp_destroyed`) {
       App.on_warp_destroyed(data)
     }

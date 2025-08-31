@@ -2,6 +2,12 @@ App.on_warped = () => {
   App.warp_sound_effect()
 }
 
+App.on_warp_hit = (data) => {
+  App.nearby_sound(data.warp.x, data.warp.y, () => {
+    App.play_audio(`hit`)
+  })
+}
+
 App.on_warp_destroyed = (data) => {
   App.warps = data.warps
   let warp = App.warps[data.key]
@@ -11,8 +17,9 @@ App.on_warp_destroyed = (data) => {
 }
 
 App.on_warp_activated = (data) => {
-  App.chat_msg(`📡 The ${data.key} warp is active again.`)
   App.warps = data.warps
+  let warp = App.warps[data.key]
+  App.chat_msg(`📡 ${warp.name} is active again.`)
   App.update_warps()
 }
 

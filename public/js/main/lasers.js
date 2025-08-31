@@ -35,19 +35,14 @@ App.fire_laser = () => {
 }
 
 App.laser_sound = (data) => {
-  let dx = data.x - App.ship.container.x
-  let dy = data.y - App.ship.container.y
-  let distance = Math.sqrt((dx * dx) + (dy * dy))
-  let n = 500
-
-  if (distance <= n) {
+  App.nearby_sound(data.x, data.y, () => {
     if (data.kind === `normal`) {
       App.play_audio(`laser`)
     }
     else if (data.kind === `charge`) {
       App.play_audio(`laser_charge`)
     }
-  }
+  })
 }
 
 App.remove_laser = (id) => {
@@ -63,7 +58,10 @@ App.remove_laser = (id) => {
 
 App.on_laser_hit = (data) => {
   App.remove_laser(data.laser.id)
-  App.play_audio(`hit`)
+
+  App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
+    App.play_audio(`hit`)
+  })
 }
 
 App.on_laser_hit_safe_zone = (data) => {

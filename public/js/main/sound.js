@@ -344,3 +344,14 @@ App.bounce_sound_effect = () => {
   oscillator.start(now)
   oscillator.stop(now + duration)
 }
+
+App.nearby_sound = (x, y, callback) => {
+  let dx = x - App.ship.container.x
+  let dy = y - App.ship.container.y
+  let distance = Math.sqrt((dx * dx) + (dy * dy))
+  let n = 500
+
+  if (distance <= n) {
+    callback()
+  }
+}

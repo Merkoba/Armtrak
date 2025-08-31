@@ -225,21 +225,29 @@ module.exports = (io, App) => {
       name: `Warp 1`,
       health: WARP_HEALTH,
       active: true,
+      x: 0,
+      y: 0,
     },
     topright: {
       name: `Warp 2`,
       health: WARP_HEALTH,
       active: true,
+      x: App.vars.bg_width,
+      y: 0,
     },
     bottomleft: {
       name: `Warp 3`,
       health: WARP_HEALTH,
       active: true,
+      x: 0,
+      y: App.vars.bg_height,
     },
     bottomright: {
       name: `Warp 4`,
       health: WARP_HEALTH,
       active: true,
+      x: App.vars.bg_width,
+      y: App.vars.bg_height,
     },
   }
 
@@ -871,6 +879,13 @@ module.exports = (io, App) => {
         ship: laser.ship,
         warps: App.warps,
         key,
+      })
+    }
+    else {
+      io.sockets.emit(`update`, {
+        type: `warp_hit`,
+        ship: laser.ship,
+        warp,
       })
     }
   }
