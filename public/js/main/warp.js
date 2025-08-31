@@ -1,5 +1,6 @@
-App.on_warped = () => {
+App.on_warped = (data) => {
   App.warp_sound_effect()
+  App.chat_msg(`🔮 You warped to x: ${data.x}, y: ${data.y}`)
 }
 
 App.on_warp_hit = (data) => {

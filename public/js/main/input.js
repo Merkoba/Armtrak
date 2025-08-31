@@ -7,7 +7,7 @@ App.activate_key_detection = () => {
   })
 
   DOM.ev(document, `keydown`, (e) => {
-    if (!App.started) {
+    if (!App.started || e.ctrlKey || e.altKey) {
       return
     }
 

@@ -68,7 +68,7 @@ App.start_socket = () => {
       App.on_kicked()
     }
     else if (data.type === `warp`) {
-      App.on_warped()
+      App.on_warped(data)
     }
     else if (data.type === `warp_hit`) {
       App.on_warp_hit(data)

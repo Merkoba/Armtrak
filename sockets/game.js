@@ -877,24 +877,26 @@ module.exports = (io, App) => {
     return ``
   }
 
-  App.warp = (thing, key) => {
+  App.warp = (ship, key) => {
     let warp = App.warps[key]
 
     if (!warp.active) {
       return false
     }
 
-    let [rx, ry] = App.get_far_coords(thing, 500, 500)
+    let [rx, ry] = App.get_far_coords(ship, 500, 500)
 
-    thing.x = rx
-    thing.y = ry
-    thing.rotation = App.random_int(0, 359)
+    ship.x = rx
+    ship.y = ry
+    ship.rotation = App.random_int(0, 359)
 
-    let socket = App.get_socket_by_username(thing.username)
+    let socket = App.get_socket_by_username(ship.username)
 
     if (socket) {
       socket.emit(`update`, {
         type: `warp`,
+        x: ship.x,
+        y: ship.y,
       })
     }
 
