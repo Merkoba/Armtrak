@@ -18,8 +18,11 @@ App.on_warp_destroyed = (data) => {
   App.warps = data.warps
   let warp = App.warps[data.key]
   App.chat_msg(`📡 ${warp.name} was DESTROYED by ${data.ship.username}.`)
-  App.play_audio(`explosion`)
   App.update_warps()
+
+  App.nearby_sound(warp.x, warp.y, () => {
+    App.play_audio(`explosion`)
+  })
 }
 
 App.on_warp_update = (data) => {

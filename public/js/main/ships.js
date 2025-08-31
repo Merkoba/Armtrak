@@ -129,7 +129,10 @@ App.show_explosion = (x, y) => {
   explosion_animation.y = y - 30
   explosion_animation.currentFrame = 0
   App.add_to_stage(explosion_animation, `explosion`)
-  App.play_audio(`explosion`)
+
+  App.nearby_sound(x, y, () => {
+    App.play_audio(`explosion`)
+  })
 }
 
 App.create_label = (username) => {
