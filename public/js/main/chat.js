@@ -93,6 +93,7 @@ App.show_intro = () => {
   App.intro_msg(`The green dots on the minimap represent placed images`)
   App.intro_msg(`Press and hold Shift to get a speed boost at the detriment of health`)
   App.intro_msg(`Health regens over time. It regens faster at the Safe Zone`)
+  App.intro_msg(`There are warps on each corner that can be used or destroyed`)
 }
 
 App.clear_chat_input = () => {
