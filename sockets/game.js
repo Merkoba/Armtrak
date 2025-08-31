@@ -8,8 +8,8 @@ const BOOST_DELAY = tps(2)
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
-const REGEN_STEP = 1
-const REGEN_STEP_EXTRA = 3
+const REGEN_STEP = 3
+const REGEN_STEP_EXTRA = 6
 
 const MIN_MAX_SPEED = 1.5
 const MAX_MAX_SPEED = 1.8
