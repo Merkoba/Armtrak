@@ -41,7 +41,7 @@ const SAFE_ZONE_RECHARGE = 2 * 1000
 const REGEN_STEP_WARP = 3
 const WARP_HEALTH = 300
 const BASE_HEALTH = 100
-const SAFE_ZONE_LOCK = 1000
+const SAFE_ZONE_LOCK = 250
 
 module.exports = (io, App) => {
   class Ship {
@@ -1340,6 +1340,8 @@ module.exports = (io, App) => {
 
   App.on_safe_zone_hit = (laser) => {
     if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
+      App.safe_zone.hit_date = Date.now()
+
       io.sockets.emit(`update`, {
         type: `laser_hit_safe_zone`,
         laser: laser.to_obj(),
