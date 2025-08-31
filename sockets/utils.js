@@ -175,7 +175,7 @@ module.exports = (io, App) => {
         let long = str.length === 7
         let hex = str.substring(1)
 
-        if (!long && str.length === 4) {
+        if (!long && (str.length === 4)) {
           // Expand shorthand form (e.g. "03F") to "0033FF"
           hex = hex.split(``).map(char => char + char).join(``)
         }
@@ -191,7 +191,7 @@ module.exports = (io, App) => {
 
       if (str.startsWith(`rgb`)) {
         let parts = str.match(/\d+/g)
-        if (!parts || parts.length < 3) {return null}
+        if (!parts || (parts.length < 3)) {return null}
 
         let [r, g, b] = parts.map(Number)
         return {r, g, b}
