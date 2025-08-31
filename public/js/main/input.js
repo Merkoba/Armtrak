@@ -147,7 +147,7 @@ App.cancel_space_charge = () => {
   App.space_charge_debouncer.cancel()
   App.space_press_date = Date.now()
   App.space_press = false
-  App.stop_audio(`charge`)
+  App.stop_charge_sound()
 }
 
 App.setup_clicks = () => {

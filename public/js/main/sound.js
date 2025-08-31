@@ -355,3 +355,7 @@ App.nearby_sound = (x, y, callback) => {
     callback()
   }
 }
+
+App.stop_charge_sound = () => {
+  App.stop_audio(`charge`)
+}

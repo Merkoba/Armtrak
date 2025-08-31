@@ -83,4 +83,5 @@ App.on_destroyed = (data) => {
 App.stop_stuff = () => {
   App.cancel_space_charge()
   App.stop_boost_sound()
+  App.stop_charge_sound()
 }
