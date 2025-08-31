@@ -4,9 +4,14 @@ App.on_warped = (data) => {
 }
 
 App.on_warp_hit = (data) => {
-  App.nearby_sound(data.warp.x, data.warp.y, () => {
+  App.warps = data.warps
+  let warp = App.warps[data.key]
+
+  App.nearby_sound(warp.x, warp.y, () => {
     App.play_audio(`hit`)
   })
+
+  App.update_warps()
 }
 
 App.on_warp_destroyed = (data) => {
@@ -25,6 +30,7 @@ App.on_warp_activated = (data) => {
 App.update_warps = () => {
   let size = App.vars.warp_corner
   let border_color_active = `#3939b8`
+  let border_color_damaged = `#c45555`
   let border_color_inactive = `#57576a`
   let border_width = 4
   let canvas_width = App.vars.bg_width
@@ -40,7 +46,20 @@ App.update_warps = () => {
   // Loop through each warp/corner
   for (let key in App.warps) {
     let warp = App.warps[key]
-    let color = warp.active ? border_color_active : border_color_inactive
+    let color
+
+    if (warp.active) {
+      if (warp.health > (warp.max_health / 2)) {
+        color = border_color_active
+      }
+      else {
+        color = border_color_damaged
+      }
+    }
+    else {
+      color = border_color_inactive
+    }
+
     graphics.beginFill(`#c76060`) // This fill is likely covered by the sprite
     graphics.beginStroke(color).setStrokeStyle(border_width)
 
