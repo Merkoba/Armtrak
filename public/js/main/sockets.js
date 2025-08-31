@@ -1,5 +1,5 @@
 App.start_socket = () => {
-  App.socket = io()
+  App.socket = io({reconnection: false})
 
   App.socket.on(`update`, (data) => {
     if (![
