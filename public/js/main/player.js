@@ -67,9 +67,11 @@ App.on_join = (data) => {
   App.started = true
   App.username = data.username
   App.youtube = data.youtube
+  App.warps = data.warps
   App.safe_zone_color = data.safe_zone_color
   App.show_safe_zone()
   App.ship = App.create_ship(data.ship)
+  App.update_warps()
   App.update_minimap()
   App.setup_stats()
   App.on_player_join(data.username)

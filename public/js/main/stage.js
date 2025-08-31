@@ -51,33 +51,8 @@ App.create_stage = () => {
   App.stage.canvas.width = 400
   App.stage.canvas.height = 300
 
-  // Corners
-  let corner_markers = new createjs.Shape()
-  let corner_size = App.vars.warp_corner
-  let corner_color = `#504f73`
-  let w = App.vars.bg_width
-  let h = App.vars.bg_height
-  let clength = (corner_size * Math.sqrt(2)) + App.vars.ship_height
-  let border_width = 4
-  let border_color = `#3939b8`
-
-  // 1. Draw the FILLED triangles first, without any border
-  corner_markers.graphics.beginFill(corner_color)
-  corner_markers.graphics.moveTo(0, 0).lineTo(clength, 0).lineTo(0, clength).closePath()
-  corner_markers.graphics.moveTo(w, 0).lineTo(w - clength, 0).lineTo(w, clength).closePath()
-  corner_markers.graphics.moveTo(0, h).lineTo(0, h - clength).lineTo(clength, h).closePath()
-  corner_markers.graphics.moveTo(w, h).lineTo(w, h - clength).lineTo(w - clength, h).closePath()
-  corner_markers.graphics.endFill()
-
-  // 2. Now, draw ONLY the baselines with the desired border
-  corner_markers.graphics.setStrokeStyle(border_width).beginStroke(border_color)
-  corner_markers.graphics.moveTo(clength, 0).lineTo(0, clength) // Top-left baseline
-  corner_markers.graphics.moveTo(w - clength, 0).lineTo(w, clength) // Top-right baseline
-  corner_markers.graphics.moveTo(0, h - clength).lineTo(clength, h) // Bottom-left baseline
-  corner_markers.graphics.moveTo(w, h - clength).lineTo(w - clength, h) // Bottom-right baseline (FIXED)
-  corner_markers.graphics.endStroke()
-
-  App.corner_layer.addChild(corner_markers)
+  App.corner_markers = new createjs.Shape()
+  App.corner_layer.addChild(App.corner_markers)
 
   App.x_offset = App.stage.canvas.width * 0.2
   App.y_offset = App.stage.canvas.height * 0.2

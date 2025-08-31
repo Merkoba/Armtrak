@@ -89,6 +89,7 @@ module.exports = (io, App) => {
       ship: socket.ak_ship,
       youtube: App.youtube,
       safe_zone_color: App.safe_zone_color,
+      warps: App.warps,
     })
 
     socket.broadcast.emit(`update`, {

@@ -855,6 +855,7 @@ module.exports = (io, App) => {
       io.sockets.emit(`update`, {
         type: `warp_destroyed`,
         ship: laser.ship,
+        warps: App.warps,
         key,
       })
     }
