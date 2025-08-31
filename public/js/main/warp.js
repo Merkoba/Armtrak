@@ -18,8 +18,6 @@ App.on_warp_destroyed = (data) => {
 
 App.on_warp_activated = (data) => {
   App.warps = data.warps
-  let warp = App.warps[data.key]
-  App.chat_msg(`📡 ${warp.name} is active again.`)
   App.update_warps()
 }
 
