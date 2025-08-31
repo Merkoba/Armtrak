@@ -58,16 +58,24 @@ App.update_stats = () => {
   DOM.el(`#num_ships`).textContent = num_players
 }
 
-App.get_hit_rate = (ship) => {
+App.get_hit_rate = (ship, pad = true) => {
   let hit_rate
   let lasers_fired = ship.lasers_fired
   let lasers_hit = ship.lasers_hit
+  let n
 
   if ((lasers_fired === 0) || (lasers_hit === 0)) {
-    hit_rate = 0
+    n = 0
   }
   else {
-    hit_rate = App.padnum(parseInt((lasers_hit / lasers_fired) * 100), 3)
+    n = parseInt((lasers_hit / lasers_fired) * 100)
+  }
+
+  if (pad) {
+    hit_rate = App.padnum(n, 3)
+  }
+  else {
+    hit_rate = n
   }
 
   return hit_rate
@@ -88,7 +96,7 @@ App.show_ship_stats = () => {
     uname_el.textContent = `🚀 ${ship.username}`
 
     let info_el = DOM.create(`div`, `ship_stats_info`)
-    let hit_rate = App.get_hit_rate(ship)
+    let hit_rate = App.get_hit_rate(ship, false)
     let info = `Health: ${ship.max_health} - Speed: ${ship.max_speed.toFixed(2)} - Laser: ${ship.laser_level} - Kills: ${ship.kills} - Deaths: ${ship.deaths} - Lasers Fired: ${ship.lasers_fired} - Lasers Hit: ${ship.lasers_hit} - Hit Rate: ${hit_rate}%`
     info_el.textContent = info
 
