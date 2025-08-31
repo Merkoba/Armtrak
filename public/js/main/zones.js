@@ -47,8 +47,8 @@ App.on_laser_hit_safe_zone = (data) => {
   App.safe_zone_color = data.color
   App.change_safe_zone_color()
 
-  if (data.locked && !App.safe_zone_locked && (App.last_msg_type !== `zonelock`)) {
-    App.chat_msg(`🌇 The safe zone is locked!`, undefined, `zonelock`)
+  if (data.locked && !App.safe_zone_locked) {
+    App.chat_msg(`🌇 The safe zone is locked!`)
   }
 
   App.safe_zone_locked = data.locked

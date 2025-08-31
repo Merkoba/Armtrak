@@ -26,7 +26,8 @@ App.hit_rate = 0
 App.started = false
 App.safe_zone_color = ``
 App.safe_zone_locked = false
-App.last_msg_type = ``
+App.last_msg = ``
+App.msg_counter = 0
 
 App.init = async () => {
   App.get_config()

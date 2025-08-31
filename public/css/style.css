@@ -147,6 +147,11 @@ body, html {
 	display: inline;
 }
 
+.chat_counter {
+	display: inline;
+	color: #b4eab4;
+}
+
 a.chat:link, a.chat:visited, a.chat:hover {
 	color: white;
 	text-decoration: underline;

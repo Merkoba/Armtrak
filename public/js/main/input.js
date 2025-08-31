@@ -15,16 +15,15 @@ App.activate_key_detection = () => {
     App.laser_fire_down = false
 
     if (e.repeat) {
-      if (e.key === ` `) {
-        if (input.value.trim() === ``) {
-          input.value = ``
-        }
-      }
-
       return
     }
 
-    input.blur()
+    if (App.empty_input()) {
+      input.blur()
+    }
+
+    let focused = input === document.activeElement
+    let enabled = App.empty_input() || !focused
 
     if (e.key === `Enter`) {
       App.send_to_chat()
@@ -34,12 +33,12 @@ App.activate_key_detection = () => {
       if (App.msg_image_viewer.is_open()) {
         App.image_viewer_prev()
       }
-      else if (App.empty_input()) {
+      else if (enabled) {
         App.left_arrow = true
       }
     }
     else if (e.key === `ArrowUp`) {
-      if (App.empty_input()) {
+      if (enabled) {
         App.up_arrow = true
       }
     }
@@ -47,12 +46,12 @@ App.activate_key_detection = () => {
       if (App.msg_image_viewer.is_open()) {
         App.image_viewer_next()
       }
-      else if (App.empty_input()) {
+      else if (enabled) {
         App.right_arrow = true
       }
     }
     else if (e.key === `ArrowDown`) {
-      if (App.empty_input()) {
+      if (enabled) {
         App.down_arrow = true
       }
     }
@@ -60,8 +59,7 @@ App.activate_key_detection = () => {
       App.clear_chat_input()
     }
     else if (e.key === ` `) {
-      if (App.empty_input()) {
-        input.value = ``
+      if (enabled) {
         App.start_space_charge()
         App.laser_fire_down = true
       }
@@ -70,7 +68,7 @@ App.activate_key_detection = () => {
       }
     }
     else if (e.key === `Shift`) {
-      if (App.empty_input()) {
+      if (enabled) {
         App.shift_press = true
       }
     }
@@ -103,14 +101,10 @@ App.activate_key_detection = () => {
     else if (e.key === ` `) {
       App.cancel_space_charge()
 
-      if (input.value.trim() === ``) {
-        if (App.laser_fire_down) {
-          if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
-            App.fire_laser()
-          }
+      if (App.laser_fire_down) {
+        if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
+          App.fire_laser()
         }
-
-        input.value = ``
       }
     }
     else if (e.key === `Shift`) {
