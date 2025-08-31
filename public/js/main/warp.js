@@ -3,7 +3,13 @@ App.on_warped = () => {
 }
 
 App.on_warp_destroyed = (data) => {
-  App.chat_msg(`📡 The ${data.key} warp was destroyed by ${data.ship.username}`)
+  App.chat_msg(`📡 The ${data.key} warp was destroyed by ${data.ship.username}.`)
+  App.warps = data.warps
+  App.update_warps()
+}
+
+App.on_warp_activated = (data) => {
+  App.chat_msg(`📡 The ${data.key} warp is active again.`)
   App.warps = data.warps
   App.update_warps()
 }

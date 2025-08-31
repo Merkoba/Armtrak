@@ -37,7 +37,7 @@ const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
 
 const SAFE_ZONE_RECHARGE = 2 * 1000
-const REGEN_STEP_WARP = 3
+const REGEN_STEP_WARP = 100
 const WARP_HEALTH = 300
 
 module.exports = (io, App) => {
@@ -340,6 +340,10 @@ module.exports = (io, App) => {
       for (let key in App.warps) {
         let warp = App.warps[key]
 
+        if (warp.active) {
+          continue
+        }
+
         if (warp.health < WARP_HEALTH) {
           warp.health += REGEN_STEP_WARP
 
@@ -348,6 +352,12 @@ module.exports = (io, App) => {
 
             if (!warp.active) {
               warp.active = true
+
+              io.sockets.emit(`update`, {
+                type: `warp_activated`,
+                warps: App.warps,
+                key,
+              })
             }
           }
         }
