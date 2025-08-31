@@ -205,6 +205,7 @@ iframe {
 	gap: 0.8rem;
 	font-family: monospace;
 	cursor: default;
+	user-select: none;
 }
 
 #hud > div {
