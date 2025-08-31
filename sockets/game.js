@@ -381,6 +381,7 @@ module.exports = (io, App) => {
           }
 
           ship.health += step
+          App.activity = true
 
           if (ship.health > ship.max_health) {
             ship.health = ship.max_health
@@ -805,7 +806,7 @@ module.exports = (io, App) => {
       return
     }
 
-    if (ship.in_safe_zone && App.safe_zone.locked)  {
+    if (ship.in_safe_zone && App.safe_zone.locked) {
       return
     }
 

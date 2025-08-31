@@ -165,14 +165,14 @@ module.exports = (io, App) => {
       // Minimum/maximum lightness (0-1). Prevents black and white.
       min_lightness: 0.1,
       max_lightness: 0.9,
-      ...options
+      ...options,
     }
 
     /**
      * Parses a color string (HEX or RGB) into an {r, g, b} object.
      */
     function parse_color(str) {
-      if (typeof str !== `string`) return null
+      if (typeof str !== `string`) {return null}
 
       if (str.startsWith(`#`)) {
         let long = str.length === 7
@@ -181,21 +181,23 @@ module.exports = (io, App) => {
         if (!long && str.length === 4) {
           // Expand shorthand form (e.g. "03F") to "0033FF"
           hex = hex.split(``).map(char => char + char).join(``)
-        } else if (str.length !== 7) {
+        }
+        else if (str.length !== 7) {
           return null
         }
 
         let r = parseInt(hex.substring(0, 2), 16)
         let g = parseInt(hex.substring(2, 4), 16)
         let b = parseInt(hex.substring(4, 6), 16)
-        return { r, g, b }
+        return {r, g, b}
       }
 
       if (str.startsWith(`rgb`)) {
         let parts = str.match(/\d+/g)
-        if (!parts || parts.length < 3) return null
+        if (!parts || parts.length < 3) {return null}
+
         let [r, g, b] = parts.map(Number)
-        return { r, g, b }
+        return {r, g, b}
       }
 
       return null // Return null for invalid formats
@@ -218,21 +220,25 @@ module.exports = (io, App) => {
         s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
 
         switch (max) {
-          case r: h = (g - b) / d + (g < b ? 6 : 0); break
-          case g: h = (b - r) / d + 2; break
-          case b: h = (r - g) / d + 4; break
+        case r: h = ((g - b) / d) + (g < b ? 6 : 0); break
+        case g: h = ((b - r) / d) + 2; break
+        case b: h = ((r - g) / d) + 4; break
         }
+
         h /= 6
       }
 
-      return {h: h * 360, s: s, l: l}
+      return {h: h * 360, s, l}
     }
 
     // --- Main Logic ---
     let rgb = parse_color(color)
-    if (!rgb) return false // Not a valid color string
 
-    let { h, s, l } = rgb_to_hsl(rgb.r, rgb.g, rgb.b)
+    if (!rgb) {
+      return false
+    }
+
+    let {h, s, l} = rgb_to_hsl(rgb.r, rgb.g, rgb.b)
 
     // Calculate the hue boundaries
     let half_range = config.hue_range / 2
@@ -240,13 +246,13 @@ module.exports = (io, App) => {
     let upper_bound = half_range
 
     // 1. Check if the hue is within the "red" window.
-    let is_in_hue_range = (h >= lower_bound || h <= upper_bound)
+    let is_in_hue_range = (h >= lower_bound) || (h <= upper_bound)
 
     // 2. Check if the color is saturated enough (not gray).
     let is_saturated = s >= config.min_saturation
 
     // 3. Check if the color is not too dark or too light.
-    let is_in_lightness_range = l >= config.min_lightness && l < config.max_lightness
+    let is_in_lightness_range = (l >= config.min_lightness) && (l < config.max_lightness)
 
     return is_in_hue_range && is_saturated && is_in_lightness_range
   }
