@@ -20,6 +20,7 @@ App.activate_key_detection = () => {
 
     if (App.empty_input()) {
       input.blur()
+      App.focus_canvas()
     }
 
     let focused = input === document.activeElement

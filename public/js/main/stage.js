@@ -167,3 +167,7 @@ App.set_view = () => {
     DOM.el(`#stats`).classList.add(`full`)
   }
 }
+
+App.focus_canvas = () => {
+  DOM.el(`#canvas_container`).focus()
+}
