@@ -53,6 +53,7 @@ App.on_disconnection = (data) => {
 App.on_game_update = (data) => {
   App.update_ships(data)
   App.update_lasers(data)
+  App.warps = data.warps
   App.refresh_stage()
 }
 

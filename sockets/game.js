@@ -38,6 +38,7 @@ const INV_TIME = 5 * 1000
 
 const SAFE_ZONE_RECHARGE = 2 * 1000
 const REGEN_STEP_WARP = 3
+const WARP_HEALTH = 300
 
 module.exports = (io, App) => {
   class Ship {
@@ -88,6 +89,7 @@ module.exports = (io, App) => {
       this.lasers_hit_total = 0
       this.respawn = false
 
+      this.calc_velocities()
       this.update_box()
       this.set_model_mode(model_mode)
       this.update_model()
@@ -150,6 +152,12 @@ module.exports = (io, App) => {
         }
       }
     }
+
+    calc_velocities() {
+      let velocities = App.get_vector_velocities(this)
+      this.vx = velocities[0]
+      this.vy = velocities[1]
+    }
   }
 
   class Laser {
@@ -169,13 +177,11 @@ module.exports = (io, App) => {
       this.y = y
       this.distance = 0
       this.in_safe_zone = false
-
-      let velocities = App.get_vector_velocities(this)
-      this.vx = velocities[0]
-      this.vy = velocities[1]
-
+      this.vx = 0
+      this.vy = 0
       this.width = App.vars.laser_width
       this.height = App.vars.laser_height
+      this.calc_velocities()
 
       Laser.id += 1
     }
@@ -202,6 +208,12 @@ module.exports = (io, App) => {
         return LASER_HIT_CHARGE
       }
     }
+
+    calc_velocities() {
+      let velocities = App.get_vector_velocities(this)
+      this.vx = velocities[0]
+      this.vy = velocities[1]
+    }
   }
 
   App.ships = []
@@ -210,16 +222,20 @@ module.exports = (io, App) => {
 
   App.warps = {
     topleft: {
-      health: 100,
+      health: WARP_HEALTH,
+      active: true,
     },
     bottomright: {
-      health: 100,
+      health: WARP_HEALTH,
+      active: true,
     },
     topright: {
-      health: 100,
+      health: WARP_HEALTH,
+      active: true,
     },
     bottomleft: {
-      health: 100,
+      health: WARP_HEALTH,
+      active: true,
     },
   }
 
@@ -296,6 +312,7 @@ module.exports = (io, App) => {
       type: `game_update`,
       ships,
       lasers,
+      warps: App.warps,
     })
   }
 
@@ -323,11 +340,15 @@ module.exports = (io, App) => {
       for (let key in App.warps) {
         let warp = App.warps[key]
 
-        if (warp.health < 100) {
+        if (warp.health < WARP_HEALTH) {
           warp.health += REGEN_STEP_WARP
 
-          if (warp.health > 100) {
-            warp.health = 100
+          if (warp.health >= WARP_HEALTH) {
+            warp.health = WARP_HEALTH
+
+            if (!warp.active) {
+              warp.active = true
+            }
           }
         }
       }
@@ -460,7 +481,7 @@ module.exports = (io, App) => {
         let warp = App.at_warp(laser)
 
         if (warp) {
-          App.warps[warp].health -= laser.
+          App.on_warp_hit(laser, warp);
           [i, ii] = App.remove_laser(i, ii)
           continue
         }
@@ -724,33 +745,47 @@ module.exports = (io, App) => {
   }
 
   App.move_ship = (ship) => {
-    let velocities = App.get_vector_velocities(ship)
-    let vx = velocities[0]
-    let vy = velocities[1]
+    ship.calc_velocities()
+
+    let vx = ship.vx
+    let vy = ship.vy
 
     if ((vx === 0) && (vy === 0)) {
+      return
+    }
+
+    let warp = App.at_warp(ship)
+
+    if (warp) {
+      if (App.warp(ship, warp)) {
+        return
+      }
+
+      ship.rotation += 180
+      ship.calc_velocities()
+      ship.x += ship.vx * 10
+      ship.y += ship.vy * 10
       return
     }
 
     ship.x += vx
     ship.y += vy
 
+    let mh = App.vars.bg_height
+    let mw = App.vars.bg_width
+
     App.activity = true
 
-    if (App.at_warp(ship)) {
-      App.warp(ship)
-    }
-
     if (ship.x <= 0) {
-      ship.x = App.vars.bg_width
+      ship.x = mw
     }
-    else if (ship.x >= App.vars.bg_width) {
+    else if (ship.x >= mw) {
       ship.x = 0
     }
     else if (ship.y <= 0) {
       ship.y = mh
     }
-    else if (ship.y >= App.vars.bg_height) {
+    else if (ship.y >= mh) {
       ship.y = 0
     }
 
@@ -766,36 +801,62 @@ module.exports = (io, App) => {
     let cm = App.vars.warp_corner
 
     if ((thing.x <= cm) && (thing.y <= cm)) {
-        return "topleft"
+      return `topleft`
     }
     else if ((thing.x >= (mw - cm)) && (thing.y <= cm)) {
-        return "topright"
+      return `topright`
     }
     else if ((thing.x <= cm) && (thing.y >= (mh - cm))) {
-        return "bottomleft"
+      return `bottomleft`
     }
     else if ((thing.x >= (mw - cm)) && (thing.y >= (mh - cm))) {
-        return "bottomright"
+      return `bottomright`
     }
 
-    return ""
+    return ``
   }
 
-  App.warp = (thing, msg = true) => {
+  App.warp = (thing, key) => {
+    let warp = App.warps[key]
+
+    if (!warp.active) {
+      return false
+    }
+
     let [rx, ry] = App.get_far_coords(thing, 500, 500)
 
     thing.x = rx
     thing.y = ry
     thing.rotation = App.random_int(0, 359)
 
-    if (msg) {
-      let socket = App.get_socket_by_username(thing.username)
+    let socket = App.get_socket_by_username(thing.username)
 
-      if (socket) {
-        socket.emit(`update`, {
-          type: `warp`,
-        })
-      }
+    if (socket) {
+      socket.emit(`update`, {
+        type: `warp`,
+      })
+    }
+
+    return
+  }
+
+  App.on_warp_hit = (laser, key) => {
+    let warp = App.warps[key]
+
+    if (!warp.active) {
+      return
+    }
+
+    warp.health -= laser.get_dmg()
+
+    if (warp.health <= 0) {
+      warp.active = false
+
+      io.sockets.emit(`update`, {
+        type: `warp_destroyed`,
+        ship: laser.ship,
+        key,
+      })
     }
   }
 

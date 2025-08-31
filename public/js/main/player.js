@@ -96,7 +96,3 @@ App.my_thing = (thing) => {
 
   return thing.username === App.ship.username
 }
-
-App.on_warped = () => {
-  App.warp_sound_effect()
-}
