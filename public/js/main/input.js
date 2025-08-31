@@ -24,6 +24,7 @@ App.activate_key_detection = () => {
 
     let focused = input === document.activeElement
     let enabled = App.empty_input() || !focused
+    App.unselect_text()
 
     if (e.key === `Enter`) {
       App.send_to_chat()
@@ -83,8 +84,6 @@ App.activate_key_detection = () => {
     if (!App.started) {
       return
     }
-
-    let input = DOM.el(`#chat_input`)
 
     if (e.key === `ArrowLeft`) {
       App.left_arrow = false
@@ -265,4 +264,11 @@ App.reset_arrows = () => {
   App.space_press = false
   App.shift_press = false
   App.activity = true
+}
+
+App.unselect_text = () => {
+  if (window.getSelection) {
+    let selection = window.getSelection()
+    selection.removeAllRanges()
+  }
 }
