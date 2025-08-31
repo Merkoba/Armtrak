@@ -73,6 +73,9 @@ App.start_socket = () => {
     else if (data.type === `kicked`) {
       App.on_kicked()
     }
+    else if (data.type === `crash`) {
+      App.on_crash(data)
+    }
     else if (data.type === `warp`) {
       App.on_warped(data)
     }

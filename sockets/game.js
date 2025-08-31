@@ -45,6 +45,7 @@ const WARP_HEALTH = 300
 const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
 const BOOM_ATTACK = 100
+const CRASH_DAMAGE = 25
 
 module.exports = (io, App) => {
   class Ship {
@@ -96,6 +97,8 @@ module.exports = (io, App) => {
       this.respawn = false
       this.damage_date = Date.now()
       this.self_destroys = 0
+      this.crashes = 0
+      this.crashes_total = 0
 
       this.calc_velocities()
       this.update_box()
@@ -621,7 +624,7 @@ module.exports = (io, App) => {
       }
 
       if (ship.health <= 0) {
-        App.destroyed(ship, laser)
+        App.destroyed(ship, laser.ship, `laser`)
       }
 
       laser.ship.lasers_hit += 1
@@ -629,27 +632,53 @@ module.exports = (io, App) => {
     }
   }
 
-  App.destroyed = (ship, laser) => {
-    laser.ship.health += LASER_HIT
+  App.ship_crash = (attacker, target) => {
+    if (target.visible) {
+      target.health -= CRASH_DAMAGE
+      target.damage_date = Date.now()
 
-    if (laser.ship.health > laser.ship.max_health) {
-      laser.ship.health = laser.ship.max_health
+      if (target.health < 0) {
+        target.health = 0
+      }
+
+      if (target.health <= 0) {
+        App.destroyed(target, attacker, `crash`)
+      }
+
+      attacker.crashes += 1
+      attacker.crashes_total += 1
+      target.crashes += 1
+      target.crashes_total += 1
+
+      io.sockets.emit(`update`, {
+        type: `crash`,
+        attacker: attacker.to_obj(),
+        target: target.to_obj(),
+      })
+    }
+  }
+
+  App.destroyed = (destroyed_ship, destroyer_ship, mode) => {
+    destroyer_ship.health += LASER_HIT
+
+    if (destroyer_ship.health > destroyer_ship.max_health) {
+      destroyer_ship.health = destroyer_ship.max_health
     }
 
-    ship.visible = false
-    laser.ship.kills += 1
-    ship.deaths += 1
-    App.upgrade(laser.ship)
+    destroyed_ship.visible = false
+    destroyer_ship.kills += 1
+    destroyed_ship.deaths += 1
+    App.upgrade(destroyer_ship)
 
     io.sockets.emit(`update`, {
       type: `destroyed`,
-      destroyer_ship: laser.ship.to_obj(),
-      destroyed_ship: ship.to_obj(),
-      kills: laser.ship.kills,
-      mode: `laser`,
+      destroyer_ship: destroyer_ship.to_obj(),
+      destroyed_ship: destroyed_ship.to_obj(),
+      kills: destroyer_ship.kills,
+      mode,
     })
 
-    App.reset_ship(ship)
+    App.reset_ship(destroyed_ship)
   }
 
   App.get_random_coords = () => {
@@ -823,6 +852,22 @@ module.exports = (io, App) => {
       return
     }
 
+    let crash = App.check_ship_collision(ship)
+
+    if (crash) {
+      let n = App.random_int(1, 3)
+
+      if (n === 1) {
+        App.ship_crash(ship, crash)
+        App.bounce_ship(ship)
+        return
+      }
+      else if (n === 2) {
+        App.bounce_ship(ship)
+        return
+      }
+    }
+
     ship.x += vx
     ship.y += vy
 
@@ -947,14 +992,17 @@ module.exports = (io, App) => {
     App.safe_zone.locked = false
   }
 
-  App.check_ship_collision = (laser) => {
+  App.check_ship_collision = (thing) => {
     let now = Date.now()
 
     for (let ship of App.ships) {
-      if (laser.ship === ship) {
-        if (laser.source !== `zone`) {
+      if (thing.ship && (thing.ship === ship)) {
+        if (thing.source !== `zone`) {
           continue
         }
+      }
+      else if (thing === ship) {
+        continue
       }
 
       if (!ship.box) {
@@ -971,7 +1019,7 @@ module.exports = (io, App) => {
 
       let {x1, x2, y1, y2} = ship.box
 
-      if ((laser.x >= x1) && (laser.x <= x2) && (laser.y >= y1) && (laser.y <= y2)) {
+      if ((thing.x >= x1) && (thing.x <= x2) && (thing.y >= y1) && (thing.y <= y2)) {
         return ship
       }
     }
@@ -1488,17 +1536,7 @@ module.exports = (io, App) => {
       p.health -= BOOM_ATTACK
 
       if (p.health <= 0) {
-        p.visible = false
-
-        io.sockets.emit(`update`, {
-          type: `destroyed`,
-          destroyed_ship: p.to_obj(),
-          destroyer_ship: obj,
-          kills: ship.kills,
-          mode: `explosion`,
-        })
-
-        App.reset_ship(p)
+        App.destroyed(ship, p, `explosion`)
       }
     }
 
@@ -1509,6 +1547,7 @@ module.exports = (io, App) => {
   App.reset_ship = (ship) => {
     ship.lasers_fired = 0
     ship.lasers_hit = 0
+    ship.crashes = 0
     ship.killed_time = Date.now()
     ship.respawn = true
   }

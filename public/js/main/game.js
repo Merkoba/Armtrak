@@ -84,6 +84,9 @@ App.on_destroyed = (data) => {
   else if (data.mode === `explosion`) {
     App.chat_msg(`❤️‍🔥 ${u1} OBLITERATED ${u2}${kills}`)
   }
+  else if (data.mode === `crashed`) {
+    App.chat_msg(`🚛 ${u1} SMASHED ${u2}${kills}`)
+  }
 }
 
 App.on_self_destroy = (data) => {
@@ -95,4 +98,10 @@ App.stop_stuff = () => {
   App.cancel_space_charge()
   App.stop_boost_sound()
   App.stop_charge_sound()
+}
+
+App.on_crash = (data) => {
+  App.nearby_sound(data.target.x, data.target.y, () => {
+    App.play_audio(`hit`)
+  })
 }
