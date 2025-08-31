@@ -104,10 +104,12 @@ App.show_intro = () => {
   App.intro_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
   App.intro_msg(`Upgrade your ship by destroying other players`)
   App.intro_msg(`Go to the Safe Zone in the center to avoid damage`)
-  App.intro_msg(`The green dots on the minimap represent placed images`)
+  App.intro_msg(`The green dots on the minimap represent images`)
+  App.intro_msg(`The white dots on the minimap represent warps`)
   App.intro_msg(`Press and hold Shift to get a speed boost at the detriment of health`)
   App.intro_msg(`Health regens over time. It regens faster at the Safe Zone`)
   App.intro_msg(`There are warps moving around the map that can be used or destroyed`)
+  App.intro_msg(`The Safe Zone can be locked and unlocked with lasers`)
   App.intro_msg(`Press Enter to self-destruct`)
 }
 
