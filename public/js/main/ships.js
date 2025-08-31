@@ -154,7 +154,6 @@ App.copy_ship = (src, ship = App.ship) => {
       }
     }
 
-
     if (changed && !ship.visible) {
       App.stop_stuff()
     }
