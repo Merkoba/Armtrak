@@ -78,6 +78,7 @@ App.update_warps = () => {
   }
 }
 
-App.on_warps_moved = () => {
+App.on_warps_moved = (data) => {
+  App.warps = data.warps
   App.update_warps()
 }

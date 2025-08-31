@@ -90,6 +90,22 @@ App.update_minimap = () => {
     context.stroke()
   }
 
+  // Placed warps
+  for (let key in App.warps) {
+    let warp = App.warps[key]
+    let x = (warp.x + (App.vars.warp_size / 4)) * scaleX
+    let y = (warp.y + (App.vars.warp_size / 4)) * scaleY
+    let radius = App.dot_radius_small * scaleX
+
+    context.beginPath()
+    context.arc(x, y, radius, 0, 2 * Math.PI, false)
+    context.fillStyle = `#E6E6FA`
+    context.fill()
+    context.lineWidth = 1
+    context.strokeStyle = `#003300`
+    context.stroke()
+  }
+
   // Safe Zone
   if (App.safe_zone_center) {
     let x = App.safe_zone_center.x * scaleX
