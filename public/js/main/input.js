@@ -28,8 +28,12 @@ App.activate_key_detection = () => {
     App.unselect_text()
 
     if (e.key === `Enter`) {
-      App.send_to_chat()
-      return false
+      if (enabled) {
+        App.self_destruct()
+      }
+      else {
+        App.send_to_chat()
+      }
     }
     else if (e.key === `ArrowLeft`) {
       if (App.msg_image_viewer.is_open()) {

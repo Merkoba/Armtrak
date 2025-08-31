@@ -851,30 +851,33 @@ module.exports = (io, App) => {
     }
 
     let outside = !ship.in_safe_zone
-    let warp = App.at_warp(ship)
 
-    if (warp) {
-      if (App.warp(ship, warp)) {
-        return
-      }
+    if (outside) {
+      let warp = App.at_warp(ship)
 
-      App.bounce_ship(ship)
-      return
-    }
+      if (warp) {
+        if (App.warp(ship, warp)) {
+          return
+        }
 
-    let crash = App.check_ship_collision(ship)
-
-    if (crash) {
-      let n = App.random_int(1, 5)
-
-      if (n === 1) {
-        App.ship_crash(ship, crash)
         App.bounce_ship(ship)
         return
       }
-      else if (n === 3) {
-        App.bounce_ship(ship)
-        return
+
+      let crash = App.check_ship_collision(ship)
+
+      if (crash) {
+        let n = App.random_int(1, 5)
+
+        if (n === 1) {
+          App.ship_crash(ship, crash)
+          App.bounce_ship(ship)
+          return
+        }
+        else if (n === 3) {
+          App.bounce_ship(ship)
+          return
+        }
       }
     }
 
@@ -1528,6 +1531,11 @@ module.exports = (io, App) => {
 
   App.self_destruct = (socket, data) => {
     let ship = socket.ak_ship
+
+    if (!ship.visible) {
+      return
+    }
+
     ship.health = 0
 
     ship.visible = false
