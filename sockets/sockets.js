@@ -88,7 +88,7 @@ module.exports = (io, App) => {
     })
 
     socket.on(`self_destruct`, (data) => {
-      App.self_destruct(socket, data)
+      App.self_destruct(socket)
     })
 
     socket.on(`disconnect`, () => {

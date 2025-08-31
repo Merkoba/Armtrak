@@ -1,17 +1,19 @@
+const SECOND = 1000
+const MINUTE = 60 * SECOND
 const tps = (t) => 1000 / t
 
 const SIMULATION_DELAY = tps(60)
 const NETWORK_DELAY = tps(20)
 const REGEN_DELAY = tps(1)
 const BOOST_DELAY = tps(2)
-const WARP_DELAY = 60 * 1000
+const WARP_DELAY = 5 * MINUTE
 
 const MIN_MAX_HEALTH = 100
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
-const REGEN_COOLDOWN = 2 * 1000
+const REGEN_COOLDOWN = 2 * SECOND
 const REGEN_KILLS_LIMIT = 5
 
 const MIN_MAX_SPEED = 1.5
@@ -37,17 +39,18 @@ const LASER_LOCK_NORMAL = 300
 const LASER_LOCK_CHARGE = 600
 
 const ROTATION_STEP = 3
-const RESPAWN_TIME = 5 * 1000
-const INV_TIME = 5 * 1000
+const RESPAWN_TIME = 5 * SECOND
+const INV_TIME = 5 * SECOND
 
-const SAFE_ZONE_RECHARGE = 2 * 1000
+const SAFE_ZONE_RECHARGE = 2 * SECOND
 const REGEN_STEP_WARP = 3
 const WARP_HEALTH = 300
 const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
 const BOOM_ATTACK = 100
 const CRASH_DAMAGE = 25
-const RESPAWN_REST = 2 * 1000
+const RESPAWN_REST = 2 * SECOND
+const EXPLOSION_DISTANCE = 66
 
 module.exports = (io, App) => {
   class Ship {
@@ -272,6 +275,7 @@ module.exports = (io, App) => {
 
     for (let key in App.warps) {
       let warp = App.warps[key]
+      warp.key = key
 
       let coords = App.get_random_coords()
       warp.x = coords[0]
@@ -280,6 +284,8 @@ module.exports = (io, App) => {
       warp.health = WARP_HEALTH
       warp.max_health = WARP_HEALTH
       warp.active = true
+      warp.destroyed = 0
+      warp.warps = 0
     }
   }
 
@@ -486,6 +492,8 @@ module.exports = (io, App) => {
         let coords = App.get_far_coords(warp, 500, App.vars.warp_size)
         warp.x = coords[0]
         warp.y = coords[1]
+        warp.health = WARP_HEALTH
+        warp.active = true
       }
 
       io.sockets.emit(`update`, {
@@ -983,6 +991,7 @@ module.exports = (io, App) => {
       })
     }
 
+    warp.warps += 1
     App.activity = true
     return
   }
@@ -997,14 +1006,7 @@ module.exports = (io, App) => {
     warp.health -= laser.get_dmg()
 
     if (warp.health <= 0) {
-      warp.active = false
-
-      io.sockets.emit(`update`, {
-        type: `warp_destroyed`,
-        ship: laser.ship.to_obj(),
-        warps: App.warps,
-        key,
-      })
+      App.warp_destroyed(key, laser.ship)
     }
     else {
       io.sockets.emit(`update`, {
@@ -1555,7 +1557,7 @@ module.exports = (io, App) => {
     App.activity = true
   }
 
-  App.self_destruct = (socket, data) => {
+  App.self_destruct = (socket) => {
     let ship = socket.ak_ship
 
     if (!ship.visible) {
@@ -1568,12 +1570,12 @@ module.exports = (io, App) => {
     ship.deaths += 1
     ship.self_destroys += 1
 
-    let ships = App.get_nearby_ships(ship, 60)
-
     io.sockets.emit(`update`, {
       type: `self_destroy`,
       ship: ship.to_obj(),
     })
+
+    let ships = App.get_nearby_ships(ship, EXPLOSION_DISTANCE)
 
     for (let p of ships) {
       if (p.in_safe_zone) {
@@ -1584,6 +1586,16 @@ module.exports = (io, App) => {
 
       if (p.health <= 0) {
         App.destroyed(p, ship, `explosion`)
+      }
+    }
+
+    let warps = App.get_nearby_warps(ship, EXPLOSION_DISTANCE)
+
+    for (let w of warps) {
+      w.health -= BOOM_ATTACK
+
+      if (w.health <= 0) {
+        App.warp_destroyed(w.key, ship)
       }
     }
 
@@ -1599,22 +1611,82 @@ module.exports = (io, App) => {
     ship.respawn = true
   }
 
-  App.calc_distance = (x1, y1, x2, y2) => {
-    let deltaX = x2 - x1
-    let deltaY = y2 - y1
-    return Math.sqrt(deltaX * deltaX + deltaY * deltaY)
+  App.calc_edge_distance = (obj1, obj2) => {
+    let dx = Math.abs(obj1.x - obj2.x)
+    let dy = Math.abs(obj1.y - obj2.y)
+    let combined_half_sizes = (obj1.size / 2) + (obj2.size / 2)
+    let gap_x = dx - combined_half_sizes
+    let gap_y = dy - combined_half_sizes
+    let distance_x = Math.max(0, gap_x)
+    let distance_y = Math.max(0, gap_y)
+    return Math.sqrt(distance_x * distance_x + distance_y * distance_y)
   }
 
   App.get_nearby_ships = (target_ship, threshold) => {
-    let nearby_ships = App.ships.filter(ship => {
+    let target = {
+      x: target_ship.x,
+      y: target_ship.y,
+      size: App.vars.ship_width,
+    }
+
+    return App.ships.filter(ship => {
       if (ship.id === target_ship.id) {
         return false
       }
 
-      let distance = App.calc_distance(target_ship.x, target_ship.y, ship.x, ship.y)
+      let other = {
+        x: ship.x,
+        y: ship.y,
+        size: App.vars.ship_width,
+      }
+
+      let distance = App.calc_edge_distance(target, other)
       return distance <= threshold
     })
+  }
 
-    return nearby_ships
+  App.get_nearby_warps = (target_ship, threshold) => {
+    let target = {
+      x: target_ship.x,
+      y: target_ship.y,
+      size: App.vars.ship_width,
+    }
+
+    let warps = App.get_warps_array()
+
+    return warps.filter(warp => {
+      let other = {
+        x: warp.x,
+        y: warp.y,
+        size: App.vars.warp_size,
+      }
+
+      let distance = App.calc_edge_distance(target, other)
+      return distance <= threshold
+    })
+  }
+
+  App.get_warps_array = () => {
+    let warps = []
+
+    for (let key in App.warps) {
+      warps.push(App.warps[key])
+    }
+
+    return warps
+  }
+
+  App.warp_destroyed = (key, ship) => {
+    let warp = App.warps[key]
+    warp.health = 0
+    warp.active = false
+    warp.destroyed += 1
+
+    io.sockets.emit(`update`, {
+      type: `warp_destroyed`,
+      ship: ship.to_obj(),
+      warps: App.warps,
+      key,
+    })
   }
 }

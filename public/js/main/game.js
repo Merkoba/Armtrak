@@ -11,6 +11,10 @@ App.prepare_game = () => {
 }
 
 App.do_game_update = () => {
+  if (!App.started) {
+    return
+  }
+
   App.send_activity()
   App.update_stats()
 
