@@ -1,3 +1,7 @@
+const BIG_WHALE_ICON = `💀`
+const LOW_HEALTH_ICON = `😰`
+const LOW_HEALTH = 30
+
 class Ship {
   constructor(data) {
     this.id = data.id
@@ -36,6 +40,20 @@ App.update_ships = (data) => {
       if (changed.includes(`model`)) {
         App.update_model(ship)
       }
+
+      if (changed.includes(`health`)) {
+        let uname = App.space_word(ship.username)
+
+        if (ship.kills >= 10) {
+          ship.label.text = `${BIG_WHALE_ICON} ${uname}`
+        }
+        else if (ship.health <= LOW_HEALTH) {
+          ship.label.text = `${LOW_HEALTH_ICON} ${uname}`
+        }
+        else {
+          ship.label.text = uname
+        }
+      }
     }
   }
 }
@@ -70,20 +88,14 @@ App.create_ship = (data) => {
   ship.image.gotoAndStop(data.model - 1)
   ship.container.addChild(ship.image)
 
-  // Uncomment this to have a debugging dot:
-  // -----------
-  // let ground_truth_dot = new createjs.Shape()
-  // ground_truth_dot.graphics.beginFill("magenta").drawCircle(0, 0, 4);
-  // ship.container.addChild(ground_truth_dot)
-
-  let label = App.create_label(ship.username)
-  ship.container.addChild(label)
+  ship.label = App.create_label(ship.username)
+  ship.container.addChild(ship.label)
 
   ship.width = App.vars.ship_width
   ship.height = App.vars.ship_height
 
-  label.x = 0
-  label.y = ship.height / 2 + 5
+  ship.label.x = 0
+  ship.label.y = ship.height / 2 + 5
 
   ship.container.x = data.x
   ship.container.y = data.y
