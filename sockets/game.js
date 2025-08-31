@@ -663,16 +663,22 @@ module.exports = (io, App) => {
   }
 
   App.destroyed = (destroyed_ship, destroyer_ship, mode) => {
-    destroyer_ship.health += LASER_HIT
+    if (mode === `laser`) {
+      destroyer_ship.health += LASER_HIT
 
-    if (destroyer_ship.health > destroyer_ship.max_health) {
-      destroyer_ship.health = destroyer_ship.max_health
+      if (destroyer_ship.health > destroyer_ship.max_health) {
+        destroyer_ship.health = destroyer_ship.max_health
+      }
     }
 
     destroyed_ship.visible = false
-    destroyer_ship.kills += 1
     destroyed_ship.deaths += 1
-    App.upgrade(destroyer_ship)
+    destroyed_ship.health = 0
+    destroyer_ship.kills += 1
+
+    if (mode !== `explosion`) {
+      App.upgrade(destroyer_ship)
+    }
 
     io.sockets.emit(`update`, {
       type: `destroyed`,
@@ -859,14 +865,14 @@ module.exports = (io, App) => {
     let crash = App.check_ship_collision(ship)
 
     if (crash) {
-      let n = App.random_int(1, 3)
+      let n = App.random_int(1, 5)
 
       if (n === 1) {
         App.ship_crash(ship, crash)
         App.bounce_ship(ship)
         return
       }
-      else if (n === 2) {
+      else if (n === 3) {
         App.bounce_ship(ship)
         return
       }
@@ -1528,8 +1534,7 @@ module.exports = (io, App) => {
     ship.deaths += 1
     ship.self_destroys += 1
 
-    let ships = App.get_nearby_ships(ship, 50)
-    let obj = ship.to_obj()
+    let ships = App.get_nearby_ships(ship, 60)
 
     io.sockets.emit(`update`, {
       type: `self_destroy`,
@@ -1537,10 +1542,14 @@ module.exports = (io, App) => {
     })
 
     for (let p of ships) {
+      if (p.in_safe_zone) {
+        continue
+      }
+
       p.health -= BOOM_ATTACK
 
       if (p.health <= 0) {
-        App.destroyed(ship, p, `explosion`)
+        App.destroyed(p, ship, `explosion`)
       }
     }
 
