@@ -37,6 +37,7 @@ const RESPAWN_TIME = 5 * 1000
 const INV_TIME = 5 * 1000
 
 const SAFE_ZONE_RECHARGE = 2 * 1000
+const REGEN_STEP_WARP = 3
 
 module.exports = (io, App) => {
   class Ship {
@@ -191,11 +192,36 @@ module.exports = (io, App) => {
 
       return obj
     }
+
+    get_dmg() {
+      if (this.kind === `normal`) {
+        return LASER_HIT
+      }
+
+      if (this.kind === `charge`) {
+        return LASER_HIT_CHARGE
+      }
+    }
   }
 
   App.ships = []
   App.lasers = []
   App.activity = false
+
+  App.warps = {
+    topleft: {
+      health: 100,
+    },
+    bottomright: {
+      health: 100,
+    },
+    topright: {
+      health: 100,
+    },
+    bottomleft: {
+      health: 100,
+    },
+  }
 
   App.create_ship = (socket, data) => {
     socket.ak_ship = new Ship(socket.ak_username, data.model)
@@ -290,6 +316,18 @@ module.exports = (io, App) => {
 
           if (ship.health > ship.max_health) {
             ship.health = ship.max_health
+          }
+        }
+      }
+
+      for (let key in App.warps) {
+        let warp = App.warps[key]
+
+        if (warp.health < 100) {
+          warp.health += REGEN_STEP_WARP
+
+          if (warp.health > 100) {
+            warp.health = 100
           }
         }
       }
@@ -392,29 +430,39 @@ module.exports = (io, App) => {
         if (laser.in_safe_zone) {
           [i, ii] = App.remove_laser(i, ii)
           App.on_safe_zone_hit(laser)
+          continue
         }
-        else {
-          let ship_hit = App.check_ship_collision(laser)
 
-          if (ship_hit) {
-            let can_reflect = (laser.kind === `normal`) &&
-            (ship_hit.boost > 0) && (App.random_int(1, 3) === 3)
+        let ship_hit = App.check_ship_collision(laser)
 
-            if (can_reflect) {
-              App.reflect_laser(ship_hit, laser)
-            }
-            else {
-              App.ship_hit(ship_hit, laser)
+        if (ship_hit) {
+          let can_reflect = (laser.kind === `normal`) &&
+          (ship_hit.boost > 0) && (App.random_int(1, 3) === 3)
 
-              io.sockets.emit(`update`, {
-                type: `laser_hit`,
-                ship_hit: ship_hit.to_obj(),
-                laser: laser.to_obj(),
-              });
-
-              [i, ii] = App.remove_laser(i, ii)
-            }
+          if (can_reflect) {
+            App.reflect_laser(ship_hit, laser)
           }
+          else {
+            App.ship_hit(ship_hit, laser)
+
+            io.sockets.emit(`update`, {
+              type: `laser_hit`,
+              ship_hit: ship_hit.to_obj(),
+              laser: laser.to_obj(),
+            });
+
+            [i, ii] = App.remove_laser(i, ii)
+          }
+
+          continue
+        }
+
+        let warp = App.at_warp(laser)
+
+        if (warp) {
+          App.warps[warp].health -= laser.
+          [i, ii] = App.remove_laser(i, ii)
+          continue
         }
       }
     }
@@ -475,12 +523,7 @@ module.exports = (io, App) => {
 
   App.ship_hit = (ship, laser) => {
     if (ship.visible) {
-      if (laser.kind === `normal`) {
-        ship.health -= LASER_HIT
-      }
-      else if (laser.kind === `charge`) {
-        ship.health -= LASER_HIT_CHARGE
-      }
+      ship.health -= laser.get_dmg()
 
       if (ship.health < 0) {
         ship.health = 0
@@ -694,26 +737,8 @@ module.exports = (io, App) => {
 
     App.activity = true
 
-    let mh = App.vars.bg_height
-    let mw = App.vars.bg_width
-    let cm = App.vars.warp_corner
-
-    if (((ship.x <= cm) && (ship.y <= cm)) ||
-    ((ship.x >= (mw - cm)) && (ship.y >= (mh - cm))) ||
-    ((ship.x <= cm) && (ship.y >= (mh - cm))) ||
-    ((ship.x >= (mw - cm)) && (ship.y <= cm))) {
-      let [rx, ry] = App.get_far_coords(ship, 500, 500)
-      ship.x = rx
-      ship.y = ry
-      ship.rotation = App.random_int(0, 359)
-
-      let socket = App.get_socket_by_username(ship.username)
-
-      if (socket) {
-        socket.emit(`update`, {
-          type: `warp`,
-        })
-      }
+    if (App.at_warp(ship)) {
+      App.warp(ship)
     }
 
     if (ship.x <= 0) {
@@ -733,6 +758,45 @@ module.exports = (io, App) => {
     ship.vy = vy
     ship.update_box()
     App.check_safe_zone_ship(ship)
+  }
+
+  App.at_warp = (thing) => {
+    let mh = App.vars.bg_height
+    let mw = App.vars.bg_width
+    let cm = App.vars.warp_corner
+
+    if ((thing.x <= cm) && (thing.y <= cm)) {
+        return "topleft"
+    }
+    else if ((thing.x >= (mw - cm)) && (thing.y <= cm)) {
+        return "topright"
+    }
+    else if ((thing.x <= cm) && (thing.y >= (mh - cm))) {
+        return "bottomleft"
+    }
+    else if ((thing.x >= (mw - cm)) && (thing.y >= (mh - cm))) {
+        return "bottomright"
+    }
+
+    return ""
+  }
+
+  App.warp = (thing, msg = true) => {
+    let [rx, ry] = App.get_far_coords(thing, 500, 500)
+
+    thing.x = rx
+    thing.y = ry
+    thing.rotation = App.random_int(0, 359)
+
+    if (msg) {
+      let socket = App.get_socket_by_username(thing.username)
+
+      if (socket) {
+        socket.emit(`update`, {
+          type: `warp`,
+        })
+      }
+    }
   }
 
   App.setup_safe_zone = () => {
