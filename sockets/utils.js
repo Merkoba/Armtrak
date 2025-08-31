@@ -151,26 +151,23 @@ module.exports = (io, App) => {
     return color
   }
 
-  App.is_red = (color, options = {}) => {
+  App.is_red = (color) => {
     // --- Default options for what "reddish" means ---
     // You can easily override these when calling the function.
     let config = {
       // Defines the total width of the hue window around red (0/360 degrees).
       // Original was 40. A value of 90 accepts from deep orange to magenta.
-      hue_range: 90,
+      hue_range: 40,
 
       // Minimum saturation (0-1). Prevents grays.
-      min_saturation: 0.15,
+      min_saturation: 0.4,
 
       // Minimum/maximum lightness (0-1). Prevents black and white.
       min_lightness: 0.1,
       max_lightness: 0.9,
-      ...options,
     }
 
-    /**
-     * Parses a color string (HEX or RGB) into an {r, g, b} object.
-     */
+    // Parses a color string (HEX or RGB) into an {r, g, b} object.
     function parse_color(str) {
       if (typeof str !== `string`) {return null}
 
