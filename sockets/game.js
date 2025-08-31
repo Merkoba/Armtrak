@@ -393,6 +393,8 @@ module.exports = (io, App) => {
         }
       }
 
+      let wchange = false
+
       for (let key in App.warps) {
         let warp = App.warps[key]
 
@@ -402,21 +404,20 @@ module.exports = (io, App) => {
 
         if (warp.health < WARP_HEALTH) {
           warp.health += REGEN_STEP_WARP
+          wchange = true
 
           if (warp.health >= WARP_HEALTH) {
             warp.health = WARP_HEALTH
-
-            if (!warp.active) {
-              warp.active = true
-
-              io.sockets.emit(`update`, {
-                type: `warp_activated`,
-                warps: App.warps,
-                key,
-              })
-            }
+            warp.active = true
           }
         }
+      }
+
+      if (wchange) {
+        io.sockets.emit(`update`, {
+          type: `warp_update`,
+          warps: App.warps,
+        })
       }
 
       setTimeout(() => {

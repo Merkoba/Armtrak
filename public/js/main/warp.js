@@ -22,7 +22,7 @@ App.on_warp_destroyed = (data) => {
   App.update_warps()
 }
 
-App.on_warp_activated = (data) => {
+App.on_warp_update = (data) => {
   App.warps = data.warps
   App.update_warps()
 }
@@ -46,14 +46,15 @@ App.update_warps = () => {
   // Loop through each warp/corner
   for (let key in App.warps) {
     let warp = App.warps[key]
+    let damaged = warp.health < (warp.max_health / 2)
     let color
 
     if (warp.active) {
-      if (warp.health > (warp.max_health / 2)) {
-        color = border_color_active
+      if (damaged) {
+        color = border_color_damaged
       }
       else {
-        color = border_color_damaged
+        color = border_color_active
       }
     }
     else {
@@ -67,7 +68,12 @@ App.update_warps = () => {
     let sprite = App.warp_sprites[key]
 
     if (warp.active) {
-      sprite.gotoAndPlay(0)
+      if (damaged) {
+        sprite.gotoAndPlay(`cycle_damaged`)
+      }
+      else {
+        sprite.gotoAndPlay(`cycle_normal`)
+      }
     }
     else {
       sprite.gotoAndStop(3)

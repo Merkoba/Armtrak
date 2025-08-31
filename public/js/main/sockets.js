@@ -79,8 +79,8 @@ App.start_socket = () => {
     else if (data.type === `warp_destroyed`) {
       App.on_warp_destroyed(data)
     }
-    else if (data.type === `warp_activated`) {
-      App.on_warp_activated(data)
+    else if (data.type === `warp_update`) {
+      App.on_warp_update(data)
     }
     else if (data.type === `clear_images`) {
       App.clear_images()

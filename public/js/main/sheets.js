@@ -31,7 +31,8 @@ App.setup_sheets = async () => {
         frames: {width: 72, height: 72, count: 4},
         framerate: 8,
         animations: {
-          cycle: [0, 3, `cycle`, 1],
+          cycle_normal: {frames: [0, 1, 2, 3], next: `cycle_normal`, speed: 0.8},
+          cycle_damaged: {frames: [0, 1, 2, 3], next: `cycle_damaged`, speed: 0.25}
         },
       },
     },
