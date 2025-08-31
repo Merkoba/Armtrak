@@ -74,6 +74,7 @@ App.on_join = (data) => {
   App.update_warps()
   App.update_minimap()
   App.setup_stats()
+  App.setup_self_destruct()
   App.on_player_join(data.username)
   App.config.username = data.username
   App.save_config()
@@ -97,4 +98,14 @@ App.my_thing = (thing) => {
   }
 
   return thing.username === App.ship.username
+}
+
+App.setup_self_destruct = () => {
+  DOM.ev(`#self_destruct`, `click`, () => {
+    App.self_destruct()
+  })
+}
+
+App.self_destruct = () => {
+  App.socket.emit(`self_destruct`, {})
 }

@@ -80,6 +80,11 @@ App.on_destroyed = (data) => {
   App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
 }
 
+App.on_self_destroy = (data) => {
+  App.show_explosion(data.ship.x, data.ship.y)
+  App.chat_msg(`💣 ${data.ship.username} went BOOM`)
+}
+
 App.stop_stuff = () => {
   App.cancel_space_charge()
   App.stop_boost_sound()

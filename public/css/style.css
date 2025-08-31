@@ -162,6 +162,7 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	flex-direction: row;
 	gap: 0.2rem;
 	align-items: center;
+	box-sizing: content-box;
 }
 
 #chat_input {
@@ -175,6 +176,7 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	flex-shrink: 1;
 	flex-grow: 1;
 	height: 2rem;
+	min-width: 4rem;
 }
 
 #upload_image {
@@ -194,6 +196,25 @@ a.chat:link, a.chat:visited, a.chat:hover {
 
 #upload_image:hover {
 	background-color: rgb(109, 67, 198);
+}
+
+#self_destruct {
+	color: white;
+	flex-shrink: 0;
+	flex-grow: 0;
+	background-color: rgb(108, 79, 115);
+	padding-left: 0.5rem;
+	padding-right: 0.5rem;
+	user-select: none;
+	cursor: pointer;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+#self_destruct:hover {
+	background-color: rgb(138, 88, 151);
 }
 
 iframe {

@@ -94,6 +94,7 @@ module.exports = (io, App) => {
       this.lasers_hit_total = 0
       this.respawn = false
       this.damage_date = Date.now()
+      this.self_destroys = 0
 
       this.calc_velocities()
       this.update_box()
@@ -516,18 +517,6 @@ module.exports = (io, App) => {
         laser.check_safe_zone()
 
         if (laser.in_safe_zone) {
-          // --- BEGIN DEBUG CODE ---
-          const dx = laser.x - App.safe_zone.centerX;
-          const dy = laser.y - App.safe_zone.centerY;
-          const distance = Math.sqrt(dx * dx + dy * dy);
-
-          console.log("--- SAFE ZONE COLLISION ---");
-          console.log(`Laser is at { x: ${Math.round(laser.x)}, y: ${Math.round(laser.y)} }`);
-          console.log(`Distance from center: ${distance}`);
-          console.log(`Safe Zone Radius is: ${App.safe_zone.radius}`);
-          console.log("---------------------------");
-          // --- END DEBUG CODE ---
-
           [i, ii] = App.remove_laser(i, ii)
           App.on_safe_zone_hit(laser)
           continue
@@ -658,10 +647,7 @@ module.exports = (io, App) => {
       kills: laser.ship.kills,
     })
 
-    ship.lasers_fired = 0
-    ship.lasers_hit = 0
-    ship.killed_time = Date.now()
-    ship.respawn = true
+    App.reset_ship(ship)
   }
 
   App.get_random_coords = () => {
@@ -1478,5 +1464,28 @@ module.exports = (io, App) => {
     }
 
     App.activity = true
+  }
+
+  App.self_destruct = (socket, data) => {
+    let ship = socket.ak_ship
+    ship.health = 0
+
+    ship.visible = false
+    ship.deaths += 1
+    ship.self_destroys += 1
+
+    io.sockets.emit(`update`, {
+      type: `self_destroy`,
+      ship: ship.to_obj(),
+    })
+
+    App.reset_ship(ship)
+  }
+
+  App.reset_ship = (ship) => {
+    ship.lasers_fired = 0
+    ship.lasers_hit = 0
+    ship.killed_time = Date.now()
+    ship.respawn = true
   }
 }

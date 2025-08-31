@@ -49,6 +49,9 @@ App.start_socket = () => {
     else if (data.type === `destroyed`) {
       App.on_destroyed(data)
     }
+    else if (data.type === `self_destroy`) {
+      App.on_self_destroy(data)
+    }
     else if (data.type === `respawn`) {
       App.on_respawn(data)
     }
