@@ -180,3 +180,9 @@ App.get_ship_coords = () => {
   let y = App.ship.container.y + (App.ship.height / 2)
   return [x, y]
 }
+
+App.on_bounce = (data) => {
+  App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
+    App.bounce_sound_effect()
+  })
+}

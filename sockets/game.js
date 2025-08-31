@@ -781,8 +781,8 @@ module.exports = (io, App) => {
     if (socket) {
       socket.emit(`update`, {
         type: `upgrade`,
-        what,
         ship: ship.to_obj(),
+        what,
       })
     }
 
@@ -808,10 +808,6 @@ module.exports = (io, App) => {
     let vy = ship.vy
 
     if ((vx === 0) && (vy === 0)) {
-      return
-    }
-
-    if (ship.in_safe_zone && App.safe_zone.locked) {
       return
     }
 
@@ -921,7 +917,7 @@ module.exports = (io, App) => {
 
       io.sockets.emit(`update`, {
         type: `warp_destroyed`,
-        ship: laser.ship,
+        ship: laser.ship.to_obj(),
         warps: App.warps,
         key,
       })
@@ -929,7 +925,7 @@ module.exports = (io, App) => {
     else {
       io.sockets.emit(`update`, {
         type: `warp_hit`,
-        ship: laser.ship,
+        ship: laser.ship.to_obj(),
         warps: App.warps,
         key,
       })
@@ -949,8 +945,6 @@ module.exports = (io, App) => {
     App.safe_zone.charge_date = Date.now()
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
-    App.safe_zone.color = App.get_random_color()
-    App.safe_zone.locked = App.is_red(App.safe_zone.color)
   }
 
   App.check_ship_collision = (laser) => {
@@ -1386,13 +1380,11 @@ module.exports = (io, App) => {
   App.on_safe_zone_hit = (laser) => {
     if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
       App.safe_zone.hit_date = Date.now()
-      App.safe_zone.color = App.get_random_color()
-      App.safe_zone.locked = App.is_red(App.safe_zone.color)
+      App.safe_zone.locked = !App.safe_zone.locked
 
       io.sockets.emit(`update`, {
         type: `laser_hit_safe_zone`,
         laser: laser.to_obj(),
-        color: App.safe_zone.color,
         locked: App.safe_zone.locked,
       })
     }
@@ -1467,8 +1459,9 @@ module.exports = (io, App) => {
     let socket = App.get_socket_by_username(ship.username)
 
     if (socket) {
-      socket.emit(`update`, {
+      io.socket.emit(`update`, {
         type: `bounce`,
+        ship: ship.to_obj(),
       })
     }
 

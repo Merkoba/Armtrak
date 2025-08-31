@@ -24,7 +24,6 @@ App.volume = 100
 App.stats_enabled = false
 App.hit_rate = 0
 App.started = false
-App.safe_zone_color = ``
 App.safe_zone_locked = false
 App.last_msg = ``
 App.msg_counter = 0

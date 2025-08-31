@@ -5,13 +5,14 @@ App.show_safe_zone = () => {
   let stage_centerX = App.vars.bg_width / 2
   let stage_centerY = App.vars.bg_height / 2
   let radius = image_height / 2
+  let color = App.get_safe_zone_color()
 
   // 2. Create the circle
   let circle_radius = radius + App.vars.safe_zone_border
 
   let circle = new createjs.Shape()
   // The circle's registration point is its center (0, 0)
-  circle.graphics.beginFill(App.safe_zone_color).drawCircle(0, 0, circle_radius)
+  circle.graphics.beginFill(color).drawCircle(0, 0, circle_radius)
 
   // 3. Position the circle's center directly at the stage's center
   circle.x = stage_centerX
@@ -32,24 +33,32 @@ App.show_safe_zone = () => {
   App.add_to_stage(App.safe_zone, `zone`)
 }
 
-App.change_safe_zone_color = () => {
+App.on_laser_hit_safe_zone = (data) => {
+  App.remove_laser(data.laser.id)
+  App.safe_zone_locked = data.locked
+  App.update_safe_zone_color()
+}
+
+App.update_safe_zone_color = () => {
+  let color = App.get_safe_zone_color()
+
   if (App.safe_zone_border) {
     App.safe_zone_border.graphics.clear()
-    let color = App.safe_zone_color
     let radius = App.safe_zone_border_radius
     App.safe_zone_border.graphics.beginFill(color).drawCircle(0, 0, radius)
     App.stage.update()
   }
 }
 
-App.on_laser_hit_safe_zone = (data) => {
-  App.remove_laser(data.laser.id)
-  App.safe_zone_color = data.color
-  App.change_safe_zone_color()
+App.get_safe_zone_color = () => {
+  let color
 
-  if (data.locked && !App.safe_zone_locked) {
-    App.chat_msg(`🌇 The safe zone is locked!`)
+  if (App.safe_zone_locked) {
+    color = `red`
+  }
+  else {
+    color = `green`
   }
 
-  App.safe_zone_locked = data.locked
+  return color
 }

@@ -68,7 +68,6 @@ App.on_join = (data) => {
   App.username = data.username
   App.youtube = data.youtube
   App.warps = data.warps
-  App.safe_zone_color = data.safe_zone_color
   App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()
   App.ship = App.create_ship(data.ship)
@@ -98,8 +97,4 @@ App.my_thing = (thing) => {
   }
 
   return thing.username === App.ship.username
-}
-
-App.on_bounce = (data) => {
-  App.bounce_sound_effect()
 }
