@@ -143,7 +143,7 @@ App.clean_string = (s) => {
     return ``
   }
 
-  return s.replace(/</g, ``).trim().replace(/\s+/g, ` `)
+  return s.replace(/</g, `&lt;`).trim().replace(/\s+/g, ` `)
 }
 
 App.padnum = (num, amount = 3) => {

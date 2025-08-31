@@ -7,7 +7,7 @@ App.activate_key_detection = () => {
   })
 
   DOM.ev(document, `keydown`, (e) => {
-    if (!App.started || !App.ship.visible) {
+    if (!App.started) {
       return
     }
 
@@ -82,7 +82,7 @@ App.activate_key_detection = () => {
   })
 
   DOM.ev(document, `keyup`, (e) => {
-    if (!App.started || !App.ship.visible) {
+    if (!App.started) {
       return
     }
 
@@ -134,7 +134,7 @@ App.activate_key_detection = () => {
 }
 
 App.start_space_charge = () => {
-  if (App.ship.in_safe_zone) {
+  if (App.ship.in_safe_zone || !App.ship.visible) {
     App.cancel_space_charge()
     return
   }
