@@ -54,10 +54,10 @@ App.get_safe_zone_color = () => {
   let color
 
   if (App.safe_zone_locked) {
-    color = `red`
+    color = `#FF6666`
   }
   else {
-    color = `green`
+    color = `#66FF66`
   }
 
   return color

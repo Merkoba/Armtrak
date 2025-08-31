@@ -1459,7 +1459,7 @@ module.exports = (io, App) => {
     let socket = App.get_socket_by_username(ship.username)
 
     if (socket) {
-      io.socket.emit(`update`, {
+      io.sockets.emit(`update`, {
         type: `bounce`,
         ship: ship.to_obj(),
       })

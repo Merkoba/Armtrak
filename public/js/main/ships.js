@@ -182,7 +182,7 @@ App.get_ship_coords = () => {
 }
 
 App.on_bounce = (data) => {
-  App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
+  App.nearby_sound(data.ship.x, data.ship.y, () => {
     App.bounce_sound_effect()
   })
 }
