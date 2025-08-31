@@ -41,6 +41,7 @@ const SAFE_ZONE_RECHARGE = 2 * 1000
 const REGEN_STEP_WARP = 3
 const WARP_HEALTH = 300
 const BASE_HEALTH = 100
+const SAFE_ZONE_LOCK = 1000
 
 module.exports = (io, App) => {
   class Ship {
@@ -903,7 +904,8 @@ module.exports = (io, App) => {
     App.safe_zone.centerX = App.vars.bg_width / 2
     App.safe_zone.centerY = App.vars.bg_height / 2
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
-    App.safe_zone_charge_date = Date.now()
+    App.safe_zone.charge_date = Date.now()
+    App.safe_zone.hit_date = Date.now()
   }
 
   App.check_ship_collision = (laser) => {
@@ -1337,14 +1339,16 @@ module.exports = (io, App) => {
   }
 
   App.on_safe_zone_hit = (laser) => {
-    io.sockets.emit(`update`, {
-      type: `laser_hit_safe_zone`,
-      laser: laser.to_obj(),
-      safe_zone_color: App.get_random_color(),
-    })
+    if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
+      io.sockets.emit(`update`, {
+        type: `laser_hit_safe_zone`,
+        laser: laser.to_obj(),
+        safe_zone_color: App.get_random_color(),
+      })
+    }
 
     if (laser.kind === `charge`) {
-      let charged = (Date.now() - App.safe_zone_charge_date) > SAFE_ZONE_RECHARGE
+      let charged = (Date.now() - App.safe_zone.charge_date) > SAFE_ZONE_RECHARGE
 
       if (charged) {
         App.safe_zone_lasers(laser)
@@ -1405,6 +1409,6 @@ module.exports = (io, App) => {
     }
 
     App.send_lasers(laser.ship, lasers)
-    App.safe_zone_charge_date = Date.now()
+    App.safe_zone.charge_date = Date.now()
   }
 }
