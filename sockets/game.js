@@ -10,6 +10,8 @@ const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
+const REGEN_COOLDOWN = 2 * 1000
+const REGEN_KILLS_LIMIT = 5
 
 const MIN_MAX_SPEED = 1.5
 const MAX_MAX_SPEED = 1.8
@@ -91,6 +93,7 @@ module.exports = (io, App) => {
       this.lasers_fired_total = 0
       this.lasers_hit_total = 0
       this.respawn = false
+      this.damage_date = Date.now()
 
       this.calc_velocities()
       this.update_box()
@@ -161,6 +164,21 @@ module.exports = (io, App) => {
       this.vx = velocities[0]
       this.vy = velocities[1]
     }
+
+    bounce() {
+      this.rotation += 180
+      this.speed = this.max_speed
+      this.calc_velocities()
+      this.x += this.vx * 18
+      this.y += this.vy * 18
+      this.check_safe_zone()
+    }
+
+    check_safe_zone() {
+      let dx = this.x + (this.width / 2) - App.safe_zone.centerX
+      let dy = this.y + (this.height / 2) - App.safe_zone.centerY
+      this.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
+    }
   }
 
   class Laser {
@@ -216,6 +234,12 @@ module.exports = (io, App) => {
       let velocities = App.get_vector_velocities(this)
       this.vx = velocities[0]
       this.vy = velocities[1]
+    }
+
+    check_safe_zone() {
+      let dx = this.x - App.safe_zone.centerX
+      let dy = this.y - App.safe_zone.centerY
+      this.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
     }
   }
 
@@ -338,13 +362,25 @@ module.exports = (io, App) => {
           continue
         }
 
+        if ((Date.now() - ship.damage_date) < REGEN_COOLDOWN) {
+          continue
+        }
+
+        let step
+
         if (ship.health < ship.max_health) {
           if (ship.in_safe_zone) {
-            ship.health += REGEN_STEP_EXTRA
+            step = REGEN_STEP_EXTRA
           }
           else {
-            ship.health += REGEN_STEP
+            step = REGEN_STEP
           }
+
+          if (ship.kills >= REGEN_KILLS_LIMIT) {
+            step = parseInt(step / 2)
+          }
+
+          ship.health += step
 
           if (ship.health > ship.max_health) {
             ship.health = ship.max_health
@@ -471,7 +507,7 @@ module.exports = (io, App) => {
   App.check_lasers = () => {
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
-        App.check_safe_zone_laser(laser)
+        laser.check_safe_zone()
 
         if (laser.in_safe_zone) {
           [i, ii] = App.remove_laser(i, ii)
@@ -570,6 +606,7 @@ module.exports = (io, App) => {
   App.ship_hit = (ship, laser) => {
     if (ship.visible) {
       ship.health -= laser.get_dmg()
+      ship.damage_date = Date.now()
 
       if (ship.health < 0) {
         ship.health = 0
@@ -758,18 +795,6 @@ module.exports = (io, App) => {
     ship.laser_level += LASER_UPGRADE_STEP
   }
 
-  App.check_safe_zone_ship = (ship) => {
-    let dx = ship.x + (ship.width / 2) - App.safe_zone.centerX
-    let dy = ship.y + (ship.height / 2) - App.safe_zone.centerY
-    ship.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
-  }
-
-  App.check_safe_zone_laser = (laser) => {
-    let dx = laser.x - App.safe_zone.centerX
-    let dy = laser.y - App.safe_zone.centerY
-    laser.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
-  }
-
   App.move_ship = (ship) => {
     ship.calc_velocities()
 
@@ -780,6 +805,11 @@ module.exports = (io, App) => {
       return
     }
 
+    if (ship.in_safe_zone && App.safe_zone.locked)  {
+      return
+    }
+
+    let outside = !ship.in_safe_zone
     let warp = App.at_warp(ship)
 
     if (warp) {
@@ -787,10 +817,8 @@ module.exports = (io, App) => {
         return
       }
 
-      ship.rotation += 180
-      ship.calc_velocities()
-      ship.x += ship.vx * 10
-      ship.y += ship.vy * 10
+      App.activity = true
+      ship.bounce()
       return
     }
 
@@ -818,7 +846,13 @@ module.exports = (io, App) => {
     ship.vx = vx
     ship.vy = vy
     ship.update_box()
-    App.check_safe_zone_ship(ship)
+    ship.check_safe_zone()
+
+    if (ship.in_safe_zone && outside && App.safe_zone.locked) {
+      ship.bounce()
+      App.activity = true
+      return
+    }
   }
 
   App.at_warp = (thing) => {
@@ -906,6 +940,9 @@ module.exports = (io, App) => {
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
     App.safe_zone.charge_date = Date.now()
     App.safe_zone.hit_date = Date.now()
+    App.safe_zone.locked = false
+    App.safe_zone.color = App.get_random_color()
+    App.safe_zone.locked = App.is_red(App.safe_zone.color)
   }
 
   App.check_ship_collision = (laser) => {
@@ -941,7 +978,7 @@ module.exports = (io, App) => {
   }
 
   App.fire_laser = (ship) => {
-    if (!ship.visible || ship.in_safe_zone || ship.boost) {
+    if (!ship.visible || ship.in_safe_zone) {
       return false
     }
 
@@ -1341,11 +1378,14 @@ module.exports = (io, App) => {
   App.on_safe_zone_hit = (laser) => {
     if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
       App.safe_zone.hit_date = Date.now()
+      App.safe_zone.color = App.get_random_color()
+      App.safe_zone.locked = App.is_red(App.safe_zone.color)
 
       io.sockets.emit(`update`, {
         type: `laser_hit_safe_zone`,
         laser: laser.to_obj(),
-        safe_zone_color: App.get_random_color(),
+        color: App.safe_zone.color,
+        locked: App.safe_zone.locked,
       })
     }
 

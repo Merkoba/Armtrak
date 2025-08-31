@@ -24,6 +24,8 @@ App.volume = 100
 App.stats_enabled = false
 App.hit_rate = 0
 App.started = false
+App.safe_zone_color = ``
+App.safe_zone_locked = false
 
 App.init = async () => {
   App.get_config()
