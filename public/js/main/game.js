@@ -77,12 +77,18 @@ App.on_destroyed = (data) => {
   let u1 = d.username
   let u2 = dd.username
   App.show_explosion(dd.x, dd.y)
-  App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
+
+  if (data.mode === `laser`) {
+    App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
+  }
+  else if (data.mode === `explosion`) {
+    App.chat_msg(`❤️‍🔥 ${u1} OBLITERATED ${u2}${kills}`)
+  }
 }
 
 App.on_self_destroy = (data) => {
   App.show_explosion(data.ship.x, data.ship.y)
-  App.chat_msg(`💣 ${data.ship.username} went BOOM`)
+  App.chat_msg(`🤪 ${data.ship.username} went crazy`)
 }
 
 App.stop_stuff = () => {

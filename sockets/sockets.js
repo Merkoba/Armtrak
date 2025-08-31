@@ -93,7 +93,7 @@ module.exports = (io, App) => {
 
     socket.on(`disconnect`, () => {
       if (socket.ak_username !== undefined) {
-        App.remove_ship(socket)
+        App.remove_ship(socket.ak_username)
 
         io.sockets.emit(`update`, {
           type: `disconnection`,

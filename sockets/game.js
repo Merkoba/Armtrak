@@ -44,6 +44,7 @@ const REGEN_STEP_WARP = 3
 const WARP_HEALTH = 300
 const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
+const BOOM_ATTACK = 100
 
 module.exports = (io, App) => {
   class Ship {
@@ -289,9 +290,9 @@ module.exports = (io, App) => {
     App.activity = true
   }
 
-  App.remove_ship = (socket) => {
+  App.remove_ship = (uname) => {
     for (let [i, ship] of App.ships.entries()) {
-      if (ship.username === socket.ak_username) {
+      if (ship.username === uname) {
         App.ships.splice(i, 1)
         return
       }
@@ -645,6 +646,7 @@ module.exports = (io, App) => {
       destroyer_ship: laser.ship.to_obj(),
       destroyed_ship: ship.to_obj(),
       kills: laser.ship.kills,
+      mode: `laser`,
     })
 
     App.reset_ship(ship)
@@ -1474,11 +1476,33 @@ module.exports = (io, App) => {
     ship.deaths += 1
     ship.self_destroys += 1
 
+    let ships = App.get_nearby_ships(ship, 50)
+    let obj = ship.to_obj()
+
     io.sockets.emit(`update`, {
       type: `self_destroy`,
       ship: ship.to_obj(),
     })
 
+    for (let p of ships) {
+      p.health -= BOOM_ATTACK
+
+      if (p.health <= 0) {
+        p.visible = false
+
+        io.sockets.emit(`update`, {
+          type: `destroyed`,
+          destroyed_ship: p.to_obj(),
+          destroyer_ship: obj,
+          kills: ship.kills,
+          mode: `explosion`,
+        })
+
+        App.reset_ship(p)
+      }
+    }
+
+    App.activity = true
     App.reset_ship(ship)
   }
 
@@ -1487,5 +1511,24 @@ module.exports = (io, App) => {
     ship.lasers_hit = 0
     ship.killed_time = Date.now()
     ship.respawn = true
+  }
+
+  App.calc_distance = (x1, y1, x2, y2) => {
+    let deltaX = x2 - x1
+    let deltaY = y2 - y1
+    return Math.sqrt(deltaX * deltaX + deltaY * deltaY)
+  }
+
+  App.get_nearby_ships = (target_ship, threshold) => {
+    let nearby_ships = App.ships.filter(ship => {
+      if (ship.id === target_ship.id) {
+        return false
+      }
+
+      let distance = App.calc_distance(target_ship.x, target_ship.y, ship.x, ship.y)
+      return distance <= threshold
+    })
+
+    return nearby_ships
   }
 }
