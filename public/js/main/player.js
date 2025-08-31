@@ -69,6 +69,7 @@ App.on_join = (data) => {
   App.youtube = data.youtube
   App.warps = data.warps
   App.safe_zone_color = data.safe_zone_color
+  App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()
   App.ship = App.create_ship(data.ship)
   App.update_warps()

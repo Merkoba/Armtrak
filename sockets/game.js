@@ -169,8 +169,8 @@ module.exports = (io, App) => {
       this.rotation += 180
       this.speed = this.max_speed
       this.calc_velocities()
-      this.x += this.vx * 18
-      this.y += this.vy * 18
+      this.x += this.vx * 10
+      this.y += this.vy * 10
       this.check_safe_zone()
     }
 
