@@ -107,9 +107,11 @@ module.exports = (io, App) => {
       this.crashes = 0
       this.crashes_total = 0
       this.boom_charge = 0
+      this.speed_level = 0
 
       this.calc_velocities()
       this.update_box()
+      this.get_speed_level()
       this.set_model_mode(model_mode)
       this.update_model()
 
@@ -191,6 +193,10 @@ module.exports = (io, App) => {
       let dx = this.x - App.safe_zone.centerX
       let dy = this.y - App.safe_zone.centerY
       this.in_safe_zone = (dx * dx + dy * dy) < App.safe_zone.radius_squared
+    }
+
+    get_speed_level() {
+      this.speed_level = this.max_speed / MIN_MAX_SPEED
     }
   }
 
@@ -858,6 +864,7 @@ module.exports = (io, App) => {
 
   App.increase_max_speed = (ship) => {
     ship.max_speed += SPEED_UPGRADE_STEP
+    this.get_speed_level()
   }
 
   App.increase_laser_level = (ship) => {

@@ -26,7 +26,7 @@ App.update_hud = () => {
 
   let health = App.padnum(App.ship.health, 3)
   let booster = App.padnum(App.ship.booster, 3)
-  let speed = App.ship.max_speed + App.ship.boost
+  let speed = App.ship.speed_level + App.ship.boost
   DOM.el(`#health`).innerText = `Health: ${health}/${App.ship.max_health}`
   DOM.el(`#max_speed`).innerText = speed.toFixed(2)
   DOM.el(`#booster`).innerText = booster
