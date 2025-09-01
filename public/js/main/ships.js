@@ -1,6 +1,5 @@
 const BIG_WHALE_ICON = `💀`
 const LOW_HEALTH_ICON = `😰`
-const LOW_HEALTH = 30
 
 class Ship {
   constructor(data) {
@@ -47,7 +46,7 @@ App.update_ships = (data) => {
         if (ship.kills >= 10) {
           ship.label.text = `${BIG_WHALE_ICON} ${uname}`
         }
-        else if (ship.health <= LOW_HEALTH) {
+        else if (ship.health <= App.vars.low_health) {
           ship.label.text = `${LOW_HEALTH_ICON} ${uname}`
         }
         else {

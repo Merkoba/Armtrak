@@ -359,3 +359,96 @@ App.nearby_sound = (x, y, callback) => {
 App.stop_charge_sound = () => {
   App.stop_audio(`charge`)
 }
+
+App.start_boom_sound = () => {
+  if (!App.config.sound || App.destruction_nodes) {
+    return
+  }
+
+  if (App.audio_context.state === `suspended`) {
+    App.audio_context.resume()
+  }
+
+  let now = App.audio_context.currentTime
+  let duration = 3.0
+
+  // 2. Master Gain for the Crescendo
+  let master_gain = App.audio_context.createGain()
+  // Start at a very low volume to avoid clicks. Use exponentialRamp for a natural-sounding buildup.
+  master_gain.gain.setValueAtTime(0.0001, now)
+  master_gain.gain.exponentialRampToValueAtTime(0.3, now + duration) // Ramp to 50% volume
+  master_gain.connect(App.audio_context.destination)
+
+  // 3. Layer 1: The Unstable Core (Detuned Sawtooth Waves)
+  // Oscillator A
+  let osc1 = App.audio_context.createOscillator()
+  osc1.type = `triangle`
+  osc1.frequency.setValueAtTime(100, now) // Start low
+  osc1.frequency.exponentialRampToValueAtTime(500, now + duration) // Ramp up in pitch
+  osc1.connect(master_gain)
+
+  // Oscillator B (Slightly detuned to create a dangerous "beating" effect)
+  let osc2 = App.audio_context.createOscillator()
+  osc2.type = `sawtooth`
+  osc2.frequency.setValueAtTime(102, now) // Start slightly higher than osc1
+  osc2.frequency.exponentialRampToValueAtTime(505, now + duration) // End slightly higher
+  osc2.connect(master_gain)
+
+  // 4. Layer 2: The Rising Hiss (Filtered White Noise)
+  let bufferSize = App.audio_context.sampleRate * 2
+  let noiseBuffer = App.audio_context.createBuffer(1, bufferSize, App.audio_context.sampleRate)
+  let output = noiseBuffer.getChannelData(0)
+
+  for (let i = 0; i < bufferSize; i++) {
+    output[i] = Math.random() * 2 - 1
+  }
+
+  let noiseSource = App.audio_context.createBufferSource()
+  noiseSource.buffer = noiseBuffer
+  noiseSource.loop = true
+
+  let noiseFilter = App.audio_context.createBiquadFilter()
+  noiseFilter.type = `lowpass`
+  noiseFilter.Q.value = 1 // A neutral resonance
+  noiseFilter.frequency.setValueAtTime(400, now) // Start as a muffled hiss
+  noiseFilter.frequency.exponentialRampToValueAtTime(4000, now + duration) // Open up to a bright hiss
+
+  noiseSource.connect(noiseFilter)
+  noiseFilter.connect(master_gain)
+
+  // 5. Start and Stop Timing
+  osc1.start(now)
+  osc2.start(now)
+  noiseSource.start(now)
+
+  osc1.stop(now + duration)
+  osc2.stop(now + duration)
+  noiseSource.stop(now + duration)
+
+  // Store nodes for manual stopping
+  App.destruction_nodes = {osc1, osc2, noiseSource, master_gain}
+
+  // Clean up the reference after the sound has finished playing
+  setTimeout(() => {
+    App.destruction_nodes = null
+  }, duration * 1000)
+}
+
+App.stop_boom_sound = () => {
+  if (!App.destruction_nodes) {
+    return
+  }
+
+  let now = App.audio_context.currentTime
+  let fadeOutDuration = 0.1 // Quick fade
+
+  let {master_gain, osc1, osc2, noiseSource} = App.destruction_nodes
+  master_gain.gain.cancelScheduledValues(now)
+  master_gain.gain.linearRampToValueAtTime(0, now + fadeOutDuration)
+
+  osc1.stop(now + fadeOutDuration)
+  osc2.stop(now + fadeOutDuration)
+  noiseSource.stop(now + fadeOutDuration)
+
+  App.destruction_nodes = null
+}

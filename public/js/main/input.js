@@ -1,5 +1,6 @@
 const SPACE_PRESS_DELAY = 225
 const SPACE_CHARGE_DEB_DELAY = 200
+const BOOM_CHARGE_DEB_DELAY = 200
 
 App.activate_key_detection = () => {
   DOM.ev(`#canvas`, `click`, () => {
@@ -30,6 +31,7 @@ App.activate_key_detection = () => {
     if (e.key === `Enter`) {
       if (enabled) {
         App.enter_press = true
+        App.start_boom_charge()
       }
       else {
         App.send_to_chat()
@@ -92,6 +94,7 @@ App.activate_key_detection = () => {
 
     if (e.key === `Enter`) {
       App.enter_press = false
+      App.stop_boom_sound()
     }
     else if (e.key === `ArrowLeft`) {
       App.left_arrow = false
@@ -132,6 +135,15 @@ App.activate_key_detection = () => {
     App.activity = true
     App.play_audio(`charge`)
   }, SPACE_CHARGE_DEB_DELAY)
+
+  App.boom_charge_debouncer = App.create_debouncer(() => {
+    if (App.ship.health > App.vars.low_health) {
+      App.cancel_boom_charge()
+      return
+    }
+
+    App.start_boom_sound()
+  }, BOOM_CHARGE_DEB_DELAY)
 }
 
 App.start_space_charge = () => {
@@ -149,6 +161,19 @@ App.cancel_space_charge = () => {
   App.space_press_date = Date.now()
   App.space_press = false
   App.stop_charge_sound()
+}
+
+App.start_boom_charge = () => {
+  if (App.ship.in_safe_zone || !App.ship.visible) {
+    App.cancel_boom_charge()
+    return
+  }
+
+  App.boom_charge_debouncer.call()
+}
+
+App.cancel_boom_charge = () => {
+  App.boom_charge_debouncer.cancel()
 }
 
 App.setup_clicks = () => {

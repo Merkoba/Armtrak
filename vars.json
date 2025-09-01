@@ -19,5 +19,6 @@
     "safe_zone_height": 150,
     "safe_zone_border": 5,
     "warp_size": 80,
-    "num_warps": 4
+    "num_warps": 4,
+    "low_health": 30
 }

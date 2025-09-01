@@ -53,7 +53,6 @@ const RESPAWN_REST = 2 * SECOND
 const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 const BOOM_THRESHOLD = 3
-const BOOM_HEALTH = 30
 
 module.exports = (io, App) => {
   class Ship {
@@ -486,7 +485,7 @@ module.exports = (io, App) => {
         }
 
         if (ship.enter_press) {
-          if (ship.health <= BOOM_HEALTH) {
+          if (ship.health <= App.vars.low_health) {
             ship.boom_charge += 1
 
             if (ship.boom_charge >= BOOM_THRESHOLD) {
