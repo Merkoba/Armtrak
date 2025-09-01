@@ -29,7 +29,7 @@ App.activate_key_detection = () => {
 
     if (e.key === `Enter`) {
       if (enabled) {
-        App.self_destruct()
+        App.enter_press = true
       }
       else {
         App.send_to_chat()
@@ -90,7 +90,10 @@ App.activate_key_detection = () => {
       return
     }
 
-    if (e.key === `ArrowLeft`) {
+    if (e.key === `Enter`) {
+      App.enter_press = false
+    }
+    else if (e.key === `ArrowLeft`) {
       App.left_arrow = false
     }
     else if (e.key === `ArrowUp`) {
@@ -268,6 +271,7 @@ App.reset_arrows = () => {
   App.down_arrow = false
   App.space_press = false
   App.shift_press = false
+  App.enter_press = false
   App.activity = true
 }
 

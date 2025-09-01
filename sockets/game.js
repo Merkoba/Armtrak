@@ -6,6 +6,7 @@ const SIMULATION_DELAY = tps(60)
 const NETWORK_DELAY = tps(20)
 const REGEN_DELAY = tps(1)
 const BOOST_DELAY = tps(2)
+const BOOM_DELAY = tps(1)
 const WARP_DELAY = 5 * MINUTE
 
 const MIN_MAX_HEALTH = 100
@@ -43,14 +44,16 @@ const RESPAWN_TIME = 5 * SECOND
 const INV_TIME = 5 * SECOND
 
 const SAFE_ZONE_RECHARGE = 2 * SECOND
-const REGEN_STEP_WARP = 3
 const WARP_HEALTH = 300
 const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
-const BOOM_ATTACK = 100
 const CRASH_DAMAGE = 25
 const RESPAWN_REST = 2 * SECOND
-const EXPLOSION_DISTANCE = 66
+
+const BOOM_ATTACK = 80
+const BOOM_DISTANCE = 50
+const BOOM_THRESHOLD = 3
+const BOOM_HEALTH = 30
 
 module.exports = (io, App) => {
   class Ship {
@@ -78,6 +81,7 @@ module.exports = (io, App) => {
       this.right_arrow = false
       this.space_press = false
       this.shift_press = false
+      this.enter_press = false
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
       this.max_speed = MIN_MAX_SPEED
@@ -104,6 +108,7 @@ module.exports = (io, App) => {
       this.self_destructs = 0
       this.crashes = 0
       this.crashes_total = 0
+      this.boom_charge = 0
 
       this.calc_velocities()
       this.update_box()
@@ -313,6 +318,7 @@ module.exports = (io, App) => {
     App.start_regen_loop()
     App.start_boost_loop()
     App.start_warp_loop()
+    App.start_boom_loop()
   }
 
   App.start_game_loop = () => {
@@ -402,33 +408,6 @@ module.exports = (io, App) => {
         }
       }
 
-      let wchange = false
-
-      for (let key in App.warps) {
-        let warp = App.warps[key]
-
-        if (warp.active) {
-          continue
-        }
-
-        if (warp.health < WARP_HEALTH) {
-          warp.health += REGEN_STEP_WARP
-          wchange = true
-
-          if (warp.health >= WARP_HEALTH) {
-            warp.health = WARP_HEALTH
-            warp.active = true
-          }
-        }
-      }
-
-      if (wchange) {
-        io.sockets.emit(`update`, {
-          type: `warp_update`,
-          warps: App.warps,
-        })
-      }
-
       setTimeout(() => {
         regen()
       }, REGEN_DELAY)
@@ -507,6 +486,32 @@ module.exports = (io, App) => {
     }
 
     move()
+  }
+
+  App.start_boom_loop = () => {
+    function charge() {
+      for (let ship of App.ships) {
+        if (!ship.visible) {
+          continue
+        }
+
+        if (ship.enter_press) {
+          if (ship.health <= BOOM_HEALTH) {
+            ship.boom_charge += 1
+
+            if (ship.boom_charge >= BOOM_THRESHOLD) {
+              App.self_destruct(ship)
+            }
+          }
+        }
+      }
+
+      setTimeout(() => {
+        charge()
+      }, BOOM_DELAY)
+    }
+
+    charge()
   }
 
   App.move_ships = () => {
@@ -784,6 +789,7 @@ module.exports = (io, App) => {
     ship.right_arrow = data.right_arrow
     ship.space_press = data.space_press
     ship.shift_press = data.shift_press
+    ship.enter_press = data.enter_press
 
     if (ship.laser_charge_blocked) {
       if (!ship.space_press) {
@@ -1557,25 +1563,23 @@ module.exports = (io, App) => {
     App.activity = true
   }
 
-  App.self_destruct = (socket) => {
-    let ship = socket.ak_ship
-
+  App.self_destruct = (ship) => {
     if (!ship.visible) {
       return
     }
 
     ship.health = 0
-
     ship.visible = false
     ship.deaths += 1
     ship.self_destructs += 1
+    ship.boom_charge = 0
 
     io.sockets.emit(`update`, {
       type: `self_destroy`,
       ship: ship.to_obj(),
     })
 
-    let ships = App.get_nearby_ships(ship, EXPLOSION_DISTANCE)
+    let ships = App.get_nearby_ships(ship, BOOM_DISTANCE)
 
     for (let p of ships) {
       if (p.in_safe_zone) {
@@ -1589,7 +1593,7 @@ module.exports = (io, App) => {
       }
     }
 
-    let warps = App.get_nearby_warps(ship, EXPLOSION_DISTANCE)
+    let warps = App.get_nearby_warps(ship, BOOM_DISTANCE)
 
     for (let w of warps) {
       w.health -= BOOM_ATTACK

@@ -39,6 +39,7 @@ App.send_activity = () => {
       right_arrow: App.right_arrow,
       space_press: App.space_press,
       shift_press: App.shift_press,
+      enter_press: App.enter_press,
     })
 
     App.activity = false
