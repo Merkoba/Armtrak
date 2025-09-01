@@ -263,26 +263,15 @@ module.exports = (io, App) => {
   App.activity = false
 
   App.start_warps = () => {
-    App.warps = {
-      topleft: {
-        name: `Warp 1`,
-      },
-      topright: {
-        name: `Warp 2`,
-      },
-      bottomleft: {
-        name: `Warp 3`,
-      },
-      bottomright: {
-        name: `Warp 4`,
-      },
-    }
+    App.warps = []
 
-    for (let key in App.warps) {
-      let warp = App.warps[key]
-      warp.key = key
+    for (let n = 1; n <= App.vars.num_warps; n++) {
+      let warp = {}
+      warp.name = `Warp ${n}`
+      warp.number = n
 
       let coords = App.get_random_coords()
+
       warp.x = coords[0]
       warp.y = coords[1]
 
@@ -466,8 +455,7 @@ module.exports = (io, App) => {
 
   App.start_warp_loop = () => {
     function move() {
-      for (let key in App.warps) {
-        let warp = App.warps[key]
+      for (let warp of App.warps) {
         let coords = App.get_far_coords(warp, 500, App.vars.warp_size)
         warp.x = coords[0]
         warp.y = coords[1]
@@ -951,9 +939,7 @@ module.exports = (io, App) => {
     let half_size = warp_size / 2
 
     // Loop through all available warps
-    for (let key in App.warps) {
-      let warp = App.warps[key]
-
+    for (let warp of App.warps) {
       // Define the bounding box around the warp's center
       let x_min = warp.x - half_size
       let x_max = warp.x + half_size
@@ -1012,14 +998,14 @@ module.exports = (io, App) => {
     warp.health -= laser.get_dmg()
 
     if (warp.health <= 0) {
-      App.warp_destroyed(key, laser.ship)
+      App.warp_destroyed(warp, laser.ship)
     }
     else {
       io.sockets.emit(`update`, {
         type: `warp_hit`,
         ship: laser.ship.to_obj(),
         warps: App.warps,
-        key,
+        warp,
       })
     }
   }
@@ -1599,7 +1585,7 @@ module.exports = (io, App) => {
       w.health -= BOOM_ATTACK
 
       if (w.health <= 0) {
-        App.warp_destroyed(w.key, ship)
+        App.warp_destroyed(w, ship)
       }
     }
 
@@ -1656,9 +1642,7 @@ module.exports = (io, App) => {
       size: App.vars.ship_width,
     }
 
-    let warps = App.get_warps_array()
-
-    return warps.filter(warp => {
+    return App.warps.filter(warp => {
       let other = {
         x: warp.x,
         y: warp.y,
@@ -1670,18 +1654,7 @@ module.exports = (io, App) => {
     })
   }
 
-  App.get_warps_array = () => {
-    let warps = []
-
-    for (let key in App.warps) {
-      warps.push(App.warps[key])
-    }
-
-    return warps
-  }
-
-  App.warp_destroyed = (key, ship) => {
-    let warp = App.warps[key]
+  App.warp_destroyed = (warp, ship) => {
     warp.health = 0
     warp.active = false
     warp.destroyed += 1
@@ -1690,7 +1663,7 @@ module.exports = (io, App) => {
       type: `warp_destroyed`,
       ship: ship.to_obj(),
       warps: App.warps,
-      key,
+      warp: warp,
     })
   }
 }

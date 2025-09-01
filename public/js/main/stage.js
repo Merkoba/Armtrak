@@ -56,11 +56,11 @@ App.create_stage = () => {
   App.warp_markers = new createjs.Shape()
   App.warp_layer_fill.addChild(App.warp_markers)
 
-  App.warp_sprites = {
-    topleft: new createjs.Sprite(App.warp_sheet, `cycle_normal`),
-    topright: new createjs.Sprite(App.warp_sheet, `cycle_normal`),
-    bottomleft: new createjs.Sprite(App.warp_sheet, `cycle_normal`),
-    bottomright: new createjs.Sprite(App.warp_sheet, `cycle_normal`),
+  App.warp_sprites = []
+
+  for (let n = 1; n < App.vars.num_warps; n++) {
+    let sprite = new createjs.Sprite(App.warp_sheet, `cycle_normal`)
+    App.warp_sprites.push(sprite)
   }
 
   for (let key in App.warp_sprites) {

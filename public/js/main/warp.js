@@ -44,8 +44,7 @@ App.update_warps = () => {
   let rect_size = size - border_width
   let half_size = size / 2
 
-  for (let key in App.warps) {
-    let warp = App.warps[key]
+  for (let warp of App.warps) {
     let damaged = warp.health < (warp.max_health / 2)
     let color
 

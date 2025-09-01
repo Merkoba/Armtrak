@@ -18,5 +18,6 @@
     "safe_zone_width": 150,
     "safe_zone_height": 150,
     "safe_zone_border": 5,
-    "warp_size": 80
+    "warp_size": 80,
+    "num_warps": 4
 }
