@@ -369,66 +369,86 @@ App.start_boom_sound = () => {
     App.audio_context.resume()
   }
 
+  // Helper function to generate a custom acceleration curve
+  // The 'factor' controls the steepness. Higher numbers = faster acceleration.
+  let create_curve = (start_value, end_value, factor) => {
+    let steps = 128 // Number of points in the curve, 128 is plenty.
+    let curve = new Float32Array(steps)
+    let range = end_value - start_value
+    for (let i = 0; i < steps; i++) {
+      let t = i / (steps - 1) // Time normalized from 0 to 1
+      // Using Math.pow creates a curve that accelerates more steeply
+      let value = start_value + range * Math.pow(t, factor)
+      curve[i] = value
+    }
+
+    return curve
+  }
+
   let now = App.audio_context.currentTime
-  let duration = 3.0
+  let duration = App.vars.boom_charge - 0.2
+
+  // --- Create the custom acceleration curves ---
+  // A factor of 3 provides a strong, noticeable acceleration.
+  let gain_curve = create_curve(0.0001, 0.3, 2)
+  // Using a higher factor for pitch makes it feel like it's rising even faster.
+  let osc1_freq_curve = create_curve(100, 500, 4)
+  let osc2_freq_curve = create_curve(102, 505, 4)
+  let filter_freq_curve = create_curve(400, 4000, 3)
 
   // 2. Master Gain for the Crescendo
   let master_gain = App.audio_context.createGain()
-  // Start at a very low volume to avoid clicks. Use exponentialRamp for a natural-sounding buildup.
+  // Set the initial value, then apply the custom curve over the duration.
   master_gain.gain.setValueAtTime(0.0001, now)
-  master_gain.gain.exponentialRampToValueAtTime(0.3, now + duration) // Ramp to 50% volume
+  master_gain.gain.setValueCurveAtTime(gain_curve, now, duration)
   master_gain.connect(App.audio_context.destination)
 
   // 3. Layer 1: The Unstable Core (Detuned Sawtooth Waves)
-  // Oscillator A
   let osc1 = App.audio_context.createOscillator()
-  osc1.type = `triangle`
-  osc1.frequency.setValueAtTime(100, now) // Start low
-  osc1.frequency.exponentialRampToValueAtTime(500, now + duration) // Ramp up in pitch
+  osc1.type = `sawtooth`
+  osc1.frequency.setValueAtTime(100, now)
+  osc1.frequency.setValueCurveAtTime(osc1_freq_curve, now, duration)
   osc1.connect(master_gain)
 
-  // Oscillator B (Slightly detuned to create a dangerous "beating" effect)
   let osc2 = App.audio_context.createOscillator()
   osc2.type = `sawtooth`
-  osc2.frequency.setValueAtTime(102, now) // Start slightly higher than osc1
-  osc2.frequency.exponentialRampToValueAtTime(505, now + duration) // End slightly higher
+  osc2.frequency.setValueAtTime(102, now)
+  osc2.frequency.setValueCurveAtTime(osc2_freq_curve, now, duration)
   osc2.connect(master_gain)
 
   // 4. Layer 2: The Rising Hiss (Filtered White Noise)
-  let bufferSize = App.audio_context.sampleRate * 2
-  let noiseBuffer = App.audio_context.createBuffer(1, bufferSize, App.audio_context.sampleRate)
-  let output = noiseBuffer.getChannelData(0)
+  let buffer_size = App.audio_context.sampleRate * 2
+  let noise_buffer = App.audio_context.createBuffer(1, buffer_size, App.audio_context.sampleRate)
+  let output = noise_buffer.getChannelData(0)
 
-  for (let i = 0; i < bufferSize; i++) {
+  for (let i = 0; i < buffer_size; i++) {
     output[i] = Math.random() * 2 - 1
   }
 
-  let noiseSource = App.audio_context.createBufferSource()
-  noiseSource.buffer = noiseBuffer
-  noiseSource.loop = true
+  let noise_source = App.audio_context.createBufferSource()
+  noise_source.buffer = noise_buffer
+  noise_source.loop = true
 
-  let noiseFilter = App.audio_context.createBiquadFilter()
-  noiseFilter.type = `lowpass`
-  noiseFilter.Q.value = 1 // A neutral resonance
-  noiseFilter.frequency.setValueAtTime(400, now) // Start as a muffled hiss
-  noiseFilter.frequency.exponentialRampToValueAtTime(4000, now + duration) // Open up to a bright hiss
+  let noise_filter = App.audio_context.createBiquadFilter()
+  noise_filter.type = `lowpass`
+  noise_filter.Q.value = 1
+  noise_filter.frequency.setValueAtTime(400, now)
+  noise_filter.frequency.setValueCurveAtTime(filter_freq_curve, now, duration)
 
-  noiseSource.connect(noiseFilter)
-  noiseFilter.connect(master_gain)
+  noise_source.connect(noise_filter)
+  noise_filter.connect(master_gain)
 
   // 5. Start and Stop Timing
   osc1.start(now)
   osc2.start(now)
-  noiseSource.start(now)
+  noise_source.start(now)
 
   osc1.stop(now + duration)
   osc2.stop(now + duration)
-  noiseSource.stop(now + duration)
+  noise_source.stop(now + duration)
 
-  // Store nodes for manual stopping
-  App.destruction_nodes = {osc1, osc2, noiseSource, master_gain}
+  App.destruction_nodes = {osc1, osc2, noise_source, master_gain}
 
-  // Clean up the reference after the sound has finished playing
   setTimeout(() => {
     App.destruction_nodes = null
   }, duration * 1000)
@@ -442,13 +462,13 @@ App.stop_boom_sound = () => {
   let now = App.audio_context.currentTime
   let fadeOutDuration = 0.1 // Quick fade
 
-  let {master_gain, osc1, osc2, noiseSource} = App.destruction_nodes
+  let {master_gain, osc1, osc2, noise_source} = App.destruction_nodes
   master_gain.gain.cancelScheduledValues(now)
   master_gain.gain.linearRampToValueAtTime(0, now + fadeOutDuration)
 
   osc1.stop(now + fadeOutDuration)
   osc2.stop(now + fadeOutDuration)
-  noiseSource.stop(now + fadeOutDuration)
+  noise_source.stop(now + fadeOutDuration)
 
   App.destruction_nodes = null
 }

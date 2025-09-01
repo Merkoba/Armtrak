@@ -95,6 +95,7 @@ App.on_destroyed = (data) => {
 }
 
 App.on_self_destroy = (data) => {
+  App.stop_stuff()
   App.show_explosion(data.ship.x, data.ship.y)
   App.chat_msg(`🤪 ${data.ship.username} went crazy`)
 }

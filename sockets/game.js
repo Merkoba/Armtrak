@@ -52,7 +52,6 @@ const RESPAWN_REST = 2 * SECOND
 
 const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
-const BOOM_THRESHOLD = 3
 
 module.exports = (io, App) => {
   class Ship {
@@ -488,10 +487,13 @@ module.exports = (io, App) => {
           if (ship.health <= App.vars.low_health) {
             ship.boom_charge += 1
 
-            if (ship.boom_charge >= BOOM_THRESHOLD) {
+            if (ship.boom_charge >= App.vars.boom_charge) {
               App.self_destruct(ship)
             }
           }
+        }
+        else if (ship.boom_charge > 0) {
+          ship.boom_charge -= 1
         }
       }
 
@@ -863,6 +865,17 @@ module.exports = (io, App) => {
   }
 
   App.move_ship = (ship) => {
+    let warp = App.at_warp(ship)
+
+    if (warp) {
+      if (App.warp(ship, warp)) {
+        return
+      }
+
+      App.bounce_ship(ship)
+      return
+    }
+
     ship.calc_velocities()
 
     let vx = ship.vx
@@ -875,17 +888,6 @@ module.exports = (io, App) => {
     let outside = !ship.in_safe_zone
 
     if (outside) {
-      let warp = App.at_warp(ship)
-
-      if (warp) {
-        if (App.warp(ship, warp)) {
-          return
-        }
-
-        App.bounce_ship(ship)
-        return
-      }
-
       let crash = App.check_ship_collision(ship)
 
       if (crash) {
