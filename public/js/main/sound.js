@@ -375,6 +375,7 @@ App.start_boom_sound = () => {
     let steps = 128 // Number of points in the curve, 128 is plenty.
     let curve = new Float32Array(steps)
     let range = end_value - start_value
+
     for (let i = 0; i < steps; i++) {
       let t = i / (steps - 1) // Time normalized from 0 to 1
       // Using Math.pow creates a curve that accelerates more steeply
