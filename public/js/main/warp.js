@@ -5,9 +5,8 @@ App.on_warped = (data) => {
 
 App.on_warp_hit = (data) => {
   App.warps = data.warps
-  let warp = App.warps[data.key]
 
-  App.nearby_sound(warp.x, warp.y, () => {
+  App.nearby_sound(data.warp.x, data.warp.y, () => {
     App.play_audio(`hit`)
   })
 
@@ -16,11 +15,10 @@ App.on_warp_hit = (data) => {
 
 App.on_warp_destroyed = (data) => {
   App.warps = data.warps
-  let warp = App.warps[data.key]
-  App.chat_msg(`📡 ${warp.name} was DESTROYED by ${data.ship.username}.`)
+  App.chat_msg(`📡 ${data.warp.name} was DESTROYED by ${data.ship.username}.`)
   App.update_warps()
 
-  App.nearby_sound(warp.x, warp.y, () => {
+  App.nearby_sound(data.warp.x, data.warp.y, () => {
     App.play_audio(`explosion`)
   })
 }
@@ -58,7 +56,7 @@ App.update_warps = () => {
     graphics.beginFill(`#c76060`)
     graphics.beginStroke(color).setStrokeStyle(border_width)
 
-    let sprite = App.warp_sprites[key]
+    let sprite = App.warp_sprites[warp.number - 1]
 
     if (warp.active) {
       sprite.gotoAndPlay(damaged ? `cycle_damaged` : `cycle_normal`)

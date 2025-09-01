@@ -58,7 +58,7 @@ App.create_stage = () => {
 
   App.warp_sprites = []
 
-  for (let n = 1; n < App.vars.num_warps; n++) {
+  for (let n = 1; n <= App.vars.num_warps; n++) {
     let sprite = new createjs.Sprite(App.warp_sheet, `cycle_normal`)
     App.warp_sprites.push(sprite)
   }

@@ -280,6 +280,8 @@ module.exports = (io, App) => {
       warp.active = true
       warp.destroyed = 0
       warp.warps = 0
+
+      App.warps.push(warp)
     }
   }
 
@@ -938,31 +940,24 @@ module.exports = (io, App) => {
     let warp_size = App.vars.warp_size
     let half_size = warp_size / 2
 
-    // Loop through all available warps
     for (let warp of App.warps) {
-      // Define the bounding box around the warp's center
       let x_min = warp.x - half_size
       let x_max = warp.x + half_size
       let y_min = warp.y - half_size
       let y_max = warp.y + half_size
 
-      // Check if the 'thing' is inside this warp's bounding box
       if (
         (thing.x >= x_min) && (thing.x <= x_max) &&
         (thing.y >= y_min) && (thing.y <= y_max)
       ) {
-        // If it is, we found our warp, so return its key
-        return key
+        return warp
       }
     }
 
-    // If the loop completes and no warp was found, return an empty string
     return ``
   }
 
-  App.warp = (ship, key) => {
-    let warp = App.warps[key]
-
+  App.warp = (ship, warp) => {
     if (!warp.active) {
       return false
     }
@@ -988,9 +983,7 @@ module.exports = (io, App) => {
     return
   }
 
-  App.on_warp_hit = (laser, key) => {
-    let warp = App.warps[key]
-
+  App.on_warp_hit = (laser, warp) => {
     if (!warp.active) {
       return
     }
@@ -1663,7 +1656,7 @@ module.exports = (io, App) => {
       type: `warp_destroyed`,
       ship: ship.to_obj(),
       warps: App.warps,
-      warp: warp,
+      warp,
     })
   }
 }
