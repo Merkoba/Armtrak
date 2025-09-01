@@ -864,7 +864,7 @@ module.exports = (io, App) => {
 
   App.increase_max_speed = (ship) => {
     ship.max_speed += SPEED_UPGRADE_STEP
-    this.get_speed_level()
+    ship.get_speed_level()
   }
 
   App.increase_laser_level = (ship) => {
