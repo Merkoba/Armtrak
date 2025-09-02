@@ -65,13 +65,16 @@ App.on_game_update = (data) => {
 App.on_destroyed = (data) => {
   let d = data.destroyer_ship
   let dd = data.destroyed_ship
+  let u = d.username
+  let uu = dd.username
+  let sudoku = u === uu
   let kills = ``
 
   if (dd.kills >= BIG_KILL) {
     kills += ` (Big Kill)`
   }
 
-  if (data.kills > 1) {
+  if ((data.kills > 1) && !sudoku) {
     kills += ` (${data.kills} kills in a row)`
   }
 
@@ -79,19 +82,42 @@ App.on_destroyed = (data) => {
     App.stop_stuff()
   }
 
-  let u1 = d.username
-  let u2 = dd.username
   App.show_explosion(dd.x, dd.y)
+  let icon, msg
 
-  if (data.mode === `laser`) {
-    App.chat_msg(`💥 ${u1} destroyed ${u2}${kills}`)
+  if (sudoku) {
+    icon = `😵`
+    msg = App.get_sudoku_msg()
+  }
+  else if (data.mode === `laser`) {
+    icon = `💥`
+    msg = `destroyed ${uu}`
   }
   else if (data.mode === `explosion`) {
-    App.chat_msg(`❤️‍🔥 ${u1} OBLITERATED ${u2}${kills}`)
+    icon = `❤️‍🔥`
+    msg = `OBLITERATED ${uu}`
   }
   else if (data.mode === `crash`) {
-    App.chat_msg(`🚛 ${u1} SMASHED ${u2}${kills}`)
+    icon = `🚛`
+    msg = `SMASHED ${uu}`
   }
+
+  App.chat_msg(`${icon} ${u} ${msg} ${kills}`)
+}
+
+App.sudoku_msgs = [
+  `took a deep breath of plasma`,
+  `huffed the exhaust`,
+  `sampled the reactor coolant`,
+  `got high on their own supply`,
+  `overloaded the reactor`,
+  `forgot to vent the plasma`,
+  `pressed the big red button`,
+  `went supernova`,
+]
+
+App.get_sudoku_msg = () => {
+  return App.sudoku_msgs[App.random_int(0, App.sudoku_msgs.length - 1)]
 }
 
 App.on_self_destroy = (data) => {
