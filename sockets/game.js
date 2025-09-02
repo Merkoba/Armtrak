@@ -1510,10 +1510,10 @@ module.exports = (io, App) => {
   App.get_safe_zone_coords = (num) => {
     let coords = []
     let {centerX, centerY, radius} = App.safe_zone
-    let angleStep = (2 * Math.PI) / num
+    let angle_step = (2 * Math.PI) / num
 
     for (let i = 0; i < num; i++) {
-      let current_angle = (i * angleStep) - (Math.PI / 2)
+      let current_angle = (i * angle_step) - (Math.PI / 2)
       let x = centerX + radius * Math.cos(current_angle)
       let y = centerY + radius * Math.sin(current_angle)
       coords.push({x, y})
@@ -1523,24 +1523,48 @@ module.exports = (io, App) => {
   }
 
   App.safe_zone_reflect = (laser) => {
-    let deg = App.get_direction(laser)
-    let side = App.get_safe_zone_side(laser, App.safe_zone)
-    let new_rotation
+    // Get the collision point and circle center
+    let collision_point = {x: laser.x, y: laser.y}
+    let center = {x: App.safe_zone.centerX, y: App.safe_zone.centerY}
 
-    if ([`top`, `bottom`].includes(side)) {
-      new_rotation = App.reflect_angle_horizontal(deg)
-    }
-    else if ([`left`, `right`].includes(side)) {
-      new_rotation = App.reflect_angle_vertical(deg)
-    }
-    else {
-      new_rotation = laser.rotation + 180
-    }
+    // Calculate the normal vector at the collision point
+    let normal_x = collision_point.x - center.x
+    let normal_y = collision_point.y - center.y
 
-    laser.rotation = new_rotation
-    laser.calc_velocities()
-    laser.x += laser.vx * BOUNCE_PUSH
-    laser.y += laser.vy * BOUNCE_PUSH
+    // Normalize the normal vector
+    let normal_length = Math.sqrt((normal_x * normal_x) + (normal_y * normal_y))
+    normal_x /= normal_length
+    normal_y /= normal_length
+
+    // Get current velocity components
+    let vel_x = laser.vx
+    let vel_y = laser.vy
+
+    // Reflect velocity: v' = v - 2(v·n)n
+    let dot_product = (vel_x * normal_x) + (vel_y * normal_y)
+    let reflected_vx = vel_x - (2 * dot_product * normal_x)
+    let reflected_vy = vel_y - (2 * dot_product * normal_y)
+
+    // The reflection formula preserves speed, so re-normalization isn't strictly
+    // necessary, but it can correct for floating-point inaccuracies.
+    let speed = Math.sqrt((laser.vx * laser.vx) + (laser.vy * laser.vy))
+    let reflected_length = Math.sqrt((reflected_vx * reflected_vx) + (reflected_vy * reflected_vy))
+
+    // Directly assign the new velocities
+    laser.vx = (reflected_vx / reflected_length) * speed
+    laser.vy = (reflected_vy / reflected_length) * speed
+
+    // Convert velocity vector to a rotation in degrees
+    let new_rotation = (Math.atan2(laser.vy, laser.vx) * (180 / Math.PI)) + 90
+
+    // Normalize the angle to be between 0 and 360
+    laser.rotation = (new_rotation + 360) % 360
+
+    // Push laser outside the circle to prevent it from getting stuck
+    laser.x += normal_x * BOUNCE_PUSH
+    laser.y += normal_y * BOUNCE_PUSH
+
+    laser.source = `zone`
     App.safe_zone.charge_date = Date.now()
   }
 
