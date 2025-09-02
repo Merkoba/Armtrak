@@ -3,7 +3,7 @@ const MINUTE = 60 * SECOND
 const tps = (t) => 1000 / t
 
 const SIMULATION_DELAY = tps(60)
-const NETWORK_DELAY = tps(20)
+const NETWORK_DELAY = tps(24)
 const REGEN_DELAY = tps(1)
 const BOOST_DELAY = tps(2)
 const BOOM_DELAY = tps(1)
@@ -374,17 +374,6 @@ module.exports = (io, App) => {
     App.update_all_ships()
   }
 
-  App.remove_ship = (uname) => {
-    for (let [i, ship] of App.ships.entries()) {
-      if (ship.username === uname) {
-        App.ships.splice(i, 1)
-        return
-      }
-    }
-
-    App.activity = true
-  }
-
   App.start_game = () => {
     App.setup_safe_zone()
     App.start_warps()
@@ -630,6 +619,79 @@ module.exports = (io, App) => {
       else if (ship.right_arrow) {
         App.turn_right(ship)
       }
+    }
+  }
+
+  App.move_ship = (ship) => {
+    let warp = App.at_warp(ship)
+
+    if (warp) {
+      if (App.warp(ship, warp)) {
+        return
+      }
+
+      App.bounce_ship(ship, warp)
+      return
+    }
+
+    ship.calc_velocities()
+
+    let vx = ship.vx
+    let vy = ship.vy
+
+    if ((vx === 0) && (vy === 0)) {
+      return
+    }
+
+    let outside = !ship.in_safe_zone
+
+    if (outside) {
+      let crash = App.check_ship_collision(ship)
+
+      if (crash) {
+        let n = App.random_int(1, 5)
+
+        if (n === 1) {
+          App.ship_crash(ship, crash)
+          App.bounce_ship(ship, crash)
+          return
+        }
+        else if (n === 3) {
+          App.bounce_ship(ship, crash)
+          return
+        }
+      }
+    }
+
+    ship.move([vx, vy])
+
+    let mh = App.vars.bg_height
+    let mw = App.vars.bg_width
+
+    App.activity = true
+
+    if (ship.x <= 0) {
+      ship.x = mw
+    }
+    else if (ship.x >= mw) {
+      ship.x = 0
+    }
+    else if (ship.y <= 0) {
+      ship.y = mh
+    }
+    else if (ship.y >= mh) {
+      ship.y = 0
+    }
+
+    ship.vx = vx
+    ship.vy = vy
+    ship.update()
+    ship.update_box()
+    ship.check_safe_zone()
+
+    if (ship.in_safe_zone && outside && App.safe_zone.locked) {
+      App.bounce_ship(ship, App.safe_zone)
+      return
     }
   }
 
@@ -889,12 +951,16 @@ module.exports = (io, App) => {
     if (ship.speed < 0) {
       ship.speed = 0
     }
+
+    ship.update()
   }
 
   App.increase_speed = (ship) => {
     if (ship.speed < ship.max_speed) {
       ship.speed += ship.max_speed * SPEED_STEP
     }
+
+    ship.update()
   }
 
   App.upgrade = (ship) => {
@@ -932,6 +998,7 @@ module.exports = (io, App) => {
       what = `speed`
     }
 
+    ship.update()
     ship.upgrades += 1
     let socket = App.get_socket_by_username(ship.username)
 
@@ -957,79 +1024,6 @@ module.exports = (io, App) => {
 
   App.increase_laser_level = (ship) => {
     ship.laser_level += LASER_UPGRADE_STEP
-  }
-
-  App.move_ship = (ship) => {
-    let warp = App.at_warp(ship)
-
-    if (warp) {
-      if (App.warp(ship, warp)) {
-        return
-      }
-
-      App.bounce_ship(ship, warp)
-      return
-    }
-
-    ship.calc_velocities()
-
-    let vx = ship.vx
-    let vy = ship.vy
-
-    if ((vx === 0) && (vy === 0)) {
-      return
-    }
-
-    let outside = !ship.in_safe_zone
-
-    if (outside) {
-      let crash = App.check_ship_collision(ship)
-
-      if (crash) {
-        let n = App.random_int(1, 5)
-
-        if (n === 1) {
-          App.ship_crash(ship, crash)
-          App.bounce_ship(ship, crash)
-          return
-        }
-        else if (n === 3) {
-          App.bounce_ship(ship, crash)
-          return
-        }
-      }
-    }
-
-    ship.move([vx, vy])
-
-    let mh = App.vars.bg_height
-    let mw = App.vars.bg_width
-
-    App.activity = true
-
-    if (ship.x <= 0) {
-      ship.x = mw
-    }
-    else if (ship.x >= mw) {
-      ship.x = 0
-    }
-    else if (ship.y <= 0) {
-      ship.y = mh
-    }
-    else if (ship.y >= mh) {
-      ship.y = 0
-    }
-
-    ship.vx = vx
-    ship.vy = vy
-    ship.update()
-    ship.update_box()
-    ship.check_safe_zone()
-
-    if (ship.in_safe_zone && outside && App.safe_zone.locked) {
-      App.bounce_ship(ship, App.safe_zone)
-      return
-    }
   }
 
   App.at_warp = (thing) => {
@@ -1785,5 +1779,16 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       ship.update()
     }
+  }
+
+  App.remove_ship = (uname) => {
+    for (let [i, ship] of App.ships.entries()) {
+      if (ship.username === uname) {
+        App.ships.splice(i, 1)
+        return
+      }
+    }
+
+    App.activity = true
   }
 }
