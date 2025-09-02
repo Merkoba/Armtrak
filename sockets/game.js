@@ -189,10 +189,10 @@ module.exports = (io, App) => {
         let deg = App.get_direction(this)
         let new_rotation
 
-        let delta_x = (this.x - thing.x)
-        let delta_y = (this.y - thing.y)
+        let delta_x = this.x - thing.x
+        let delta_y = this.y - thing.y
 
-        let half_width = (thing.width / 2)
+        let half_width = thing.width / 2
         let overlap_x = half_width - Math.abs(delta_x)
         let overlap_y = half_width - Math.abs(delta_y)
 
@@ -202,7 +202,7 @@ module.exports = (io, App) => {
 
         if (((overlap_x > 0) && (overlap_y > 0)) && ((overlap_x < corner_threshold) && (overlap_y < corner_threshold))) {
           // CORNER HIT: Both overlaps are small, so reverse direction.
-          new_rotation = (this.rotation + 180)
+          new_rotation = this.rotation + 180
         }
         else if (overlap_x >= overlap_y) {
           // SIDE HIT (TOP/BOTTOM): Y-axis collision is primary.
@@ -214,10 +214,10 @@ module.exports = (io, App) => {
         }
 
         this.rotation = new_rotation
-        this.speed = Math.max(this.speed, (MIN_MAX_SPEED / 2))
+        this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
         this.calc_velocities()
-        this.x += (this.vx * BOUNCE_PUSH)
-        this.y += (this.vy * BOUNCE_PUSH)
+        this.x += this.vx * BOUNCE_PUSH
+        this.y += this.vy * BOUNCE_PUSH
         this.check_safe_zone()
       }
     }
