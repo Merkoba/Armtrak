@@ -186,25 +186,38 @@ module.exports = (io, App) => {
         App.safe_zone_bounce(this)
       }
       else {
-        let side = App.get_side(this, thing)
         let deg = App.get_direction(this)
         let new_rotation
 
-        if ([`top`, `bottom`].includes(side)) {
+        let delta_x = (this.x - thing.x)
+        let delta_y = (this.y - thing.y)
+
+        let half_width = (thing.width / 2)
+        let overlap_x = half_width - Math.abs(delta_x)
+        let overlap_y = half_width - Math.abs(delta_y)
+
+        // A small threshold to define the "corner" area.
+        // You may need to tune this value based on your ship's speed.
+        let corner_threshold = 5
+
+        if (((overlap_x > 0) && (overlap_y > 0)) && ((overlap_x < corner_threshold) && (overlap_y < corner_threshold))) {
+          // CORNER HIT: Both overlaps are small, so reverse direction.
+          new_rotation = (this.rotation + 180)
+        }
+        else if (overlap_x >= overlap_y) {
+          // SIDE HIT (TOP/BOTTOM): Y-axis collision is primary.
           new_rotation = App.reflect_angle_horizontal(deg)
         }
-        else if ([`left`, `right`].includes(side)) {
-          new_rotation = App.reflect_angle_vertical(deg)
-        }
         else {
-          new_rotation = this.rotation + 180
+          // SIDE HIT (LEFT/RIGHT): X-axis collision is primary.
+          new_rotation = App.reflect_angle_vertical(deg)
         }
 
         this.rotation = new_rotation
-        this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
+        this.speed = Math.max(this.speed, (MIN_MAX_SPEED / 2))
         this.calc_velocities()
-        this.x += this.vx * BOUNCE_PUSH
-        this.y += this.vy * BOUNCE_PUSH
+        this.x += (this.vx * BOUNCE_PUSH)
+        this.y += (this.vy * BOUNCE_PUSH)
         this.check_safe_zone()
       }
     }
@@ -1701,44 +1714,6 @@ module.exports = (io, App) => {
       warps: App.warps,
       warp,
     })
-  }
-
-  App.get_side = (actor, target) => {
-    let size = target.width * 1.2
-    let mid = size / 2
-
-    if (Math.abs((target.x - mid) - actor.x) < 10) {
-      return `left`
-    }
-
-    if (Math.abs((target.x + mid) - actor.x) < 10) {
-      return `right`
-    }
-
-    if (target.y < actor.y) {
-      return `bottom`
-    }
-
-    return `top`
-  }
-
-  App.get_safe_zone_side = (actor, target) => {
-    let size = target.width
-    let mid = size / 2
-
-    if (Math.abs(target.x - actor.x) < 10) {
-      return `left`
-    }
-
-    if (Math.abs((target.x + size) - actor.x) < 10) {
-      return `right`
-    }
-
-    if ((target.y + mid) < actor.y) {
-      return `bottom`
-    }
-
-    return `top`
   }
 
   App.reflect_angle_horizontal = (heading) => {
