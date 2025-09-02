@@ -849,8 +849,6 @@ module.exports = (io, App) => {
       delay = 0
     }
 
-    ship.update()
-
     setTimeout(function() {
       ship.coords(App.get_random_coords())
       ship.update_box()
@@ -863,6 +861,7 @@ module.exports = (io, App) => {
       ship.kills = 0
       ship.visible = true
       ship.spawn_time = Date.now()
+      ship.update()
     }, delay)
   }
 
