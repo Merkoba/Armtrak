@@ -21,5 +21,6 @@
     "warp_size": 80,
     "num_warps": 4,
     "low_health": 30,
-    "boom_charge": 2
+    "boom_charge": 2,
+    "update_fps": 24
 }

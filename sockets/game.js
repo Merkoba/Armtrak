@@ -3,7 +3,6 @@ const MINUTE = 60 * SECOND
 const tps = (t) => 1000 / t
 
 const SIMULATION_DELAY = tps(60)
-const NETWORK_DELAY = tps(24)
 const REGEN_DELAY = tps(1)
 const BOOST_DELAY = tps(2)
 const BOOM_DELAY = tps(1)
@@ -53,6 +52,7 @@ const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
 const BOUNCE_PUSH = 8
+const MIN_VEL = 0.1
 
 module.exports = (io, App) => {
   class Ship {
@@ -184,6 +184,17 @@ module.exports = (io, App) => {
       let velocities = App.get_vector_velocities(this)
       this.vx = velocities[0]
       this.vy = velocities[1]
+
+      if (!this.moving()) {
+        this.vx = 0
+        this.vy = 0
+      }
+
+      this.update()
+    }
+
+    moving() {
+      return (Math.abs(this.vx) >= MIN_VEL) && (Math.abs(this.vy) >= MIN_VEL)
     }
 
     bounce(thing) {
@@ -316,6 +327,17 @@ module.exports = (io, App) => {
       let velocities = App.get_vector_velocities(this)
       this.vx = velocities[0]
       this.vy = velocities[1]
+
+      if (!this.moving()) {
+        this.vx = 0
+        this.vy = 0
+      }
+
+      this.update()
+    }
+
+    moving() {
+      return (Math.abs(this.vx) < MIN_VEL) && (Math.abs(this.vy) < MIN_VEL)
     }
 
     check_safe_zone() {
@@ -341,6 +363,8 @@ module.exports = (io, App) => {
   App.ships = []
   App.lasers = []
   App.activity = false
+
+  const NETWORK_DELAY = tps(App.vars.update_fps)
 
   App.start_warps = () => {
     App.warps = []
@@ -636,13 +660,12 @@ module.exports = (io, App) => {
 
     ship.calc_velocities()
 
-    let vx = ship.vx
-    let vy = ship.vy
-
-    if ((vx === 0) && (vy === 0)) {
+    if (!ship.moving()) {
       return
     }
 
+    let vx = ship.vx
+    let vy = ship.vy
     let outside = !ship.in_safe_zone
 
     if (outside) {

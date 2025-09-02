@@ -202,3 +202,11 @@ App.on_bounce = (data) => {
     App.bounce_sound_effect()
   })
 }
+
+App.move_ships = () => {
+  for (let ship of App.ships) {
+    if (ship.vx || ship.vy) {
+      console.log(ship.vx, ship.vy)
+    }
+  }
+}

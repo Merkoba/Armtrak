@@ -30,6 +30,14 @@ App.do_stage_update = () => {
   }, 1000 / UPDATE_STAGE_FPS)
 }
 
+App.do_move_update = () => {
+  App.move_ships()
+
+  setTimeout(() => {
+    App.do_move_update()
+  }, 1000 / App.vars.update_fps)
+}
+
 App.send_activity = () => {
   if (App.activity) {
     App.socket.emit(`ship_update`, {

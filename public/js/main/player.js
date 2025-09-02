@@ -80,6 +80,7 @@ App.on_join = (data) => {
   App.show_intro()
   App.do_game_update()
   App.do_stage_update()
+  App.do_move_update()
 
   setTimeout(() => {
     App.refresh_stage()
