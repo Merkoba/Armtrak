@@ -373,7 +373,7 @@ select:hover {
 }
 
 .image_viewer_button:hover {
-	outline: 2px solid rgb(114, 102, 240);
+	outline: 1px solid rgb(214, 210, 255);
 }
 
 #image_viewer_image {

@@ -341,13 +341,17 @@ App.show_image_viewer = () => {
   }
 
   App.msg_image_viewer.show()
-  App.image_viewer_image = App.images.length - 1
+  App.image_viewer_image = 0
   App.load_image_viewer()
 }
 
 App.load_image_viewer = () => {
-  let url = App.images[App.image_viewer_image].url
+  let images = [...App.images].sort((a, b) => b.date - a.date)
+  let i = App.image_viewer_image
+  let l = images.length
+  let url = images[i].url
   DOM.el(`#image_viewer_image`).src = url
+  DOM.el(`#image_viewer_middle`).textContent = `Images (${i + 1}/${l})`
 }
 
 App.image_viewer_prev = () => {
