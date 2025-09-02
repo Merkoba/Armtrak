@@ -192,7 +192,7 @@ module.exports = (io, App) => {
         new_rotation = App.reflect_angle_vertical(deg)
       }
       else {
-        return
+        new_rotation = this.rotation + 180
       }
 
       this.rotation = new_rotation
@@ -572,8 +572,10 @@ module.exports = (io, App) => {
         laser.check_safe_zone()
 
         if (laser.in_safe_zone) {
-          [i, ii] = App.remove_laser(i, ii)
-          App.on_safe_zone_hit(laser)
+          if (App.on_safe_zone_hit(laser)) {
+            [i, ii] = App.remove_laser(i, ii)
+          }
+
           continue
         }
 
@@ -1410,8 +1412,8 @@ module.exports = (io, App) => {
     }
   }
 
-  App.get_direction = (ship) => {
-    let direction = ((ship.rotation / 360) % 1) * 360
+  App.get_direction = (thing) => {
+    let direction = ((thing.rotation / 360) % 1) * 360
 
     if (direction < 0) {
       direction = 360 - Math.abs(direction)
@@ -1495,9 +1497,12 @@ module.exports = (io, App) => {
       let charged = (Date.now() - App.safe_zone.charge_date) > SAFE_ZONE_RECHARGE
 
       if (charged) {
-        App.safe_zone_lasers(laser)
+        App.safe_zone_reflect(laser)
+        return false
       }
     }
+
+    return true
   }
 
   App.get_safe_zone_coords = (num) => {
@@ -1515,44 +1520,21 @@ module.exports = (io, App) => {
     return coords
   }
 
-  App.safe_zone_lasers = (laser) => {
-    let min = 6
-    let max = 14
-    let num_lasers = App.random_int(min, max)
-    let lasers = []
-    let points = App.get_safe_zone_coords(num_lasers)
-    let speed = 4
-    let max_distance = 100
-    let n = App.random_int(1, 5)
-    let kind
+  App.safe_zone_reflect = (laser) => {
+    let deg = App.get_direction(laser)
+    let side = App.get_side(laser, App.safe_zone)
 
-    if (n === 5) {
-      kind = `charge`
+    if ([`top`, `bottom`].includes(side)) {
+      new_rotation = App.reflect_angle_horizontal(deg)
+    }
+    else if ([`left`, `right`].includes(side)) {
+      new_rotation = App.reflect_angle_vertical(deg)
     }
     else {
-      kind = `normal`
+      new_rotation = laser.rotation + 180
     }
 
-    let source = `zone`
-    let rotation = 0
-    let rotation_inc = 360 / num_lasers
-
-    for (let i = 0; i < num_lasers; i++) {
-      lasers.push(new Laser(
-        kind,
-        source,
-        laser.ship,
-        speed,
-        max_distance,
-        rotation,
-        points[i].x,
-        points[i].y,
-      ))
-
-      rotation += rotation_inc
-    }
-
-    App.send_lasers(laser.ship, lasers)
+    laser.calc_velocities()
     App.safe_zone.charge_date = Date.now()
   }
 
