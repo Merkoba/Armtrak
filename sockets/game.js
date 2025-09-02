@@ -43,7 +43,6 @@ const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * SECOND
 const INV_TIME = 5 * SECOND
 
-const SAFE_ZONE_RECHARGE = 1 * SECOND
 const WARP_HEALTH = 300
 const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
@@ -1050,7 +1049,6 @@ module.exports = (io, App) => {
     App.safe_zone.centerX = App.vars.bg_width / 2
     App.safe_zone.centerY = App.vars.bg_height / 2
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
-    App.safe_zone.charge_date = Date.now()
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
   }
@@ -1501,12 +1499,8 @@ module.exports = (io, App) => {
     }
 
     if (laser.kind === `charge`) {
-      let charged = (Date.now() - App.safe_zone.charge_date) > SAFE_ZONE_RECHARGE
-
-      if (charged) {
-        App.safe_zone_reflect(laser)
-        return false
-      }
+      App.safe_zone_reflect(laser)
+      return false
     }
 
     return true
@@ -1530,7 +1524,6 @@ module.exports = (io, App) => {
   App.safe_zone_reflect = (laser) => {
     App.safe_zone_bounce(laser)
     laser.source = `zone`
-    App.safe_zone.charge_date = Date.now()
   }
 
   App.safe_zone_bounce = (thing) => {
