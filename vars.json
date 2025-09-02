@@ -12,7 +12,7 @@
     "max_chat_message_length": 500,
     "max_images": 16,
     "session_secret": "mntvtmna",
-    "max_image_size": 5,
+    "max_image_size": 3,
     "image_width": 800,
     "image_height": 800,
     "safe_zone_width": 150,
