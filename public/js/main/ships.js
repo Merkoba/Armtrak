@@ -204,13 +204,13 @@ App.on_bounce = (data) => {
   })
 }
 
-App.moving = (ship) => {
+App.ship_moving = (ship) => {
   return (Math.abs(ship.vx) >= MIN_VEL) && (Math.abs(ship.vy) >= MIN_VEL)
 }
 
 App.move_ships = () => {
   for (let ship of App.ships) {
-    if (App.moving(ship)) {
+    if (App.ship_moving(ship)) {
       ship.x += ship.vx
       ship.y += ship.vy
     }

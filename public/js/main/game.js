@@ -32,6 +32,7 @@ App.do_stage_update = () => {
 
 App.do_move_update = () => {
   App.move_ships()
+  App.move_lasers()
 
   setTimeout(() => {
     App.do_move_update()

@@ -348,6 +348,42 @@ module.exports = (io, App) => {
     }
   }
 
+  class Warp {
+    constructor(n) {
+      this.name = `Warp ${n}`
+      this.number = n
+
+      let coords = App.get_random_coords()
+
+      this.x = coords[0]
+      this.y = coords[1]
+
+      this.width = App.vars.warp_size
+      this.height = App.vars.warp_size
+      this.health = WARP_HEALTH
+      this.max_health = WARP_HEALTH
+      this.active = true
+      this.destroyed = 0
+      this.warps = 0
+      this.coords()
+    }
+
+    coords() {
+      let [rx, ry] = App.get_far_coords(this, 500, 500)
+      this.rx = rx
+      this.ry = ry
+    }
+
+    reset() {
+      let coords = App.get_far_coords(this, 500, App.vars.warp_size)
+      this.x = coords[0]
+      this.y = coords[1]
+      this.health = WARP_HEALTH
+      this.active = true
+      this.coords()
+    }
+  }
+
   App.ships = []
   App.lasers = []
   App.activity = false
@@ -358,24 +394,7 @@ module.exports = (io, App) => {
     App.warps = []
 
     for (let n = 1; n <= App.vars.num_warps; n++) {
-      let warp = {}
-      warp.name = `Warp ${n}`
-      warp.number = n
-
-      let coords = App.get_random_coords()
-
-      warp.x = coords[0]
-      warp.y = coords[1]
-
-      warp.width = App.vars.warp_size
-      warp.height = App.vars.warp_size
-      warp.health = WARP_HEALTH
-      warp.max_health = WARP_HEALTH
-      warp.active = true
-      warp.destroyed = 0
-      warp.warps = 0
-
-      App.warps.push(warp)
+      App.warps.push(new Warp(n))
     }
   }
 
@@ -546,11 +565,7 @@ module.exports = (io, App) => {
   App.start_warp_loop = () => {
     function move() {
       for (let warp of App.warps) {
-        let coords = App.get_far_coords(warp, 500, App.vars.warp_size)
-        warp.x = coords[0]
-        warp.y = coords[1]
-        warp.health = WARP_HEALTH
-        warp.active = true
+        warp.reset()
       }
 
       App.activity = true
@@ -1064,10 +1079,8 @@ module.exports = (io, App) => {
       return false
     }
 
-    let [rx, ry] = App.get_far_coords(ship, 500, 500)
-
-    ship.x = rx
-    ship.y = ry
+    ship.x = warp.rx
+    ship.y = warp.ry
     ship.rotation = App.random_int(0, 359)
     ship.calc_velocities()
 

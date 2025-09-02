@@ -123,3 +123,16 @@ App.get_laser_by_id = (id) => {
     }
   }
 }
+
+App.laser_moving = (laser) => {
+  return (Math.abs(laser.vx) >= MIN_VEL) && (Math.abs(laser.vy) >= MIN_VEL)
+}
+
+App.move_lasers = () => {
+  for (let laser of App.lasers) {
+    if (App.laser_moving(laser)) {
+      laser.x += laser.vx
+      laser.y += laser.vy
+    }
+  }
+}
