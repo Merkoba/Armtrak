@@ -43,7 +43,7 @@ const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * SECOND
 const INV_TIME = 5 * SECOND
 
-const SAFE_ZONE_RECHARGE = 2 * SECOND
+const SAFE_ZONE_RECHARGE = 1 * SECOND
 const WARP_HEALTH = 300
 const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
@@ -1565,6 +1565,7 @@ module.exports = (io, App) => {
     laser.y += normal_y * BOUNCE_PUSH
 
     laser.source = `zone`
+    laser.check_safe_zone()
     App.safe_zone.charge_date = Date.now()
   }
 
