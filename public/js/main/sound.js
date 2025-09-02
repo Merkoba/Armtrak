@@ -346,6 +346,10 @@ App.bounce_sound_effect = () => {
 }
 
 App.nearby_sound = (x, y, callback) => {
+  if (!App.config.sound) {
+    return
+  }
+
   let dx = x - App.ship.container.x
   let dy = y - App.ship.container.y
   let distance = Math.sqrt((dx * dx) + (dy * dy))

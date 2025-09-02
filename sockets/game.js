@@ -53,6 +53,8 @@ const RESPAWN_REST = 2 * SECOND
 const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
+const BOUNCE_FACTOR = 0.8
+
 module.exports = (io, App) => {
   class Ship {
     static id = 1
@@ -180,8 +182,23 @@ module.exports = (io, App) => {
       this.vy = velocities[1]
     }
 
-    bounce() {
-      this.rotation += 180
+    bounce(thing) {
+      let side = App.get_side(this, thing)
+      let deg = App.get_direction(this)
+      let new_rotation
+
+      if ([`top`, `bottom`].includes(side)) {
+        new_rotation = App.reflect_angle_horizontal(deg)
+      }
+      else if ([`left`, `right`].includes(side)) {
+        new_rotation = App.reflect_angle_vertical(deg)
+      }
+      else {
+        return
+      }
+
+      console.log(side, deg, new_rotation)
+      this.rotation = new_rotation
       this.speed = this.max_speed
       this.calc_velocities()
       this.x += this.vx * 10
@@ -279,6 +296,8 @@ module.exports = (io, App) => {
       warp.x = coords[0]
       warp.y = coords[1]
 
+      warp.width = App.vars.warp_size
+      warp.height = App.vars.warp_size
       warp.health = WARP_HEALTH
       warp.max_health = WARP_HEALTH
       warp.active = true
@@ -468,6 +487,8 @@ module.exports = (io, App) => {
         warp.health = WARP_HEALTH
         warp.active = true
       }
+
+      App.activity = true
 
       io.sockets.emit(`update`, {
         type: `warps_moved`,
@@ -879,7 +900,7 @@ module.exports = (io, App) => {
         return
       }
 
-      App.bounce_ship(ship)
+      App.bounce_ship(ship, warp)
       return
     }
 
@@ -902,11 +923,11 @@ module.exports = (io, App) => {
 
         if (n === 1) {
           App.ship_crash(ship, crash)
-          App.bounce_ship(ship)
+          App.bounce_ship(ship, crash)
           return
         }
         else if (n === 3) {
-          App.bounce_ship(ship)
+          App.bounce_ship(ship, crash)
           return
         }
       }
@@ -939,7 +960,7 @@ module.exports = (io, App) => {
     ship.check_safe_zone()
 
     if (ship.in_safe_zone && outside && App.safe_zone.locked) {
-      App.bounce_ship(ship)
+      App.bounce_ship(ship, App.safe_zone)
       return
     }
   }
@@ -962,7 +983,7 @@ module.exports = (io, App) => {
       }
     }
 
-    return ``
+    return null
   }
 
   App.warp = (ship, warp) => {
@@ -988,7 +1009,7 @@ module.exports = (io, App) => {
 
     warp.warps += 1
     App.activity = true
-    return
+    return true
   }
 
   App.on_warp_hit = (laser, warp) => {
@@ -1015,6 +1036,8 @@ module.exports = (io, App) => {
     let height = App.vars.safe_zone_height + (App.vars.safe_zone_border * 2)
 
     App.safe_zone = {}
+    App.safe_zone.width = height
+    App.safe_zone.height = height
     App.safe_zone.x = (App.vars.bg_width / 2) - (height / 2)
     App.safe_zone.y = (App.vars.bg_height / 2) - (height / 2)
     App.safe_zone.radius = height / 2
@@ -1536,8 +1559,8 @@ module.exports = (io, App) => {
     App.safe_zone.charge_date = Date.now()
   }
 
-  App.bounce_ship = (ship) => {
-    ship.bounce()
+  App.bounce_ship = (ship, thing) => {
+    ship.bounce(thing)
     let socket = App.get_socket_by_username(ship.username)
 
     if (socket) {
@@ -1666,5 +1689,47 @@ module.exports = (io, App) => {
       warps: App.warps,
       warp,
     })
+  }
+
+  App.get_side = (ship, square) => {
+    // Determine the collision side by finding the smallest penetration depth
+    let overlap_x1 = ship.x + ship.width - square.x
+    let overlap_x2 = square.x + square.width - ship.x
+    let overlap_y1 = ship.y + ship.height - square.y
+    let overlap_y2 = square.y + square.height - ship.y
+
+    // An object must overlap on all 4 axes relative to the other to be colliding
+    if ((overlap_x1 <= 0) || (overlap_x2 <= 0) || (overlap_y1 <= 0) || (overlap_y2 <= 0)) {
+      return null
+    }
+
+    // The smallest positive overlap value indicates the side of entry
+    let min_overlap = Math.min(overlap_x1, overlap_x2, overlap_y1, overlap_y2)
+
+    if (min_overlap === overlap_y1) {
+      return `bottom`  // ship approached from bottom, hit square's bottom surface
+    }
+
+    if (min_overlap === overlap_y2) {
+      return `top`     // ship approached from top, hit square's top surface
+    }
+
+    if (min_overlap === overlap_x1) {
+      return `right`   // ship approached from right, hit square's right surface
+    }
+
+    if (min_overlap === overlap_x2) {
+      return `left`    // ship approached from left, hit square's left surface
+    }
+  }
+
+  App.reflect_angle_horizontal = (heading) => {
+    let reflected = 360 - heading
+    return (reflected + 180) % 360
+  }
+
+  App.reflect_angle_vertical = (heading) => {
+    let reflected = 360 - heading
+    return reflected % 360
   }
 }
