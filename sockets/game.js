@@ -64,8 +64,6 @@ module.exports = (io, App) => {
 
       this.id = Ship.id
       this.username = username
-      this.x = coords[0]
-      this.y = coords[1]
       this.speed = 0
       this.boost = 0
       this.booster = MAX_BOOSTER
@@ -109,7 +107,9 @@ module.exports = (io, App) => {
       this.crashes_total = 0
       this.boom_charge = 0
       this.speed_level = 0
+      this.changed = true
 
+      this.coords(coords)
       this.calc_velocities()
       this.update_box()
       this.get_speed_level()
@@ -119,8 +119,12 @@ module.exports = (io, App) => {
       Ship.id += 1
     }
 
+    update() {
+      this.changed = true
+    }
+
     to_obj() {
-      let exclude = [`laser`]
+      let exclude = [`box`, `last_change`]
       let obj = {}
 
       for (let key in this) {
@@ -157,6 +161,7 @@ module.exports = (io, App) => {
       }
 
       this.model = model
+      this.update()
     }
 
     set_model_mode(model_mode) {
@@ -216,8 +221,9 @@ module.exports = (io, App) => {
         this.rotation = new_rotation
         this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
         this.calc_velocities()
-        this.x += this.vx * BOUNCE_PUSH
-        this.y += this.vy * BOUNCE_PUSH
+        let vx = this.vx * BOUNCE_PUSH
+        let vy = this.vy * BOUNCE_PUSH
+        this.move([vx, vy])
         this.check_safe_zone()
       }
     }
@@ -230,6 +236,25 @@ module.exports = (io, App) => {
 
     get_speed_level() {
       this.speed_level = this.max_speed / MIN_MAX_SPEED
+    }
+
+    coords(coords) {
+      this.x = coords[0]
+      this.y = coords[1]
+      this.update()
+    }
+
+    move(vels) {
+      if (vels) {
+        this.x += vels[0]
+        this.y += vels[1]
+      }
+      else {
+        this.x += this.vx
+        this.y += this.vy
+      }
+
+      this.update()
     }
   }
 
@@ -254,9 +279,14 @@ module.exports = (io, App) => {
       this.vy = 0
       this.width = App.vars.laser_width
       this.height = App.vars.laser_height
+      this.changed = true
       this.calc_velocities()
 
       Laser.id += 1
+    }
+
+    update() {
+      this.changed = true
     }
 
     to_obj() {
@@ -293,6 +323,19 @@ module.exports = (io, App) => {
       let dy = this.y - App.safe_zone.centerY
       this.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
     }
+
+    move(vels) {
+      if (vels) {
+        this.x += vels[0]
+        this.y += vels[1]
+      }
+      else {
+        this.x += this.vx
+        this.y += this.vy
+      }
+
+      this.update()
+    }
   }
 
   App.ships = []
@@ -328,6 +371,7 @@ module.exports = (io, App) => {
     socket.ak_ship = new Ship(socket.ak_username, data.model)
     App.ships.push(socket.ak_ship)
     App.activity = true
+    App.update_all_ships()
   }
 
   App.remove_ship = (uname) => {
@@ -381,7 +425,10 @@ module.exports = (io, App) => {
     let ships = []
 
     for (let ship of App.ships) {
-      ships.push(ship.to_obj())
+      if (ship.changed) {
+        ships.push(ship.to_obj())
+        ship.changed = false
+      }
     }
 
     let lasers = []
@@ -430,6 +477,7 @@ module.exports = (io, App) => {
           }
 
           ship.health += step
+          ship.update()
           App.activity = true
 
           if (ship.health > ship.max_health) {
@@ -661,8 +709,9 @@ module.exports = (io, App) => {
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
         if (laser.distance < laser.max_distance) {
-          laser.x += laser.vx
-          laser.y += laser.vy
+          let vx = laser.vx
+          let vy = laser.vy
+          laser.move([vx, vy])
           laser.distance += LASER_STEP
           App.activity = true
 
@@ -756,6 +805,8 @@ module.exports = (io, App) => {
       mode,
     })
 
+    destroyed_ship.update()
+    destroyer_ship.update()
     App.reset_ship(destroyed_ship)
   }
 
@@ -798,11 +849,10 @@ module.exports = (io, App) => {
       delay = 0
     }
 
-    setTimeout(function() {
-      let coords = App.get_random_coords()
+    ship.update()
 
-      ship.x = coords[0]
-      ship.y = coords[1]
+    setTimeout(function() {
+      ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
       ship.max_health = MIN_MAX_HEALTH
@@ -951,8 +1001,7 @@ module.exports = (io, App) => {
       }
     }
 
-    ship.x += vx
-    ship.y += vy
+    ship.move([vx, vy])
 
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
@@ -974,6 +1023,7 @@ module.exports = (io, App) => {
 
     ship.vx = vx
     ship.vy = vy
+    ship.update()
     ship.update_box()
     ship.check_safe_zone()
 
@@ -1025,6 +1075,7 @@ module.exports = (io, App) => {
       })
     }
 
+    ship.update()
     warp.warps += 1
     App.activity = true
     return true
@@ -1446,11 +1497,13 @@ module.exports = (io, App) => {
 
   App.turn_left = (ship) => {
     ship.rotation -= ROTATION_STEP
+    ship.update()
     App.activity = true
   }
 
   App.turn_right = (ship) => {
     ship.rotation += ROTATION_STEP
+    ship.update()
     App.activity = true
   }
 
@@ -1578,9 +1631,9 @@ module.exports = (io, App) => {
     thing.rotation = (new_rotation + 360) % 360
 
     // Push thing outside the circle to prevent it from getting stuck
-    thing.x += normal_x * BOUNCE_PUSH
-    thing.y += normal_y * BOUNCE_PUSH
-
+    let vx = normal_x * BOUNCE_PUSH
+    let vy = normal_y * BOUNCE_PUSH
+    thing.move([vx, vy])
     thing.check_safe_zone()
   }
 
@@ -1595,6 +1648,7 @@ module.exports = (io, App) => {
       })
     }
 
+    ship.update()
     App.activity = true
   }
 
@@ -1638,6 +1692,7 @@ module.exports = (io, App) => {
       }
     }
 
+    ship.update()
     App.activity = true
     App.reset_ship(ship)
   }
@@ -1648,6 +1703,7 @@ module.exports = (io, App) => {
     ship.crashes = 0
     ship.killed_time = Date.now()
     ship.respawn = true
+    ship.update()
   }
 
   App.calc_edge_distance = (obj1, obj2) => {
@@ -1724,5 +1780,11 @@ module.exports = (io, App) => {
   App.reflect_angle_vertical = (heading) => {
     let reflected = 360 - heading
     return reflected % 360
+  }
+
+  App.update_all_ships = () => {
+    for (let ship of App.ships) {
+      ship.update()
+    }
   }
 }

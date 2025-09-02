@@ -100,7 +100,6 @@ App.create_ship = (data) => {
   ship.container.y = data.y
 
   App.add_to_stage(ship.container, `ship`)
-
   App.ships.push(ship)
   return ship
 }
@@ -142,7 +141,7 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
-  let changed = App.copy_obj(src, ship, [`box`])
+  let changed = App.copy_obj(src, ship, [])
 
   if (ship.image) {
     ship.image.rotation = src.rotation
