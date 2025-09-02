@@ -1,3 +1,5 @@
+const MIN_VEL_LASER = 0.05
+
 class Laser {
   constructor(data) {
     this.id = data.id
@@ -125,7 +127,7 @@ App.get_laser_by_id = (id) => {
 }
 
 App.laser_moving = (laser) => {
-  return (Math.abs(laser.vx) >= MIN_VEL) && (Math.abs(laser.vy) >= MIN_VEL)
+  return (Math.abs(laser.vx) >= MIN_VEL_LASER) && (Math.abs(laser.vy) >= MIN_VEL_LASER)
 }
 
 App.move_lasers = () => {

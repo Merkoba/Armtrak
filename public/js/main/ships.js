@@ -1,6 +1,6 @@
 const BIG_WHALE_ICON = `💀`
 const LOW_HEALTH_ICON = `😰`
-const MIN_VEL = 0.05
+const MIN_VEL_SHIP = 0.05
 
 class Ship {
   constructor(data) {
@@ -205,7 +205,7 @@ App.on_bounce = (data) => {
 }
 
 App.ship_moving = (ship) => {
-  return (Math.abs(ship.vx) >= MIN_VEL) && (Math.abs(ship.vy) >= MIN_VEL)
+  return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
 }
 
 App.move_ships = () => {
