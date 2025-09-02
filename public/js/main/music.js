@@ -60,7 +60,7 @@ window.onYouTubeIframeAPIReady = () => {
         console.info(`YouTube player ready.`)
 
         if (App.youtube_to_play) {
-          App.play_yt(id)
+          App.play_yt(App.youtube_to_play)
           App.youtube_to_play = null
         }
       },
