@@ -53,8 +53,6 @@ const RESPAWN_REST = 2 * SECOND
 const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
-const BOUNCE_FACTOR = 0.8
-
 module.exports = (io, App) => {
   class Ship {
     static id = 1
@@ -197,9 +195,8 @@ module.exports = (io, App) => {
         return
       }
 
-      console.log(side, deg, new_rotation)
       this.rotation = new_rotation
-      this.speed = this.max_speed
+      this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
       this.calc_velocities()
       this.x += this.vx * 10
       this.y += this.vy * 10
@@ -1692,35 +1689,22 @@ module.exports = (io, App) => {
   }
 
   App.get_side = (ship, square) => {
-    // Determine the collision side by finding the smallest penetration depth
-    let overlap_x1 = ship.x + ship.width - square.x
-    let overlap_x2 = square.x + square.width - ship.x
-    let overlap_y1 = ship.y + ship.height - square.y
-    let overlap_y2 = square.y + square.height - ship.y
+    let size = square.width * 1.2
+    let mid = size / 2
 
-    // An object must overlap on all 4 axes relative to the other to be colliding
-    if ((overlap_x1 <= 0) || (overlap_x2 <= 0) || (overlap_y1 <= 0) || (overlap_y2 <= 0)) {
-      return null
+    if (Math.abs((square.x - mid) - ship.x) < 10) {
+      return `left`
     }
 
-    // The smallest positive overlap value indicates the side of entry
-    let min_overlap = Math.min(overlap_x1, overlap_x2, overlap_y1, overlap_y2)
-
-    if (min_overlap === overlap_y1) {
-      return `bottom`  // ship approached from bottom, hit square's bottom surface
+    if (Math.abs((square.x + mid) - ship.x) < 10) {
+      return `right`
     }
 
-    if (min_overlap === overlap_y2) {
-      return `top`     // ship approached from top, hit square's top surface
+    if (square.y < ship.y) {
+      return `bottom`
     }
 
-    if (min_overlap === overlap_x1) {
-      return `right`   // ship approached from right, hit square's right surface
-    }
-
-    if (min_overlap === overlap_x2) {
-      return `left`    // ship approached from left, hit square's left surface
-    }
+    return `top`
   }
 
   App.reflect_angle_horizontal = (heading) => {
