@@ -53,6 +53,8 @@ const RESPAWN_REST = 2 * SECOND
 const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
+const BOUNCE_PUSH = 8
+
 module.exports = (io, App) => {
   class Ship {
     static id = 1
@@ -198,8 +200,8 @@ module.exports = (io, App) => {
       this.rotation = new_rotation
       this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
       this.calc_velocities()
-      this.x += this.vx * 10
-      this.y += this.vy * 10
+      this.x += this.vx * BOUNCE_PUSH
+      this.y += this.vy * BOUNCE_PUSH
       this.check_safe_zone()
     }
 
@@ -1522,7 +1524,8 @@ module.exports = (io, App) => {
 
   App.safe_zone_reflect = (laser) => {
     let deg = App.get_direction(laser)
-    let side = App.get_side(laser, App.safe_zone)
+    let side = App.get_safe_zone_side(laser, App.safe_zone)
+    let new_rotation
 
     if ([`top`, `bottom`].includes(side)) {
       new_rotation = App.reflect_angle_horizontal(deg)
@@ -1534,7 +1537,10 @@ module.exports = (io, App) => {
       new_rotation = laser.rotation + 180
     }
 
+    laser.rotation = new_rotation
     laser.calc_velocities()
+    laser.x += laser.vx * BOUNCE_PUSH
+    laser.y += laser.vy * BOUNCE_PUSH
     App.safe_zone.charge_date = Date.now()
   }
 
@@ -1670,19 +1676,38 @@ module.exports = (io, App) => {
     })
   }
 
-  App.get_side = (ship, square) => {
-    let size = square.width * 1.2
+  App.get_side = (actor, target) => {
+    let size = target.width * 1.2
     let mid = size / 2
 
-    if (Math.abs((square.x - mid) - ship.x) < 10) {
+    if (Math.abs((target.x - mid) - actor.x) < 10) {
       return `left`
     }
 
-    if (Math.abs((square.x + mid) - ship.x) < 10) {
+    if (Math.abs((target.x + mid) - actor.x) < 10) {
       return `right`
     }
 
-    if (square.y < ship.y) {
+    if (target.y < actor.y) {
+      return `bottom`
+    }
+
+    return `top`
+  }
+
+  App.get_safe_zone_side = (actor, target) => {
+    let size = target.width
+    let mid = size / 2
+
+    if (Math.abs(target.x - actor.x) < 10) {
+      return `left`
+    }
+
+    if (Math.abs((target.x + size) - actor.x) < 10) {
+      return `right`
+    }
+
+    if ((target.y + mid) < actor.y) {
       return `bottom`
     }
 
