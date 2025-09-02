@@ -183,26 +183,31 @@ module.exports = (io, App) => {
     }
 
     bounce(thing) {
-      let side = App.get_side(this, thing)
-      let deg = App.get_direction(this)
-      let new_rotation
-
-      if ([`top`, `bottom`].includes(side)) {
-        new_rotation = App.reflect_angle_horizontal(deg)
-      }
-      else if ([`left`, `right`].includes(side)) {
-        new_rotation = App.reflect_angle_vertical(deg)
+      if (thing === App.safe_zone) {
+        App.safe_zone_bounce(this)
       }
       else {
-        new_rotation = this.rotation + 180
-      }
+        let side = App.get_side(this, thing)
+        let deg = App.get_direction(this)
+        let new_rotation
 
-      this.rotation = new_rotation
-      this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
-      this.calc_velocities()
-      this.x += this.vx * BOUNCE_PUSH
-      this.y += this.vy * BOUNCE_PUSH
-      this.check_safe_zone()
+        if ([`top`, `bottom`].includes(side)) {
+          new_rotation = App.reflect_angle_horizontal(deg)
+        }
+        else if ([`left`, `right`].includes(side)) {
+          new_rotation = App.reflect_angle_vertical(deg)
+        }
+        else {
+          new_rotation = this.rotation + 180
+        }
+
+        this.rotation = new_rotation
+        this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
+        this.calc_velocities()
+        this.x += this.vx * BOUNCE_PUSH
+        this.y += this.vy * BOUNCE_PUSH
+        this.check_safe_zone()
+      }
     }
 
     check_safe_zone() {
@@ -1523,8 +1528,14 @@ module.exports = (io, App) => {
   }
 
   App.safe_zone_reflect = (laser) => {
+    App.safe_zone_bounce(laser)
+    laser.source = `zone`
+    App.safe_zone.charge_date = Date.now()
+  }
+
+  App.safe_zone_bounce = (thing) => {
     // Get the collision point and circle center
-    let collision_point = {x: laser.x, y: laser.y}
+    let collision_point = {x: thing.x, y: thing.y}
     let center = {x: App.safe_zone.centerX, y: App.safe_zone.centerY}
 
     // Calculate the normal vector at the collision point
@@ -1537,8 +1548,8 @@ module.exports = (io, App) => {
     normal_y /= normal_length
 
     // Get current velocity components
-    let vel_x = laser.vx
-    let vel_y = laser.vy
+    let vel_x = thing.vx
+    let vel_y = thing.vy
 
     // Reflect velocity: v' = v - 2(v·n)n
     let dot_product = (vel_x * normal_x) + (vel_y * normal_y)
@@ -1547,26 +1558,24 @@ module.exports = (io, App) => {
 
     // The reflection formula preserves speed, so re-normalization isn't strictly
     // necessary, but it can correct for floating-point inaccuracies.
-    let speed = Math.sqrt((laser.vx * laser.vx) + (laser.vy * laser.vy))
+    let speed = Math.sqrt((thing.vx * thing.vx) + (thing.vy * thing.vy))
     let reflected_length = Math.sqrt((reflected_vx * reflected_vx) + (reflected_vy * reflected_vy))
 
     // Directly assign the new velocities
-    laser.vx = (reflected_vx / reflected_length) * speed
-    laser.vy = (reflected_vy / reflected_length) * speed
+    thing.vx = (reflected_vx / reflected_length) * speed
+    thing.vy = (reflected_vy / reflected_length) * speed
 
     // Convert velocity vector to a rotation in degrees
-    let new_rotation = (Math.atan2(laser.vy, laser.vx) * (180 / Math.PI)) + 90
+    let new_rotation = (Math.atan2(thing.vy, thing.vx) * (180 / Math.PI)) + 90
 
     // Normalize the angle to be between 0 and 360
-    laser.rotation = (new_rotation + 360) % 360
+    thing.rotation = (new_rotation + 360) % 360
 
-    // Push laser outside the circle to prevent it from getting stuck
-    laser.x += normal_x * BOUNCE_PUSH
-    laser.y += normal_y * BOUNCE_PUSH
+    // Push thing outside the circle to prevent it from getting stuck
+    thing.x += normal_x * BOUNCE_PUSH
+    thing.y += normal_y * BOUNCE_PUSH
 
-    laser.source = `zone`
-    laser.check_safe_zone()
-    App.safe_zone.charge_date = Date.now()
+    thing.check_safe_zone()
   }
 
   App.bounce_ship = (ship, thing) => {

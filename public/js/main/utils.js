@@ -232,3 +232,7 @@ App.shuffle_array = (array) => {
 App.reload = () => {
   location.reload()
 }
+
+App.any_modal_open = () => {
+  return App.msg_image_viewer.any_open()
+}

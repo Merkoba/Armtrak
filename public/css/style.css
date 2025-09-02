@@ -377,12 +377,17 @@ select:hover {
 }
 
 #image_viewer_image {
-	width: 600px;
+	width: 800px;
 	height: auto;
-	max-height: 600px;
+	max-height: 700px;
 	border: none;
 	outline: none;
 	object-fit: contain;
-	background-color: rgb(148, 148, 148);
+	background-color: rgb(98, 98, 98);
 	user-select: none;
+}
+
+#Msg-window-1 {
+	top: 80px !important;
+	transform: translate(-50%) !important;
 }
