@@ -1,6 +1,6 @@
 const BIG_WHALE_ICON = `💀`
 const LOW_HEALTH_ICON = `😰`
-const MIN_VEL = 0.1
+const MIN_VEL = 0.05
 
 class Ship {
   constructor(data) {

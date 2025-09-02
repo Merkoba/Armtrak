@@ -52,7 +52,7 @@ const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
 const BOUNCE_PUSH = 8
-const MIN_VEL = 0.02
+const MIN_VEL = 0.05
 
 module.exports = (io, App) => {
   class Ship {
@@ -188,7 +188,7 @@ module.exports = (io, App) => {
     }
 
     moving() {
-      return (Math.abs(this.vx) >= MIN_VEL) && (Math.abs(this.vy) >= MIN_VEL)
+      return (Math.abs(this.vx) >= MIN_VEL) || (Math.abs(this.vy) >= MIN_VEL)
     }
 
     bounce(thing) {
@@ -325,7 +325,7 @@ module.exports = (io, App) => {
     }
 
     moving() {
-      return (Math.abs(this.vx) >= MIN_VEL) && (Math.abs(this.vy) >= MIN_VEL)
+      return (Math.abs(this.vx) >= MIN_VEL) || (Math.abs(this.vy) >= MIN_VEL)
     }
 
     check_safe_zone() {
