@@ -58,6 +58,11 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => {
         console.info(`YouTube player ready.`)
+
+        if (App.youtube_to_play) {
+          App.play_yt(id)
+          App.youtube_to_play = null
+        }
       },
     },
   })
@@ -101,20 +106,28 @@ App.check_music = () => {
 }
 
 App.play_yt = (id) => {
-  if (App.config.music) {
-    if (App.loaded_youtube === id) {
-      return
-    }
+  if (!App.config.music) {
+    return
+  }
 
-    App.loaded_youtube = id
+  if (!App.youtube_loaded) {
+    App.youtube_to_play = id
+    App.load_youtube()
+    return
+  }
 
-    if (App.yt_player && App.yt_player.loadVideoById) {
-      App.set_youtube_volume()
-      App.yt_player.loadVideoById(id)
-    }
-    else {
-      console.error(`YouTube Player is not initialized`)
-    }
+  if (App.loaded_youtube === id) {
+    return
+  }
+
+  App.loaded_youtube = id
+
+  if (App.yt_player && App.yt_player.loadVideoById) {
+    App.set_youtube_volume()
+    App.yt_player.loadVideoById(id)
+  }
+  else {
+    console.error(`YouTube Player is not initialized`)
   }
 }
 
@@ -195,4 +208,13 @@ App.check_yt_command = (msg) => {
   }
 
   return false
+}
+
+App.load_youtube = () => {
+  if (!window.YT) {
+    let script = document.createElement(`script`)
+    script.src = `https://www.youtube.com/iframe_api`
+    document.head.appendChild(script)
+    App.youtube_loaded = true
+  }
 }

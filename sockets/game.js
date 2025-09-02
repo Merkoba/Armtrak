@@ -52,7 +52,7 @@ const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
 const BOUNCE_PUSH = 8
-const MIN_VEL = 0.1
+const MIN_VEL = 0.02
 
 module.exports = (io, App) => {
   class Ship {
@@ -184,12 +184,6 @@ module.exports = (io, App) => {
       let velocities = App.get_vector_velocities(this)
       this.vx = velocities[0]
       this.vy = velocities[1]
-
-      if (!this.moving()) {
-        this.vx = 0
-        this.vy = 0
-      }
-
       this.update()
     }
 
@@ -327,17 +321,11 @@ module.exports = (io, App) => {
       let velocities = App.get_vector_velocities(this)
       this.vx = velocities[0]
       this.vy = velocities[1]
-
-      if (!this.moving()) {
-        this.vx = 0
-        this.vy = 0
-      }
-
       this.update()
     }
 
     moving() {
-      return (Math.abs(this.vx) < MIN_VEL) && (Math.abs(this.vy) < MIN_VEL)
+      return (Math.abs(this.vx) >= MIN_VEL) && (Math.abs(this.vy) >= MIN_VEL)
     }
 
     check_safe_zone() {
@@ -658,8 +646,6 @@ module.exports = (io, App) => {
       return
     }
 
-    ship.calc_velocities()
-
     if (!ship.moving()) {
       return
     }
@@ -969,21 +955,24 @@ module.exports = (io, App) => {
   }
 
   App.reduce_speed = (ship) => {
-    ship.speed -= SPEED_STEP_REDUCE
+    if (ship.speed > 0) {
+      ship.speed -= SPEED_STEP_REDUCE
 
-    if (ship.speed < 0) {
-      ship.speed = 0
+      if (ship.speed < 0) {
+        ship.speed = 0
+      }
+
+      ship.calc_velocities()
+      ship.update()
     }
-
-    ship.update()
   }
 
   App.increase_speed = (ship) => {
     if (ship.speed < ship.max_speed) {
       ship.speed += ship.max_speed * SPEED_STEP
+      ship.calc_velocities()
+      ship.update()
     }
-
-    ship.update()
   }
 
   App.upgrade = (ship) => {
@@ -1080,6 +1069,7 @@ module.exports = (io, App) => {
     ship.x = rx
     ship.y = ry
     ship.rotation = App.random_int(0, 359)
+    ship.calc_velocities()
 
     let socket = App.get_socket_by_username(ship.username)
 
@@ -1513,12 +1503,14 @@ module.exports = (io, App) => {
 
   App.turn_left = (ship) => {
     ship.rotation -= ROTATION_STEP
+    ship.calc_velocities()
     ship.update()
     App.activity = true
   }
 
   App.turn_right = (ship) => {
     ship.rotation += ROTATION_STEP
+    ship.calc_velocities()
     ship.update()
     App.activity = true
   }
