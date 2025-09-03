@@ -210,6 +210,10 @@ App.ship_moving = (ship) => {
 
 App.move_ships = () => {
   for (let ship of App.ships) {
+    if (!ship.visible) {
+      continue
+    }
+
     if (App.ship_moving(ship)) {
       ship.x += ship.vx
       ship.y += ship.vy
