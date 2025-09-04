@@ -117,10 +117,24 @@ module.exports = (io, App) => {
       this.update_model()
 
       Ship.id += 1
-    }
 
-    update() {
-      this.changed = true
+      let handler = {
+        set: (target, property, value) => {
+          if (target[property] === value) {
+            return true
+          }
+
+          target[property] = value
+
+          if ((property !== `changed`)) {
+            target.changed = true
+          }
+
+          return true
+        }
+      }
+
+      return new Proxy(this, handler)
     }
 
     to_obj() {
@@ -161,7 +175,6 @@ module.exports = (io, App) => {
       }
 
       this.model = model
-      this.update()
     }
 
     set_model_mode(model_mode) {
@@ -184,7 +197,6 @@ module.exports = (io, App) => {
       let velocities = App.get_vector_velocities(this)
       this.vx = velocities[0]
       this.vy = velocities[1]
-      this.update()
     }
 
     moving() {
@@ -246,7 +258,6 @@ module.exports = (io, App) => {
     coords(coords) {
       this.x = coords[0]
       this.y = coords[1]
-      this.update()
     }
 
     move(vels) {
@@ -258,8 +269,6 @@ module.exports = (io, App) => {
         this.x += this.vx
         this.y += this.vy
       }
-
-      this.update()
     }
   }
 
@@ -290,10 +299,6 @@ module.exports = (io, App) => {
       Laser.id += 1
     }
 
-    update() {
-      this.changed = true
-    }
-
     to_obj() {
       let exclude = [`ship`]
       let obj = {}
@@ -321,7 +326,6 @@ module.exports = (io, App) => {
       let velocities = App.get_vector_velocities(this)
       this.vx = velocities[0]
       this.vy = velocities[1]
-      this.update()
     }
 
     moving() {
@@ -343,8 +347,6 @@ module.exports = (io, App) => {
         this.x += this.vx
         this.y += this.vy
       }
-
-      this.update()
     }
   }
 
@@ -388,8 +390,6 @@ module.exports = (io, App) => {
   App.lasers = []
   App.activity = false
 
-  const NETWORK_DELAY = tps(App.vars.update_fps)
-
   App.start_warps = () => {
     App.warps = []
 
@@ -402,7 +402,6 @@ module.exports = (io, App) => {
     socket.ak_ship = new Ship(socket.ak_username, data.model)
     App.ships.push(socket.ak_ship)
     App.activity = true
-    App.update_all_ships()
   }
 
   App.start_game = () => {
@@ -416,6 +415,8 @@ module.exports = (io, App) => {
   }
 
   App.start_game_loop = () => {
+    let net_delay = tps(App.vars.update_fps)
+
     let game_loop = () => {
       App.update_simulation()
       setTimeout(game_loop, SIMULATION_DELAY)
@@ -427,7 +428,7 @@ module.exports = (io, App) => {
         App.activity = false
       }
 
-      setTimeout(network_loop, NETWORK_DELAY)
+      setTimeout(network_loop, net_delay)
     }
 
     game_loop()
@@ -497,7 +498,6 @@ module.exports = (io, App) => {
           }
 
           ship.health += step
-          ship.update()
           App.activity = true
 
           if (ship.health > ship.max_health) {
@@ -546,10 +546,13 @@ module.exports = (io, App) => {
           }
 
           ship.boost = 0
-          ship.booster += BOOSTER_INC
 
-          if (ship.booster > MAX_BOOSTER) {
-            ship.booster = MAX_BOOSTER
+          if (ship.booster < MAX_BOOSTER) {
+            ship.booster += BOOSTER_INC
+
+            if (ship.booster > MAX_BOOSTER) {
+              ship.booster = MAX_BOOSTER
+            }
           }
         }
       }
@@ -709,7 +712,6 @@ module.exports = (io, App) => {
 
     ship.vx = vx
     ship.vy = vy
-    ship.update()
     ship.update_box()
     ship.check_safe_zone()
 
@@ -779,10 +781,12 @@ module.exports = (io, App) => {
           continue
         }
 
-        ship.laser_charge += 1
+        if (ship.laser_charge < LASER_CHARGE_THR) {
+          ship.laser_charge += 1
 
-        if (ship.laser_charge >= LASER_CHARGE_THR) {
-          App.fire_laser_charge(ship)
+          if (ship.laser_charge >= LASER_CHARGE_THR) {
+            App.fire_laser_charge(ship)
+          }
         }
       }
       else {
@@ -891,8 +895,6 @@ module.exports = (io, App) => {
       mode,
     })
 
-    destroyed_ship.update()
-    destroyer_ship.update()
     App.reset_ship(destroyed_ship)
   }
 
@@ -947,7 +949,6 @@ module.exports = (io, App) => {
       ship.kills = 0
       ship.visible = true
       ship.spawn_time = Date.now()
-      ship.update()
     }, delay)
   }
 
@@ -978,7 +979,6 @@ module.exports = (io, App) => {
       }
 
       ship.calc_velocities()
-      ship.update()
     }
   }
 
@@ -986,7 +986,6 @@ module.exports = (io, App) => {
     if (ship.speed < ship.max_speed) {
       ship.speed += ship.max_speed * SPEED_STEP
       ship.calc_velocities()
-      ship.update()
     }
   }
 
@@ -1025,7 +1024,6 @@ module.exports = (io, App) => {
       what = `speed`
     }
 
-    ship.update()
     ship.upgrades += 1
     let socket = App.get_socket_by_username(ship.username)
 
@@ -1094,7 +1092,6 @@ module.exports = (io, App) => {
       })
     }
 
-    ship.update()
     warp.warps += 1
     App.activity = true
     return true
@@ -1517,14 +1514,12 @@ module.exports = (io, App) => {
   App.turn_left = (ship) => {
     ship.rotation -= ROTATION_STEP
     ship.calc_velocities()
-    ship.update()
     App.activity = true
   }
 
   App.turn_right = (ship) => {
     ship.rotation += ROTATION_STEP
     ship.calc_velocities()
-    ship.update()
     App.activity = true
   }
 
@@ -1669,7 +1664,6 @@ module.exports = (io, App) => {
       })
     }
 
-    ship.update()
     App.activity = true
   }
 
@@ -1713,7 +1707,6 @@ module.exports = (io, App) => {
       }
     }
 
-    ship.update()
     App.activity = true
     App.reset_ship(ship)
   }
@@ -1724,7 +1717,6 @@ module.exports = (io, App) => {
     ship.crashes = 0
     ship.killed_time = Date.now()
     ship.respawn = true
-    ship.update()
   }
 
   App.calc_edge_distance = (obj1, obj2) => {
@@ -1801,12 +1793,6 @@ module.exports = (io, App) => {
   App.reflect_angle_vertical = (heading) => {
     let reflected = 360 - heading
     return reflected % 360
-  }
-
-  App.update_all_ships = () => {
-    for (let ship of App.ships) {
-      ship.update()
-    }
   }
 
   App.remove_ship = (uname) => {
