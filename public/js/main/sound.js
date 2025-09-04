@@ -168,78 +168,6 @@ App.boost_sound = () => {
   App.boost_nodes = {oscillator, lfo, noise_source, master_gain}
 }
 
-App.boost_sound = () => {
-  if (!App.config.sound || App.boost_nodes) {
-    return
-  }
-
-  let now = App.audio_context.currentTime
-  let powerup_duration = 0.6 // Slightly longer for a smoother feel
-
-  // --- Master Gain (controls the overall volume and fade-out) ---
-  let master_gain = App.audio_context.createGain()
-  master_gain.gain.setValueAtTime(0, now)
-  // Slightly higher volume for a fuller, but still subtle, sound
-  master_gain.gain.linearRampToValueAtTime(0.08, now + 0.1)
-  master_gain.connect(App.audio_context.destination)
-
-  // --- Main Engine Tone (the core hum) ---
-  let oscillator = App.audio_context.createOscillator()
-  oscillator.type = `sine` // ✅ Switched to a sine wave for a pure, smooth tone
-  // Lower frequency range to feel more like a deep hum than a whine
-  oscillator.frequency.setValueAtTime(100, now)
-  oscillator.frequency.exponentialRampToValueAtTime(400, now + powerup_duration)
-  oscillator.connect(master_gain)
-
-  // --- LFO for a gentle, wave-like pulse ---
-  let lfo = App.audio_context.createOscillator()
-  lfo.type = `sine`
-  // ✅ Drastically slowed down the LFO for a pulsing "wave" effect
-  lfo.frequency.setValueAtTime(2, now)
-  lfo.frequency.linearRampToValueAtTime(8, now + powerup_duration)
-
-  let lfo_gain = App.audio_context.createGain()
-  // ✅ Greatly reduced the LFO depth for a subtle pitch modulation
-  lfo_gain.gain.setValueAtTime(10, now)
-
-  lfo.connect(lfo_gain)
-  lfo_gain.connect(oscillator.frequency) // LFO modulates the main oscillator's frequency
-
-  // --- White Noise for a soft "Whoosh" Effect ---
-  let buffer_size = App.audio_context.sampleRate * 2
-  let noise_buffer = App.audio_context.createBuffer(1, buffer_size, App.audio_context.sampleRate)
-  let output = noise_buffer.getChannelData(0)
-
-  for (let i = 0; i < buffer_size; i++) {
-    output[i] = Math.random() * 2 - 1
-  }
-
-  let noise_source = App.audio_context.createBufferSource()
-  noise_source.buffer = noise_buffer
-  noise_source.loop = true
-
-  // --- Filter to shape the noise into a "wind" sound ---
-  let noise_filter = App.audio_context.createBiquadFilter()
-  // ✅ Switched to a lowpass filter for a breathy "shhh" sound instead of a whistle
-  noise_filter.type = `lowpass`
-  // ✅ Lowered Q value for a much less resonant and softer sound
-  noise_filter.Q.value = 2
-  // Sweep the filter cutoff up to make the whoosh sound "open up"
-  noise_filter.frequency.setValueAtTime(400, now)
-  noise_filter.frequency.exponentialRampToValueAtTime(2000, now + powerup_duration)
-
-  noise_source.connect(noise_filter)
-  noise_filter.connect(master_gain)
-
-  // --- Start all sound sources ---
-  oscillator.start(now)
-  lfo.start(now)
-  noise_source.start(now)
-
-  // Store references to all created nodes in a single object for easy cleanup
-  App.boost_nodes = {oscillator, lfo, noise_source, master_gain}
-}
-
 App.stop_boost_sound = () => {
   if (!App.boost_nodes) {
     return
@@ -263,6 +191,10 @@ App.stop_boost_sound = () => {
 }
 
 App.warp_sound_effect = () => {
+  if (!App.config.sound) {
+    return
+  }
+
   // If the AudioContext is not running (e.g., due to browser autoplay policies), resume it.
   if (App.audio_context.state === `suspended`) {
     App.audio_context.resume()
@@ -303,6 +235,10 @@ App.warp_sound_effect = () => {
 }
 
 App.bounce_sound_effect = () => {
+  if (!App.config.sound) {
+    return
+  }
+
   // If the AudioContext is not running, resume it.
   if (App.audio_context.state === `suspended`) {
     App.audio_context.resume()
@@ -317,7 +253,7 @@ App.bounce_sound_effect = () => {
 
   // --- 2. Create the Pitch Envelope for a "Bounce" ---
   // This is the key change: the pitch goes up and then quickly down.
-  const peak_time = now + 0.05
+  let peak_time = now + 0.05
   // Start at a medium pitch
   oscillator.frequency.setValueAtTime(200, now)
   // Quickly sweep up to a high pitch for the "impact"
