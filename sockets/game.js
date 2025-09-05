@@ -126,12 +126,12 @@ module.exports = (io, App) => {
 
           target[property] = value
 
-          if ((property !== `changed`)) {
+          if (property !== `changed`) {
             target.changed = true
           }
 
           return true
-        }
+        },
       }
 
       return new Proxy(this, handler)
@@ -889,6 +889,7 @@ module.exports = (io, App) => {
 
     io.sockets.emit(`update`, {
       type: `destroyed`,
+      date: Date.now(),
       destroyer_ship: destroyer_ship.to_obj(),
       destroyed_ship: destroyed_ship.to_obj(),
       kills: destroyer_ship.kills,
@@ -1680,6 +1681,7 @@ module.exports = (io, App) => {
 
     io.sockets.emit(`update`, {
       type: `self_destroy`,
+      date: Date.now(),
       ship: ship.to_obj(),
     })
 

@@ -1,6 +1,10 @@
 module.exports = (io, App) => {
   io.on(`connection`, (socket) => {
     socket.on(`add_user`, (data) => {
+      if (App.ships.length >= App.vars.max_players) {
+        return
+      }
+
       App.on_add_user(socket, data)
     })
 
@@ -19,20 +23,6 @@ module.exports = (io, App) => {
     socket.on(`fire_laser`, (data) => {
       if (socket.ak_username !== undefined) {
         App.fire_laser(socket.ak_ship)
-      }
-    })
-
-    socket.on(`destroyed`, (data) => {
-      if (socket.ak_username !== undefined) {
-        let kills = App.add_kill(data.destroyed_by)
-        App.reset_kills(socket.ak_username)
-
-        io.sockets.emit(`update`, {
-          type: `destroyed`,
-          username: socket.ak_username,
-          destroyed_by: data.destroyed_by,
-          kills,
-        })
       }
     })
 

@@ -96,7 +96,7 @@ App.on_destroyed = (data) => {
 
   if (sudoku) {
     icon = `😵`
-    msg = App.get_sudoku_msg()
+    msg = App.get_sudoku_msg(data.date)
   }
   else if (data.mode === `laser`) {
     icon = `💥`
@@ -125,8 +125,9 @@ App.sudoku_msgs = [
   `went supernova`,
 ]
 
-App.get_sudoku_msg = () => {
-  return App.sudoku_msgs[App.random_int(0, App.sudoku_msgs.length - 1)]
+App.get_sudoku_msg = (num) => {
+  let index = num % App.sudoku_msgs.length
+  return App.sudoku_msgs[index]
 }
 
 App.on_self_destroy = (data) => {
