@@ -14,7 +14,7 @@ try {
   App.vars.num_models = files.filter(x => x.startsWith(`ship`)).length
 }
 catch (err) {
-  console.error(`Error reading directory:`, err)
+  console.error(`Error reading directory: ${err}`)
 }
 
 require(`../app`)(App)
@@ -43,36 +43,23 @@ App.image_worker.on(`exit`, (code) => {
   }
 })
 
-/**
- * Get port from environment and store in Express.
- */
-
-let port = normalizePort(process.env.PORT || `3000`)
+let port = normalize_port(process.env.PORT || `3000`)
 App.app.set(`port`, port)
 
-/**
- * Create HTTP server.
- */
-
 let server = http.createServer(App.app)
-
-/**
- * Listen on provided port, on all network interfaces.
- */
-
 server.listen(port)
-server.on(`error`, onError)
-server.on(`listening`, onListening)
+server.on(`error`, on_error)
+server.on(`listening`, on_listening)
 
-const { Server } = require(`socket.io`)
+const {Server} = require(`socket.io`)
 
-const allowedOrigins = process.env.NODE_ENV === `production`
-  ? [`https://armtrak.net`, `https://www.armtrak.net`] // Add your actual domains
-  : [`http://localhost:3000`, `http://127.0.0.1:3000`, `http://armtrak.net:3000`]
+let allowed_origins = process.env.NODE_ENV === `production`
+  ? App.vars.allowed_domains
+  : [`http://localhost:3000`, `http://127.0.0.1:3000`]
 
 const io = new Server(server, {
   cors: {
-    origin: allowedOrigins,
+    origin: allowed_origins,
     methods: [`GET`, `POST`],
     credentials: false,
   }
@@ -81,31 +68,21 @@ const io = new Server(server, {
 io.engine.use(App.session_mw)
 require(`../sockets/main`)(io, App)
 
-/**
- * Normalize a port into a number, string, or false.
- */
-
-function normalizePort(val) {
+function normalize_port(val) {
   let port = parseInt(val, 10)
 
   if (isNaN(port)) {
-    // named pipe
     return val
   }
 
   if (port >= 0) {
-    // port number
     return port
   }
 
   return false
 }
 
-/**
- * Event listener for HTTP server `error` event.
- */
-
-function onError(error) {
+function on_error(error) {
   if (error.syscall !== `listen`) {
     throw error
   }
@@ -114,7 +91,6 @@ function onError(error) {
     ? `Pipe ` + port
     : `Port ` + port
 
-  // handle specific listen errors with friendly messages
   switch (error.code) {
     case `EACCES`:
       console.error(bind + ` requires elevated privileges`)
@@ -130,7 +106,7 @@ function onError(error) {
 let rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
-  prompt: `Cmd > `
+  prompt: `Cmd > `,
 })
 
 rl.on(`line`, (input) => {
@@ -144,20 +120,15 @@ rl.on(`line`, (input) => {
   rl.prompt()
 })
 
-/**
- * Event listener for HTTP server `listening` event.
- */
-
-function onListening() {
+function on_listening() {
   let addr = server.address()
 
-  // Console colors
   let colors = {
     reset: `\x1b[0m`,
     bright: `\x1b[1m`,
     green: `\x1b[32m`,
     blue: `\x1b[34m`,
-    yellow: `\x1b[33m`
+    yellow: `\x1b[33m`,
   }
 
   console.info(`${colors.bright}${colors.green}✈ ${App.vars.name} ${App.vars.version} ready${colors.reset}`)

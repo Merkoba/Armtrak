@@ -23,5 +23,6 @@
     "low_health": 30,
     "boom_charge": 2,
     "update_fps": 24,
-    "max_players": 100
+    "max_players": 100,
+    "allowed_domains": []
 }
