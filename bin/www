@@ -4,12 +4,13 @@
  * Module dependencies.
  */
 
+const App = {}
+
 const fs = require(`fs`)
 const http = require(`http`)
 const readline = require(`readline`)
 const path = require('path');
 
-const App = {}
 App.vars = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
 
 try {
@@ -156,7 +157,7 @@ function onListening() {
   let addr = server.address()
 
   // Console colors
-  const colors = {
+  let colors = {
     reset: `\x1b[0m`,
     bright: `\x1b[1m`,
     green: `\x1b[32m`,
