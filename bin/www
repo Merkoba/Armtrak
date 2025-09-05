@@ -167,5 +167,6 @@ function onListening() {
   console.info(`${colors.bright}${colors.green}✈ ${App.vars.name} ${App.vars.version} ready${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}⚓ Port ${colors.yellow}${addr.port}${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}🚀 Models ${colors.yellow}${App.vars.num_models}${colors.reset}`)
+  console.info(`${colors.bright}${colors.blue}👾 Max Players ${colors.yellow}${App.vars.max_players}${colors.reset}`)
   rl.prompt()
 }
