@@ -396,20 +396,25 @@ App.start_boom_sound = () => {
 }
 
 App.stop_boom_sound = () => {
-  if (!App.destruction_nodes) {
-    return
+  try {
+    if (!App.destruction_nodes) {
+      return
+    }
+
+    let now = App.audio_context.currentTime
+    let fade_out_duration = 0.1
+    let {master_gain, osc1, osc2, noise_source} = App.destruction_nodes
+
+    master_gain.gain.cancelScheduledValues(now)
+    master_gain.gain.setValueAtTime(master_gain.gain.value, now)
+    master_gain.gain.linearRampToValueAtTime(0, (now + fade_out_duration))
+
+    osc1.stop(now + fade_out_duration)
+    osc2.stop(now + fade_out_duration)
+    noise_source.stop(now + fade_out_duration)
+    App.destruction_nodes = null
   }
-
-  let now = App.audio_context.currentTime
-  let fadeOutDuration = 0.1 // Quick fade
-
-  let {master_gain, osc1, osc2, noise_source} = App.destruction_nodes
-  master_gain.gain.cancelScheduledValues(now)
-  master_gain.gain.linearRampToValueAtTime(0, now + fadeOutDuration)
-
-  osc1.stop(now + fadeOutDuration)
-  osc2.stop(now + fadeOutDuration)
-  noise_source.stop(now + fadeOutDuration)
-
-  App.destruction_nodes = null
+  catch {
+    // Uhhh
+  }
 }
