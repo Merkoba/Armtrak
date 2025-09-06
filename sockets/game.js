@@ -1742,7 +1742,7 @@ module.exports = (io, App) => {
     }
 
     return App.ships.filter(ship => {
-      if (ship.id === target_ship.id) {
+      if (!ship.visible || (ship.id === target_ship.id)) {
         return false
       }
 
