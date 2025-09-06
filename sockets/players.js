@@ -7,10 +7,10 @@ class Score {
 
 module.exports = (io, App) => {
   App.add_username = (username) => {
-    let keep_going = true
     let matched = false
+    let n = 2
 
-    while (keep_going) {
+    while (true) {
       for (let socket of io.sockets.sockets.values()) {
         if (socket.ak_username && (socket.ak_username === username)) {
           matched = true
@@ -19,12 +19,16 @@ module.exports = (io, App) => {
       }
 
       if (matched) {
-        username = username + App.random_int(2, 9)
-        keep_going = true
+        username = `${username}${n}`
         matched = false
+        n += 1
       }
       else {
-        keep_going = false
+        break
+      }
+
+      if (n > 999) {
+        return ``
       }
     }
 
@@ -68,17 +72,21 @@ module.exports = (io, App) => {
       return
     }
 
-    if (App.get_socket_by_username(username)) {
-      socket.emit(`update`, {
-        type: `already`,
-        username,
-      })
+    username = App.add_username(username)
 
-      socket.disconnect()
-      return
+    if (!username) {
+      if (App.get_socket_by_username(username)) {
+        socket.emit(`update`, {
+          type: `already`,
+          username,
+        })
+
+        socket.disconnect()
+        return
+      }
     }
 
-    socket.ak_username = App.add_username(username)
+    socket.ak_username = username
     session.ak_username = socket.ak_username
     session.save()
     App.create_ship(socket, data)

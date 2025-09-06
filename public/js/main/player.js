@@ -5,9 +5,7 @@ App.get_username = () => {
     let uname = App.config.username || ``
     App.username = App.clean_username(prompt(`Pick Your Name`, uname))
 
-    if ((App.username === null) || (App.username.length < 1) ||
-      (App.username.length > App.max_username_length) ||
-      (App.username.indexOf(`<`) !== -1)) {
+    if (!App.username || (App.username.length > App.max_username_length)) {
       keep_naming = true
     }
     else {
