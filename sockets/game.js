@@ -637,7 +637,7 @@ module.exports = (io, App) => {
         App.increase_speed(ship)
       }
       else {
-        App.reduce_speed(ship)
+        App.decrease_speed(ship)
       }
 
       if (ship.left_arrow && ship.right_arrow) {
@@ -941,12 +941,6 @@ module.exports = (io, App) => {
       ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
-      ship.max_health = MIN_MAX_HEALTH
-      ship.health = ship.max_health
-      ship.max_speed = MIN_MAX_SPEED
-      ship.laser_level = MIN_LASER_LEVEL
-      ship.booster = MAX_BOOSTER
-      ship.kills = 0
       ship.visible = true
       ship.spawn_time = Date.now()
     }, delay)
@@ -970,7 +964,7 @@ module.exports = (io, App) => {
     }
   }
 
-  App.reduce_speed = (ship) => {
+  App.decrease_speed = (ship) => {
     if (ship.speed > 0) {
       ship.speed -= SPEED_STEP_REDUCE
 
@@ -1717,8 +1711,16 @@ module.exports = (io, App) => {
     ship.lasers_hit = 0
     ship.crashes = 0
     ship.upgrades = 0
+    ship.max_health = MIN_MAX_HEALTH
+    ship.health = ship.max_health
+    ship.max_speed = MIN_MAX_SPEED
+    ship.laser_level = MIN_LASER_LEVEL
+    ship.speed = 0
+    ship.booster = MAX_BOOSTER
+    ship.kills = 0
     ship.killed_time = Date.now()
     ship.respawn = true
+    ship.get_speed_level()
   }
 
   App.calc_edge_distance = (obj1, obj2) => {
