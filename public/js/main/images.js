@@ -80,6 +80,13 @@ App.setup_images = () => {
   DOM.ev(`#images_stats`, `click`, () => {
     App.show_image_viewer()
   })
+
+  DOM.ev(`#image_viewer_text`, `click`, () => {
+    if (confirm(`Clear images?`)) {
+      App.clear_images()
+      App.hide_image_viewer()
+    }
+  })
 }
 
 App.get_unloaded_image = () => {
@@ -351,7 +358,7 @@ App.load_image_viewer = () => {
   let l = images.length
   let url = images[i].url
   DOM.el(`#image_viewer_image`).src = url
-  DOM.el(`#image_viewer_middle`).textContent = `Images (${i + 1}/${l})`
+  DOM.el(`#image_viewer_text`).textContent = `Images (${i + 1}/${l})`
 }
 
 App.image_viewer_prev = () => {
@@ -374,4 +381,8 @@ App.image_viewer_next = () => {
   }
 
   App.load_image_viewer()
+}
+
+App.hide_image_viewer = () => {
+  App.msg_image_viewer.close()
 }
