@@ -737,8 +737,7 @@ module.exports = (io, App) => {
         let ship_hit = App.check_ship_collision(laser)
 
         if (ship_hit) {
-          let can_reflect = (laser.kind === `normal`) &&
-          (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
+          let can_reflect = (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
 
           if (can_reflect) {
             App.reflect_laser(ship_hit, laser)
@@ -1717,6 +1716,7 @@ module.exports = (io, App) => {
     ship.lasers_fired = 0
     ship.lasers_hit = 0
     ship.crashes = 0
+    ship.upgrades = 0
     ship.killed_time = Date.now()
     ship.respawn = true
   }
