@@ -188,8 +188,8 @@ App.stop_yt_player = () => {
 }
 
 App.check_yt_command = (msg) => {
-  if (msg.startsWith(`yt `)) {
-    let q = msg.split(`yt `)[1].trim()
+  if (msg.startsWith(`yt `) || msg.startsWith(`.yt `)) {
+    let q = msg.split(/yt |\.yt /)[1].trim()
 
     if (q !== ``) {
       App.socket.emit(`youtube_search`, {query: q})

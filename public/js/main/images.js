@@ -216,8 +216,8 @@ App.push_image = (image) => {
 }
 
 App.check_img_command = (msg) => {
-  if (msg.startsWith(`img `)) {
-    let q = msg.split(`img `)[1].trim()
+  if (msg.startsWith(`img `) || msg.startsWith(`.img `)) {
+    let q = msg.split(/img |\.img /)[1].trim()
 
     if (q !== ``) {
       App.img_search(q)
