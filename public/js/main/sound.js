@@ -389,32 +389,31 @@ App.start_boom_sound = () => {
   noise_source.stop(now + duration)
 
   App.destruction_nodes = {osc1, osc2, noise_source, master_gain}
-
-  setTimeout(() => {
-    App.destruction_nodes = null
-  }, duration * 1000)
 }
 
 App.stop_boom_sound = () => {
-  try {
-    if (!App.destruction_nodes) {
-      return
-    }
+  let nodes_to_stop = App.destruction_nodes
+  App.destruction_nodes = null
 
-    let now = App.audio_context.currentTime
-    let fade_out_duration = 0.1
-    let {master_gain, osc1, osc2, noise_source} = App.destruction_nodes
-
-    master_gain.gain.cancelScheduledValues(now)
-    master_gain.gain.setValueAtTime(master_gain.gain.value, now)
-    master_gain.gain.linearRampToValueAtTime(0, (now + fade_out_duration))
-
-    osc1.stop(now + fade_out_duration)
-    osc2.stop(now + fade_out_duration)
-    noise_source.stop(now + fade_out_duration)
-    App.destruction_nodes = null
+  if (!nodes_to_stop) {
+    return
   }
-  catch {
-    // Uhhh
+
+  try {
+    let {master_gain, osc1, osc2, noise_source} = nodes_to_stop
+
+    // 1. Stop the sound sources immediately.
+    osc1.stop()
+    osc2.stop()
+    noise_source.stop()
+
+    // 2. Disconnect everything to completely remove it from the audio graph.
+    osc1.disconnect()
+    osc2.disconnect()
+    noise_source.disconnect()
+    master_gain.disconnect()
+  }
+  catch (err) {
+    console.error(`Failed to hard-stop sound:`, err)
   }
 }

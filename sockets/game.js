@@ -31,7 +31,7 @@ const MAX_BOOSTER = 100
 const MAX_LASER_LEVEL = 5
 const MIN_LASER_LEVEL = 1
 const LASER_UPGRADE_STEP = 1
-const LASER_HIT = 10
+const LASER_HIT = 20
 const LASER_HIT_CHARGE = 100
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
@@ -415,7 +415,7 @@ module.exports = (io, App) => {
   }
 
   App.start_game_loop = () => {
-    let net_delay = tps(App.vars.update_fps)
+    let network_delay = tps(App.vars.update_fps)
 
     let game_loop = () => {
       App.update_simulation()
@@ -428,7 +428,7 @@ module.exports = (io, App) => {
         App.activity = false
       }
 
-      setTimeout(network_loop, net_delay)
+      setTimeout(network_loop, network_delay)
     }
 
     game_loop()
