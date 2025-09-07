@@ -8,7 +8,10 @@ const path = require(`path`)
 
 App.vars = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
 
+
 try {
+  let audio_dir = path.join(__dirname, `../public/audio`)
+  App.vars.sounds = fs.readdirSync(audio_dir).filter(file => file.endsWith(`.mp3`))
   let ships_dir = path.join(__dirname, `../public/img/ships`)
   let files = fs.readdirSync(ships_dir)
   App.vars.num_models = files.filter(x => x.startsWith(`ship`)).length
