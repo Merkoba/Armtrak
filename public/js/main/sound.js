@@ -64,7 +64,7 @@ App.audio_cache = {}
 App.play_audio = (what) => {
   let audio_buffer = App.audio_cache[what]
 
-  if ((!App.config.sound) || (!audio_buffer)) {
+  if (!App.config.sound || !audio_buffer) {
     return
   }
 
