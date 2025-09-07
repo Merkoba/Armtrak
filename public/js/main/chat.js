@@ -110,7 +110,7 @@ App.show_intro = () => {
   App.intro_msg(`Health regens over time. It regens faster at the Safe Zone`)
   App.intro_msg(`There are warps moving around the map that can be used or destroyed`)
   App.intro_msg(`The Safe Zone can be locked and unlocked with lasers`)
-  App.intro_msg(`Press and hold Enter to self-destruct`)
+  App.intro_msg(`Press and hold Enter to self-destruct when you're low on health (as an attack)`)
 }
 
 App.clear_chat_input = () => {
