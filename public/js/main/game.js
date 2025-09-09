@@ -10,6 +10,31 @@ App.prepare_game = () => {
   App.get_username()
 }
 
+App.on_join = (data) => {
+  App.started = true
+  App.username = data.username
+  App.youtube = data.youtube
+  App.warps = data.warps
+  App.safe_zone_locked = data.safe_zone_locked
+  App.show_safe_zone()
+  App.ship = App.create_ship(data.ship)
+  App.update_warps()
+  App.update_minimap()
+  App.setup_stats()
+  App.on_player_join(data.username)
+  App.config.username = data.username
+  App.save_config()
+  App.show_intro()
+  App.do_game_update()
+  App.do_stage_update()
+  App.do_move_update()
+  App.start_safe_zone_loop()
+
+  setTimeout(() => {
+    App.refresh_stage()
+  }, 800)
+}
+
 App.do_game_update = () => {
   if (!App.started) {
     return

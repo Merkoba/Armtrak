@@ -1,3 +1,5 @@
+const SAFE_ZONE_DELAY = 10 * 1000
+
 App.show_safe_zone = () => {
   // 1. Get predefined dimensions
   let image_width = App.vars.safe_zone_width
@@ -24,13 +26,42 @@ App.show_safe_zone = () => {
   App.add_to_stage(App.safe_zone_border, `zone`)
 
   // 4. Create the image
-  App.safe_zone = new createjs.Bitmap(`img/safe_zone.png`)
+  App.safe_zone = new createjs.Bitmap(`img/zones/safe_zone_1.png`)
 
-  // 5. Calculate the image's top-left corner to center it on the stage
-  // (center point) - (half the image dimension) = top-left coordinate
-  App.safe_zone.x = stage_centerX - (image_width / 2)
-  App.safe_zone.y = stage_centerY - (image_height / 2)
-  App.add_to_stage(App.safe_zone, `zone`)
+  App.safe_zone.image.onload = () => {
+    let scaleX = image_width / App.safe_zone.image.width
+    let scaleY = image_height / App.safe_zone.image.height
+
+    App.safe_zone.scaleX = scaleX
+    App.safe_zone.scaleY = scaleY
+
+    // 5. Calculate the image's top-left corner to center it on the stage
+    // (center point) - (half the image dimension) = top-left coordinate
+    App.safe_zone.x = stage_centerX - (image_width / 2)
+    App.safe_zone.y = stage_centerY - (image_height / 2)
+    App.add_to_stage(App.safe_zone, `zone`)
+  }
+}
+
+App.change_safe_zone = () => {
+  let minutes = new Date().getMinutes()
+  let num
+
+  if (minutes < 15) {
+    num = 1
+  }
+  else if (minutes < 30) {
+    num = 2
+  }
+  else if (minutes < 45) {
+    num = 3
+  }
+  else {
+    num = 4
+  }
+
+  App.safe_zone.image.src = `img/zones/safe_zone_${num}.png`
+  App.stage.update()
 }
 
 App.on_laser_hit_safe_zone = (data) => {
@@ -61,4 +92,12 @@ App.get_safe_zone_color = () => {
   }
 
   return color
+}
+
+App.start_safe_zone_loop = () => {
+  App.change_safe_zone()
+
+  setInterval(() => {
+    App.change_safe_zone()
+  }, SAFE_ZONE_DELAY)
 }
