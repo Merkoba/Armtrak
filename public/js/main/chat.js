@@ -128,3 +128,7 @@ App.empty_input = () => {
 App.uploading = () => {
   App.chat_msg(`📤 Uploading...`)
 }
+
+App.set_chat_placeholder = (text) => {
+  DOM.el(`#chat_input`).placeholder = text
+}

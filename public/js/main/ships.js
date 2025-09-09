@@ -157,6 +157,7 @@ App.copy_ship = (src, ship = App.ship) => {
   if (ship === App.ship) {
     let upgraded = changed.includes(`upgrades`) || changed.includes(`health`)
     let boosted = changed.includes(`boost`) || changed.includes(`booster`)
+    let presence = changed.includes(`visible`)
 
     if (upgraded || boosted || !App.hud_updated) {
       App.update_hud()
@@ -173,6 +174,15 @@ App.copy_ship = (src, ship = App.ship) => {
 
     if (changed.length && !ship.visible) {
       App.stop_stuff()
+    }
+
+    if (presence) {
+      if (App.ship.visible) {
+        App.set_chat_placeholder(`Message or command`)
+      }
+      else {
+        App.set_chat_placeholder(`Move around to respawn`)
+      }
     }
   }
 
