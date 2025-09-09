@@ -1,4 +1,4 @@
-const SAFE_ZONE_DELAY = 60 * 1000
+const SAFE_ZONE_DELAY = 30 * 1000
 
 App.show_safe_zone = () => {
   // 1. Get predefined dimensions
@@ -45,6 +45,12 @@ App.show_safe_zone = () => {
 
 App.change_safe_zone = () => {
   let num = new Date().getDay() + 1
+
+  if (App.safe_zone_num === num) {
+    return
+  }
+
+  App.safe_zone_num = num
   App.safe_zone.image.src = `img/zones/safe_zone_${num}.png`
   App.stage.update()
 }
