@@ -1,20 +1,33 @@
 App.get_username = () => {
-  let keep_naming = true
+  App.username = App.prompt_username()
 
-  while (keep_naming) {
-    let uname = App.config.username || ``
-    App.username = App.clean_username(prompt(`Pick Your Name`, uname))
-
-    if (!App.username || (App.username.length > App.max_username_length)) {
-      keep_naming = true
-    }
-    else {
-      keep_naming = false
-    }
+  if (!App.username) {
+    return
   }
 
   let model = App.config.model || `random`
   App.socket.emit(`add_user`, {username: App.username, model})
+}
+
+App.prompt_username = () => {
+  for (let i = 0; i < 999; i++) {
+    let uname = App.config.username || ``
+    let username = App.clean_username(prompt(`Pick Your Name`, uname))
+
+    if (username && (username.length <= App.max_username_length)) {
+      return username
+    }
+  }
+}
+
+App.change_name = () => {
+  let username = App.prompt_username()
+
+  if (!username || (username === App.ship.username)) {
+    return
+  }
+
+  App.socket.emit(`change_name`, {username})
 }
 
 App.update_hud = () => {

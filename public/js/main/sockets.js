@@ -97,6 +97,9 @@ App.start_socket = () => {
     else if (data.type === `stop_youtube`) {
       App.stop_youtube()
     }
+    else if (data.type === `name_change`) {
+      App.name_change(data)
+    }
   })
 
   App.socket.on(`disconnect`, () => {

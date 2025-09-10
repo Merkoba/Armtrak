@@ -276,6 +276,12 @@ App.setup_upload = () => {
   })
 }
 
+App.setup_name_change = () => {
+  DOM.ev(`#name_change`, `click`, () => {
+    App.change_name()
+  })
+}
+
 App.scroll_to_bottom = () => {
   setTimeout(() => {
     let el = DOM.el(`#canvas_container`)

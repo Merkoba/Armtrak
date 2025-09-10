@@ -173,3 +173,18 @@ App.on_crash = (data) => {
     App.play_audio(`hit`)
   })
 }
+
+App.name_change = (data) => {
+  if (App.get_socket_by_username(username)) {
+    socket.emit(`update`, {
+      type: `already`,
+      username,
+    })
+
+    return
+  }
+}
+
+App.name_change = (data) => {
+  App.chat_msg(`🧑‍✈️ ${data.old_username} is now known as ${data.username}.`)
+}

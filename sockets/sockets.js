@@ -77,6 +77,10 @@ module.exports = (io, App) => {
       socket.emit(`update`, {type: `success`, message: `Scraper: ${v}`})
     })
 
+    socket.on(`change_name`, (data) => {
+      App.change_name(socket, data)
+    })
+
     socket.on(`disconnect`, () => {
       if (socket.ak_username !== undefined) {
         App.remove_ship(socket.ak_username)

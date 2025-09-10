@@ -297,6 +297,24 @@ module.exports = (io, App) => {
       this.calc_velocities()
 
       Laser.id += 1
+
+      let handler = {
+        set: (target, property, value) => {
+          if (target[property] === value) {
+            return true
+          }
+
+          target[property] = value
+
+          if (property !== `changed`) {
+            target.changed = true
+          }
+
+          return true
+        },
+      }
+
+      return new Proxy(this, handler)
     }
 
     to_obj() {
@@ -388,7 +406,6 @@ module.exports = (io, App) => {
 
   App.ships = []
   App.lasers = []
-  App.activity = false
 
   App.start_warps = () => {
     App.warps = []
@@ -401,7 +418,6 @@ module.exports = (io, App) => {
   App.create_ship = (socket, data) => {
     socket.ak_ship = new Ship(socket.ak_username, data.model)
     App.ships.push(socket.ak_ship)
-    App.activity = true
   }
 
   App.start_game = () => {
@@ -423,11 +439,7 @@ module.exports = (io, App) => {
     }
 
     let network_loop = () => {
-      if (App.activity) {
-        App.emit_game_state()
-        App.activity = false
-      }
-
+      App.emit_game_state()
       setTimeout(network_loop, network_delay)
     }
 
@@ -458,7 +470,10 @@ module.exports = (io, App) => {
       let group = []
 
       for (let laser of laser_group) {
-        group.push(laser.to_obj())
+        if (laser.changed) {
+          group.push(laser.to_obj())
+          laser.changed = false
+        }
       }
 
       lasers.push(group)
@@ -498,7 +513,6 @@ module.exports = (io, App) => {
           }
 
           ship.health += step
-          App.activity = true
 
           if (ship.health > ship.max_health) {
             ship.health = ship.max_health
@@ -570,8 +584,6 @@ module.exports = (io, App) => {
       for (let warp of App.warps) {
         warp.reset()
       }
-
-      App.activity = true
 
       io.sockets.emit(`update`, {
         type: `warps_moved`,
@@ -695,8 +707,6 @@ module.exports = (io, App) => {
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
 
-    App.activity = true
-
     if (ship.x <= 0) {
       ship.x = mw
     }
@@ -802,7 +812,6 @@ module.exports = (io, App) => {
           let vy = laser.vy
           laser.move([vx, vy])
           laser.distance += LASER_STEP
-          App.activity = true
 
           if (laser.x <= 0) {
             laser.x = App.vars.bg_width
@@ -1087,7 +1096,6 @@ module.exports = (io, App) => {
     }
 
     warp.warps += 1
-    App.activity = true
     return true
   }
 
@@ -1508,13 +1516,11 @@ module.exports = (io, App) => {
   App.turn_left = (ship) => {
     ship.rotation -= ROTATION_STEP
     ship.calc_velocities()
-    App.activity = true
   }
 
   App.turn_right = (ship) => {
     ship.rotation += ROTATION_STEP
     ship.calc_velocities()
-    App.activity = true
   }
 
   App.get_random_model = (model) => {
@@ -1524,7 +1530,6 @@ module.exports = (io, App) => {
   App.model_change = (socket, data) => {
     socket.ak_ship.model_mode = data.model
     socket.ak_ship.update_model()
-    App.activity = true
   }
 
   App.remove_laser = (i, ii) => {
@@ -1537,7 +1542,6 @@ module.exports = (io, App) => {
       i -= 1
     }
 
-    App.activity = true
     return [i, ii]
   }
 
@@ -1657,8 +1661,6 @@ module.exports = (io, App) => {
         ship: ship.to_obj(),
       })
     }
-
-    App.activity = true
   }
 
   App.self_destruct = (ship) => {
@@ -1702,7 +1704,6 @@ module.exports = (io, App) => {
       }
     }
 
-    App.activity = true
     App.reset_ship(ship)
   }
 
@@ -1806,7 +1807,5 @@ module.exports = (io, App) => {
         return
       }
     }
-
-    App.activity = true
   }
 }

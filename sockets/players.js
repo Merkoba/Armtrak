@@ -112,4 +112,33 @@ module.exports = (io, App) => {
       }
     }
   }
+
+  App.change_name = (socket, data) => {
+    let username = App.add_username(data.username)
+
+    if (!username || (username === socket.ak_username)) {
+      if (App.get_socket_by_username(username)) {
+        socket.emit(`update`, {
+          type: `already`,
+          username,
+        })
+
+        return
+      }
+    }
+
+    let old_username = socket.ak_username
+    socket.ak_username = username
+    socket.ak_ship = username
+
+    if (App.get_socket_by_username(username)) {
+      socket.emit(`update`, {
+        type: `name_change`,
+        old_username,
+        username,
+      })
+
+      return
+    }
+  }
 }

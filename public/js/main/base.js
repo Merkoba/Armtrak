@@ -40,6 +40,7 @@ App.init = async () => {
   App.setup_clicks()
   App.setup_focus()
   App.setup_upload()
+  App.setup_name_change()
   await App.setup_sheets()
   App.prepare_game()
 }
