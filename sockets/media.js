@@ -59,7 +59,7 @@ module.exports = (io, App) => {
           type: `youtube_result`,
           id: result.id,
           title: result.title,
-          username: socket.ak_username,
+          username: socket.ak_ship.username,
           date: Date.now(),
         }
 
@@ -84,7 +84,7 @@ module.exports = (io, App) => {
     if (ans) {
       data.url = ans.url
       data.title = ans.title
-      data.username = socket.ak_username
+      data.username = socket.ak_ship.username
       App.image_worker.postMessage({type: `download`, data})
     }
     else {

@@ -12,7 +12,7 @@ module.exports = (io, App) => {
 
     while (true) {
       for (let socket of io.sockets.sockets.values()) {
-        if (socket.ak_username && (socket.ak_username === username)) {
+        if (socket.ak_ship && (socket.ak_ship.username === username)) {
           matched = true
           break
         }
@@ -43,11 +43,11 @@ module.exports = (io, App) => {
     username = username.toLowerCase()
 
     for (let socket of io.sockets.sockets.values()) {
-      if (!socket.ak_username) {
+      if (!socket.ak_ship.username) {
         continue
       }
 
-      if (socket.ak_username.toLowerCase() === username) {
+      if (socket.ak_ship.username === username) {
         return socket
       }
     }
@@ -75,25 +75,18 @@ module.exports = (io, App) => {
     username = App.add_username(username)
 
     if (!username) {
-      if (App.get_socket_by_username(username)) {
-        socket.emit(`update`, {
-          type: `already`,
-          username,
-        })
-
-        socket.disconnect()
-        return
-      }
+      socket.disconnect()
+      return
     }
 
-    socket.ak_username = username
-    session.ak_username = socket.ak_username
+    data.username = username
+    let id = App.create_ship(socket, data)
+    session.ak_id = id
     session.save()
-    App.create_ship(socket, data)
 
     socket.emit(`update`, {
       type: `on_join`,
-      username: socket.ak_username,
+      username: socket.ak_ship.username,
       ship: socket.ak_ship,
       youtube: App.youtube,
       safe_zone_locked: App.safe_zone.locked,
@@ -102,7 +95,7 @@ module.exports = (io, App) => {
 
     socket.broadcast.emit(`update`, {
       type: `joined`,
-      username: socket.ak_username,
+      username: socket.ak_ship.username,
     })
 
     if (App.images.length) {
@@ -116,20 +109,12 @@ module.exports = (io, App) => {
   App.change_name = (socket, data) => {
     let username = App.add_username(data.username)
 
-    if (!username || (username === socket.ak_username)) {
-      if (App.get_socket_by_username(username)) {
-        socket.emit(`update`, {
-          type: `already`,
-          username,
-        })
-
-        return
-      }
+    if (!username || (username === socket.ak_ship.username)) {
+      return
     }
 
-    let old_username = socket.ak_username
-    socket.ak_username = username
-    socket.ak_ship = username
+    let old_username = socket.ak_ship.username
+    socket.ak_ship.username = username
 
     if (App.get_socket_by_username(username)) {
       socket.emit(`update`, {

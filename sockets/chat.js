@@ -6,7 +6,7 @@ module.exports = (io, App) => {
 
     socket.broadcast.emit(`update`, {
       type: `chat_msg`,
-      username: socket.ak_username,
+      username: socket.ak_ship.username,
       msg: App.clean_string(data.msg),
     })
   }

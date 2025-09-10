@@ -9,48 +9,48 @@ module.exports = (io, App) => {
     })
 
     socket.on(`sendchat`, (data) => {
-      if (socket.ak_username !== undefined) {
+      if (socket.ak_ship.username !== undefined) {
         App.on_chat_message(socket, data)
       }
     })
 
     socket.on(`ship_update`, (data) => {
-      if (socket.ak_username !== undefined) {
+      if (socket.ak_ship.username !== undefined) {
         App.ship_update(socket, data)
       }
     })
 
     socket.on(`fire_laser`, (data) => {
-      if (socket.ak_username !== undefined) {
+      if (socket.ak_ship.username !== undefined) {
         App.fire_laser(socket.ak_ship)
       }
     })
 
     socket.on(`image_url`, (data) => {
-      data.username = socket.ak_username
+      data.username = socket.ak_ship.username
       App.image_worker.postMessage({type: `download`, data})
     })
 
     socket.on(`get_images`, (data) => {
-      if (socket.ak_username !== undefined) {
+      if (socket.ak_ship.username !== undefined) {
         socket.emit(`update`, {type: `images`, images: App.images})
       }
     })
 
     socket.on(`youtube_search`, (data) => {
-      if ((socket.ak_username !== undefined) && data.query) {
+      if ((socket.ak_ship.username !== undefined) && data.query) {
         App.do_youtube_search(socket, data)
       }
     })
 
     socket.on(`image_search`, (data) => {
-      if ((socket.ak_username !== undefined) && data.query) {
+      if ((socket.ak_ship.username !== undefined) && data.query) {
         App.do_image_search(socket, data)
       }
     })
 
     socket.on(`model_change`, (data) => {
-      if (socket.ak_username !== undefined) {
+      if (socket.ak_ship.username !== undefined) {
         App.model_change(socket, data)
       }
     })
@@ -82,12 +82,12 @@ module.exports = (io, App) => {
     })
 
     socket.on(`disconnect`, () => {
-      if (socket.ak_username !== undefined) {
-        App.remove_ship(socket.ak_username)
+      if (socket.ak_ship.username !== undefined) {
+        App.remove_ship(socket.ak_ship.username)
 
         io.sockets.emit(`update`, {
           type: `disconnection`,
-          username: socket.ak_username,
+          username: socket.ak_ship.username,
         })
       }
     })
