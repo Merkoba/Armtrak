@@ -147,6 +147,10 @@ App.activate_key_detection = () => {
 }
 
 App.start_space_charge = () => {
+  if (!App.space_charge_debouncer) {
+    return
+  }
+
   if (App.ship.in_safe_zone || !App.ship.visible) {
     App.cancel_space_charge()
     return
@@ -157,6 +161,10 @@ App.start_space_charge = () => {
 }
 
 App.cancel_space_charge = () => {
+  if (!App.space_charge_debouncer) {
+    return
+  }
+
   App.space_charge_debouncer.cancel()
   App.space_press_date = Date.now()
   App.space_press = false
@@ -164,6 +172,10 @@ App.cancel_space_charge = () => {
 }
 
 App.start_boom_charge = () => {
+  if (!App.boom_charge_debouncer) {
+    return
+  }
+
   if (App.ship.in_safe_zone || !App.ship.visible) {
     App.cancel_boom_charge()
     return
@@ -173,6 +185,10 @@ App.start_boom_charge = () => {
 }
 
 App.cancel_boom_charge = () => {
+  if (!App.boom_charge_debouncer) {
+    return
+  }
+
   App.boom_charge_debouncer.cancel()
 }
 
@@ -247,6 +263,11 @@ App.setup_focus = () => {
   DOM.ev(window, `resize`, () => {
     App.resize_stage()
     App.scroll_to_bottom()
+  })
+
+  DOM.ev(window, `click`, () => {
+    App.reset_arrows()
+    App.stop_stuff()
   })
 }
 

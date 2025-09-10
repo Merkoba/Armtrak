@@ -68,10 +68,18 @@ body, html {
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: auto;
-	outline: none;
+    overflow: hidden;
+    outline: none;
     cursor: none;
-	background-color: rgb(165, 175, 181);
+    background-color: rgb(165, 175, 181);
+    min-height: 0;
+}
+
+#canvas {
+    width: 100%;
+    height: 100%;
+    background-color: black;
+    outline: none;
 }
 
 #canvas_container.disabled {
@@ -80,13 +88,6 @@ body, html {
 
 #canvas_container.kicked {
 	background-color: red;
-}
-
-#canvas {
-	width: 1200px;
-	height: 800px;
-	background-color: black;
-	outline: none;
 }
 
 #minimap_container {
