@@ -22,6 +22,7 @@ App.on_join = (data) => {
   App.update_minimap()
   App.setup_stats()
   App.on_player_join(data.username)
+  console.log(data)
   App.config.username = data.username
   App.save_config()
   App.show_intro()

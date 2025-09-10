@@ -416,7 +416,7 @@ module.exports = (io, App) => {
   }
 
   App.create_ship = (socket, data) => {
-    socket.ak_ship = new Ship(socket.ak_username, data.model)
+    socket.ak_ship = new Ship(data.username, data.model)
     App.ships.push(socket.ak_ship)
   }
 

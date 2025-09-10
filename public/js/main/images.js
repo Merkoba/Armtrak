@@ -357,7 +357,9 @@ App.load_image_viewer = () => {
   let i = App.image_viewer_image
   let l = images.length
   let url = images[i].url
-  DOM.el(`#image_viewer_image`).src = url
+  let image = DOM.el(`#image_viewer_image`)
+  image.src = url
+  image.title = `${images[i].title} - ${images[i].username}`
   DOM.el(`#image_viewer_text`).textContent = `Images (${i + 1}/${l})`
 }
 
