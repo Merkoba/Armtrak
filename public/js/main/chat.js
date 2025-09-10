@@ -3,23 +3,32 @@ App.send_to_chat = () => {
   let msg = App.clean_string(input.value)
   input.value = ``
   input.focus()
+  App.check_chat(msg)
+}
 
+App.check_chat = (msg) => {
   if (App.check_yt_command(msg)) {
-    return
+    App.prev_cmd = msg
+  }
+  else if (App.check_img_command(msg)) {
+    App.prev_cmd = msg
+  }
+  else if (App.check_image_url(msg)) {
+    App.prev_cmd = msg
+  }
+  else if (App.check_server_cmd(msg)) {
+    App.prev_cmd = msg
+  }
+  else if (App.check_prev_cmd(msg)) {
+    App.check_chat(App.prev_cmd)
+  }
+  else {
+    if (App.msg_is_ok(msg)) {
+      App.chat_msg(msg, App.username)
+      App.socket.emit(`sendchat`, {msg})
+    }
   }
 
-  if (App.check_img_command(msg)) {
-    return
-  }
-
-  if (App.check_image_url(msg)) {
-    return
-  }
-
-  if (App.msg_is_ok(msg)) {
-    App.chat_msg(msg, App.username)
-    App.socket.emit(`sendchat`, {msg})
-  }
 }
 
 App.goto_bottom = () => {
@@ -133,4 +142,22 @@ App.uploading = () => {
 
 App.set_chat_placeholder = (text) => {
   DOM.el(`#chat_input`).placeholder = text
+}
+
+App.check_server_cmd = (msg) => {
+  if (msg.startsWith`/cmd `) {
+    let arg = msg.replace(`/cmd `, ``).trim()
+
+    if (arg) {
+      App.socket.emit(`cmd`, {arg})
+    }
+
+    return true
+  }
+
+  return false
+}
+
+App.check_prev_cmd = (msg) => {
+  return (msg === `/prev`) && App.prev_cmd
 }

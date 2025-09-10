@@ -81,6 +81,10 @@ module.exports = (io, App) => {
       App.change_name(socket, data)
     })
 
+    socket.on(`cmd`, (data) => {
+      App.check_cmd(socket, data)
+    })
+
     socket.on(`disconnect`, () => {
       if (socket.ak_ship) {
         App.remove_ship(socket.ak_ship.username)

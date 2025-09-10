@@ -54,4 +54,14 @@ module.exports = (io, App) => {
       console.info(`YouTube key updated`)
     }
   }
+
+  App.check_cmd = (socket, data) => {
+    let ship = socket.ak_ship
+
+    if (App.vars.upgrade_code) {
+      if (data.arg === `upgrade ${App.vars.upgrade_code}`) {
+        App.increase_laser_level(ship)
+      }
+    }
+  }
 }

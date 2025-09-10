@@ -275,7 +275,7 @@ module.exports = (io, App) => {
   class Laser {
     static id = 1
 
-    constructor(kind, source, ship, speed, max_distance, rotation, x, y) {
+    constructor(kind, source, ship, speed, max_distance, rotation, x, y, w, h) {
       this.id = Laser.id
       this.kind = kind
       this.source = source
@@ -291,8 +291,8 @@ module.exports = (io, App) => {
       this.in_safe_zone = false
       this.vx = 0
       this.vy = 0
-      this.width = App.vars.laser_width
-      this.height = App.vars.laser_height
+      this.width = w
+      this.height = h
       this.changed = true
       this.calc_velocities()
 
@@ -364,6 +364,12 @@ module.exports = (io, App) => {
       else {
         this.x += this.vx
         this.y += this.vy
+      }
+    }
+
+    movetimes(num) {
+      for (let n = 1; n <= num; n++) {
+        this.move()
       }
     }
   }
@@ -1044,17 +1050,18 @@ module.exports = (io, App) => {
 
     if (num === 1) {
       App.increase_laser_level(ship)
-      what = `laser`
     }
     else if (num === 2) {
       App.increase_max_health(ship)
-      what = `health`
     }
     else if (num === 3) {
       App.increase_max_speed(ship)
-      what = `speed`
     }
 
+    return true
+  }
+
+  App.on_upgrade = (ship, what) => {
     ship.upgrades += 1
     let socket = App.get_socket_by_username(ship.username)
 
@@ -1065,21 +1072,34 @@ module.exports = (io, App) => {
         what,
       })
     }
-
-    return true
   }
 
   App.increase_max_health = (ship) => {
+    if (ship.max_health >= MAX_MAX_HEALTH) {
+      return
+    }
+
     ship.max_health += HEALTH_UPGRADE_STEP
+    App.on_upgrade(ship, `health`)
   }
 
   App.increase_max_speed = (ship) => {
+    if (ship.max_speed >= MAX_MAX_SPEED) {
+      return
+    }
+
     ship.max_speed += SPEED_UPGRADE_STEP
     ship.get_speed_level()
+    App.on_upgrade(ship, `speed`)
   }
 
   App.increase_laser_level = (ship) => {
+    if (ship.laser_level >= MAX_LASER_LEVEL) {
+      return
+    }
+
     ship.laser_level += LASER_UPGRADE_STEP
+    App.on_upgrade(ship, `laser`)
   }
 
   App.at_warp = (thing) => {
@@ -1225,6 +1245,81 @@ module.exports = (io, App) => {
     let x_3 = ship.x - x
     let y_3 = ship.y - y
 
+    let w = App.vars.laser_width
+    let h = App.vars.laser_height
+
+    function level_three(speed, max_distance, times, w, h) {
+      let laser = new Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        w,
+        h,
+      )
+
+      laser.movetimes(times)
+      lasers.push(laser)
+    }
+
+    function level_four(speed, max_distance, w, h) {
+      lasers.push(new Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_2,
+        y_2,
+        w,
+        h,
+      ))
+
+      lasers.push(new Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_3,
+        y_3,
+        w,
+        h,
+      ))
+
+      lasers.push(new Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation + 15,
+        x_2,
+        y_2,
+        w,
+        h,
+      ))
+
+      lasers.push(new Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation - 15,
+        x_3,
+        y_3,
+        w,
+        h,
+      ))
+    }
+
     if (ship.laser_level === 1) {
       let speed = 4
       let max_distance = 100
@@ -1238,10 +1333,11 @@ module.exports = (io, App) => {
         ship.rotation,
         x_1,
         y_1,
+        w,
+        h,
       ))
     }
-
-    if (ship.laser_level === 2) {
+    else if (ship.laser_level === 2) {
       let speed = 4
       let max_distance = 100
 
@@ -1254,6 +1350,8 @@ module.exports = (io, App) => {
         ship.rotation,
         x_2,
         y_2,
+        w,
+        h,
       ))
 
       lasers.push(new Laser(
@@ -1265,10 +1363,39 @@ module.exports = (io, App) => {
         ship.rotation,
         x_3,
         y_3,
+        w,
+        h,
       ))
     }
+    else if (ship.laser_level === 3) {
+      let speed = 4
+      let max_distance = 100
 
-    if (ship.laser_level === 3) {
+      level_three(speed, max_distance, 1, w, h)
+      level_three(speed, max_distance, 4, w, h)
+      level_three(speed, max_distance, 8, w, h)
+    }
+    else if (ship.laser_level === 4) {
+      level_four(4, 100, w, h)
+    }
+    else if (ship.laser_level === 5) {
+      let speed = 4
+      let max_distance = 100
+
+      lasers.push(new Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        w * 2,
+        h * 2,
+      ))
+    }
+    else if (ship.laser_level === 6) {
       let speed = 4
       let max_distance = 100
 
@@ -1281,6 +1408,8 @@ module.exports = (io, App) => {
         ship.rotation,
         x_2,
         y_2,
+        w * 2,
+        h * 2,
       ))
 
       lasers.push(new Laser(
@@ -1292,105 +1421,24 @@ module.exports = (io, App) => {
         ship.rotation,
         x_3,
         y_3,
-      ))
-
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation + 15,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation - 15,
-        x_3,
-        y_3,
+        w * 2,
+        h * 2,
       ))
     }
+    else if (ship.laser_level === 7) {
+      let speed = 4
+      let max_distance = 100
+      let w = w * 2
+      let h = h * 2
 
-    function level_four(speed, max_distance) {
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-      ))
-
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation + 15,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation - 15,
-        x_3,
-        y_3,
-      ))
-
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation + 30,
-        x_2,
-        y_2,
-      ))
-
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation - 30,
-        x_3,
-        y_3,
-      ))
+      level_three(speed, max_distance, 1, w, h)
+      level_three(speed, max_distance, 4, w, h)
+      level_three(speed, max_distance, 8, w, h)
     }
-
-    if (ship.laser_level === 4) {
-      level_four(4, 100)
-    }
-
-    if (ship.laser_level === 5) {
-      level_four(4.2, 120)
+    else if (ship.laser_level === 8) {
+      let w = w * 2
+      let h = h * 2
+      level_four(4, 100, w, h)
     }
 
     App.send_lasers(ship, lasers)
