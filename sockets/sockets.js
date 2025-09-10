@@ -38,13 +38,13 @@ module.exports = (io, App) => {
     })
 
     socket.on(`youtube_search`, (data) => {
-      if ((socket.ak_ship) && data.query) {
+      if (socket.ak_ship && data.query) {
         App.do_youtube_search(socket, data)
       }
     })
 
     socket.on(`image_search`, (data) => {
-      if ((socket.ak_ship) && data.query) {
+      if (socket.ak_ship && data.query) {
         App.do_image_search(socket, data)
       }
     })
