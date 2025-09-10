@@ -33,16 +33,28 @@ body, html {
     flex-direction: row;
     justify-content: flex-start;
     overflow: hidden;
+    min-width: 400px;
 }
 
 #center {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	position: relative;
-	flex-grow: 1;
-	flex-shrink: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 200px;
+    overflow: hidden;
+}
+
+#sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 400px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    min-width: 400px;
 }
 
 #bottom {
@@ -75,14 +87,6 @@ body, html {
 	height: 800px;
 	background-color: black;
 	outline: none;
-}
-
-#sidebar {
-	display: flex;
-	flex-direction: column;
-	width: 400px;
-	flex-shrink: 0;
-	flex-grow: 0;
 }
 
 #minimap_container {

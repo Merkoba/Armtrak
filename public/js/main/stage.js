@@ -181,7 +181,6 @@ App.resize_stage = () => {
 
   // Maintain 3:2 aspect ratio (1200:800)
   let aspect_ratio = 1200 / 800 // 1.5
-
   let canvas_width = width
   let canvas_height = width / aspect_ratio
 
