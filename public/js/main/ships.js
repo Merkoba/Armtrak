@@ -1,6 +1,6 @@
 const BIG_WHALE_ICON = `💀`
 const LOW_HEALTH_ICON = `😰`
-const MIN_VEL_SHIP = 0.05
+const MIN_VEL_SHIP = 0.01
 
 class Ship {
   constructor(data) {
@@ -59,7 +59,7 @@ App.update_ships = (data) => {
 }
 
 App.get_or_create_ship = (data) => {
-  let ship = App.get_ship_by_username(data.username)
+  let ship = App.get_ship_by_id(data.id)
 
   if (!ship) {
     ship = App.create_ship(data)
@@ -192,6 +192,14 @@ App.copy_ship = (src, ship = App.ship) => {
 App.get_ship_by_username = (uname) => {
   for (let ship of App.ships) {
     if (ship.username === uname) {
+      return ship
+    }
+  }
+}
+
+App.get_ship_by_id = (id) => {
+  for (let ship of App.ships) {
+    if (ship.id === id) {
       return ship
     }
   }

@@ -52,7 +52,7 @@ const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
 const BOUNCE_PUSH = 8
-const MIN_VEL = 0.05
+const MIN_VEL = 0.01
 
 module.exports = (io, App) => {
   class Ship {
@@ -957,7 +957,6 @@ module.exports = (io, App) => {
 
   App.ship_update = (socket, data) => {
     let ship = socket.ak_ship
-
     ship.up_arrow = data.up_arrow
     ship.down_arrow = data.down_arrow
     ship.left_arrow = data.left_arrow

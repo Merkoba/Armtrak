@@ -9,19 +9,19 @@ module.exports = (io, App) => {
     })
 
     socket.on(`sendchat`, (data) => {
-      if (socket.ak_ship.username !== undefined) {
+      if (socket.ak_ship) {
         App.on_chat_message(socket, data)
       }
     })
 
     socket.on(`ship_update`, (data) => {
-      if (socket.ak_ship.username !== undefined) {
+      if (socket.ak_ship) {
         App.ship_update(socket, data)
       }
     })
 
     socket.on(`fire_laser`, (data) => {
-      if (socket.ak_ship.username !== undefined) {
+      if (socket.ak_ship) {
         App.fire_laser(socket.ak_ship)
       }
     })
@@ -32,25 +32,25 @@ module.exports = (io, App) => {
     })
 
     socket.on(`get_images`, (data) => {
-      if (socket.ak_ship.username !== undefined) {
+      if (socket.ak_ship) {
         socket.emit(`update`, {type: `images`, images: App.images})
       }
     })
 
     socket.on(`youtube_search`, (data) => {
-      if ((socket.ak_ship.username !== undefined) && data.query) {
+      if ((socket.ak_ship) && data.query) {
         App.do_youtube_search(socket, data)
       }
     })
 
     socket.on(`image_search`, (data) => {
-      if ((socket.ak_ship.username !== undefined) && data.query) {
+      if ((socket.ak_ship) && data.query) {
         App.do_image_search(socket, data)
       }
     })
 
     socket.on(`model_change`, (data) => {
-      if (socket.ak_ship.username !== undefined) {
+      if (socket.ak_ship) {
         App.model_change(socket, data)
       }
     })
@@ -82,7 +82,7 @@ module.exports = (io, App) => {
     })
 
     socket.on(`disconnect`, () => {
-      if (socket.ak_ship.username !== undefined) {
+      if (socket.ak_ship) {
         App.remove_ship(socket.ak_ship.username)
 
         io.sockets.emit(`update`, {
