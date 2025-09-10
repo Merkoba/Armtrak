@@ -53,10 +53,6 @@ class PlacedImage {
 }
 
 App.setup_images = () => {
-  App.remove_overlaps_debouncer = App.create_debouncer(() => {
-    App.remove_overlaps()
-  }, OVERLAP_DELAY)
-
   if (App.config.images === undefined) {
     App.config.images = true
     App.save_config()
@@ -122,32 +118,7 @@ App.add_image = (data) => {
     if (!data.silent) {
       App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)
     }
-
-    App.remove_overlaps_debouncer.call()
   }
-}
-
-App.remove_overlaps = () => {
-  let images = [...App.images].sort((a, b) => b.date - a.date)
-
-  for (let image of images) {
-    if (image.overlap || image.removed) {
-      continue
-    }
-
-    for (let other of images) {
-      if ((image === other) || other.removed) {
-        continue
-      }
-
-      if (App.images_overlap(image, other, OVERLAP_MIN)) {
-        App.remove_image(other.id)
-        other.removed = true
-      }
-    }
-  }
-
-  App.update_minimap()
 }
 
 App.remove_image = (id) => {
@@ -163,38 +134,6 @@ App.remove_image = (id) => {
 
 App.stage_image = (image) => {
   App.add_to_stage(image.bitmap, `image`)
-}
-
-App.images_overlap = (img_a, img_b, amount) => {
-  let a = img_a.box
-  let b = img_b.box
-
-  // 1. Calculate the coordinates of the intersection rectangle
-  let x_overlap = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
-  let y_overlap = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
-
-  // 2. Calculate the area of the intersection
-  let intersection = x_overlap * y_overlap
-
-  // If there is no intersection, we can stop early
-  if (intersection === 0) {
-    return false
-  }
-
-  // 3. Calculate the areas of the individual boxes
-  let area_a = a.width * a.height
-  let area_b = b.width * b.height
-
-  // Avoid division by zero for boxes with no area
-  if ((area_a <= 0) || (area_b <= 0)) {
-    return false
-  }
-
-  // 4. Check if the intersection area is at least `amount` of either box's area
-  let ratio_a = intersection / area_a
-  let ratio_b = intersection / area_b
-
-  return (ratio_a >= amount) || (ratio_b >= amount)
 }
 
 App.beyond_edge = (image) => {
@@ -311,10 +250,12 @@ App.upload_image = (files) => {
           }
           else {
             console.error(`Failed to upload file`)
+            App.chat_msg(`😩 Upload failed.`)
           }
         })
         .catch((error) => {
           console.error(`Error uploading file:`, error)
+          App.chat_msg(`😩 Upload failed.`)
         })
 
       App.uploading()
