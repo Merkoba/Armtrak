@@ -57,6 +57,7 @@ body, html {
     align-items: center;
     justify-content: center;
     overflow: auto;
+	outline: none;
     cursor: none;
 }
 
@@ -71,8 +72,8 @@ body, html {
 #canvas {
 	width: 1200px;
 	height: 800px;
-	border: 4px solid rgb(139, 152, 157);
 	background-color: black;
+	outline: none;
 }
 
 #sidebar {

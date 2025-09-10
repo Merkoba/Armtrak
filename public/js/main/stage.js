@@ -180,17 +180,18 @@ App.resize_stage = () => {
   let canvas = DOM.el(`#canvas`)
 
   // Maintain 3:2 aspect ratio (1200:800)
-  const aspectRatio = 1200 / 800 // 1.5
+  let aspect_ratio = 1200 / 800 // 1.5
 
   let canvas_width = width
-  let canvas_height = width / aspectRatio
+  let canvas_height = width / aspect_ratio
 
   // If height would be too tall, scale based on height instead
   if (canvas_height > height) {
     canvas_height = height
-    canvas_width = height * aspectRatio
+    canvas_width = height * aspect_ratio
   }
 
+  // Set CSS dimensions for display
   canvas.style.width = `${canvas_width}px`
   canvas.style.height = `${canvas_height}px`
 }
