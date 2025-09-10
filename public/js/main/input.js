@@ -266,9 +266,11 @@ App.setup_focus = () => {
     App.scroll_to_bottom()
   })
 
-  DOM.ev(window, `click`, () => {
-    App.reset_arrows()
-    App.stop_stuff()
+  DOM.ev(window, `click`, (e) => {
+    if (!e.target.closest(`#canvas_container`)) {
+      App.reset_arrows()
+      App.stop_stuff()
+    }
   })
 }
 
