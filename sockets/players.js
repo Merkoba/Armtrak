@@ -82,6 +82,7 @@ module.exports = (io, App) => {
     data.username = username
     App.create_ship(socket, data)
     session.ak_id = socket.ak_ship.id
+    session.ak_username = socket.ak_ship.username
     session.save()
 
     socket.emit(`update`, {

@@ -59,6 +59,7 @@ body, html {
     overflow: auto;
 	outline: none;
     cursor: none;
+	background-color: rgb(165, 175, 181);
 }
 
 #canvas_container.disabled {

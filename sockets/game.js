@@ -649,7 +649,7 @@ module.exports = (io, App) => {
         App.increase_speed(ship)
       }
       else {
-        App.decrease_speed(ship)
+        App.decrease_speed(ship, ship.down_arrow)
       }
 
       if (ship.left_arrow && ship.right_arrow) {
@@ -972,14 +972,26 @@ module.exports = (io, App) => {
     }
   }
 
-  App.decrease_speed = (ship) => {
-    if (ship.speed > 0) {
-      ship.speed -= SPEED_STEP_REDUCE
+  App.decrease_speed = (ship, reverse = false) => {
+    let og_speed = ship.speed
+    let speed = og_speed
+    speed -= SPEED_STEP_REDUCE
 
-      if (ship.speed < 0) {
-        ship.speed = 0
+    if (speed < 0) {
+      if (reverse) {
+        speed -= ship.max_speed * SPEED_STEP
+
+        if (speed < -ship.max_speed) {
+          speed = -ship.max_speed
+        }
       }
+      else {
+        speed = 0
+      }
+    }
 
+    if (speed !== og_speed) {
+      ship.speed = speed
       ship.calc_velocities()
     }
   }
