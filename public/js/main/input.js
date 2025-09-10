@@ -245,6 +245,7 @@ App.setup_focus = () => {
   })
 
   DOM.ev(window, `resize`, () => {
+    App.resize_stage()
     App.scroll_to_bottom()
   })
 }

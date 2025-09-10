@@ -1,4 +1,5 @@
 App.create_stage = () => {
+  App.resize_stage()
   App.stage = new createjs.Stage(`canvas`)
   let stars = 3000
   let star_field = new createjs.Shape()
@@ -50,8 +51,8 @@ App.create_stage = () => {
       )
   }
 
-  App.stage.canvas.width = 400
-  App.stage.canvas.height = 300
+  App.stage.canvas.width = 500
+  App.stage.canvas.height = 375
 
   App.warp_markers = new createjs.Shape()
   App.warp_layer_fill.addChild(App.warp_markers)
@@ -170,4 +171,26 @@ App.set_view = () => {
 
 App.focus_canvas = () => {
   DOM.el(`#canvas_container`).focus()
+}
+
+App.resize_stage = () => {
+  let center = DOM.el(`#center`)
+  let width = center.clientWidth
+  let height = center.clientHeight
+  let canvas = DOM.el(`#canvas`)
+
+  // Maintain 3:2 aspect ratio (1200:800)
+  const aspectRatio = 1200 / 800 // 1.5
+
+  let canvas_width = width
+  let canvas_height = width / aspectRatio
+
+  // If height would be too tall, scale based on height instead
+  if (canvas_height > height) {
+    canvas_height = height
+    canvas_width = height * aspectRatio
+  }
+
+  canvas.style.width = `${canvas_width}px`
+  canvas.style.height = `${canvas_height}px`
 }

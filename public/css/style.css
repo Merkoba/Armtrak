@@ -57,6 +57,7 @@ body, html {
     align-items: center;
     justify-content: center;
     overflow: auto;
+    cursor: none;
 }
 
 #canvas_container.disabled {
