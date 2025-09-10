@@ -984,17 +984,25 @@ module.exports = (io, App) => {
   App.decrease_speed = (ship, reverse = false) => {
     let og_speed = ship.speed
     let speed = og_speed
-    speed -= SPEED_STEP_REDUCE
 
-    if (speed < 0) {
-      if (reverse) {
-        speed -= ship.max_speed * SPEED_STEP
+    if (reverse) {
+      speed -= ship.max_speed * SPEED_STEP_REDUCE
 
-        if (speed < -ship.max_speed) {
-          speed = -ship.max_speed
-        }
+      if (speed < -ship.max_speed) {
+        speed = -ship.max_speed
       }
-      else {
+    }
+    else if (speed < 0) {
+      speed += SPEED_STEP_REDUCE
+
+      if (speed > 0) {
+        speed = 0
+      }
+    }
+    else {
+      speed -= SPEED_STEP_REDUCE
+
+      if (speed < 0) {
         speed = 0
       }
     }
