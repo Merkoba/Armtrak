@@ -28,7 +28,7 @@ const BOOSTER_INC = 5
 const BOOST_LOCK = 5
 const MAX_BOOSTER = 100
 
-const MAX_LASER_LEVEL = 5
+const MAX_LASER_LEVEL = 8
 const MIN_LASER_LEVEL = 1
 const LASER_UPGRADE_STEP = 1
 const LASER_HIT = 12
@@ -1248,6 +1248,9 @@ module.exports = (io, App) => {
     let w = App.vars.laser_width
     let h = App.vars.laser_height
 
+    let ww = App.vars.big_laser_width
+    let hh = App.vars.big_laser_height
+
     function level_three(speed, max_distance, times, w, h) {
       let laser = new Laser(
         kind,
@@ -1391,8 +1394,8 @@ module.exports = (io, App) => {
         ship.rotation,
         x_1,
         y_1,
-        w * 2,
-        h * 2,
+        ww,
+        hh,
       ))
     }
     else if (ship.laser_level === 6) {
@@ -1408,8 +1411,8 @@ module.exports = (io, App) => {
         ship.rotation,
         x_2,
         y_2,
-        w * 2,
-        h * 2,
+        ww,
+        hh,
       ))
 
       lasers.push(new Laser(
@@ -1421,24 +1424,20 @@ module.exports = (io, App) => {
         ship.rotation,
         x_3,
         y_3,
-        w * 2,
-        h * 2,
+        ww,
+        hh,
       ))
     }
     else if (ship.laser_level === 7) {
       let speed = 4
       let max_distance = 100
-      let w = w * 2
-      let h = h * 2
 
-      level_three(speed, max_distance, 1, w, h)
-      level_three(speed, max_distance, 4, w, h)
-      level_three(speed, max_distance, 8, w, h)
+      level_three(speed, max_distance, 1, ww, hh)
+      level_three(speed, max_distance, 4, ww, hh)
+      level_three(speed, max_distance, 8, ww, hh)
     }
     else if (ship.laser_level === 8) {
-      let w = w * 2
-      let h = h * 2
-      level_four(4, 100, w, h)
+      level_four(4, 100, ww, hh)
     }
 
     App.send_lasers(ship, lasers)
@@ -1463,6 +1462,8 @@ module.exports = (io, App) => {
     let source = `ship`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
+    let w = App.vars.laser_width
+    let h = App.vars.laser_height
 
     if (ship.laser_level >= 1) {
       let speed = 4
@@ -1477,6 +1478,8 @@ module.exports = (io, App) => {
         ship.rotation,
         ship.x,
         ship.y,
+        w,
+        h,
       ))
     }
 

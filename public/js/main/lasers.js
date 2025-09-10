@@ -9,8 +9,8 @@ class Laser {
     this.rotation = data.rotation
     this.speed = data.speed
     this.max_distance = data.max_distance
-    this.width = App.vars.laser_width
-    this.height = App.vars.laser_height
+    this.width = data.width
+    this.height = data.height
     this.kind = data.kind
 
     this.image = new createjs.Sprite(App.laser_sheet)
@@ -24,6 +24,8 @@ class Laser {
 
     this.image.x = this.x
     this.image.y = this.y
+    this.image.scaleX = this.width / this.image.getBounds().width
+    this.image.scaleY = this.height / this.image.getBounds().height
     this.image.rotation = this.rotation
     this.updated = false
   }

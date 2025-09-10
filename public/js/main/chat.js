@@ -28,7 +28,6 @@ App.check_chat = (msg) => {
       App.socket.emit(`sendchat`, {msg})
     }
   }
-
 }
 
 App.goto_bottom = () => {
