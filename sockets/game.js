@@ -454,11 +454,11 @@ module.exports = (io, App) => {
     App.check_laser_charges()
   }
 
-  App.emit_game_state = () => {
+  App.emit_game_state = (force = false) => {
     let ships = []
 
     for (let ship of App.ships) {
-      if (ship.changed) {
+      if (ship.changed || force) {
         ships.push(ship.to_obj())
         ship.changed = false
       }
@@ -470,7 +470,7 @@ module.exports = (io, App) => {
       let group = []
 
       for (let laser of laser_group) {
-        if (laser.changed) {
+        if (laser.changed || force) {
           group.push(laser.to_obj())
           laser.changed = false
         }
@@ -892,6 +892,8 @@ module.exports = (io, App) => {
       }
     }
 
+    let sudoku = destroyer_ship === destroyed_ship
+
     destroyed_ship.visible = false
     destroyed_ship.deaths += 1
     destroyed_ship.health = 0
@@ -906,7 +908,7 @@ module.exports = (io, App) => {
       mode,
     })
 
-    if (mode !== `explosion`) {
+    if ((mode !== `explosion`) && !sudoku) {
       App.upgrade(destroyer_ship)
     }
 

@@ -1,10 +1,3 @@
-class Score {
-  constructor(username, kills) {
-    this.username = username
-    this.kills = kills
-  }
-}
-
 module.exports = (io, App) => {
   App.add_username = (username) => {
     let matched = false
@@ -105,6 +98,8 @@ module.exports = (io, App) => {
         io.sockets.emit(`update`, image)
       }
     }
+
+    App.emit_game_state(true)
   }
 
   App.change_name = (socket, data) => {

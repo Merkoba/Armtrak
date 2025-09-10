@@ -43,16 +43,17 @@ App.update_ships = (data) => {
 
       if (changed.includes(`health`)) {
         let uname = App.space_word(ship.username)
+        let text = uname
+
+        if (ship.health <= App.vars.low_health) {
+          text = `${LOW_HEALTH_ICON} ${text}`
+        }
 
         if (ship.kills >= 10) {
-          ship.label.text = `${BIG_WHALE_ICON} ${uname}`
+          text = `${BIG_WHALE_ICON} ${text}`
         }
-        else if (ship.health <= App.vars.low_health) {
-          ship.label.text = `${LOW_HEALTH_ICON} ${uname}`
-        }
-        else {
-          ship.label.text = uname
-        }
+
+        ship.label.text = text
       }
     }
   }
