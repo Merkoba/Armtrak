@@ -540,6 +540,8 @@ module.exports = (io, App) => {
           continue
         }
 
+        let og_boost = ship.boost
+
         if (ship.shift_press) {
           let booster = ship.booster - BOOSTER_DEC
 
@@ -568,6 +570,10 @@ module.exports = (io, App) => {
               ship.booster = MAX_BOOSTER
             }
           }
+        }
+
+        if (ship.boost !== og_boost) {
+          ship.calc_velocities()
         }
       }
 
