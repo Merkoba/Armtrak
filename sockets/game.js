@@ -731,9 +731,11 @@ module.exports = (io, App) => {
     ship.update_box()
     ship.check_safe_zone()
 
-    if (ship.in_safe_zone && outside && App.safe_zone.locked) {
-      App.bounce_ship(ship, App.safe_zone)
-      return
+    if (ship.in_safe_zone && outside) {
+      if (App.safe_zone.locked || (ship.kills >= App.vars.big_whale)) {
+        App.bounce_ship(ship, App.safe_zone)
+        return
+      }
     }
   }
 
@@ -904,7 +906,6 @@ module.exports = (io, App) => {
       date: Date.now(),
       destroyer_ship: destroyer_ship.to_obj(),
       destroyed_ship: destroyed_ship.to_obj(),
-      kills: destroyer_ship.kills,
       mode,
     })
 

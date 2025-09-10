@@ -108,8 +108,8 @@ App.on_destroyed = (data) => {
     kills += ` (Big Kill)`
   }
 
-  if ((data.kills > 1) && !sudoku) {
-    kills += ` (${data.kills} kills in a row)`
+  if ((d.kills > 1) && !sudoku) {
+    kills += ` (${d.kills} kills in a row)`
   }
 
   if (App.my_thing(dd)) {
@@ -137,6 +137,16 @@ App.on_destroyed = (data) => {
   }
 
   App.chat_msg(`${icon} ${u} ${msg} ${kills}`)
+
+  let des = App.get_ship_by_id(d.id)
+  App.copy_ship(d, des)
+
+  let dey = App.get_ship_by_id(dd.id)
+  App.copy_ship(dd, dey)
+
+  if (des) {
+    App.update_label(des)
+  }
 }
 
 App.sudoku_msgs = [

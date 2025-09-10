@@ -24,5 +24,6 @@
     "boom_charge": 2,
     "update_fps": 20,
     "max_players": 100,
-    "allowed_domains": []
+    "allowed_domains": [],
+    "big_whale": 10
 }

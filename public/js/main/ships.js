@@ -42,18 +42,7 @@ App.update_ships = (data) => {
       }
 
       if (changed.includes(`health`)) {
-        let uname = App.space_word(ship.username)
-        let text = uname
-
-        if (ship.health <= App.vars.low_health) {
-          text = `${LOW_HEALTH_ICON} ${text}`
-        }
-
-        if (ship.kills >= 10) {
-          text = `${BIG_WHALE_ICON} ${text}`
-        }
-
-        ship.label.text = text
+        App.update_label(ship)
       }
     }
   }
@@ -239,4 +228,19 @@ App.move_ships = () => {
       App.update_camera()
     }
   }
+}
+
+App.update_label = (ship) => {
+  let uname = App.space_word(ship.username)
+  let text = uname
+
+  if (ship.health <= App.vars.low_health) {
+    text = `${LOW_HEALTH_ICON} ${text}`
+  }
+
+  if (ship.kills >= App.vars.big_whale) {
+    text = `${BIG_WHALE_ICON} ${text}`
+  }
+
+  ship.label.text = text
 }
