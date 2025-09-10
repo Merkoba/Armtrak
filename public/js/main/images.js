@@ -8,6 +8,8 @@ class PlacedImage {
     this.id = PlacedImage.id
     this.url = data.url
     this.date = data.date
+    this.username = data.username
+    this.title = data.title
     this.loaded = false
     this.bitmap = null
     this.width = 0
