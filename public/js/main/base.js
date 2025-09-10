@@ -36,6 +36,7 @@ App.init = async () => {
   App.setup_sound()
   App.setup_music()
   App.start_chat()
+  App.setup_cursor()
   App.activate_key_detection()
   App.setup_clicks()
   App.setup_focus()

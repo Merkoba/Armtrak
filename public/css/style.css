@@ -70,7 +70,6 @@ body, html {
     justify-content: center;
     overflow: hidden;
     outline: none;
-    cursor: none;
     background-color: rgb(165, 175, 181);
     min-height: 0;
 }
@@ -400,4 +399,8 @@ select:hover {
 #Msg-window-1 {
 	top: 80px !important;
 	transform: translate(-50%) !important;
+}
+
+.hide_cursor {
+	cursor: none;
 }

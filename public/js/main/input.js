@@ -1,6 +1,7 @@
 const SPACE_PRESS_DELAY = 225
 const SPACE_CHARGE_DEB_DELAY = 200
 const BOOM_CHARGE_DEB_DELAY = 200
+const CURSOR_DELAY = 1.2 * 1000
 
 App.activate_key_detection = () => {
   DOM.ev(`#canvas`, `click`, () => {
@@ -333,4 +334,23 @@ App.unselect_text = () => {
     let selection = window.getSelection()
     selection.removeAllRanges()
   }
+}
+
+App.setup_cursor = () => {
+  App.cursor_debouncer = App.create_debouncer(() => {
+    App.hide_canvas_cursor()
+  }, CURSOR_DELAY)
+
+  DOM.ev(`#main`, `mousemove`, (e) => {
+    App.show_canvas_cursor()
+    App.cursor_debouncer.call()
+  })
+}
+
+App.hide_canvas_cursor = () => {
+  DOM.el(`#main`).classList.add(`hide_cursor`)
+}
+
+App.show_canvas_cursor = () => {
+  DOM.el(`#main`).classList.remove(`hide_cursor`)
 }
