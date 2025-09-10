@@ -891,10 +891,6 @@ module.exports = (io, App) => {
     destroyed_ship.health = 0
     destroyer_ship.kills += 1
 
-    if (mode !== `explosion`) {
-      App.upgrade(destroyer_ship)
-    }
-
     io.sockets.emit(`update`, {
       type: `destroyed`,
       date: Date.now(),
@@ -903,6 +899,10 @@ module.exports = (io, App) => {
       kills: destroyer_ship.kills,
       mode,
     })
+
+    if (mode !== `explosion`) {
+      App.upgrade(destroyer_ship)
+    }
 
     App.reset_ship(destroyed_ship)
   }
@@ -1799,6 +1799,8 @@ module.exports = (io, App) => {
       warps: App.warps,
       warp,
     })
+
+    App.upgrade(ship)
   }
 
   App.reflect_angle_horizontal = (heading) => {
