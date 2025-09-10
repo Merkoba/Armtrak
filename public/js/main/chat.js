@@ -16,9 +16,6 @@ App.check_chat = (msg) => {
   else if (App.check_image_url(msg)) {
     App.prev_cmd = msg
   }
-  else if (App.check_server_cmd(msg)) {
-    App.prev_cmd = msg
-  }
   else if (App.check_prev_cmd(msg)) {
     App.check_chat(App.prev_cmd)
   }
@@ -139,20 +136,6 @@ App.uploading = () => {
 
 App.set_chat_placeholder = (text) => {
   DOM.el(`#chat_input`).placeholder = text
-}
-
-App.check_server_cmd = (msg) => {
-  if (msg.startsWith`/cmd `) {
-    let arg = msg.replace(`/cmd `, ``).trim()
-
-    if (arg) {
-      App.socket.emit(`cmd`, {arg})
-    }
-
-    return true
-  }
-
-  return false
 }
 
 App.check_prev_cmd = (msg) => {

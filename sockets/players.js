@@ -28,26 +28,6 @@ module.exports = (io, App) => {
     return username
   }
 
-  App.get_socket_by_username = (username) => {
-    if (!username) {
-      return null
-    }
-
-    username = username.toLowerCase()
-
-    for (let socket of io.sockets.sockets.values()) {
-      if (!socket.ak_ship.username) {
-        continue
-      }
-
-      if (socket.ak_ship.username === username) {
-        return socket
-      }
-    }
-
-    return null
-  }
-
   App.kick_socket = (socket) => {
     socket.emit(`update`, {
       type: `kicked`,

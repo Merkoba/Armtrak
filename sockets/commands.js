@@ -24,12 +24,20 @@ module.exports = (io, App) => {
         App.disable_nsfw()
       }
     }
-    else if (cmd.startsWith(`kick `)) {
-      let username = split[1].trim()
-      let socket = App.get_socket_by_username(username)
+    else if (split[0] === `kick`) {
+      let value = split.slice(1).join(` `).trim()
+      let socket = App.get_socket_by_username(value)
 
       if (socket) {
         App.kick_socket(socket)
+      }
+    }
+    else if (split[0] === `uplaser`) {
+      let value = split.slice(1).join(` `).trim()
+      let socket = App.get_socket_by_username(value)
+
+      if (socket) {
+        App.increase_laser_level(socket.ak_ship)
       }
     }
     else if (split[0] === `instance`) {
@@ -52,16 +60,6 @@ module.exports = (io, App) => {
       let value = split.slice(1).join(` `).trim()
       App.write_file(`youtube_key`, value)
       console.info(`YouTube key updated`)
-    }
-  }
-
-  App.check_cmd = (socket, data) => {
-    let ship = socket.ak_ship
-
-    if (App.vars.upgrade_code) {
-      if (data.arg === `upgrade ${App.vars.upgrade_code}`) {
-        App.increase_laser_level(ship)
-      }
     }
   }
 }

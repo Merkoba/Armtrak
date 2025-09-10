@@ -27,6 +27,5 @@
     "update_fps": 20,
     "max_players": 100,
     "allowed_domains": [],
-    "big_whale": 10,
-    "upgrade_code": "tukan"
+    "big_whale": 10
 }
