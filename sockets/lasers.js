@@ -30,7 +30,7 @@ module.exports = (io, App) => {
       this.changed = true
       this.type = `normal`
       this.ripple_counter = 0
-      this.ripple_amplitude = 2
+      this.ripple_amplitude = 1.44
       this.ripple_cycle = 40
       this.calc_velocities()
       this.update_box()
@@ -144,7 +144,7 @@ module.exports = (io, App) => {
           let vy = laser.vy
 
           // Check for either ripple type
-          if ((laser.type === `ripple`) || (laser.type === `ripple_2`)) {
+          if ([`ripple`, `ripple_2`].includes(laser.type)) {
             let speed = Math.sqrt((vx * vx) + (vy * vy))
             let final_vx = vx
             let final_vy = vy
@@ -154,9 +154,10 @@ module.exports = (io, App) => {
               let perp_vx = (-vy / speed) * laser.ripple_amplitude
               let perp_vy = (vx / speed) * laser.ripple_amplitude
               let half_cycle = laser.ripple_cycle / 2
+              console.log(laser.type)
 
               // --- This is the new logic ---
-              if (laser.type === `ripple`) {
+              if ([`ripple`].includes(laser.type)) {
                 if (laser.ripple_counter < half_cycle) {
                   final_vx = vx + perp_vx // Starts by adding
                   final_vy = vy + perp_vy
@@ -166,7 +167,7 @@ module.exports = (io, App) => {
                   final_vy = vy - perp_vy
                 }
               }
-              else if (laser.type === `ripple_2`) {
+              else if ([`ripple_2`].includes(laser.type)) {
                 if (laser.ripple_counter < half_cycle) {
                   final_vx = vx - perp_vx // MIRRORED: Starts by subtracting
                   final_vy = vy - perp_vy
@@ -202,6 +203,13 @@ module.exports = (io, App) => {
           }
         }
         else {
+          if (laser.type === `bomb`) {
+            io.sockets.emit(`update`, {
+              type: `explosion`,
+              laser: laser.to_obj(),
+            })
+          }
+
           [i, ii] = App.remove_laser(i, ii)
         }
       }
@@ -532,7 +540,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (ship.laser_level === 7) {
-      let speed = 4
+      let speed = 3
       let max_distance = 100
 
       let laser = new App.Laser(

@@ -144,3 +144,7 @@ App.move_lasers = () => {
     }
   }
 }
+
+App.laser_explosion = (data) => {
+  App.show_explosion(data.laser.x, data.laser.y)
+}
