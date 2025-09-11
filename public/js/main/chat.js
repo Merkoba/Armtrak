@@ -94,7 +94,7 @@ App.on_kicked = () => {
 
 App.intro_msg = (s) => {
   let ico = `👨🏻‍🚀`
-  App.chat_msg(`${ico} ${s}.`)
+  App.chat_msg(`${ico} ${s}`)
 }
 
 App.show_intro = () => {

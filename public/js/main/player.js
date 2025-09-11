@@ -85,7 +85,7 @@ App.on_upgrade = (data) => {
     action = `Upgraded`
   }
 
-  App.chat_msg(`👽 ${action} ${data.what}.`)
+  App.chat_msg(`👽 ${action} ${data.what}`)
   App.copy_ship(data.ship)
 }
 

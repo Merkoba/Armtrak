@@ -250,12 +250,12 @@ App.upload_image = (files) => {
           }
           else {
             console.error(`Failed to upload file`)
-            App.chat_msg(`😩 Upload failed.`)
+            App.chat_msg(`😩 Upload failed`)
           }
         })
         .catch((error) => {
           console.error(`Error uploading file:`, error)
-          App.chat_msg(`😩 Upload failed.`)
+          App.chat_msg(`😩 Upload failed`)
         })
 
       App.uploading()

@@ -109,6 +109,6 @@ App.start_socket = () => {
 
     App.started = false
     DOM.el(`#canvas_container`).classList.add(`disabled`)
-    App.chat_msg(`⛓️‍💥 You were disconnected. Maybe there's a new version. Try reloading.`)
+    App.chat_msg(`⛓️‍💥 You were disconnected. Maybe there's a new version. Try reloading`)
   })
 }

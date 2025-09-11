@@ -81,11 +81,11 @@ App.send_activity = () => {
 }
 
 App.on_player_join = (username) => {
-  App.chat_msg(`🚀 ${username} has joined.`)
+  App.chat_msg(`🚀 ${username} has joined`)
 }
 
 App.on_disconnection = (data) => {
-  App.chat_msg(`➡️ ${data.username} has left.`)
+  App.chat_msg(`➡️ ${data.username} has left`)
   App.remove_ship(data.username)
 }
 
@@ -137,7 +137,7 @@ App.on_destroyed = (data) => {
     msg = `SMASHED ${uu}`
   }
 
-  msg = `${icon} ${u} ${msg} ${kills}.`
+  msg = `${icon} ${u} ${msg} ${kills}`
   App.chat_msg(msg)
 
   let des = App.get_ship_by_id(d.id)
@@ -187,5 +187,5 @@ App.on_crash = (data) => {
 }
 
 App.name_change = (data) => {
-  App.chat_msg(`🧑‍✈️ ${data.old_username} is now known as ${data.username}.`)
+  App.chat_msg(`🧑‍✈️ ${data.old_username} is now known as ${data.username}`)
 }
