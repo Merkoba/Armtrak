@@ -27,6 +27,19 @@ App.setup_sheets = async () => {
       },
     },
     {
+      key: `blast_sheet`,
+      options: {
+        images: [`/img/blasts/sheet.png`],
+        frames: {
+          width: App.vars.blast_width,
+          height: App.vars.blast_height,
+          regX: App.vars.blast_width / 2,
+          regY: App.vars.blast_height / 2,
+          count: 2,
+        },
+      },
+    },
+    {
       key: `explosion_sheet`,
       options: {
         images: [`/img/explosion.png`],

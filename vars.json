@@ -9,6 +9,8 @@
     "ship_height": 24,
     "laser_width": 24,
     "laser_height": 24,
+    "blast_width": 24,
+    "blast_height": 24,
     "big_laser_width": 72,
     "big_laser_height": 72,
     "max_chat_message_length": 500,

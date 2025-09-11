@@ -542,7 +542,7 @@ module.exports = (io, App) => {
 
   App.ship_crash = (attacker, target) => {
     if (target.visible) {
-      target.health -= CRASH_DAMAGE * attacker.speed
+      target.health -= CRASH_DAMAGE + attacker.full_speed()
       target.damage_date = Date.now()
 
       if (target.health < 0) {

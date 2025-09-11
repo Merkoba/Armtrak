@@ -13,6 +13,11 @@ venv/bin/python copy_source.py &&
 )
 
 (
+  cd public/img/blasts &&
+  montage $(ls blast*.png | sort -V) -background transparent -geometry 24x24+0+0 -tile 1 sheet.png
+)
+
+(
   cd public/img/warps &&
   montage $(ls warp*.png | sort -V) -background transparent -geometry 72x72+0+0 -tile 1 sheet.png
 )

@@ -13,12 +13,12 @@ class Laser {
     this.height = data.height
     this.kind = data.kind
 
-    this.image = new createjs.Sprite(App.laser_sheet)
-
     if (data.kind === `normal`) {
+      this.image = new createjs.Sprite(App.laser_sheet)
       this.image.gotoAndStop(0)
     }
     else if (data.kind === `charge`) {
+      this.image = new createjs.Sprite(App.blast_sheet)
       this.image.gotoAndStop(1)
     }
 

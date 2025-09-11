@@ -28,4 +28,5 @@ def copy_files(thing):
 
 copy_files("ship")
 copy_files("laser")
+copy_files("blast")
 copy_files("warp")
