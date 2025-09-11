@@ -16,7 +16,6 @@ const REGEN_STEP_EXTRA = 6
 const REGEN_COOLDOWN = 2 * SECOND
 const REGEN_KILLS_LIMIT = 5
 
-const MIN_MAX_SPEED = 1.5
 const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.05
 const SPEED_STEP = 0.05
@@ -26,13 +25,9 @@ const BOOST_INC = 0.5
 const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
 const BOOST_LOCK = 5
-const MAX_BOOSTER = 100
 
 const MAX_LASER_LEVEL = 8
-const MIN_LASER_LEVEL = 1
 const LASER_UPGRADE_STEP = 1
-const LASER_HIT = 12
-const LASER_HIT_CHARGE = 100
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
 const LASER_LOCK_NORMAL = 300
@@ -43,7 +38,6 @@ const RESPAWN_TIME = 5 * SECOND
 const INV_TIME = 5 * SECOND
 
 const WARP_HEALTH = 300
-const BASE_HEALTH = 100
 const SAFE_ZONE_LOCK = 250
 const CRASH_DAMAGE = 25
 const RESPAWN_REST = 2 * SECOND
@@ -52,346 +46,8 @@ const BOOM_ATTACK = 100
 const BOOM_DISTANCE = 50
 
 const BOUNCE_PUSH = 8
-const MIN_VEL = 0.01
-const HITBOX_NUM = 4
 
 module.exports = (io, App) => {
-  class Ship {
-    static id = 1
-
-    constructor(username, model_mode) {
-      let coords = App.get_random_coords()
-      let now = Date.now()
-
-      this.id = Ship.id
-      this.username = username
-      this.speed = 0
-      this.boost = 0
-      this.booster = MAX_BOOSTER
-      this.boost_lock = 0
-      this.rotation = 0
-      this.model_mode = 1
-      this.model = 1
-      this.visible = true
-      this.up_arrow = false
-      this.down_arrow = false
-      this.left_arrow = false
-      this.right_arrow = false
-      this.space_press = false
-      this.shift_press = false
-      this.enter_press = false
-      this.health = BASE_HEALTH
-      this.max_health = BASE_HEALTH
-      this.max_speed = MIN_MAX_SPEED
-      this.laser_level = MIN_LASER_LEVEL
-      this.in_safe_zone = false
-      this.last_fired = now
-      this.laser_charge_blocked = false
-      this.laser_charge = 0
-      this.kills = 0
-      this.deaths = 0
-      this.vx = 0
-      this.vy = 0
-      this.width = App.vars.ship_width
-      this.height = App.vars.ship_height
-      this.upgrades = 0
-      this.spawn_time = Date.now()
-      this.laser_lock = 0
-      this.lasers_fired = 0
-      this.lasers_hit = 0
-      this.lasers_fired_total = 0
-      this.lasers_hit_total = 0
-      this.respawn = false
-      this.damage_date = Date.now()
-      this.self_destructs = 0
-      this.crashes = 0
-      this.crashes_total = 0
-      this.boom_charge = 0
-      this.speed_level = 0
-      this.changed = true
-
-      this.coords(coords)
-      this.calc_velocities()
-      this.update_box()
-      this.get_speed_level()
-      this.set_model_mode(model_mode)
-      this.update_model()
-
-      Ship.id += 1
-
-      let handler = {
-        set: (target, property, value) => {
-          if (target[property] === value) {
-            return true
-          }
-
-          target[property] = value
-
-          if (property !== `changed`) {
-            target.changed = true
-          }
-
-          return true
-        },
-      }
-
-      return new Proxy(this, handler)
-    }
-
-    to_obj() {
-      let exclude = [`box`, `last_change`]
-      let obj = {}
-
-      for (let key in this) {
-        if (Object.prototype.hasOwnProperty.call(this, key) && !exclude.includes(key)) {
-          obj[key] = this[key]
-        }
-      }
-
-      return obj
-    }
-
-    update_box() {
-      let num = HITBOX_NUM
-      let nw = this.width / num
-      let nh = this.height / num
-
-      this.box = {
-        x1: this.x - nw,
-        x2: this.x + nw,
-        y1: this.y - nh,
-        y2: this.y + nh,
-      }
-    }
-
-    update_model() {
-      let mode = this.model_mode
-      let model
-
-      if (mode === `random`) {
-        model = App.get_random_model(this.model)
-      }
-      else {
-        model = mode
-      }
-
-      this.model = model
-    }
-
-    set_model_mode(model_mode) {
-      if (!model_mode) {
-        this.model_mode = `random`
-      }
-      else if (model_mode === `random`) {
-        this.model_mode = model_mode
-      }
-      else {
-        this.model_mode = model_mode
-
-        if (isNaN(model_mode)) {
-          this.model_mode = `random`
-        }
-      }
-    }
-
-    calc_velocities() {
-      let velocities = App.get_vector_velocities(this)
-      this.vx = velocities[0]
-      this.vy = velocities[1]
-    }
-
-    moving() {
-      return (Math.abs(this.vx) >= MIN_VEL) || (Math.abs(this.vy) >= MIN_VEL)
-    }
-
-    bounce(thing) {
-      if (thing === App.safe_zone) {
-        App.safe_zone_bounce(this)
-      }
-      else {
-        let deg = App.get_direction(this)
-        let new_rotation
-
-        let delta_x = this.x - thing.x
-        let delta_y = this.y - thing.y
-
-        let half_width = thing.width / 2
-        let overlap_x = half_width - Math.abs(delta_x)
-        let overlap_y = half_width - Math.abs(delta_y)
-
-        // A small threshold to define the "corner" area.
-        // You may need to tune this value based on your ship's speed.
-        let corner_threshold = 5
-
-        if (((overlap_x > 0) && (overlap_y > 0)) && ((overlap_x < corner_threshold) && (overlap_y < corner_threshold))) {
-          // CORNER HIT: Both overlaps are small, so reverse direction.
-          new_rotation = this.rotation + 180
-        }
-        else if (overlap_x >= overlap_y) {
-          // SIDE HIT (TOP/BOTTOM): Y-axis collision is primary.
-          new_rotation = App.reflect_angle_horizontal(deg)
-        }
-        else {
-          // SIDE HIT (LEFT/RIGHT): X-axis collision is primary.
-          new_rotation = App.reflect_angle_vertical(deg)
-        }
-
-        this.rotation = new_rotation
-        this.speed = Math.max(this.speed, MIN_MAX_SPEED / 2)
-        this.calc_velocities()
-        let vx = this.vx * BOUNCE_PUSH
-        let vy = this.vy * BOUNCE_PUSH
-        this.move([vx, vy])
-        this.check_safe_zone()
-      }
-    }
-
-    check_safe_zone() {
-      let dx = this.x - App.safe_zone.centerX
-      let dy = this.y - App.safe_zone.centerY
-      this.in_safe_zone = (dx * dx + dy * dy) < App.safe_zone.radius_squared
-    }
-
-    get_speed_level() {
-      this.speed_level = this.max_speed / MIN_MAX_SPEED
-    }
-
-    coords(coords) {
-      this.x = coords[0]
-      this.y = coords[1]
-    }
-
-    move(vels) {
-      if (vels) {
-        this.x += vels[0]
-        this.y += vels[1]
-      }
-      else {
-        this.x += this.vx
-        this.y += this.vy
-      }
-    }
-  }
-
-  class Laser {
-    static id = 1
-
-    constructor(kind, source, ship, speed, max_distance, rotation, x, y, w, h) {
-      this.id = Laser.id
-      this.kind = kind
-      this.source = source
-      this.ship = ship
-      this.username = ship.username
-      this.speed = speed
-      this.boost = 0
-      this.max_distance = max_distance
-      this.rotation = rotation
-      this.x = x
-      this.y = y
-      this.distance = 0
-      this.in_safe_zone = false
-      this.vx = 0
-      this.vy = 0
-      this.width = w
-      this.height = h
-      this.changed = true
-      this.type = `normal`
-      this.move_x = 0
-      this.move_y = 0
-      this.calc_velocities()
-      this.update_box()
-
-      Laser.id += 1
-
-      let handler = {
-        set: (target, property, value) => {
-          if (target[property] === value) {
-            return true
-          }
-
-          target[property] = value
-
-          if (property !== `changed`) {
-            target.changed = true
-          }
-
-          return true
-        },
-      }
-
-      return new Proxy(this, handler)
-    }
-
-    to_obj() {
-      let exclude = [`ship`]
-      let obj = {}
-
-      for (let key in this) {
-        if (Object.prototype.hasOwnProperty.call(this, key) && !exclude.includes(key)) {
-          obj[key] = this[key]
-        }
-      }
-
-      return obj
-    }
-
-    update_box() {
-      let num = HITBOX_NUM
-      let nw = this.width / num
-      let nh = this.height / num
-
-      this.box = {
-        x1: this.x - nw,
-        x2: this.x + nw,
-        y1: this.y - nh,
-        y2: this.y + nh,
-      }
-    }
-
-    get_dmg() {
-      if (this.kind === `normal`) {
-        return LASER_HIT
-      }
-
-      if (this.kind === `charge`) {
-        return LASER_HIT_CHARGE
-      }
-    }
-
-    calc_velocities() {
-      let velocities = App.get_vector_velocities(this)
-      this.vx = velocities[0]
-      this.vy = velocities[1]
-    }
-
-    moving() {
-      return (Math.abs(this.vx) >= MIN_VEL) || (Math.abs(this.vy) >= MIN_VEL)
-    }
-
-    check_safe_zone() {
-      let dx = this.x - App.safe_zone.centerX
-      let dy = this.y - App.safe_zone.centerY
-      this.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
-    }
-
-    move(vels) {
-      if (vels) {
-        this.x += vels[0]
-        this.y += vels[1]
-      }
-      else {
-        this.x += this.vx
-        this.y += this.vy
-      }
-    }
-
-    movetimes(num) {
-      for (let n = 1; n <= num; n++) {
-        this.move()
-      }
-    }
-  }
-
   class Warp {
     constructor(n) {
       this.name = `Warp ${n}`
@@ -440,7 +96,7 @@ module.exports = (io, App) => {
   }
 
   App.create_ship = (socket, data) => {
-    socket.ak_ship = new Ship(data.username, data.model)
+    socket.ak_ship = new App.Ship(data.username, data.model)
     App.ships.push(socket.ak_ship)
   }
 
@@ -587,11 +243,11 @@ module.exports = (io, App) => {
 
           ship.boost = 0
 
-          if (ship.booster < MAX_BOOSTER) {
+          if (ship.booster < App.vars.max_booster) {
             ship.booster += BOOSTER_INC
 
-            if (ship.booster > MAX_BOOSTER) {
-              ship.booster = MAX_BOOSTER
+            if (ship.booster > App.vars.max_booster) {
+              ship.booster = App.vars.max_booster
             }
           }
         }
@@ -886,7 +542,7 @@ module.exports = (io, App) => {
 
   App.ship_crash = (attacker, target) => {
     if (target.visible) {
-      target.health -= CRASH_DAMAGE
+      target.health -= CRASH_DAMAGE * attacker.speed
       target.damage_date = Date.now()
 
       if (target.health < 0) {
@@ -912,7 +568,7 @@ module.exports = (io, App) => {
 
   App.destroyed = (destroyed_ship, destroyer_ship, mode) => {
     if (mode === `laser`) {
-      destroyer_ship.health += LASER_HIT
+      destroyer_ship.health += App.vars.laser_hit
 
       if (destroyer_ship.health > destroyer_ship.max_health) {
         destroyer_ship.health = destroyer_ship.max_health
@@ -1274,7 +930,7 @@ module.exports = (io, App) => {
     let hh = App.vars.big_laser_height
 
     function level_three(speed, max_distance, times, w, h) {
-      let laser = new Laser(
+      let laser = new App.Laser(
         kind,
         source,
         ship,
@@ -1292,7 +948,7 @@ module.exports = (io, App) => {
     }
 
     function level_four(speed, max_distance, w, h) {
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1305,7 +961,7 @@ module.exports = (io, App) => {
         h,
       ))
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1318,7 +974,7 @@ module.exports = (io, App) => {
         h,
       ))
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1331,7 +987,7 @@ module.exports = (io, App) => {
         h,
       ))
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1349,7 +1005,7 @@ module.exports = (io, App) => {
       let speed = 4
       let max_distance = 100
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1366,7 +1022,7 @@ module.exports = (io, App) => {
       let speed = 4
       let max_distance = 100
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1379,7 +1035,7 @@ module.exports = (io, App) => {
         h,
       ))
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1407,7 +1063,7 @@ module.exports = (io, App) => {
       let speed = 4
       let max_distance = 100
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1424,7 +1080,7 @@ module.exports = (io, App) => {
       let speed = 4
       let max_distance = 100
 
-      let laser = new Laser(
+      let laser = new App.Laser(
         kind,
         source,
         ship,
@@ -1470,7 +1126,7 @@ module.exports = (io, App) => {
       let speed = 4
       let max_distance = 100
 
-      lasers.push(new Laser(
+      lasers.push(new App.Laser(
         kind,
         source,
         ship,
@@ -1521,7 +1177,7 @@ module.exports = (io, App) => {
   }
 
   App.get_vector_velocities = (thing) => {
-    let speed = thing.speed + thing.boost
+    let speed = thing.full_speed()
     let direction = App.get_direction(thing)
     let angle
     let x, y
@@ -1794,10 +1450,10 @@ module.exports = (io, App) => {
     ship.upgrades = 0
     ship.max_health = MIN_MAX_HEALTH
     ship.health = ship.max_health
-    ship.max_speed = MIN_MAX_SPEED
-    ship.laser_level = MIN_LASER_LEVEL
+    ship.max_speed = App.vars.min_max_speed
+    ship.laser_level = App.vars.min_laser_level
     ship.speed = 0
-    ship.booster = MAX_BOOSTER
+    ship.booster = App.vars.max_booster
     ship.kills = 0
     ship.killed_time = Date.now()
     ship.respawn = true

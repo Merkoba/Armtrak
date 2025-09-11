@@ -27,5 +27,10 @@
     "update_fps": 20,
     "max_players": 100,
     "allowed_domains": [],
-    "big_whale": 10
+    "big_whale": 10,
+    "max_booster": 100,
+    "min_max_speed": 1.5,
+    "min_laser_level": 1,
+    "laser_hit": 12,
+    "laser_hit_charge": 100
 }
