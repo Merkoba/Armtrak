@@ -186,8 +186,8 @@ module.exports = (io, App) => {
         this.rotation = new_rotation
         this.speed = Math.max(this.speed, App.vars.min_max_speed / 2)
         this.calc_velocities()
-        let vx = this.vx * BOUNCE_PUSH
-        let vy = this.vy * BOUNCE_PUSH
+        let vx = this.vx * App.vars.bounce_push
+        let vy = this.vy * App.vars.bounce_push
         this.move([vx, vy])
         this.check_safe_zone()
       }
@@ -220,6 +220,10 @@ module.exports = (io, App) => {
     }
 
     full_speed() {
+      if (!this.speed) {
+        return 0
+      }
+
       return this.speed + this.boost
     }
   }

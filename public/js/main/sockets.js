@@ -97,6 +97,9 @@ App.start_socket = () => {
     else if (data.type === `name_change`) {
       App.name_change(data)
     }
+    else if (data.type === `boom_charging`) {
+      App.boom_charging(data)
+    }
   })
 
   App.socket.on(`disconnect`, () => {

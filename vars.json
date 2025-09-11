@@ -26,6 +26,7 @@
     "num_warps": 4,
     "low_health": 30,
     "boom_charge": 2,
+    "boom_charging": 0.25,
     "update_fps": 20,
     "max_players": 100,
     "allowed_domains": [],
@@ -34,5 +35,6 @@
     "min_max_speed": 1.5,
     "min_laser_level": 1,
     "laser_hit": 12,
-    "laser_hit_charge": 100
+    "laser_hit_charge": 100,
+    "bounce_push": 8
 }

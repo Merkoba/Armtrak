@@ -5,7 +5,7 @@ const tps = (t) => 1000 / t
 const SIMULATION_DELAY = tps(60)
 const REGEN_DELAY = tps(1)
 const BOOST_DELAY = tps(2)
-const BOOM_DELAY = tps(1)
+const BOOM_DELAY = tps(2)
 const WARP_DELAY = 5 * MINUTE
 
 const MIN_MAX_HEALTH = 100
@@ -43,9 +43,8 @@ const CRASH_DAMAGE = 25
 const RESPAWN_REST = 2 * SECOND
 
 const BOOM_ATTACK = 100
-const BOOM_DISTANCE = 50
-
-const BOUNCE_PUSH = 8
+const BOOM_DISTANCE = 56
+const BOOM_INC = 0.5
 
 module.exports = (io, App) => {
   class Warp {
@@ -293,15 +292,21 @@ module.exports = (io, App) => {
 
         if (ship.boom_press) {
           if (ship.health <= App.vars.low_health) {
-            ship.boom_charge += 1
+            ship.boom_charge += BOOM_INC
 
             if (ship.boom_charge >= App.vars.boom_charge) {
               App.self_destruct(ship)
+            }
+            else if (ship.boom_charge >= App.vars.boom_charging) {
+              ship.boom_charging = true
             }
           }
         }
         else if (ship.boom_charge > 0) {
           ship.boom_charge -= 1
+        }
+        else {
+          ship.boom_charging = false
         }
       }
 
@@ -1381,8 +1386,8 @@ module.exports = (io, App) => {
     thing.rotation = (new_rotation + 360) % 360
 
     // Push thing outside the circle to prevent it from getting stuck
-    let vx = normal_x * BOUNCE_PUSH
-    let vy = normal_y * BOUNCE_PUSH
+    let vx = normal_x * App.vars.bounce_push
+    let vy = normal_y * App.vars.bounce_push
     thing.move([vx, vy])
     thing.check_safe_zone()
   }
@@ -1457,6 +1462,7 @@ module.exports = (io, App) => {
     ship.kills = 0
     ship.killed_time = Date.now()
     ship.respawn = true
+    ship.boom_charging = false
     ship.get_speed_level()
   }
 

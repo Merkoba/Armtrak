@@ -121,6 +121,10 @@ module.exports = (io, App) => {
     }
 
     full_speed() {
+      if (!this.speed) {
+        return 0
+      }
+
       return this.speed + this.boost
     }
   }

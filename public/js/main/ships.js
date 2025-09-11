@@ -1,5 +1,6 @@
 const BIG_WHALE_ICON = `💀`
 const LOW_HEALTH_ICON = `😰`
+const BOOM_ICON = `🤯`
 const MIN_VEL_SHIP = 0.01
 
 class Ship {
@@ -154,7 +155,7 @@ App.copy_ship = (src, ship = App.ship) => {
     }
 
     if (boosted) {
-      if (App.ship.boost) {
+      if (ship.boost) {
         App.boost_sound()
       }
       else {
@@ -167,13 +168,19 @@ App.copy_ship = (src, ship = App.ship) => {
     }
 
     if (presence) {
-      if (App.ship.visible) {
+      if (ship.visible) {
         App.set_chat_placeholder(`Message or command`)
       }
       else {
         App.set_chat_placeholder(`Move around to respawn`)
       }
     }
+  }
+
+  let boom = changed.includes(`boom_charging`)
+
+  if (boom) {
+    App.update_label(ship)
   }
 
   return changed
@@ -240,6 +247,10 @@ App.update_label = (ship) => {
 
   if (ship.kills >= App.vars.big_whale) {
     text = `${BIG_WHALE_ICON} ${text}`
+  }
+
+  if (ship.boom_charging) {
+    text = `${BOOM_ICON} ${text}`
   }
 
   ship.label.text = text
