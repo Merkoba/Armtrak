@@ -605,39 +605,9 @@ module.exports = (io, App) => {
         ship,
         speed,
         max_distance,
-        ship.rotation,
-        x_2,
-        y_2,
-        ww,
-        hh,
-      )
-
-      lasers.push(laser)
-
-      laser = new App.Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
         ship.rotation + 180,
         x_1,
         y_1,
-        ww,
-        hh,
-      )
-
-      lasers.push(laser)
-
-      laser = new App.Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation + 180,
-        x_2,
-        y_2,
         ww,
         hh,
       )
