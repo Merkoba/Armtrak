@@ -30,7 +30,7 @@ module.exports = (io, App) => {
       this.changed = true
       this.type = `normal`
       this.ripple_counter = 0
-      this.ripple_amplitude = 5
+      this.ripple_amplitude = 2
       this.ripple_cycle = 40
       this.calc_velocities()
       this.update_box()
@@ -143,22 +143,46 @@ module.exports = (io, App) => {
           let vx = laser.vx
           let vy = laser.vy
 
-          if (laser.type === `ripple`) {
-            let half_cycle = laser.ripple_cycle / 2
+          // Check for either ripple type
+          if ((laser.type === `ripple`) || (laser.type === `ripple_2`)) {
+            let speed = Math.sqrt(((vx * vx) + (vy * vy)))
+            let final_vx = vx
+            let final_vy = vy
 
-            // Check which half of the cycle we are in to set the direction
-            if (laser.ripple_counter < half_cycle) {
-              // First half of the cycle: add a negative horizontal velocity
-              vx = vx - laser.ripple_amplitude
-            }
-            else {
-              // Second half of the cycle: add a positive horizontal velocity
-              vx = vx + laser.ripple_amplitude
+            if (speed > 0) {
+              // This part is the same: find the perpendicular "push" vector
+              let perp_vx = ((-vy / speed) * laser.ripple_amplitude)
+              let perp_vy = ((vx / speed) * laser.ripple_amplitude)
+              let half_cycle = (laser.ripple_cycle / 2)
+
+              // --- This is the new logic ---
+              if (laser.type === `ripple`) {
+                if (laser.ripple_counter < half_cycle) {
+                  final_vx = (vx + perp_vx) // Starts by adding
+                  final_vy = (vy + perp_vy)
+                }
+                else {
+                  final_vx = (vx - perp_vx) // Then subtracts
+                  final_vy = (vy - perp_vy)
+                }
+              }
+              else if (laser.type === `ripple_2`) {
+                if (laser.ripple_counter < half_cycle) {
+                  final_vx = (vx - perp_vx) // MIRRORED: Starts by subtracting
+                  final_vy = (vy - perp_vy)
+                }
+                else {
+                  final_vx = (vx + perp_vx) // Then adds
+                  final_vy = (vy + perp_vy)
+                }
+              }
             }
 
-            // Increment the counter and loop it back to 0 when the cycle completes
-            // The modulo operator (%) is perfect for creating a clean, repeating cycle
-            laser.ripple_counter = (laser.ripple_counter + 1) % laser.ripple_cycle
+            // Counter update is the same for both
+            laser.ripple_counter = ((laser.ripple_counter + 1) % laser.ripple_cycle)
+
+            vx = final_vx
+            vy = final_vy
           }
 
           laser.move([vx, vy])
@@ -482,13 +506,89 @@ module.exports = (io, App) => {
         speed,
         max_distance,
         ship.rotation,
+        x_2,
+        y_2,
+        ww,
+        hh,
+      )
+
+      laser.type = `ripple`
+      lasers.push(laser)
+
+      laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_3,
+        y_3,
+        ww,
+        hh,
+      )
+
+      laser.type = `ripple_2`
+      lasers.push(laser)
+    }
+    else if (ship.laser_level === 7) {
+      let speed = 4
+      let max_distance = 100
+
+      let laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
         x_1,
         y_1,
         ww,
         hh,
       )
 
-      laser.type = `ripple`
+      laser.type = `bomb`
+      lasers.push(laser)
+    }
+    else if (ship.laser_level === 8) {
+      let speed = 4
+      let max_distance = 100
+
+      let laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        ww,
+        hh,
+      )
+
+      laser.type = `reflect`
+      lasers.push(laser)
+    }
+    else if (ship.laser_level === 9) {
+      let speed = 4
+      let max_distance = 100
+
+      let laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        ww,
+        hh,
+      )
+
+      laser.type = `mirror`
       lasers.push(laser)
     }
 

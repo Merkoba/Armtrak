@@ -27,6 +27,8 @@ App.change_name = () => {
     return
   }
 
+  App.config.username = username
+  App.save_config()
   App.socket.emit(`change_name`, {username})
 }
 
