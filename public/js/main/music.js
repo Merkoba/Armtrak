@@ -188,7 +188,7 @@ App.stop_yt_player = () => {
 }
 
 App.check_yt_command = (msg) => {
-  if (msg.startsWith(`yt `) || msg.startsWith(`.yt `) || msg.startsWith(`/yt `)) {
+  if ([`yt `, `.yt `, `/yt `].some(x => msg.startsWith(x))) {
     let q = msg.split(/yt |\.yt |\/yt /)[1].trim()
 
     if (q !== ``) {

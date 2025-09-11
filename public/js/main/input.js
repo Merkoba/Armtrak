@@ -29,13 +29,15 @@ App.activate_key_detection = () => {
     let enabled = App.empty_input() || !focused
     App.unselect_text()
 
-    if (e.shiftKey && (e.key === ` `)) {
+    if (e.key === `Enter`) {
+      if (!enabled) {
+        App.send_to_chat()
+      }
+    }
+    else if (e.shiftKey && (e.key === ` `)) {
       if (enabled) {
         App.boom_press = true
         App.start_boom_charge()
-      }
-      else {
-        App.send_to_chat()
       }
     }
     else if (e.key === `ArrowLeft`) {
