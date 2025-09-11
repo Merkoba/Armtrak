@@ -29,8 +29,9 @@ module.exports = (io, App) => {
       this.height = h
       this.changed = true
       this.type = `normal`
-      this.move_x = 0
-      this.move_y = 0
+      this.ripple_counter = 0
+      this.ripple_amplitude = 5
+      this.ripple_cycle = 40
       this.calc_velocities()
       this.update_box()
 
@@ -141,6 +142,25 @@ module.exports = (io, App) => {
         if (laser.distance < laser.max_distance) {
           let vx = laser.vx
           let vy = laser.vy
+
+          if (laser.type === `ripple`) {
+            let half_cycle = laser.ripple_cycle / 2
+
+            // Check which half of the cycle we are in to set the direction
+            if (laser.ripple_counter < half_cycle) {
+              // First half of the cycle: add a negative horizontal velocity
+              vx = vx - laser.ripple_amplitude
+            }
+            else {
+              // Second half of the cycle: add a positive horizontal velocity
+              vx = vx + laser.ripple_amplitude
+            }
+
+            // Increment the counter and loop it back to 0 when the cycle completes
+            // The modulo operator (%) is perfect for creating a clean, repeating cycle
+            laser.ripple_counter = (laser.ripple_counter + 1) % laser.ripple_cycle
+          }
+
           laser.move([vx, vy])
           laser.distance += LASER_STEP
 
@@ -494,8 +514,8 @@ module.exports = (io, App) => {
     let source = `ship`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
-    let w = App.vars.laser_width
-    let h = App.vars.laser_height
+    let w = App.vars.charge_width
+    let h = App.vars.charge_height
 
     if (ship.laser_level >= 1) {
       let speed = 4

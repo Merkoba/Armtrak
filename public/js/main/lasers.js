@@ -18,15 +18,15 @@ class Laser {
       this.image.gotoAndStop(0)
     }
     else if (data.kind === `charge`) {
-      this.image = new createjs.Sprite(App.blast_sheet)
+      this.image = new createjs.Sprite(App.charge_sheet)
       this.image.gotoAndStop(1)
     }
 
     this.image.x = this.x
     this.image.y = this.y
+    this.image.rotation = this.rotation
     this.image.scaleX = this.width / this.image.getBounds().width
     this.image.scaleY = this.height / this.image.getBounds().height
-    this.image.rotation = this.rotation
     this.updated = false
   }
 }

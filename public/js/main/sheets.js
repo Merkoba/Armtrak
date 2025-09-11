@@ -27,14 +27,14 @@ App.setup_sheets = async () => {
       },
     },
     {
-      key: `blast_sheet`,
+      key: `charge_sheet`,
       options: {
-        images: [`/img/blasts/sheet.png`],
+        images: [`/img/charges/sheet.png`],
         frames: {
-          width: App.vars.blast_width,
-          height: App.vars.blast_height,
-          regX: App.vars.blast_width / 2,
-          regY: App.vars.blast_height / 2,
+          width: App.vars.laser_width,
+          height: App.vars.laser_height,
+          regX: App.vars.laser_width / 2,
+          regY: App.vars.laser_height / 2,
           count: 2,
         },
       },

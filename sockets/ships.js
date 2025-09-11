@@ -1,3 +1,4 @@
+const SECOND = 1000
 const BASE_HEALTH = 100
 const MIN_VEL = 0.01
 const HITBOX_NUM = 4
