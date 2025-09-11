@@ -4,14 +4,18 @@ class Laser {
   constructor(data) {
     this.id = data.id
     this.username = data.username
-    this.x = data.x
-    this.y = data.y
     this.rotation = data.rotation
     this.speed = data.speed
     this.max_distance = data.max_distance
     this.width = data.width
     this.height = data.height
     this.kind = data.kind
+
+    let offset_from_center = data.height * 2
+    let angle_in_radians = this.rotation * (Math.PI / 180)
+
+    this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
+    this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
 
     if (data.kind === `normal`) {
       this.image = new createjs.Sprite(App.laser_sheet)

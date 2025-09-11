@@ -489,7 +489,7 @@ module.exports = (io, App) => {
       )
 
       laser.type = `ripple`
-      laser.push(laser)
+      lasers.push(laser)
     }
 
     App.send_lasers(ship, lasers)
