@@ -53,6 +53,7 @@ const BOOM_DISTANCE = 50
 
 const BOUNCE_PUSH = 8
 const MIN_VEL = 0.01
+const HITBOX_NUM = 4
 
 module.exports = (io, App) => {
   class Ship {
@@ -151,7 +152,7 @@ module.exports = (io, App) => {
     }
 
     update_box() {
-      let num = 4
+      let num = HITBOX_NUM
       let nw = this.width / num
       let nh = this.height / num
 
@@ -295,6 +296,7 @@ module.exports = (io, App) => {
       this.height = h
       this.changed = true
       this.calc_velocities()
+      this.update_box()
 
       Laser.id += 1
 
@@ -328,6 +330,19 @@ module.exports = (io, App) => {
       }
 
       return obj
+    }
+
+    update_box() {
+      let num = HITBOX_NUM
+      let nw = this.width / num
+      let nh = this.height / num
+
+      this.box = {
+        x1: this.x - nw,
+        x2: this.x + nw,
+        y1: this.y - nh,
+        y2: this.y + nh,
+      }
     }
 
     get_dmg() {
@@ -748,6 +763,7 @@ module.exports = (io, App) => {
   App.check_lasers = () => {
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
+        laser.update_box()
         laser.check_safe_zone()
 
         if (laser.in_safe_zone) {
@@ -1196,7 +1212,7 @@ module.exports = (io, App) => {
         continue
       }
 
-      if (!ship.box) {
+      if (!ship.box || !thing.box) {
         continue
       }
 
@@ -1208,9 +1224,12 @@ module.exports = (io, App) => {
         continue
       }
 
-      let {x1, x2, y1, y2} = ship.box
-
-      if ((thing.x >= x1) && (thing.x <= x2) && (thing.y >= y1) && (thing.y <= y2)) {
+      if (
+        (thing.box.x1 < ship.box.x2) &&
+        (thing.box.x2 > ship.box.x1) &&
+        (thing.box.y1 < ship.box.y2) &&
+        (thing.box.y2 > ship.box.y1)
+      ) {
         return ship
       }
     }
