@@ -44,7 +44,7 @@ App.show_safe_zone = () => {
 }
 
 App.change_safe_zone = () => {
-  let num = new Date().getDay() + 1
+  let num = new Date().getUTCDay() + 1
 
   if (App.safe_zone_num === num) {
     return
