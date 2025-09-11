@@ -92,10 +92,6 @@ App.on_kicked = () => {
   DOM.el(`#canvas_container`).classList.add(`kicked`)
 }
 
-App.already_playing = (data) => {
-  App.chat_msg(`${data.username} is already playing. Refresh and try again`)
-}
-
 App.intro_msg = (s) => {
   let ico = `👨🏻‍🚀`
   App.chat_msg(`${ico} ${s}.`)
@@ -115,7 +111,7 @@ App.show_intro = () => {
   App.intro_msg(`Health regens over time. It regens faster at the Safe Zone`)
   App.intro_msg(`There are warps moving around the map that can be used or destroyed`)
   App.intro_msg(`The Safe Zone can be locked and unlocked with lasers`)
-  App.intro_msg(`Press and hold Enter to self-destruct when you're low on health (as an attack)`)
+  App.intro_msg(`Press and hold Shift + Space to self-destruct when you're low on health`)
 }
 
 App.clear_chat_input = () => {

@@ -136,7 +136,8 @@ App.on_destroyed = (data) => {
     msg = `SMASHED ${uu}`
   }
 
-  App.chat_msg(`${icon} ${u} ${msg} ${kills}`)
+  msg = `${icon} ${u} ${msg} ${kills}.`
+  App.chat_msg(msg)
 
   let des = App.get_ship_by_id(d.id)
   App.copy_ship(d, des)

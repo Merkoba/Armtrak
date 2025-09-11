@@ -295,6 +295,9 @@ module.exports = (io, App) => {
       this.width = w
       this.height = h
       this.changed = true
+      this.type = `normal`
+      this.move_x = 0
+      this.move_y = 0
       this.calc_velocities()
       this.update_box()
 
@@ -1421,42 +1424,21 @@ module.exports = (io, App) => {
       let speed = 4
       let max_distance = 100
 
-      lasers.push(new Laser(
+      let laser = new Laser(
         kind,
         source,
         ship,
         speed,
         max_distance,
         ship.rotation,
-        x_2,
-        y_2,
+        x_1,
+        y_1,
         ww,
         hh,
-      ))
+      )
 
-      lasers.push(new Laser(
-        kind,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        x_3,
-        y_3,
-        ww,
-        hh,
-      ))
-    }
-    else if (ship.laser_level === 7) {
-      let speed = 4
-      let max_distance = 100
-
-      level_three(speed, max_distance, 1, ww, hh)
-      level_three(speed, max_distance, 4, ww, hh)
-      level_three(speed, max_distance, 8, ww, hh)
-    }
-    else if (ship.laser_level === 8) {
-      level_four(4, 100, ww, hh)
+      laser.type = `ripple`
+      laser.push(laser)
     }
 
     App.send_lasers(ship, lasers)

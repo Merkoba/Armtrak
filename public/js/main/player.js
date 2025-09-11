@@ -75,7 +75,7 @@ App.turn_right = () => {
 }
 
 App.on_upgrade = (data) => {
-  App.chat_msg(`👽 Upgraded ${data.what}`)
+  App.chat_msg(`👽 Upgraded ${data.what}.`)
   App.copy_ship(data.ship)
 }
 

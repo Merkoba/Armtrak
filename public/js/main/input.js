@@ -29,7 +29,7 @@ App.activate_key_detection = () => {
     let enabled = App.empty_input() || !focused
     App.unselect_text()
 
-    if (e.key === `Enter`) {
+    if (e.shiftKey && e.key === ` `) {
       if (enabled) {
         App.enter_press = true
         App.start_boom_charge()
@@ -93,7 +93,7 @@ App.activate_key_detection = () => {
       return
     }
 
-    if (e.key === `Enter`) {
+    if (e.shiftKey && e.key === ` `) {
       App.enter_press = false
       App.stop_boom_sound()
     }

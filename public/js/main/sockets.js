@@ -18,9 +18,6 @@ App.start_socket = () => {
     else if (data.type === `joined`) {
       App.on_player_join(data.username)
     }
-    else if (data.type === `already`) {
-      App.already_playing(data)
-    }
     else if (data.type === `on_join`) {
       App.on_join(data)
     }
