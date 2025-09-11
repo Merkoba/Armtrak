@@ -378,6 +378,7 @@ module.exports = (io, App) => {
       ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
+      App.change_laser_type(ship)
       ship.visible = true
       ship.spawn_time = Date.now()
     }, delay)
