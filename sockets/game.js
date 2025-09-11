@@ -25,7 +25,7 @@ const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
 const BOOST_LOCK = 5
 
-const MAX_LASER_LEVEL = 8
+const NUM_LASER_TYPES = 8
 const LASER_UPGRADE_STEP = 1
 
 const ROTATION_STEP = 3
@@ -441,11 +441,7 @@ module.exports = (io, App) => {
   }
 
   App.upgrade = (ship) => {
-    let nums = []
-
-    if (ship.laser_level < MAX_LASER_LEVEL) {
-      nums.push(1)
-    }
+    let nums = [1]
 
     if (ship.max_health < MAX_MAX_HEALTH) {
       nums.push(2)
@@ -463,7 +459,7 @@ module.exports = (io, App) => {
     let what
 
     if (num === 1) {
-      App.increase_laser_level(ship)
+      App.change_laser_type(ship)
     }
     else if (num === 2) {
       App.increase_max_health(ship)
@@ -507,12 +503,8 @@ module.exports = (io, App) => {
     App.on_upgrade(ship, `speed`)
   }
 
-  App.increase_laser_level = (ship) => {
-    if (ship.laser_level >= MAX_LASER_LEVEL) {
-      return
-    }
-
-    ship.laser_level += LASER_UPGRADE_STEP
+  App.change_laser_type = (ship) => {
+    ship.laser_type = App.random_number({min: 1, max: NUM_LASER_TYPES, exclude: ship.used_lasers)
     App.on_upgrade(ship, `laser`)
   }
 

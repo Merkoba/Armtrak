@@ -6,6 +6,7 @@ const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 25
 const RESPAWN_REST = 2 * SECOND
 const INVUL_TIME = 5 * SECOND
+const DEFAULT_LASER = 1
 
 module.exports = (io, App) => {
   class Ship {
@@ -35,7 +36,7 @@ module.exports = (io, App) => {
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
       this.max_speed = App.vars.min_max_speed
-      this.laser_level = App.vars.min_laser_level
+      this.laser_type = DEFAULT_LASER
       this.in_safe_zone = false
       this.last_fired = now
       this.laser_charge_blocked = false
@@ -61,6 +62,7 @@ module.exports = (io, App) => {
       this.boom_charge = 0
       this.speed_level = 0
       this.changed = true
+      this.used_lasers = []
 
       this.coords(coords)
       this.calc_velocities()
@@ -457,7 +459,6 @@ module.exports = (io, App) => {
     ship.max_health = MIN_MAX_HEALTH
     ship.health = ship.max_health
     ship.max_speed = App.vars.min_max_speed
-    ship.laser_level = App.vars.min_laser_level
     ship.speed = 0
     ship.booster = App.vars.max_booster
     ship.kills = 0

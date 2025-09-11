@@ -440,7 +440,7 @@ module.exports = (io, App) => {
       ))
     }
 
-    if (ship.laser_level === 1) {
+    if (ship.laser_type === 1) {
       let speed = 4
       let max_distance = 100
 
@@ -457,7 +457,7 @@ module.exports = (io, App) => {
         h,
       ))
     }
-    else if (ship.laser_level === 2) {
+    else if (ship.laser_type === 2) {
       let speed = 4
       let max_distance = 100
 
@@ -487,7 +487,7 @@ module.exports = (io, App) => {
         h,
       ))
     }
-    else if (ship.laser_level === 3) {
+    else if (ship.laser_type === 3) {
       let speed = 4
       let max_distance = 100
 
@@ -495,10 +495,10 @@ module.exports = (io, App) => {
       level_three(speed, max_distance, 4, w, h)
       level_three(speed, max_distance, 8, w, h)
     }
-    else if (ship.laser_level === 4) {
+    else if (ship.laser_type === 4) {
       level_four(4, 100, w, h)
     }
-    else if (ship.laser_level === 5) {
+    else if (ship.laser_type === 5) {
       let speed = 4
       let max_distance = 100
 
@@ -515,7 +515,7 @@ module.exports = (io, App) => {
         hh,
       ))
     }
-    else if (ship.laser_level === 6) {
+    else if (ship.laser_type === 6) {
       let speed = 4
       let max_distance = 100
 
@@ -551,7 +551,7 @@ module.exports = (io, App) => {
       laser.type = `ripple_2`
       lasers.push(laser)
     }
-    else if (ship.laser_level === 7) {
+    else if (ship.laser_type === 7) {
       let speed = 3
       let max_distance = 100
 
@@ -571,7 +571,7 @@ module.exports = (io, App) => {
       laser.type = `bomb`
       lasers.push(laser)
     }
-    else if (ship.laser_level === 8) {
+    else if (ship.laser_type === 8) {
       let speed = 4
       let max_distance = 100
 
@@ -591,7 +591,7 @@ module.exports = (io, App) => {
       laser.type = `reflect`
       lasers.push(laser)
     }
-    else if (ship.laser_level === 9) {
+    else if (ship.laser_type === 9) {
       let speed = 4
       let max_distance = 100
 
@@ -637,7 +637,7 @@ module.exports = (io, App) => {
     let w = App.vars.charge_width
     let h = App.vars.charge_height
 
-    if (ship.laser_level >= 1) {
+    if (ship.laser_type >= 1) {
       let speed = 4
       let max_distance = 100
 

@@ -37,7 +37,7 @@ module.exports = (io, App) => {
       let socket = App.get_socket_by_username(value)
 
       if (socket) {
-        App.increase_laser_level(socket.ak_ship)
+        App.change_laser_type(socket.ak_ship)
       }
     }
     else if (split[0] === `instance`) {

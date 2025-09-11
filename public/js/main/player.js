@@ -43,7 +43,7 @@ App.update_hud = () => {
   DOM.el(`#health`).innerText = `Health: ${health}/${App.ship.max_health}`
   DOM.el(`#max_speed`).innerText = speed.toFixed(2)
   DOM.el(`#booster`).innerText = booster
-  DOM.el(`#laser_level`).innerText = `Laser: ${App.ship.laser_level}`
+  DOM.el(`#laser_type`).innerText = `Laser: ${App.ship.laser_type}`
   App.hud_updated = true
 }
 

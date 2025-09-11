@@ -11,7 +11,7 @@ class Ship {
     this.max_health = data.max_health
     this.health = data.health
     this.max_speed = data.max_speed
-    this.laser_level = data.laser_level
+    this.laser_type = data.laser_type
     this.model = data.model
     this.width = App.vars.ship_width
     this.height = App.vars.ship_height
