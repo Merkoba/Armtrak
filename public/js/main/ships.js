@@ -178,8 +178,9 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   let boom = changed.includes(`boom_charging`)
+  let uname = changed.includes(`username`)
 
-  if (boom) {
+  if (boom || uname) {
     App.update_label(ship)
   }
 

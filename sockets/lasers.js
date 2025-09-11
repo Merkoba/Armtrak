@@ -5,6 +5,7 @@ const LASER_STEP = 1
 const LASER_LOCK_NORMAL = 300
 const LASER_LOCK_CHARGE = 600
 const LASER_BOMB_ATTACK = 100
+const LASER_BOMB_DISTANCE = 56
 
 module.exports = (io, App) => {
   class Laser {
@@ -211,13 +212,13 @@ module.exports = (io, App) => {
             })
           }
 
-          let ships = App.get_nearby_ships(ship, BOOM_DISTANCE)
+          let ships = App.get_nearby_ships(laser, LASER_BOMB_DISTANCE)
 
           for (let ship of ships) {
             ship.health -= LASER_BOMB_ATTACK
 
-            if (p.health <= 0) {
-              App.destroyed(p, ship, `explosion`)
+            if (ship.health <= 0) {
+              App.destroyed(ship, laser.ship, `explosion`)
             }
           }
 
