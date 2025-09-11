@@ -267,7 +267,10 @@ module.exports = (io, App) => {
             }
           }
 
-          laser.hits += 1
+          if (ship_hit !== laser.ship) {
+            laser.hits += 1
+          }
+
           continue
         }
 
