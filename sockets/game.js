@@ -504,7 +504,7 @@ module.exports = (io, App) => {
   }
 
   App.change_laser_type = (ship) => {
-    ship.laser_type = App.random_number({min: 1, max: NUM_LASER_TYPES, exclude: ship.used_lasers)
+    ship.laser_type = App.random_number({min: 1, max: NUM_LASER_TYPES, exclude: ship.used_lasers})
     App.on_upgrade(ship, `laser`)
   }
 
