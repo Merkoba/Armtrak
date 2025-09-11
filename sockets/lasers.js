@@ -145,41 +145,41 @@ module.exports = (io, App) => {
 
           // Check for either ripple type
           if ((laser.type === `ripple`) || (laser.type === `ripple_2`)) {
-            let speed = Math.sqrt(((vx * vx) + (vy * vy)))
+            let speed = Math.sqrt((vx * vx) + (vy * vy))
             let final_vx = vx
             let final_vy = vy
 
             if (speed > 0) {
               // This part is the same: find the perpendicular "push" vector
-              let perp_vx = ((-vy / speed) * laser.ripple_amplitude)
-              let perp_vy = ((vx / speed) * laser.ripple_amplitude)
-              let half_cycle = (laser.ripple_cycle / 2)
+              let perp_vx = (-vy / speed) * laser.ripple_amplitude
+              let perp_vy = (vx / speed) * laser.ripple_amplitude
+              let half_cycle = laser.ripple_cycle / 2
 
               // --- This is the new logic ---
               if (laser.type === `ripple`) {
                 if (laser.ripple_counter < half_cycle) {
-                  final_vx = (vx + perp_vx) // Starts by adding
-                  final_vy = (vy + perp_vy)
+                  final_vx = vx + perp_vx // Starts by adding
+                  final_vy = vy + perp_vy
                 }
                 else {
-                  final_vx = (vx - perp_vx) // Then subtracts
-                  final_vy = (vy - perp_vy)
+                  final_vx = vx - perp_vx // Then subtracts
+                  final_vy = vy - perp_vy
                 }
               }
               else if (laser.type === `ripple_2`) {
                 if (laser.ripple_counter < half_cycle) {
-                  final_vx = (vx - perp_vx) // MIRRORED: Starts by subtracting
-                  final_vy = (vy - perp_vy)
+                  final_vx = vx - perp_vx // MIRRORED: Starts by subtracting
+                  final_vy = vy - perp_vy
                 }
                 else {
-                  final_vx = (vx + perp_vx) // Then adds
-                  final_vy = (vy + perp_vy)
+                  final_vx = vx + perp_vx // Then adds
+                  final_vy = vy + perp_vy
                 }
               }
             }
 
             // Counter update is the same for both
-            laser.ripple_counter = ((laser.ripple_counter + 1) % laser.ripple_cycle)
+            laser.ripple_counter = (laser.ripple_counter + 1) % laser.ripple_cycle
 
             vx = final_vx
             vy = final_vy
