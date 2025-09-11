@@ -737,7 +737,7 @@ module.exports = (io, App) => {
       })
     }
 
-    if ((laser.kind === `charge`) || [7].includes(laser.ship.laser_type)) {
+    if ((laser.kind === `charge`) || [`bomb`].includes(laser.type)) {
       App.safe_zone_reflect(laser)
       return false
     }

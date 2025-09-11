@@ -6,6 +6,7 @@ const LASER_LOCK_NORMAL = 300
 const LASER_LOCK_CHARGE = 600
 const LASER_BOMB_ATTACK = 100
 const LASER_BOMB_DISTANCE = 56
+const REFLECT_HITS = 2
 
 module.exports = (io, App) => {
   class Laser {
@@ -34,6 +35,7 @@ module.exports = (io, App) => {
       this.ripple_counter = 0
       this.ripple_amplitude = 1.44
       this.ripple_cycle = 40
+      this.hits = 0
       this.calc_velocities()
       this.update_box()
 
@@ -245,21 +247,30 @@ module.exports = (io, App) => {
         let ship_hit = App.check_ship_collision(laser)
 
         if (ship_hit) {
-          let can_reflect = (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
+          laser.hits += 1
 
-          if (can_reflect) {
-            App.reflect_laser(ship_hit, laser)
+          if ([`reflect`].includes(laser.type)) {
+            if (laser.hits < REFLECT_HITS) {
+              App.reflect_laser(ship_hit, laser)
+            }
           }
           else {
-            App.ship_hit(ship_hit, laser)
+            let can_reflect = (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
 
-            io.sockets.emit(`update`, {
-              type: `laser_hit`,
-              ship_hit: ship_hit.to_obj(),
-              laser: laser.to_obj(),
-            });
+            if (can_reflect) {
+              App.reflect_laser(ship_hit, laser)
+            }
+            else {
+              App.ship_hit(ship_hit, laser)
 
-            [i, ii] = App.remove_laser(i, ii)
+              io.sockets.emit(`update`, {
+                type: `laser_hit`,
+                ship_hit: ship_hit.to_obj(),
+                laser: laser.to_obj(),
+              });
+
+              [i, ii] = App.remove_laser(i, ii)
+            }
           }
 
           continue
