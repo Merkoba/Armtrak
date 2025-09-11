@@ -73,7 +73,7 @@ App.send_activity = () => {
       right_arrow: App.right_arrow,
       space_press: App.space_press,
       shift_press: App.shift_press,
-      enter_press: App.enter_press,
+      boom_press: App.boom_press,
     })
 
     App.activity = false
@@ -113,6 +113,7 @@ App.on_destroyed = (data) => {
   }
 
   if (App.my_thing(dd)) {
+    App.reset_arrows()
     App.stop_stuff()
   }
 

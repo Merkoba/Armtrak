@@ -31,7 +31,7 @@ App.activate_key_detection = () => {
 
     if (e.shiftKey && e.key === ` `) {
       if (enabled) {
-        App.enter_press = true
+        App.boom_press = true
         App.start_boom_charge()
       }
       else {
@@ -94,7 +94,7 @@ App.activate_key_detection = () => {
     }
 
     if (e.shiftKey && e.key === ` `) {
-      App.enter_press = false
+      App.boom_press = false
       App.stop_boom_sound()
     }
     else if (e.key === `ArrowLeft`) {
@@ -327,7 +327,7 @@ App.reset_arrows = () => {
   App.down_arrow = false
   App.space_press = false
   App.shift_press = false
-  App.enter_press = false
+  App.boom_press = false
   App.activity = true
 }
 

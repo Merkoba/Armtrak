@@ -291,7 +291,7 @@ module.exports = (io, App) => {
           continue
         }
 
-        if (ship.enter_press) {
+        if (ship.boom_press) {
           if (ship.health <= App.vars.low_health) {
             ship.boom_charge += 1
 
@@ -653,7 +653,7 @@ module.exports = (io, App) => {
     ship.right_arrow = data.right_arrow
     ship.space_press = data.space_press
     ship.shift_press = data.shift_press
-    ship.enter_press = data.enter_press
+    ship.boom_press = data.boom_press
 
     if (ship.laser_charge_blocked) {
       if (!ship.space_press) {

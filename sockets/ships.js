@@ -26,7 +26,7 @@ module.exports = (io, App) => {
       this.right_arrow = false
       this.space_press = false
       this.shift_press = false
-      this.enter_press = false
+      this.boom_press = false
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
       this.max_speed = App.vars.min_max_speed
