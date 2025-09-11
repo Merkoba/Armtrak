@@ -4,6 +4,7 @@ const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
 const LASER_LOCK_NORMAL = 300
 const LASER_LOCK_CHARGE = 600
+const LASER_BOMB_ATTACK = 100
 
 module.exports = (io, App) => {
   class Laser {
@@ -208,6 +209,16 @@ module.exports = (io, App) => {
               type: `explosion`,
               laser: laser.to_obj(),
             })
+          }
+
+          let ships = App.get_nearby_ships(ship, BOOM_DISTANCE)
+
+          for (let ship of ships) {
+            ship.health -= LASER_BOMB_ATTACK
+
+            if (p.health <= 0) {
+              App.destroyed(p, ship, `explosion`)
+            }
           }
 
           [i, ii] = App.remove_laser(i, ii)
