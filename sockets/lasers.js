@@ -1,5 +1,9 @@
 const MIN_VEL = 0.01
 const HITBOX_NUM = 4
+const LASER_CHARGE_THR = 50
+const LASER_STEP = 1
+const LASER_LOCK_NORMAL = 300
+const LASER_LOCK_CHARGE = 600
 
 module.exports = (io, App) => {
   class Laser {
@@ -130,4 +134,387 @@ module.exports = (io, App) => {
   }
 
   App.Laser = Laser
+
+  App.move_lasers = () => {
+    for (let [i, laser_group] of App.lasers.entries()) {
+      for (let [ii, laser] of laser_group.entries()) {
+        if (laser.distance < laser.max_distance) {
+          let vx = laser.vx
+          let vy = laser.vy
+          laser.move([vx, vy])
+          laser.distance += LASER_STEP
+
+          if (laser.x <= 0) {
+            laser.x = App.vars.bg_width
+          }
+          else if (laser.x >= App.vars.bg_width) {
+            laser.x = 0
+          }
+          else if (laser.y <= 0) {
+            laser.y = App.vars.bg_height
+          }
+          else if (laser.y >= App.vars.bg_height) {
+            laser.y = 0
+          }
+        }
+        else {
+          [i, ii] = App.remove_laser(i, ii)
+        }
+      }
+    }
+  }
+
+  App.check_lasers = () => {
+    for (let [i, laser_group] of App.lasers.entries()) {
+      for (let [ii, laser] of laser_group.entries()) {
+        laser.update_box()
+        laser.check_safe_zone()
+
+        if (laser.in_safe_zone) {
+          if (App.on_safe_zone_hit(laser)) {
+            [i, ii] = App.remove_laser(i, ii)
+          }
+
+          continue
+        }
+
+        let ship_hit = App.check_ship_collision(laser)
+
+        if (ship_hit) {
+          let can_reflect = (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
+
+          if (can_reflect) {
+            App.reflect_laser(ship_hit, laser)
+          }
+          else {
+            App.ship_hit(ship_hit, laser)
+
+            io.sockets.emit(`update`, {
+              type: `laser_hit`,
+              ship_hit: ship_hit.to_obj(),
+              laser: laser.to_obj(),
+            });
+
+            [i, ii] = App.remove_laser(i, ii)
+          }
+
+          continue
+        }
+
+        let warp = App.at_warp(laser)
+
+        if (warp) {
+          App.on_warp_hit(laser, warp);
+          [i, ii] = App.remove_laser(i, ii)
+          continue
+        }
+      }
+    }
+  }
+
+  App.check_laser_charges = () => {
+    for (let ship of App.ships) {
+      if (ship.space_press) {
+        if (ship.in_safe_zone || ship.boost) {
+          continue
+        }
+
+        if (ship.laser_charge_blocked) {
+          ship.laser_charge = 0
+          continue
+        }
+
+        if (ship.laser_charge < LASER_CHARGE_THR) {
+          ship.laser_charge += 1
+
+          if (ship.laser_charge >= LASER_CHARGE_THR) {
+            App.fire_laser_charge(ship)
+          }
+        }
+      }
+      else {
+        ship.laser_charge = 0
+      }
+    }
+  }
+
+  App.send_lasers = (ship, lasers) => {
+    let laser_objs = []
+    let charged = false
+
+    for (let laser of lasers) {
+      if (laser.kind === `charge`) {
+        laser.max_distance *= 2
+      }
+
+      if (laser.kind === `charge`) {
+        charged = true
+      }
+
+      laser_objs.push(laser.to_obj())
+      ship.lasers_fired += 1
+      ship.lasers_fired_total += 1
+    }
+
+    ship.last_fired = Date.now()
+
+    let lock
+
+    if (charged) {
+      lock = LASER_LOCK_CHARGE
+    }
+    else {
+      lock = LASER_LOCK_NORMAL
+    }
+
+    ship.laser_lock = ship.last_fired + lock
+    App.lasers.push(lasers)
+  }
+
+  App.fire_laser = (ship) => {
+    if (!ship.visible || ship.in_safe_zone) {
+      return false
+    }
+
+    if (Date.now() < ship.laser_lock) {
+      return false
+    }
+
+    let lasers = []
+    ship.laser_charge = 0
+
+    let kind = `normal`
+    let source = `ship`
+    let d = App.get_direction(ship)
+    d = App.to_radians(d)
+
+    let x = (ship.width / 2 * 0.6) * Math.cos(d)
+    let y = (ship.width / 2 * 0.6) * Math.sin(d)
+
+    let x_1 = ship.x
+    let y_1 = ship.y
+    let x_2 = ship.x + x
+    let y_2 = ship.y + y
+    let x_3 = ship.x - x
+    let y_3 = ship.y - y
+
+    let w = App.vars.laser_width
+    let h = App.vars.laser_height
+
+    let ww = App.vars.big_laser_width
+    let hh = App.vars.big_laser_height
+
+    function level_three(speed, max_distance, times, w, h) {
+      let laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        w,
+        h,
+      )
+
+      laser.movetimes(times)
+      lasers.push(laser)
+    }
+
+    function level_four(speed, max_distance, w, h) {
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_2,
+        y_2,
+        w,
+        h,
+      ))
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_3,
+        y_3,
+        w,
+        h,
+      ))
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation + 15,
+        x_2,
+        y_2,
+        w,
+        h,
+      ))
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation - 15,
+        x_3,
+        y_3,
+        w,
+        h,
+      ))
+    }
+
+    if (ship.laser_level === 1) {
+      let speed = 4
+      let max_distance = 100
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        w,
+        h,
+      ))
+    }
+    else if (ship.laser_level === 2) {
+      let speed = 4
+      let max_distance = 100
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_2,
+        y_2,
+        w,
+        h,
+      ))
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_3,
+        y_3,
+        w,
+        h,
+      ))
+    }
+    else if (ship.laser_level === 3) {
+      let speed = 4
+      let max_distance = 100
+
+      level_three(speed, max_distance, 1, w, h)
+      level_three(speed, max_distance, 4, w, h)
+      level_three(speed, max_distance, 8, w, h)
+    }
+    else if (ship.laser_level === 4) {
+      level_four(4, 100, w, h)
+    }
+    else if (ship.laser_level === 5) {
+      let speed = 4
+      let max_distance = 100
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        ww,
+        hh,
+      ))
+    }
+    else if (ship.laser_level === 6) {
+      let speed = 4
+      let max_distance = 100
+
+      let laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        x_1,
+        y_1,
+        ww,
+        hh,
+      )
+
+      laser.type = `ripple`
+      laser.push(laser)
+    }
+
+    App.send_lasers(ship, lasers)
+  }
+
+  App.fire_laser_charge = (ship) => {
+    ship.laser_charge = 0
+    ship.laser_charge_blocked = true
+
+    if (!ship.visible || ship.in_safe_zone || ship.boost) {
+      return false
+    }
+
+    if (Date.now() < ship.laser_lock) {
+      return false
+    }
+
+    let lasers = []
+    ship.laser_charge = 0
+
+    let kind = `charge`
+    let source = `ship`
+    let d = App.get_direction(ship)
+    d = App.to_radians(d)
+    let w = App.vars.laser_width
+    let h = App.vars.laser_height
+
+    if (ship.laser_level >= 1) {
+      let speed = 4
+      let max_distance = 100
+
+      lasers.push(new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation,
+        ship.x,
+        ship.y,
+        w,
+        h,
+      ))
+    }
+
+    App.send_lasers(ship, lasers)
+  }
 }

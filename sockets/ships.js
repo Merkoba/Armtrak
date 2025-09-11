@@ -1,6 +1,10 @@
 const BASE_HEALTH = 100
 const MIN_VEL = 0.01
 const HITBOX_NUM = 4
+const MIN_MAX_HEALTH = 100
+const CRASH_DAMAGE = 25
+const RESPAWN_REST = 2 * SECOND
+const INVUL_TIME = 5 * SECOND
 
 module.exports = (io, App) => {
   class Ship {
@@ -229,4 +233,236 @@ module.exports = (io, App) => {
   }
 
   App.Ship = Ship
+
+  App.move_ships = () => {
+    for (let ship of App.ships) {
+      if (ship.respawn) {
+        if (ship.up_arrow || ship.down_arrow || ship.left_arrow || ship.right_arrow) {
+          if ((Date.now() - ship.killed_time) > RESPAWN_REST) {
+            App.respawn(ship)
+          }
+
+          continue
+        }
+      }
+
+      if (!ship.visible) {
+        continue
+      }
+
+      App.move_ship(ship)
+
+      if (ship.up_arrow) {
+        App.increase_speed(ship)
+      }
+      else {
+        App.decrease_speed(ship, ship.down_arrow)
+      }
+
+      if (ship.left_arrow && ship.right_arrow) {
+        // Rest in this line of code
+      }
+      else if (ship.left_arrow) {
+        App.turn_left(ship)
+      }
+      else if (ship.right_arrow) {
+        App.turn_right(ship)
+      }
+    }
+  }
+
+  App.move_ship = (ship) => {
+    let warp = App.at_warp(ship)
+
+    if (warp) {
+      if (App.warp(ship, warp)) {
+        return
+      }
+
+      App.bounce_ship(ship, warp)
+      return
+    }
+
+    if (!ship.moving()) {
+      return
+    }
+
+    let vx = ship.vx
+    let vy = ship.vy
+    let outside = !ship.in_safe_zone
+
+    if (outside) {
+      let crash = App.check_ship_collision(ship)
+
+      if (crash) {
+        let n = App.random_int(1, 5)
+
+        if (n === 1) {
+          App.ship_crash(ship, crash)
+          App.bounce_ship(ship, crash)
+          return
+        }
+        else if (n === 3) {
+          App.bounce_ship(ship, crash)
+          return
+        }
+      }
+    }
+
+    ship.move([vx, vy])
+
+    let mh = App.vars.bg_height
+    let mw = App.vars.bg_width
+
+    if (ship.x <= 0) {
+      ship.x = mw
+    }
+    else if (ship.x >= mw) {
+      ship.x = 0
+    }
+    else if (ship.y <= 0) {
+      ship.y = mh
+    }
+    else if (ship.y >= mh) {
+      ship.y = 0
+    }
+
+    ship.vx = vx
+    ship.vy = vy
+    ship.update_box()
+    ship.check_safe_zone()
+
+    if (ship.in_safe_zone && outside) {
+      if (App.safe_zone.locked || (ship.kills >= App.vars.big_whale)) {
+        App.bounce_ship(ship, App.safe_zone)
+        return
+      }
+    }
+  }
+
+  App.ship_hit = (ship, laser) => {
+    if (ship.visible) {
+      ship.health -= laser.get_dmg()
+      ship.damage_date = Date.now()
+
+      if (ship.health < 0) {
+        ship.health = 0
+      }
+
+      if (ship.health <= 0) {
+        App.destroyed(ship, laser.ship, `laser`)
+      }
+
+      laser.ship.lasers_hit += 1
+      laser.ship.lasers_hit_total += 1
+    }
+  }
+
+  App.ship_crash = (attacker, target) => {
+    if (target.visible) {
+      target.health -= CRASH_DAMAGE + attacker.full_speed()
+      target.damage_date = Date.now()
+
+      if (target.health < 0) {
+        target.health = 0
+      }
+
+      if (target.health <= 0) {
+        App.destroyed(target, attacker, `crash`)
+      }
+
+      attacker.crashes += 1
+      attacker.crashes_total += 1
+      target.crashes += 1
+      target.crashes_total += 1
+
+      io.sockets.emit(`update`, {
+        type: `crash`,
+        attacker: attacker.to_obj(),
+        target: target.to_obj(),
+      })
+    }
+  }
+
+  App.check_ship_collision = (thing) => {
+    let now = Date.now()
+
+    for (let ship of App.ships) {
+      if (thing.ship && (thing.ship === ship)) {
+        if (thing.source !== `zone`) {
+          continue
+        }
+      }
+      else if (thing === ship) {
+        continue
+      }
+
+      if (!ship.box || !thing.box) {
+        continue
+      }
+
+      if (!ship.visible) {
+        continue
+      }
+
+      if ((now - ship.spawn_time) < INVUL_TIME) {
+        continue
+      }
+
+      if (
+        (thing.box.x1 < ship.box.x2) &&
+        (thing.box.x2 > ship.box.x1) &&
+        (thing.box.y1 < ship.box.y2) &&
+        (thing.box.y2 > ship.box.y1)
+      ) {
+        return ship
+      }
+    }
+
+    return null
+  }
+
+  App.create_ship = (socket, data) => {
+    socket.ak_ship = new App.Ship(data.username, data.model)
+    App.ships.push(socket.ak_ship)
+  }
+
+  App.bounce_ship = (ship, thing) => {
+    ship.bounce(thing)
+    let socket = App.get_socket_by_username(ship.username)
+
+    if (socket) {
+      io.sockets.emit(`update`, {
+        type: `bounce`,
+        ship: ship.to_obj(),
+      })
+    }
+  }
+
+  App.remove_ship = (uname) => {
+    for (let [i, ship] of App.ships.entries()) {
+      if (ship.username === uname) {
+        App.ships.splice(i, 1)
+        return
+      }
+    }
+  }
+
+  App.reset_ship = (ship) => {
+    ship.lasers_fired = 0
+    ship.lasers_hit = 0
+    ship.crashes = 0
+    ship.upgrades = 0
+    ship.max_health = MIN_MAX_HEALTH
+    ship.health = ship.max_health
+    ship.max_speed = App.vars.min_max_speed
+    ship.laser_level = App.vars.min_laser_level
+    ship.speed = 0
+    ship.booster = App.vars.max_booster
+    ship.kills = 0
+    ship.killed_time = Date.now()
+    ship.respawn = true
+    ship.boom_charging = false
+    ship.get_speed_level()
+  }
 }
