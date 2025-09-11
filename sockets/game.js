@@ -514,6 +514,8 @@ module.exports = (io, App) => {
     if (ship.used_lasers.length >= NUM_LASER_TYPES) {
       ship.used_lasers = [ship.laser_type]
     }
+
+    App.on_upgrade(ship, `laser`)
   }
 
   App.at_warp = (thing) => {
@@ -735,7 +737,7 @@ module.exports = (io, App) => {
       })
     }
 
-    if (laser.kind === `charge`) {
+    if (laser.kind === `charge` || [7].includes(laser.ship.laser_type)) {
       App.safe_zone_reflect(laser)
       return false
     }

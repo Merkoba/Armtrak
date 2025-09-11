@@ -77,7 +77,15 @@ App.turn_right = () => {
 }
 
 App.on_upgrade = (data) => {
-  App.chat_msg(`👽 Upgraded ${data.what}.`)
+  let action
+  if (data.what === `laser`) {
+    action = `Changed`
+  }
+  else {
+    action = `Upgraded`
+  }
+
+  App.chat_msg(`👽 ${action} ${data.what}.`)
   App.copy_ship(data.ship)
 }
 
