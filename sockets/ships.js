@@ -36,7 +36,6 @@ module.exports = (io, App) => {
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
       this.max_speed = App.vars.min_max_speed
-      this.laser_type = DEFAULT_LASER
       this.in_safe_zone = false
       this.last_fired = now
       this.laser_charge_blocked = false
@@ -70,6 +69,7 @@ module.exports = (io, App) => {
       this.get_speed_level()
       this.set_model_mode(model_mode)
       this.update_model()
+      App.change_laser_type(this)
 
       Ship.id += 1
 

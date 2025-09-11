@@ -456,7 +456,6 @@ module.exports = (io, App) => {
     }
 
     let num = nums.sort(function(){return 0.5 - Math.random()})[0]
-    let what
 
     if (num === 1) {
       App.change_laser_type(ship)
@@ -504,8 +503,17 @@ module.exports = (io, App) => {
   }
 
   App.change_laser_type = (ship) => {
-    ship.laser_type = App.random_number({min: 1, max: NUM_LASER_TYPES, exclude: ship.used_lasers})
-    App.on_upgrade(ship, `laser`)
+    ship.laser_type = App.random_number({
+      min: 1,
+      max: NUM_LASER_TYPES,
+      exclude: ship.used_lasers,
+    })
+
+    ship.used_lasers.push(ship.laser_type)
+
+    if (ship.used_lasers.length >= NUM_LASER_TYPES) {
+      ship.used_lasers = [ship.laser_type]
+    }
   }
 
   App.at_warp = (thing) => {
