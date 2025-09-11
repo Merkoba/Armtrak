@@ -393,7 +393,9 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       if (thing.ship && (thing.ship === ship)) {
         if (thing.source !== `zone`) {
-          continue
+          if (thing.hits <= 0) {
+            continue
+          }
         }
       }
       else if (thing === ship) {

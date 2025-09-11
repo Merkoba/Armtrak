@@ -6,7 +6,6 @@ const LASER_LOCK_NORMAL = 300
 const LASER_LOCK_CHARGE = 600
 const LASER_BOMB_ATTACK = 100
 const LASER_BOMB_DISTANCE = 56
-const REFLECT_HITS = 2
 
 module.exports = (io, App) => {
   class Laser {
@@ -158,7 +157,6 @@ module.exports = (io, App) => {
               let perp_vx = (-vy / speed) * laser.ripple_amplitude
               let perp_vy = (vx / speed) * laser.ripple_amplitude
               let half_cycle = laser.ripple_cycle / 2
-              console.log(laser.type)
 
               // --- This is the new logic ---
               if ([`ripple`].includes(laser.type)) {
@@ -247,12 +245,8 @@ module.exports = (io, App) => {
         let ship_hit = App.check_ship_collision(laser)
 
         if (ship_hit) {
-          laser.hits += 1
-
-          if ([`reflect`].includes(laser.type)) {
-            if (laser.hits < REFLECT_HITS) {
-              App.reflect_laser(ship_hit, laser)
-            }
+          if ((laser.hits === 0) && [`bomb`].includes(laser.type)) {
+            App.reflect_laser(ship_hit, laser, 2)
           }
           else {
             let can_reflect = (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
@@ -273,6 +267,7 @@ module.exports = (io, App) => {
             }
           }
 
+          laser.hits += 1
           continue
         }
 
@@ -599,27 +594,51 @@ module.exports = (io, App) => {
         hh,
       )
 
-      laser.type = `reflect`
       lasers.push(laser)
-    }
-    else if (ship.laser_type === 9) {
-      let speed = 4
-      let max_distance = 100
 
-      let laser = new App.Laser(
+      laser = new App.Laser(
         kind,
         source,
         ship,
         speed,
         max_distance,
         ship.rotation,
+        x_2,
+        y_2,
+        ww,
+        hh,
+      )
+
+      lasers.push(laser)
+
+      laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation + 180,
         x_1,
         y_1,
         ww,
         hh,
       )
 
-      laser.type = `mirror`
+      lasers.push(laser)
+
+      laser = new App.Laser(
+        kind,
+        source,
+        ship,
+        speed,
+        max_distance,
+        ship.rotation + 180,
+        x_2,
+        y_2,
+        ww,
+        hh,
+      )
+
       lasers.push(laser)
     }
 
@@ -667,5 +686,28 @@ module.exports = (io, App) => {
     }
 
     App.send_lasers(ship, lasers)
+  }
+
+  App.reflect_laser = (ship, laser, amount = 1) => {
+    if (laser.y < ship.y) {
+      if (laser.x < ship.x) {
+        laser.rotation = App.random_int(180, 270)
+      }
+      else {
+        laser.rotation = App.random_int(90, 180)
+      }
+    }
+    else if (laser.x < ship.x) {
+      laser.rotation = App.random_int(270, 360)
+    }
+    else {
+      laser.rotation = App.random_int(0, 90)
+    }
+
+    let velocities = App.get_vector_velocities(laser)
+    laser.vx = velocities[0]
+    laser.vy = velocities[1]
+
+    laser.movetimes(amount)
   }
 }

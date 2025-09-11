@@ -26,7 +26,6 @@ const BOOSTER_INC = 5
 const BOOST_LOCK = 5
 
 const NUM_LASER_TYPES = 8
-const LASER_UPGRADE_STEP = 1
 
 const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * SECOND
@@ -702,27 +701,6 @@ module.exports = (io, App) => {
     }
 
     return [i, ii]
-  }
-
-  App.reflect_laser = (ship, laser) => {
-    if (laser.y < ship.y) {
-      if (laser.x < ship.x) {
-        laser.rotation = App.random_int(180, 270)
-      }
-      else {
-        laser.rotation = App.random_int(90, 180)
-      }
-    }
-    else if (laser.x < ship.x) {
-      laser.rotation = App.random_int(270, 360)
-    }
-    else {
-      laser.rotation = App.random_int(0, 90)
-    }
-
-    let velocities = App.get_vector_velocities(laser)
-    laser.vx = velocities[0]
-    laser.vy = velocities[1]
   }
 
   App.on_safe_zone_hit = (laser) => {
