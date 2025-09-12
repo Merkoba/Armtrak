@@ -9,11 +9,22 @@ const LASER_BOMB_DISTANCE = 56
 
 module.exports = (io, App) => {
   class Laser {
+    static types = [
+      `single`,
+      `double`,
+      `triple`,
+      `quad`,
+      `big`,
+      `ripple`,
+      `bomb`,
+      `mirror`,
+    ]
+
     static id = 1
 
-    constructor(kind, source, ship, speed, max_distance, rotation, x, y, w, h) {
+    constructor(type, source, ship, speed, max_distance, rotation, x, y, w, h) {
       this.id = Laser.id
-      this.kind = kind
+      this.type = type
       this.source = source
       this.ship = ship
       this.username = ship.username
@@ -30,7 +41,6 @@ module.exports = (io, App) => {
       this.width = w
       this.height = h
       this.changed = true
-      this.type = `normal`
       this.ripple_counter = 0
       this.ripple_amplitude = 1.44
       this.ripple_cycle = 40
@@ -86,11 +96,11 @@ module.exports = (io, App) => {
     }
 
     get_dmg() {
-      if (this.kind === `normal`) {
+      if (this.type === `normal`) {
         return App.vars.laser_hit
       }
 
-      if (this.kind === `charge`) {
+      if (this.type === `charge`) {
         return App.vars.laser_hit_charge
       }
     }
@@ -316,11 +326,8 @@ module.exports = (io, App) => {
     let charged = false
 
     for (let laser of lasers) {
-      if (laser.kind === `charge`) {
+      if (laser.type === `charge`) {
         laser.max_distance *= 2
-      }
-
-      if (laser.kind === `charge`) {
         charged = true
       }
 
@@ -356,7 +363,6 @@ module.exports = (io, App) => {
     let lasers = []
     ship.laser_charge = 0
 
-    let kind = `normal`
     let source = `ship`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
@@ -377,9 +383,11 @@ module.exports = (io, App) => {
     let ww = App.vars.big_laser_width
     let hh = App.vars.big_laser_height
 
-    function level_three(speed, max_distance, times, w, h) {
+    function triple(speed, max_distance, times, w, h) {
+      let type = `triple`
+
       let laser = new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -395,9 +403,11 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
 
-    function level_four(speed, max_distance, w, h) {
+    function quad(speed, max_distance, w, h) {
+      let type = `quad`
+
       lasers.push(new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -410,7 +420,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -423,7 +433,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -436,7 +446,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -449,12 +459,12 @@ module.exports = (io, App) => {
       ))
     }
 
-    if (ship.laser_type === 1) {
+    if (ship.laser_type === `single`) {
       let speed = 4
       let max_distance = 100
 
       lasers.push(new App.Laser(
-        kind,
+        `single`,
         source,
         ship,
         speed,
@@ -466,12 +476,13 @@ module.exports = (io, App) => {
         h,
       ))
     }
-    else if (ship.laser_type === 2) {
+    else if (ship.laser_type === `double`) {
       let speed = 4
       let max_distance = 100
+      let type = `double`
 
       lasers.push(new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -484,7 +495,7 @@ module.exports = (io, App) => {
       ))
 
       lasers.push(new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -496,23 +507,23 @@ module.exports = (io, App) => {
         h,
       ))
     }
-    else if (ship.laser_type === 3) {
+    else if (ship.laser_type === `triple`) {
       let speed = 4
       let max_distance = 100
 
-      level_three(speed, max_distance, 1, w, h)
-      level_three(speed, max_distance, 4, w, h)
-      level_three(speed, max_distance, 8, w, h)
+      triple(speed, max_distance, 1, w, h)
+      triple(speed, max_distance, 4, w, h)
+      triple(speed, max_distance, 8, w, h)
     }
-    else if (ship.laser_type === 4) {
-      level_four(4, 100, w, h)
+    else if (ship.laser_type === `quad`) {
+      quad(4, 100, w, h)
     }
-    else if (ship.laser_type === 5) {
+    else if (ship.laser_type === `big`) {
       let speed = 4
       let max_distance = 100
 
       lasers.push(new App.Laser(
-        kind,
+        `big`,
         source,
         ship,
         speed,
@@ -524,12 +535,12 @@ module.exports = (io, App) => {
         hh,
       ))
     }
-    else if (ship.laser_type === 6) {
+    else if (ship.laser_type === `ripple`) {
       let speed = 4
       let max_distance = 100
 
       let laser = new App.Laser(
-        kind,
+        `ripple`,
         source,
         ship,
         speed,
@@ -541,11 +552,10 @@ module.exports = (io, App) => {
         hh,
       )
 
-      laser.type = `ripple`
       lasers.push(laser)
 
       laser = new App.Laser(
-        kind,
+        `ripple_2`,
         source,
         ship,
         speed,
@@ -557,15 +567,14 @@ module.exports = (io, App) => {
         hh,
       )
 
-      laser.type = `ripple_2`
       lasers.push(laser)
     }
-    else if (ship.laser_type === 7) {
+    else if (ship.laser_type === `bomb`) {
       let speed = 3
       let max_distance = 100
 
       let laser = new App.Laser(
-        kind,
+        `bomb`,
         source,
         ship,
         speed,
@@ -577,15 +586,15 @@ module.exports = (io, App) => {
         hh,
       )
 
-      laser.type = `bomb`
       lasers.push(laser)
     }
-    else if (ship.laser_type === 8) {
+    else if (ship.laser_type === `mirror`) {
       let speed = 4
       let max_distance = 100
+      let type = `mirror`
 
       let laser = new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -600,7 +609,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        kind,
+        type,
         source,
         ship,
         speed,
@@ -633,7 +642,6 @@ module.exports = (io, App) => {
     let lasers = []
     ship.laser_charge = 0
 
-    let kind = `charge`
     let source = `ship`
     let d = App.get_direction(ship)
     d = App.to_radians(d)
@@ -645,7 +653,7 @@ module.exports = (io, App) => {
       let max_distance = 100
 
       lasers.push(new App.Laser(
-        kind,
+        `charge`,
         source,
         ship,
         speed,
@@ -682,5 +690,25 @@ module.exports = (io, App) => {
     laser.vy = velocities[1]
 
     laser.movetimes(amount)
+  }
+
+  App.change_laser_type = (ship, announce = true) => {
+    let index = App.random_number({
+      min: 1,
+      max: App.Laser.types.length,
+      exclude: ship.used_lasers,
+    })
+
+    let type = App.Laser.types[index]
+    ship.laser_type = type
+    ship.used_lasers.push(type)
+
+    if (ship.used_lasers.length >= App.Laser.types.length) {
+      ship.used_lasers = [type]
+    }
+
+    if (announce) {
+      App.on_upgrade(ship, `laser`)
+    }
   }
 }

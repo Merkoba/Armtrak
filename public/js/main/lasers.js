@@ -9,7 +9,7 @@ class Laser {
     this.max_distance = data.max_distance
     this.width = data.width
     this.height = data.height
-    this.kind = data.kind
+    this.type = data.type
 
     let offset_from_center = data.height * 2
     let angle_in_radians = this.rotation * (Math.PI / 180)
@@ -17,13 +17,13 @@ class Laser {
     this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
     this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
 
-    if (data.kind === `normal`) {
-      this.image = new createjs.Sprite(App.laser_sheet)
-      this.image.gotoAndStop(0)
-    }
-    else if (data.kind === `charge`) {
+    if (data.type === `charge`) {
       this.image = new createjs.Sprite(App.charge_sheet)
       this.image.gotoAndStop(1)
+    }
+    else {
+      this.image = new createjs.Sprite(App.laser_sheet)
+      this.image.gotoAndStop(0)
     }
 
     this.image.x = this.x
@@ -41,10 +41,10 @@ App.fire_laser = () => {
 
 App.laser_sound = (data) => {
   App.nearby_sound(data.x, data.y, () => {
-    if (data.kind === `normal`) {
+    if (data.type === `normal`) {
       App.play_audio(`laser`)
     }
-    else if (data.kind === `charge`) {
+    else if (data.type === `charge`) {
       App.play_audio(`laser_charge`)
     }
   })

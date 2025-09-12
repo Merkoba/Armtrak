@@ -256,3 +256,36 @@ App.update_label = (ship) => {
 
   ship.label.text = text
 }
+
+App.set_hue = (thing, hue_degrees) => {
+  let sprite = thing.image
+
+  if (sprite._hue_degrees === hue_degrees) {
+    return
+  }
+
+  // Check if we've already set up the filter on this sprite
+  if (!sprite._hue_filter) {
+    let color_matrix = new createjs.ColorMatrix()
+
+    // Store the matrix and filter on the sprite for future updates
+    sprite._hue_matrix = color_matrix
+    sprite._hue_filter = new createjs.ColorMatrixFilter(color_matrix)
+    sprite.filters = [sprite._hue_filter]
+    sprite._hue_degrees = hue_degrees
+
+    // The initial cache is essential for the filter to be applied.
+    // We get the dimensions from the sprite's source sheet.
+    let frame_bounds = sprite.spriteSheet.getFrameBounds(sprite.currentFrame)
+
+    if (frame_bounds) {
+      sprite.cache(frame_bounds.x, frame_bounds.y, frame_bounds.width, frame_bounds.height)
+    }
+  }
+
+  // Adjust the hue on the stored matrix
+  sprite._hue_matrix.adjustHue(hue_degrees)
+
+  // Tell the sprite to redraw its cache to show the change
+  sprite.updateCache()
+}

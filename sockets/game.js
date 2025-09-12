@@ -25,8 +25,6 @@ const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
 const BOOST_LOCK = 5
 
-const NUM_LASER_TYPES = 8
-
 const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * SECOND
 
@@ -502,24 +500,6 @@ module.exports = (io, App) => {
     App.on_upgrade(ship, `speed`)
   }
 
-  App.change_laser_type = (ship, announce = true) => {
-    ship.laser_type = App.random_number({
-      min: 1,
-      max: NUM_LASER_TYPES,
-      exclude: ship.used_lasers,
-    })
-
-    ship.used_lasers.push(ship.laser_type)
-
-    if (ship.used_lasers.length >= NUM_LASER_TYPES) {
-      ship.used_lasers = [ship.laser_type]
-    }
-
-    if (announce) {
-      App.on_upgrade(ship, `laser`)
-    }
-  }
-
   App.at_warp = (thing) => {
     let warp_size = App.vars.warp_size
     let half_size = warp_size / 2
@@ -718,7 +698,7 @@ module.exports = (io, App) => {
       })
     }
 
-    if ((laser.kind === `charge`) || [`bomb`].includes(laser.type)) {
+    if ((laser.type === `charge`) || [`bomb`].includes(laser.type)) {
       App.safe_zone_reflect(laser)
       return false
     }
