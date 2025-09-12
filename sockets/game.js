@@ -17,8 +17,6 @@ const REGEN_KILLS_LIMIT = 5
 
 const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.05
-const SPEED_STEP = 0.05
-const SPEED_STEP_REDUCE = 0.038
 
 const BOOST_INC = 0.5
 const BOOSTER_DEC = 7
@@ -396,45 +394,6 @@ module.exports = (io, App) => {
       if (!ship.space_press) {
         ship.laser_charge_blocked = false
       }
-    }
-  }
-
-  App.decrease_speed = (ship, reverse = false) => {
-    let og_speed = ship.speed
-    let speed = og_speed
-
-    if (reverse) {
-      speed -= ship.max_speed * SPEED_STEP_REDUCE
-
-      if (speed < -ship.max_speed) {
-        speed = -ship.max_speed
-      }
-    }
-    else if (speed < 0) {
-      speed += SPEED_STEP_REDUCE
-
-      if (speed > 0) {
-        speed = 0
-      }
-    }
-    else {
-      speed -= SPEED_STEP_REDUCE
-
-      if (speed < 0) {
-        speed = 0
-      }
-    }
-
-    if (speed !== og_speed) {
-      ship.speed = speed
-      ship.calc_velocities()
-    }
-  }
-
-  App.increase_speed = (ship) => {
-    if (ship.speed < ship.max_speed) {
-      ship.speed += ship.max_speed * SPEED_STEP
-      ship.calc_velocities()
     }
   }
 

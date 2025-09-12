@@ -6,6 +6,8 @@ const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 25
 const RESPAWN_REST = 2 * SECOND
 const INVUL_TIME = 5 * SECOND
+const SPEED_STEP = 0.05
+const SPEED_STEP_REDUCE = 0.038
 
 module.exports = (io, App) => {
   class Ship {
@@ -196,6 +198,12 @@ module.exports = (io, App) => {
         this.move([vx, vy])
         this.check_safe_zone()
       }
+
+      if (this.speed < 0) {
+        this.speed = this.max_speed
+        this.reset_arrows()
+        this.movetimes(5)
+      }
     }
 
     check_safe_zone() {
@@ -224,12 +232,65 @@ module.exports = (io, App) => {
       }
     }
 
+    movetimes(num) {
+      for (let n = 1; n <= num; n++) {
+        this.move()
+      }
+    }
+
     full_speed() {
       if (!this.speed) {
         return 0
       }
 
       return this.speed + this.boost
+    }
+
+    decrease_speed() {
+      let reverse = this.down_arrow
+      let og_speed = this.speed
+      let speed = og_speed
+
+      if (reverse) {
+        speed -= this.max_speed * SPEED_STEP_REDUCE
+
+        if (speed < -this.max_speed) {
+          speed = -this.max_speed
+        }
+      }
+      else if (speed < 0) {
+        speed += SPEED_STEP_REDUCE
+
+        if (speed > 0) {
+          speed = 0
+        }
+      }
+      else {
+        speed -= SPEED_STEP_REDUCE
+
+        if (speed < 0) {
+          speed = 0
+        }
+      }
+
+      if (speed !== og_speed) {
+        this.speed = speed
+        this.calc_velocities()
+      }
+    }
+
+    increase_speed() {
+      if (this.speed < this.max_speed) {
+        this.speed += this.max_speed * SPEED_STEP
+        this.calc_velocities()
+      }
+    }
+
+    reset_arrows() {
+      this.up_arrow = false
+      this.down_arrow = false
+      this.left_arrow = false
+      this.right_arrow = false
     }
   }
 
@@ -254,10 +315,10 @@ module.exports = (io, App) => {
       App.move_ship(ship)
 
       if (ship.up_arrow) {
-        App.increase_speed(ship)
+        ship.increase_speed()
       }
       else {
-        App.decrease_speed(ship, ship.down_arrow)
+        ship.decrease_speed()
       }
 
       if (ship.left_arrow && ship.right_arrow) {
