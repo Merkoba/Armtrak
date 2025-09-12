@@ -647,24 +647,21 @@ module.exports = (io, App) => {
     d = App.to_radians(d)
     let w = App.vars.charge_width
     let h = App.vars.charge_height
+    let speed = 4
+    let max_distance = 100
 
-    if (ship.laser_type >= 1) {
-      let speed = 4
-      let max_distance = 100
-
-      lasers.push(new App.Laser(
-        `charge`,
-        source,
-        ship,
-        speed,
-        max_distance,
-        ship.rotation,
-        ship.x,
-        ship.y,
-        w,
-        h,
-      ))
-    }
+    lasers.push(new App.Laser(
+      `charge`,
+      source,
+      ship,
+      speed,
+      max_distance,
+      ship.rotation,
+      ship.x,
+      ship.y,
+      w,
+      h,
+    ))
 
     App.send_lasers(ship, lasers)
   }

@@ -121,7 +121,7 @@ App.update_lasers = (data) => {
         origins.push({group: i, laser})
       }
 
-      if ((laser.kind === `charge`) && !laser.updated) {
+      if ((laser.type === `charge`) && !laser.updated) {
         fired_charge = App.my_thing(laser)
       }
 
