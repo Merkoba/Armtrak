@@ -80,11 +80,11 @@ App.fire_laser = () => {
 
 App.laser_sound = (data) => {
   App.nearby_sound(data.x, data.y, () => {
-    if (data.type === `normal`) {
-      App.play_audio(`laser`)
-    }
-    else if (data.type === `charge`) {
+    if (data.type === `charge`) {
       App.play_audio(`laser_charge`)
+    }
+    else {
+      App.play_audio(`laser`)
     }
   })
 }

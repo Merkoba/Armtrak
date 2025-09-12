@@ -96,12 +96,11 @@ module.exports = (io, App) => {
     }
 
     get_dmg() {
-      if (this.type === `normal`) {
-        return App.vars.laser_hit
-      }
-
       if (this.type === `charge`) {
         return App.vars.laser_hit_charge
+      }
+      else {
+        return App.vars.laser_hit
       }
     }
 
@@ -690,11 +689,7 @@ module.exports = (io, App) => {
   }
 
   App.change_laser_type = (ship, announce = true) => {
-    let index = App.random_number({
-      min: 0,
-      max: App.Laser.types.length,
-    })
-
+    let index = App.random_int(0, App.Laser.types.length - 1)
     let type = App.Laser.types[index]
     let og_type = ship.laser_type
     ship.laser_type = type
