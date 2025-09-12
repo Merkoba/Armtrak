@@ -468,11 +468,11 @@ module.exports = (io, App) => {
     return true
   }
 
-  App.on_upgrade = (ship, what) => {
+  App.on_upgrade = (ship, what, announce) => {
     ship.upgrades += 1
     let socket = App.get_socket_by_username(ship.username)
 
-    if (socket) {
+    if (socket && announce) {
       socket.emit(`update`, {
         type: `upgrade`,
         ship: ship.to_obj(),

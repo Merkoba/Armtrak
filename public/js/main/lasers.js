@@ -32,44 +32,44 @@ class Laser {
     this.image.scaleX = this.width / this.image.getBounds().width
     this.image.scaleY = this.height / this.image.getBounds().height
     this.updated = false
-    this.set_hue()
+    this.colorize()
   }
 
-  set_hue() {
+  colorize() {
     if (this.type === `single`) {
-
+      App.colorize(this, App.colors.red)
     }
 
     if (this.type === `double`) {
-
+      App.colorize(this, App.colors.red)
     }
 
     if (this.type === `triple`) {
-
+      App.colorize(this, App.colors.yellow)
     }
 
     if (this.type === `quad`) {
-
+      App.colorize(this, App.colors.purple)
     }
 
     if (this.type === `big`) {
-
+      App.colorize(this, App.colors.cyan)
     }
 
     if (this.type === `ripple`) {
-
+      App.colorize(this, App.colors.orange)
     }
 
     if (this.type === `ripple_2`) {
-
+      App.colorize(this, App.colors.orange)
     }
 
     if (this.type === `bomb`) {
-      App.set_hue(this, App.colors.purple)
+      App.colorize(this, App.colors.magenta)
     }
 
     if (this.type === `mirror`) {
-
+      App.colorize(this, App.colors.yellow)
     }
   }
 }

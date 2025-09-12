@@ -238,37 +238,35 @@ App.any_modal_open = () => {
 }
 
 App.colors = {
-  red: 0,
-  orange: 30,
-  yellow: 60,
-  lime: 90,
-  green: 120,
-  cyan: 180,
-  blue: 240,
-  purple: 270,
-  magenta: 300,
-  pink: 320,
+  red: [1, 0.3, 0.3],
+  orange: [1, 0.7, 0.3],
+  yellow: [1, 1, 0.4],
+  lime: [0.7, 1, 0.3],
+  green: [0.3, 1, 0.3],
+  cyan: [0.3, 1, 1],
+  blue: [0.4, 0.4, 1],
+  purple: [0.7, 0.3, 1],
+  magenta: [1, 0.3, 1],
+  pink: [1, 0.8, 0.85]
 }
 
-App.set_hue = (thing, hue_degrees) => {
+App.colorize = (thing, rgb_color) => {
   let sprite = thing.image
 
-  if (sprite._hue_degrees === hue_degrees) {
+  // Simple check to avoid re-rendering if the exact same color object is passed
+  if (sprite._rgb_color === rgb_color) {
     return
   }
 
   // Check if we've already set up the filter on this sprite
-  if (!sprite._hue_filter) {
+  if (!sprite._colorize_filter) {
     let color_matrix = new createjs.ColorMatrix()
 
-    // Store the matrix and filter on the sprite for future updates
-    sprite._hue_matrix = color_matrix
-    sprite._hue_filter = new createjs.ColorMatrixFilter(color_matrix)
-    sprite.filters = [sprite._hue_filter]
-    sprite._hue_degrees = hue_degrees
+    // Store properties with a more accurate name
+    sprite._colorize_matrix = color_matrix
+    sprite._colorize_filter = new createjs.ColorMatrixFilter(color_matrix)
+    sprite.filters = [sprite._colorize_filter]
 
-    // The initial cache is essential for the filter to be applied.
-    // We get the dimensions from the sprite's source sheet.
     let frame_bounds = sprite.spriteSheet.getFrameBounds(sprite.currentFrame)
 
     if (frame_bounds) {
@@ -276,9 +274,24 @@ App.set_hue = (thing, hue_degrees) => {
     }
   }
 
-  // Adjust the hue on the stored matrix
-  sprite._hue_matrix.adjustHue(hue_degrees)
+  sprite._rgb_color = rgb_color
 
-  // Tell the sprite to redraw its cache to show the change
+  // Destructure the RGB values directly from the input array
+  let [r, g, b] = rgb_color
+
+  let lum_r = 0.299
+  let lum_g = 0.587
+  let lum_b = 0.114
+
+  let colorize_matrix = [
+    r * lum_r, r * lum_g, r * lum_b, 0, 0,
+    g * lum_r, g * lum_g, g * lum_b, 0, 0,
+    b * lum_r, b * lum_g, b * lum_b, 0, 0,
+    0,         0,         0,         1, 0
+  ]
+
+  sprite._colorize_matrix.reset()
+  sprite._colorize_matrix.concat(colorize_matrix)
+
   sprite.updateCache()
 }

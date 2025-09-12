@@ -42,8 +42,8 @@ module.exports = (io, App) => {
       this.height = h
       this.changed = true
       this.ripple_counter = 0
-      this.ripple_amplitude = 1.44
-      this.ripple_cycle = 40
+      this.ripple_amplitude = 1.48
+      this.ripple_cycle = 48
       this.hits = 0
       this.calc_velocities()
       this.update_box()
@@ -701,9 +701,7 @@ module.exports = (io, App) => {
     let type = App.Laser.types[index]
     let og_type = ship.laser_type
     ship.laser_type = type
-
-    if (announce && (type !== og_type)) {
-      App.on_upgrade(ship, `laser`)
-    }
+    announce = announce && (type !== og_type)
+    App.on_upgrade(ship, `laser`, announce)
   }
 }
