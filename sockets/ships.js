@@ -1,12 +1,11 @@
 const SECOND = 1000
 const BASE_HEALTH = 100
 const MIN_VEL = 0.01
-const HITBOX_NUM = 4
+const HITBOX_NUM = 6
 const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 25
 const RESPAWN_REST = 2 * SECOND
 const INVUL_TIME = 5 * SECOND
-const DEFAULT_LASER = 1
 
 module.exports = (io, App) => {
   class Ship {

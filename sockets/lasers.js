@@ -99,9 +99,8 @@ module.exports = (io, App) => {
       if (this.type === `charge`) {
         return App.vars.laser_hit_charge
       }
-      else {
-        return App.vars.laser_hit
-      }
+      
+      return App.vars.laser_hit
     }
 
     calc_velocities() {

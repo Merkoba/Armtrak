@@ -49,7 +49,7 @@ class Laser {
     }
 
     if (this.type === `quad`) {
-      App.colorize(this, App.colors.purple)
+      App.colorize(this, App.colors.green)
     }
 
     if (this.type === `big`) {
