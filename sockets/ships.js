@@ -61,6 +61,7 @@ module.exports = (io, App) => {
       this.boom_charge = 0
       this.speed_level = 0
       this.changed = true
+      this.laser_type = `single`
 
       this.coords(coords)
       this.calc_velocities()
@@ -68,7 +69,6 @@ module.exports = (io, App) => {
       this.get_speed_level()
       this.set_model_mode(model_mode)
       this.update_model()
-      App.change_laser_type(this)
 
       Ship.id += 1
 
