@@ -378,7 +378,7 @@ module.exports = (io, App) => {
       ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
-      App.change_laser_type(ship)
+      App.change_laser_type(ship, false)
       ship.visible = true
       ship.spawn_time = Date.now()
     }, delay)
@@ -502,7 +502,7 @@ module.exports = (io, App) => {
     App.on_upgrade(ship, `speed`)
   }
 
-  App.change_laser_type = (ship) => {
+  App.change_laser_type = (ship, announce = true) => {
     ship.laser_type = App.random_number({
       min: 1,
       max: NUM_LASER_TYPES,
@@ -515,7 +515,9 @@ module.exports = (io, App) => {
       ship.used_lasers = [ship.laser_type]
     }
 
-    App.on_upgrade(ship, `laser`)
+    if (announce) {
+      App.on_upgrade(ship, `laser`)
+    }
   }
 
   App.at_warp = (thing) => {

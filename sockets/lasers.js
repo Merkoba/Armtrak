@@ -210,15 +210,15 @@ module.exports = (io, App) => {
               type: `explosion`,
               laser: laser.to_obj(),
             })
-          }
 
-          let ships = App.get_nearby_ships(laser, LASER_BOMB_DISTANCE)
+            let ships = App.get_nearby_ships(laser, LASER_BOMB_DISTANCE)
 
-          for (let ship of ships) {
-            ship.health -= LASER_BOMB_ATTACK
+            for (let ship of ships) {
+              ship.health -= LASER_BOMB_ATTACK
 
-            if (ship.health <= 0) {
-              App.destroyed(ship, laser.ship, `explosion`)
+              if (ship.health <= 0) {
+                App.destroyed(ship, laser.ship, `explosion`)
+              }
             }
           }
 
