@@ -1,10 +1,7 @@
-const MIN_VEL = 0.01
-const HITBOX_NUM = 4
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
 const LASER_LOCK_CHARGE = 600
 const LASER_BOMB_ATTACK = 100
-const LASER_BOMB_DISTANCE = 56
 const LASER_MIN_DISTANCE = 10
 
 module.exports = (io, App) => {
@@ -638,7 +635,7 @@ module.exports = (io, App) => {
   }
 
   App.explode_laser = (laser) => {
-    let ships = App.get_nearby_ships(laser, LASER_BOMB_DISTANCE)
+    let ships = App.get_nearby_ships(laser, App.vars.boom_distance)
 
     for (let ship of ships) {
       ship.health -= LASER_BOMB_ATTACK

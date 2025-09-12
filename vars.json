@@ -35,5 +35,6 @@
     "min_max_speed": 1.5,
     "laser_hit": 12,
     "laser_hit_charge": 100,
-    "bounce_push": 8
+    "bounce_push": 8,
+    "boom_distance": 50
 }

@@ -30,7 +30,6 @@ const WARP_HEALTH = 300
 const SAFE_ZONE_LOCK = 250
 
 const BOOM_ATTACK = 100
-const BOOM_DISTANCE = 56
 const BOOM_INC = 0.5
 
 module.exports = (io, App) => {
@@ -747,7 +746,7 @@ module.exports = (io, App) => {
       ship: ship.to_obj(),
     })
 
-    let ships = App.get_nearby_ships(ship, BOOM_DISTANCE)
+    let ships = App.get_nearby_ships(ship, App.vars.boom_distance)
 
     for (let p of ships) {
       if (p.in_safe_zone) {
@@ -761,7 +760,7 @@ module.exports = (io, App) => {
       }
     }
 
-    let warps = App.get_nearby_warps(ship, BOOM_DISTANCE)
+    let warps = App.get_nearby_warps(ship, App.vars.boom_distance)
 
     for (let w of warps) {
       w.health -= BOOM_ATTACK
