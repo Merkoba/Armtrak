@@ -247,7 +247,7 @@ App.colors = {
   blue: [0.4, 0.4, 1],
   purple: [0.7, 0.3, 1],
   magenta: [1, 0.3, 1],
-  pink: [1, 0.8, 0.85]
+  pink: [1, 0.8, 0.85],
 }
 
 App.colorize = (thing, rgb_color) => {
@@ -287,7 +287,7 @@ App.colorize = (thing, rgb_color) => {
     r * lum_r, r * lum_g, r * lum_b, 0, 0,
     g * lum_r, g * lum_g, g * lum_b, 0, 0,
     b * lum_r, b * lum_g, b * lum_b, 0, 0,
-    0,         0,         0,         1, 0
+    0, 0, 0, 1, 0,
   ]
 
   sprite._colorize_matrix.reset()
