@@ -10,9 +10,19 @@ module.exports = (io, App) => {
   App.max_username_length = 28
 
   let sockets_dir = path.join(__dirname, `../sockets`)
+  let priority = [`thing.js`]
 
+  // Load priority files first
+  priority.forEach(file => {
+    let file_path = path.join(sockets_dir, file)
+    if (fs.existsSync(file_path)) {
+      require(file_path)(io, App)
+    }
+  })
+
+  // Load all other files
   fs.readdirSync(sockets_dir).forEach(file => {
-    if ((file !== `main.js`) && file.endsWith(`.js`)) {
+    if ((file !== `main.js`) && file.endsWith(`.js`) && !priority.includes(file)) {
       require(path.join(sockets_dir, file))(io, App)
     }
   })

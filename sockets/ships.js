@@ -1,7 +1,5 @@
 const SECOND = 1000
 const BASE_HEALTH = 100
-const MIN_VEL = 0.01
-const HITBOX_NUM = 6
 const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 25
 const RESPAWN_REST = 2 * SECOND
@@ -10,10 +8,11 @@ const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 
 module.exports = (io, App) => {
-  class Ship {
+  class Ship extends App.Thing {
     static id = 1
 
     constructor(username, model_mode) {
+      super()
       let coords = App.get_random_coords()
       let now = Date.now()
 
@@ -92,32 +91,6 @@ module.exports = (io, App) => {
       return new Proxy(this, handler)
     }
 
-    to_obj() {
-      let exclude = [`box`, `last_change`]
-      let obj = {}
-
-      for (let key in this) {
-        if (Object.prototype.hasOwnProperty.call(this, key) && !exclude.includes(key)) {
-          obj[key] = this[key]
-        }
-      }
-
-      return obj
-    }
-
-    update_box() {
-      let num = HITBOX_NUM
-      let nw = this.width / num
-      let nh = this.height / num
-
-      this.box = {
-        x1: this.x - nw,
-        x2: this.x + nw,
-        y1: this.y - nh,
-        y2: this.y + nh,
-      }
-    }
-
     update_model() {
       let mode = this.model_mode
       let model
@@ -146,16 +119,6 @@ module.exports = (io, App) => {
           this.model_mode = `random`
         }
       }
-    }
-
-    calc_velocities() {
-      let velocities = App.get_vector_velocities(this)
-      this.vx = velocities[0]
-      this.vy = velocities[1]
-    }
-
-    moving() {
-      return (Math.abs(this.vx) >= MIN_VEL) || (Math.abs(this.vy) >= MIN_VEL)
     }
 
     bounce(thing) {
@@ -206,44 +169,8 @@ module.exports = (io, App) => {
       }
     }
 
-    check_safe_zone() {
-      let dx = this.x - App.safe_zone.centerX
-      let dy = this.y - App.safe_zone.centerY
-      this.in_safe_zone = (dx * dx + dy * dy) < App.safe_zone.radius_squared
-    }
-
     get_speed_level() {
       this.speed_level = this.max_speed / App.vars.min_max_speed
-    }
-
-    coords(coords) {
-      this.x = coords[0]
-      this.y = coords[1]
-    }
-
-    move(vels) {
-      if (vels) {
-        this.x += vels[0]
-        this.y += vels[1]
-      }
-      else {
-        this.x += this.vx
-        this.y += this.vy
-      }
-    }
-
-    movetimes(num) {
-      for (let n = 1; n <= num; n++) {
-        this.move()
-      }
-    }
-
-    full_speed() {
-      if (!this.speed) {
-        return 0
-      }
-
-      return this.speed + this.boost
     }
 
     decrease_speed() {
