@@ -2,25 +2,26 @@ const MIN_VEL = 0.01
 const HITBOX_NUM = 4
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
-const LASER_LOCK_NORMAL = 300
 const LASER_LOCK_CHARGE = 600
 const LASER_BOMB_ATTACK = 100
 const LASER_BOMB_DISTANCE = 56
 
 module.exports = (io, App) => {
   class Laser {
-    static types = [
-      `single`,
-      `double`,
-      `triple`,
-      `quad`,
-      `big`,
-      `ripple`,
-      `bomb`,
-      `mirror`,
-    ]
-
     static id = 1
+
+    static types = {
+      single: {lock: 300},
+      double: {lock: 300},
+      triple: {lock: 500},
+      quad: {lock: 500},
+      big: {lock: 500},
+      ripple: {lock: 500},
+      bomb: {lock: 500},
+      mirror: {lock: 300},
+    }
+
+    static num_types = Object.keys(Laser.types).length
 
     constructor(type, source, ship, speed, max_distance, rotation, x, y, w, h) {
       this.id = Laser.id
@@ -99,7 +100,7 @@ module.exports = (io, App) => {
       if (this.type === `charge`) {
         return App.vars.laser_hit_charge
       }
-      
+
       return App.vars.laser_hit
     }
 
@@ -335,14 +336,14 @@ module.exports = (io, App) => {
     }
 
     ship.last_fired = Date.now()
-
+    let laser_type = Laser.types[ship.laser_type]
     let lock
 
     if (charged) {
       lock = LASER_LOCK_CHARGE
     }
     else {
-      lock = LASER_LOCK_NORMAL
+      lock = laser_type.lock
     }
 
     ship.laser_lock = ship.last_fired + lock
@@ -688,8 +689,9 @@ module.exports = (io, App) => {
   }
 
   App.change_laser_type = (ship, announce = true) => {
-    let index = App.random_int(0, App.Laser.types.length - 1)
-    let type = App.Laser.types[index]
+    let index = App.random_int(0, App.Laser.num_types - 1)
+    let keys = Object.keys(App.Laser.types)
+    let type = keys[index]
     let og_type = ship.laser_type
     ship.laser_type = type
     announce = announce && (type !== og_type)
