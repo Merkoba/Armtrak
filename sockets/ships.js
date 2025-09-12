@@ -286,11 +286,17 @@ module.exports = (io, App) => {
       }
     }
 
-    reset_arrows() {
+    reset_arrows(full = false) {
       this.up_arrow = false
       this.down_arrow = false
       this.left_arrow = false
       this.right_arrow = false
+
+      if (full) {
+        this.space_press = false
+        this.shift_press = false
+        this.boom_press = false
+      }
     }
   }
 
@@ -527,6 +533,6 @@ module.exports = (io, App) => {
     ship.respawn = true
     ship.boom_charging = false
     ship.get_speed_level()
-    ship.reset_arrows()
+    ship.reset_arrows(true)
   }
 }
