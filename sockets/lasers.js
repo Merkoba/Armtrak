@@ -685,19 +685,17 @@ module.exports = (io, App) => {
     if (can_reflect) {
       App.reflect_laser(ship, laser)
     }
+    else if (laser.type === `bomb`) {
+      App.explode_laser(laser)
+    }
     else {
-      if (laser.type === `bomb`) {
-        App.explode_laser(laser)
-      }
-      else {
-        App.ship_hit(ship, laser)
+      App.ship_hit(ship, laser)
 
-        io.sockets.emit(`update`, {
-          type: `laser_hit`,
-          ship_hit: ship.to_obj(),
-          laser: laser.to_obj(),
-        })
-      }
+      io.sockets.emit(`update`, {
+        type: `laser_hit`,
+        ship_hit: ship.to_obj(),
+        laser: laser.to_obj(),
+      })
     }
 
     if (ship !== laser.ship) {
