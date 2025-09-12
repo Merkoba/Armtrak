@@ -698,7 +698,7 @@ module.exports = (io, App) => {
           type: `laser_hit`,
           ship_hit: ship.to_obj(),
           laser: laser.to_obj(),
-        });
+        })
       }
     }
 
