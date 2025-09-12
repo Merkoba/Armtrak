@@ -37,11 +37,11 @@ class Laser {
 
   colorize() {
     if (this.type === `single`) {
-      App.colorize(this, App.colors.red)
+      // Original color
     }
 
     if (this.type === `double`) {
-      App.colorize(this, App.colors.red)
+      // Original color
     }
 
     if (this.type === `triple`) {
