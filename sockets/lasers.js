@@ -13,12 +13,12 @@ module.exports = (io, App) => {
     static types = {
       single: {lock: 300},
       double: {lock: 300},
-      triple: {lock: 500},
-      quad: {lock: 500},
-      big: {lock: 500},
+      triple: {lock: 400},
+      quad: {lock: 400},
+      big: {lock: 400},
       ripple: {lock: 500},
-      bomb: {lock: 500},
-      mirror: {lock: 300},
+      bomb: {lock: 600},
+      mirror: {lock: 400},
     }
 
     static num_types = Object.keys(Laser.types).length
@@ -688,10 +688,13 @@ module.exports = (io, App) => {
     laser.movetimes(amount)
   }
 
-  App.change_laser_type = (ship, announce = true) => {
-    let index = App.random_int(0, App.Laser.num_types - 1)
-    let keys = Object.keys(App.Laser.types)
-    let type = keys[index]
+  App.change_laser_type = (ship, announce = true, type = ``) => {
+    if (!type) {
+      let index = App.random_int(0, App.Laser.num_types - 1)
+      let keys = Object.keys(App.Laser.types)
+      type = keys[index]
+    }
+
     let og_type = ship.laser_type
     ship.laser_type = type
     announce = announce && (type !== og_type)

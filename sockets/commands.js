@@ -33,12 +33,28 @@ module.exports = (io, App) => {
       }
     }
     else if (split[0] === `uplaser`) {
-      let value = split.slice(1).join(` `).trim()
-      let socket = App.get_socket_by_username(value)
+      let type
 
-      if (socket) {
-        App.change_laser_type(socket.ak_ship)
+      if (split.length >= 2) {
+        type = App.Laser.types[split.at(-1)]
+
+        if (type) {
+          split.pop()
+        }
       }
+
+      let uname = split.slice(1).join(` `).trim()
+      let socket = App.get_socket_by_username(uname)
+
+      if (!socket) {
+        return
+      }
+
+      if (type) {
+        App.change_laser_type(socket.ak_ship, type)
+      }
+
+      App.change_laser_type(socket.ak_ship)
     }
     else if (split[0] === `instance`) {
       let value = split.slice(1).join(` `).trim()
