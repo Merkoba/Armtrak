@@ -5,6 +5,7 @@ const LASER_STEP = 1
 const LASER_LOCK_CHARGE = 600
 const LASER_BOMB_ATTACK = 100
 const LASER_BOMB_DISTANCE = 56
+const LASER_MIN_DISTANCE = 10
 
 module.exports = (io, App) => {
   class Laser {
@@ -254,30 +255,9 @@ module.exports = (io, App) => {
         let ship_hit = App.check_ship_collision(laser)
 
         if (ship_hit) {
-          if ((laser.hits === 0) && [`bomb`].includes(laser.type)) {
-            App.reflect_laser(ship_hit, laser, 2)
-          }
-          else {
-            let can_reflect = (ship_hit.boost > 0) && (App.random_int(1, 2) === 2)
-
-            if (can_reflect) {
-              App.reflect_laser(ship_hit, laser)
-            }
-            else {
-              App.ship_hit(ship_hit, laser)
-
-              io.sockets.emit(`update`, {
-                type: `laser_hit`,
-                ship_hit: ship_hit.to_obj(),
-                laser: laser.to_obj(),
-              });
-
-              [i, ii] = App.remove_laser(i, ii)
-            }
-          }
-
-          if (ship_hit !== laser.ship) {
-            laser.hits += 1
+          if (laser.distance >= LASER_MIN_DISTANCE) {
+            App.on_laser_hit(laser, ship_hit);
+            [i, ii] = App.remove_laser(i, ii)
           }
 
           continue
@@ -699,5 +679,31 @@ module.exports = (io, App) => {
     ship.laser_type = type
     announce = announce && (type !== og_type)
     App.on_upgrade(ship, `laser`, announce)
+  }
+
+  App.on_laser_hit = (laser, ship) => {
+    if ((laser.hits === 0) && [`bomb`].includes(laser.type)) {
+      App.reflect_laser(ship, laser, 2)
+    }
+    else {
+      let can_reflect = (ship.boost > 0) && (App.random_int(1, 2) === 2)
+
+      if (can_reflect) {
+        App.reflect_laser(ship, laser)
+      }
+      else {
+        App.ship_hit(ship, laser)
+
+        io.sockets.emit(`update`, {
+          type: `laser_hit`,
+          ship_hit: ship.to_obj(),
+          laser: laser.to_obj(),
+        });
+      }
+    }
+
+    if (ship !== laser.ship) {
+      laser.hits += 1
+    }
   }
 }
