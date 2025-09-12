@@ -694,20 +694,15 @@ module.exports = (io, App) => {
 
   App.change_laser_type = (ship, announce = true) => {
     let index = App.random_number({
-      min: 1,
+      min: 0,
       max: App.Laser.types.length,
-      exclude: ship.used_lasers,
     })
 
     let type = App.Laser.types[index]
+    let og_type = ship.laser_type
     ship.laser_type = type
-    ship.used_lasers.push(type)
 
-    if (ship.used_lasers.length >= App.Laser.types.length) {
-      ship.used_lasers = [type]
-    }
-
-    if (announce) {
+    if (announce && (type !== og_type)) {
       App.on_upgrade(ship, `laser`)
     }
   }

@@ -61,7 +61,6 @@ module.exports = (io, App) => {
       this.boom_charge = 0
       this.speed_level = 0
       this.changed = true
-      this.used_lasers = []
 
       this.coords(coords)
       this.calc_velocities()
