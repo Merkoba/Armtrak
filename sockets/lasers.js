@@ -216,20 +216,7 @@ module.exports = (io, App) => {
         }
         else {
           if (laser.type === `bomb`) {
-            io.sockets.emit(`update`, {
-              type: `explosion`,
-              laser: laser.to_obj(),
-            })
-
-            let ships = App.get_nearby_ships(laser, LASER_BOMB_DISTANCE)
-
-            for (let ship of ships) {
-              ship.health -= LASER_BOMB_ATTACK
-
-              if (ship.health <= 0) {
-                App.destroyed(ship, laser.ship, `explosion`)
-              }
-            }
+            App.explode_laser(laser)
           }
 
           [i, ii] = App.remove_laser(i, ii)
@@ -693,14 +680,14 @@ module.exports = (io, App) => {
   }
 
   App.on_laser_hit = (laser, ship) => {
-    if ((laser.hits === 0) && [`bomb`].includes(laser.type)) {
-      App.reflect_laser(ship, laser, 2)
+    let can_reflect = (ship.boost > 0) && (App.random_int(1, 2) === 2)
+
+    if (can_reflect) {
+      App.reflect_laser(ship, laser)
     }
     else {
-      let can_reflect = (ship.boost > 0) && (App.random_int(1, 2) === 2)
-
-      if (can_reflect) {
-        App.reflect_laser(ship, laser)
+      if (laser.type === `bomb`) {
+        App.explode_laser(laser)
       }
       else {
         App.ship_hit(ship, laser)
@@ -715,6 +702,25 @@ module.exports = (io, App) => {
 
     if (ship !== laser.ship) {
       laser.hits += 1
+    }
+  }
+
+  App.explode_laser = (laser) => {
+    let ships = App.get_nearby_ships(laser, LASER_BOMB_DISTANCE)
+
+    for (let ship of ships) {
+      ship.health -= LASER_BOMB_ATTACK
+
+      if (ship.health <= 0) {
+        App.destroyed(ship, laser.ship, `explosion`)
+      }
+    }
+
+    if (!ships.length) {
+      io.sockets.emit(`update`, {
+        type: `explosion`,
+        laser: laser.to_obj(),
+      })
     }
   }
 }
