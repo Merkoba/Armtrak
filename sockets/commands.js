@@ -33,14 +33,16 @@ module.exports = (io, App) => {
       }
     }
     else if (split[0] === `uplaser`) {
-      let type
+      let type = ``
 
       if (split.length >= 2) {
-        let type = split.at(-1)
-        let obj = App.Laser.types[type]
+        type = split.at(-1)
 
-        if (obj) {
+        if (Object.hasOwn(App.Laser.types, type)) {
           split.pop()
+        }
+        else {
+          type = ``
         }
       }
 
@@ -51,11 +53,7 @@ module.exports = (io, App) => {
         return
       }
 
-      if (type) {
-        App.change_laser_type(socket.ak_ship, type)
-      }
-
-      App.change_laser_type(socket.ak_ship)
+      App.change_laser_type(socket.ak_ship, true, type)
     }
     else if (split[0] === `instance`) {
       let value = split.slice(1).join(` `).trim()
