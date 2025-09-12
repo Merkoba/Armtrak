@@ -36,9 +36,10 @@ module.exports = (io, App) => {
       let type
 
       if (split.length >= 2) {
-        type = App.Laser.types[split.at(-1)]
+        let type = split.at(-1)
+        let obj = App.Laser.types[type]
 
-        if (type) {
+        if (obj) {
           split.pop()
         }
       }
