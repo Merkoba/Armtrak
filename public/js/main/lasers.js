@@ -80,8 +80,8 @@ class Laser {
       this.start_color_cycle()
     }
     else if (this.type === `freeze`) {
-      App.colorize(this, App.colors.blue)
-      this.color = `red`
+      App.colorize(this, App.colors.cyan)
+      this.color = `cyan`
       this.start_color_cycle()
     }
     else if (this.type === `charge`) {
