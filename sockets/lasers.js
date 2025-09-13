@@ -1,7 +1,7 @@
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
 const LASER_BOMB_ATTACK = 100
-const LASER_MIN_DISTANCE = 10
+const LASER_MIN_DISTANCE = 8
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {
@@ -597,13 +597,14 @@ module.exports = (io, App) => {
     else if (laser.type === `bomb`) {
       App.explode_laser(laser)
     }
-    else if (laser.type === `freeze`) {
-      ship.freeze()
-    }
-    else if (laser.type === `confusion`) {
-      ship.confuse()
-    }
     else {
+      if (laser.type === `freeze`) {
+        ship.freeze()
+      }
+      else if (laser.type === `confusion`) {
+        ship.confuse()
+      }
+
       App.ship_hit(ship, laser)
 
       io.sockets.emit(`update`, {
