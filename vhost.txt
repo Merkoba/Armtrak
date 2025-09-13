@@ -1,0 +1,29 @@
+<VirtualHost *:443>
+    ServerName armtrak.space
+    SSLEngine on
+    SSLCertificateFile /root/.lego/certificates/_.armtrak.space.crt
+    SSLCertificateKeyFile /root/.lego/certificates/_.armtrak.space.key
+
+    ProxyPreserveHost On
+    # ✅ Add these lines to tell the Node app about the original secure connection
+    RequestHeader set X-Forwarded-Proto "https"
+    RequestHeader set X-Forwarded-Port "443"
+
+    RewriteEngine On
+
+    # These two lines check if the client is asking to upgrade to a WebSocket connection
+    RewriteCond %{HTTP:Upgrade} websocket [NC]
+    RewriteCond %{HTTP:Connection} upgrade [NC]
+
+    # If the conditions are met, this rule proxies the request to your backend WebSocket server
+    RewriteRule ^/?(.*) "ws://localhost:3000/$1" [P,L]
+
+    # These handle the standard HTTP traffic
+    ProxyPass / http://localhost:3000/
+    ProxyPassReverse / http://localhost:3000/
+    LimitRequestBody 10485760
+
+    # Ensure cookies are preserved
+    ProxyPassReverseCookieDomain 127.0.0.1:3000 armtrak.space
+    ProxyPassReverseCookiePath / /
+</VirtualHost>
