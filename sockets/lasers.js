@@ -13,66 +13,102 @@ module.exports = (io, App) => {
         damage: 100,
         speed: 4,
         max_distance: 100,
+        width: 32,
+        height: 32,
       },
       single: {
         lock: 300,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 24,
+        height: 24,
       },
       double: {
         lock: 300,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 24,
+        height: 24,
       },
       triple: {
         lock: 400,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 24,
+        height: 24,
       },
       quad: {
         lock: 400,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 24,
+        height: 24,
       },
       big: {
         lock: 400,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 72,
+        height: 72,
       },
       ripple: {
         lock: 500,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 72,
+        height: 72,
       },
       bomb: {
         lock: 600,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 72,
+        height: 72,
       },
       mirror: {
         lock: 400,
         damage: 12,
         speed: 4,
         max_distance: 100,
+        width: 72,
+        height: 72,
+      },
+      freeze: {
+        lock: 400,
+        damage: 12,
+        speed: 4,
+        max_distance: 100,
+        width: 72,
+        height: 72,
+      },
+      chaos: {
+        lock: 400,
+        damage: 12,
+        speed: 4,
+        max_distance: 100,
+        width: 72,
+        height: 72,
       },
     }
 
     static num_types = Object.keys(Laser.types).length
 
-    constructor(type, source, ship, rotation, x, y, w, h) {
+    constructor(type, source, ship, rotation, x, y) {
       super()
       let obj = App.get_laser(type)
       this.id = Laser.id
       this.type = type
       this.speed = obj.speed
       this.max_distance = obj.max_distance
+      this.width = obj.width
+      this.height = obj.height
       this.source = source
       this.ship = ship
       this.username = ship.username
@@ -84,8 +120,6 @@ module.exports = (io, App) => {
       this.in_safe_zone = false
       this.vx = 0
       this.vy = 0
-      this.width = w
-      this.height = h
       this.changed = true
       this.ripple_counter = 0
       this.ripple_amplitude = 1.48
@@ -285,8 +319,6 @@ module.exports = (io, App) => {
       laser_type = ship.laser_type
     }
 
-    let laser_obj = App.get_laser(laser_type)
-
     if (!ship.visible || ship.in_safe_zone) {
       return false
     }
@@ -312,145 +344,113 @@ module.exports = (io, App) => {
     let x_3 = ship.x - x
     let y_3 = ship.y - y
 
-    let w = App.vars.laser_width
-    let h = App.vars.laser_height
-
-    let ww = App.vars.big_laser_width
-    let hh = App.vars.big_laser_height
-
-    function triple(times, w, h) {
-      let type = `triple`
-
+    function triple(times) {
       let laser = new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_1,
         y_1,
-        w,
-        h,
       )
 
       laser.movetimes(times)
       lasers.push(laser)
     }
 
-    function quad(w, h) {
-      let type = `quad`
-
+    function quad() {
       lasers.push(new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_2,
         y_2,
-        w,
-        h,
       ))
 
       lasers.push(new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_3,
         y_3,
-        w,
-        h,
       ))
 
       lasers.push(new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation + 15,
         x_2,
         y_2,
-        w,
-        h,
       ))
 
       lasers.push(new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation - 15,
         x_3,
         y_3,
-        w,
-        h,
       ))
     }
 
     if (laser_type === `charge`) {
       lasers.push(new App.Laser(
-        `charge`,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_1,
         y_1,
-        w,
-        h,
       ))
     }
     else if (laser_type === `single`) {
       lasers.push(new App.Laser(
-        `single`,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_1,
         y_1,
-        w,
-        h,
       ))
     }
     else if (laser_type === `double`) {
-      let type = `double`
-
       lasers.push(new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_2,
         y_2,
-        w,
-        h,
       ))
 
       lasers.push(new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_3,
         y_3,
-        w,
-        h,
       ))
     }
     else if (laser_type === `triple`) {
-      triple(1, w, h)
-      triple(4, w, h)
-      triple(8, w, h)
+      triple(1)
+      triple(4)
+      triple(8)
     }
     else if (laser_type === `quad`) {
-      quad(4, 100, w, h)
+      quad(4, 100)
     }
     else if (laser_type === `big`) {
       lasers.push(new App.Laser(
-        `big`,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_1,
         y_1,
-        ww,
-        hh,
       ))
     }
     else if (laser_type === `ripple`) {
@@ -461,8 +461,6 @@ module.exports = (io, App) => {
         ship.rotation,
         x_2,
         y_2,
-        ww,
-        hh,
       )
 
       lasers.push(laser)
@@ -474,51 +472,53 @@ module.exports = (io, App) => {
         ship.rotation,
         x_3,
         y_3,
-        ww,
-        hh,
       )
 
       lasers.push(laser)
     }
     else if (laser_type === `bomb`) {
       let laser = new App.Laser(
-        `bomb`,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_1,
         y_1,
-        ww,
-        hh,
       )
 
       lasers.push(laser)
     }
     else if (laser_type === `mirror`) {
-      let type = `mirror`
-
       let laser = new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation,
         x_1,
         y_1,
-        ww,
-        hh,
       )
 
       lasers.push(laser)
 
       laser = new App.Laser(
-        type,
+        laser_type,
         source,
         ship,
         ship.rotation + 180,
         x_1,
         y_1,
-        ww,
-        hh,
+      )
+
+      lasers.push(laser)
+    }
+    else if (laser_type === `freeze`) {
+      let laser = new App.Laser(
+        laser_type,
+        source,
+        ship,
+        ship.rotation,
+        x_1,
+        y_1,
       )
 
       lasers.push(laser)
