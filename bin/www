@@ -69,14 +69,6 @@ const io = new Server(server, {
 })
 
 io.engine.use(App.session_mw)
-
-// Debug Socket.IO sessions in production
-if (process.env.NODE_ENV === 'production') {
-  io.engine.use((req, res, next) => {
-    next()
-  })
-}
-
 require(`../sockets/main`)(io, App)
 
 function normalize_port(val) {

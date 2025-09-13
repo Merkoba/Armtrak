@@ -35,7 +35,8 @@ class MapStore extends session.Store {
       }
 
       callback(null, session.data)
-    } catch (error) {
+    }
+    catch (error) {
       callback(error)
     }
   }
@@ -45,10 +46,11 @@ class MapStore extends session.Store {
       const expires = Date.now() + (this.ttl * 1000)
       this.sessions.set(sid, {
         data: session,
-        expires: expires
+        expires,
       })
       callback && callback()
-    } catch (error) {
+    }
+    catch (error) {
       callback && callback(error)
     }
   }
@@ -57,7 +59,8 @@ class MapStore extends session.Store {
     try {
       this.sessions.delete(sid)
       callback && callback()
-    } catch (error) {
+    }
+    catch (error) {
       callback && callback(error)
     }
   }
@@ -66,7 +69,8 @@ class MapStore extends session.Store {
     try {
       this.sessions.clear()
       callback && callback()
-    } catch (error) {
+    }
+    catch (error) {
       callback && callback(error)
     }
   }
@@ -74,7 +78,8 @@ class MapStore extends session.Store {
   length(callback) {
     try {
       callback(null, this.sessions.size)
-    } catch (error) {
+    }
+    catch (error) {
       callback(error)
     }
   }
@@ -87,8 +92,10 @@ class MapStore extends session.Store {
           sessions[sid] = session.data
         }
       }
+
       callback(null, sessions)
-    } catch (error) {
+    }
+    catch (error) {
       callback(error)
     }
   }
@@ -131,13 +138,6 @@ module.exports = (App) => {
 
   app.use(App.session_mw)
   App.session = session
-
-  // Debug middleware for production reverse proxy issues
-  if (process.env.NODE_ENV === `production`) {
-    app.use((req, res, next) => {
-      next()
-    })
-  }
 
   // view engine setup
   app.set(`views`, path.join(__dirname, `views`))
