@@ -88,6 +88,10 @@ class Laser {
       App.colorize(this, App.colors.blue)
       this.color = `blue`
     }
+    else if (this.type === `skull`) {
+      App.colorize(this, App.colors.blue)
+      this.color = `white`
+    }
   }
 
   start_color_cycle() {

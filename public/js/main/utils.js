@@ -248,6 +248,7 @@ App.colors = {
   purple: [0.7, 0.3, 1],
   magenta: [1, 0.3, 1],
   pink: [1, 0.8, 0.85],
+  white: [1, 1, 1],
 }
 
 App.colorize = (thing, rgb_color) => {

@@ -16,6 +16,14 @@ module.exports = (io, App) => {
         width: 32,
         height: 32,
       },
+      skull: {
+        lock: 400,
+        damage: 100,
+        speed: 4,
+        max_distance: 100,
+        width: 32,
+        height: 32,
+      },
       single: {
         lock: 300,
         damage: 12,
@@ -399,7 +407,7 @@ module.exports = (io, App) => {
 
     if (ship.skull && (laser_type !== `charge`)) {
       let laser = new App.Laser(
-        `bomb`,
+        `skull`,
         source,
         ship,
         ship.rotation,
