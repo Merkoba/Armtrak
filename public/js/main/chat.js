@@ -54,6 +54,7 @@ App.chat_msg = (msg, uname = ``) => {
   }
 
   let fmt = App.format_msg(msg, uname)
+  fmt.title = App.get_time()
   DOM.el(`#chat_area`).append(fmt)
   App.last_msg = id_msg
   App.msg_counter = 1

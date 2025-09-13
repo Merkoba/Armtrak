@@ -295,3 +295,11 @@ App.colorize = (thing, rgb_color) => {
 
   sprite.updateCache()
 }
+
+App.get_time = () => {
+  let now = new Date()
+  let hours = App.padnum(now.getHours(), 2)
+  let minutes = App.padnum(now.getMinutes(), 2)
+  let seconds = App.padnum(now.getSeconds(), 2)
+  return `${hours}:${minutes}:${seconds}`
+}
