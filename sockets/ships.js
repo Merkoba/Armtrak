@@ -148,9 +148,19 @@ module.exports = (io, App) => {
     bounce(thing) {
       if (thing === App.safe_zone) {
         App.safe_zone_bounce(this)
+        // It's good practice to ensure speed is positive after any bounce
+        if (this.speed < 0) {
+          this.speed = Math.abs(this.speed)
+        }
       }
       else {
-        let deg = App.get_direction(this)
+        // Determine the actual direction of movement, not just the orientation
+        let direction_of_travel = this.rotation
+
+        if (this.speed < 0) {
+          direction_of_travel = (this.rotation + 180) % 360
+        }
+
         let new_rotation
 
         let delta_x = this.x - thing.x
@@ -160,36 +170,36 @@ module.exports = (io, App) => {
         let overlap_x = half_width - Math.abs(delta_x)
         let overlap_y = half_width - Math.abs(delta_y)
 
-        // A small threshold to define the "corner" area.
-        // You may need to tune this value based on your ship's speed.
         let corner_threshold = 5
 
+        // Use the actual direction_of_travel for all reflection calculations
         if (((overlap_x > 0) && (overlap_y > 0)) && ((overlap_x < corner_threshold) && (overlap_y < corner_threshold))) {
-          // CORNER HIT: Both overlaps are small, so reverse direction.
-          new_rotation = this.rotation + 180
+          // CORNER HIT: Reverse the actual direction of travel
+          new_rotation = (direction_of_travel + 180) % 360
         }
         else if (overlap_x >= overlap_y) {
-          // SIDE HIT (TOP/BOTTOM): Y-axis collision is primary.
-          new_rotation = App.reflect_angle_horizontal(deg)
+          // SIDE HIT (TOP/BOTTOM): Reflect based on travel direction
+          new_rotation = App.reflect_angle_horizontal(direction_of_travel)
         }
         else {
-          // SIDE HIT (LEFT/RIGHT): X-axis collision is primary.
-          new_rotation = App.reflect_angle_vertical(deg)
+          // SIDE HIT (LEFT/RIGHT): Reflect based on travel direction
+          new_rotation = App.reflect_angle_vertical(direction_of_travel)
         }
 
         this.rotation = new_rotation
+
+        // After any bounce, the object should move forward naturally
+        // Math.abs() is cleaner for converting negative speed to positive
+        this.speed = Math.abs(this.speed)
+
+        // You can still ensure a minimum bounce speed
         this.speed = Math.max(this.speed, App.vars.min_max_speed / 2)
+
         this.calc_velocities()
         let vx = this.vx * App.vars.bounce_push
         let vy = this.vy * App.vars.bounce_push
         this.movetimes(2, [vx, vy])
         this.check_safe_zone()
-      }
-
-      if (this.speed < 0) {
-        this.speed = this.max_speed
-        this.reset_arrows()
-        this.movetimes(5)
       }
     }
 
