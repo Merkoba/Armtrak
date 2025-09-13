@@ -306,7 +306,7 @@ module.exports = (io, App) => {
           if (ship.laser_charge >= LASER_CHARGE_THR) {
             App.fire_laser(ship, `charge`)
             ship.charge_press = false
-            ship.laser_charge =  0
+            ship.laser_charge = 0
             ship.charge_unloaded = true
           }
         }
