@@ -1,4 +1,4 @@
-const BIG_WHALE_ICON = `💀`
+const SKULL_ICON = `💀`
 const LOW_HEALTH_ICON = `😰`
 const BOOM_ICON = `🤯`
 const MIN_VEL_SHIP = 0.01
@@ -249,8 +249,8 @@ App.update_label = (ship) => {
     text = `${LOW_HEALTH_ICON} ${text}`
   }
 
-  if (ship.kills >= App.vars.big_whale) {
-    text = `${BIG_WHALE_ICON} ${text}`
+  if (ship.skull) {
+    text = `${SKULL_ICON} ${text}`
   }
 
   if (ship.boom_charging) {

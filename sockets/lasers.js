@@ -126,6 +126,7 @@ module.exports = (io, App) => {
       this.ripple_cycle = 48
       this.hits = 0
       this.slowdown = 0
+      this.mode = 1
       this.calc_velocities()
       this.update_box()
 
@@ -170,7 +171,7 @@ module.exports = (io, App) => {
           let vy = laser.vy
 
           // Check for either ripple type
-          if ([`ripple`, `ripple_2`].includes(laser.type)) {
+          if ([`ripple`].includes(laser.type)) {
             let speed = Math.sqrt((vx * vx) + (vy * vy))
             let final_vx = vx
             let final_vy = vy
@@ -181,8 +182,7 @@ module.exports = (io, App) => {
               let perp_vy = (vx / speed) * laser.ripple_amplitude
               let half_cycle = laser.ripple_cycle / 2
 
-              // --- This is the new logic ---
-              if ([`ripple`].includes(laser.type)) {
+              if (!laser.mode === 1) {
                 if (laser.ripple_counter < half_cycle) {
                   final_vx = vx + perp_vx // Starts by adding
                   final_vy = vy + perp_vy
@@ -192,7 +192,7 @@ module.exports = (io, App) => {
                   final_vy = vy - perp_vy
                 }
               }
-              else if ([`ripple_2`].includes(laser.type)) {
+              else if (laser.mode === 2) {
                 if (laser.ripple_counter < half_cycle) {
                   final_vx = vx - perp_vx // MIRRORED: Starts by subtracting
                   final_vy = vy - perp_vy
@@ -467,7 +467,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `ripple_2`,
+        `ripple`,
         source,
         ship,
         ship.rotation,
@@ -475,6 +475,7 @@ module.exports = (io, App) => {
         y_3,
       )
 
+      laser.mode = 2
       lasers.push(laser)
     }
     else if (laser_type === `bomb`) {

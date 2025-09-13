@@ -299,8 +299,12 @@ module.exports = (io, App) => {
     }
   }
 
-  App.upgrade = (ship) => {
-    let nums = [1]
+  App.upgrade = (ship, include_laser = true) => {
+    let nums = []
+
+    if (include_laser && !ship.skull) {
+      nums.push(1)
+    }
 
     if (ship.max_health < MAX_MAX_HEALTH) {
       nums.push(2)
@@ -324,6 +328,9 @@ module.exports = (io, App) => {
     }
     else if (num === 3) {
       App.increase_max_speed(ship)
+    }
+    else {
+      return false
     }
 
     return true

@@ -381,7 +381,7 @@ module.exports = (io, App) => {
     ship.check_safe_zone()
 
     if (ship.in_safe_zone && outside) {
-      if (App.safe_zone.locked || (ship.kills >= App.vars.big_whale)) {
+      if (App.safe_zone.locked || (ship.kills >= App.vars.skull_kills)) {
         App.bounce_ship(ship, App.safe_zone)
       }
       else {
@@ -552,6 +552,10 @@ module.exports = (io, App) => {
     destroyed_ship.health = 0
     destroyer_ship.kills += 1
 
+    if (destroyer_ship.kills >= App.vars.skull_kills) {
+      destroyer_ship.skull = true
+    }
+
     io.sockets.emit(`update`, {
       type: `destroyed`,
       date: Date.now(),
@@ -571,7 +575,7 @@ module.exports = (io, App) => {
       }
 
       for (let n = 1; n <= num; n++) {
-        App.upgrade(destroyer_ship)
+        App.upgrade(destroyer_ship, num === 1)
       }
     }
 
