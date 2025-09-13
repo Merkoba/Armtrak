@@ -295,7 +295,7 @@ module.exports = (io, App) => {
           continue
         }
 
-        if (ship.laser_charge_blocked) {
+        if (ship.charge_blocked || ship.charge_unloaded) {
           ship.laser_charge = 0
           continue
         }
@@ -306,6 +306,8 @@ module.exports = (io, App) => {
           if (ship.laser_charge >= LASER_CHARGE_THR) {
             App.fire_laser(ship, `charge`)
             ship.charge_press = false
+            ship.laser_charge =  0
+            ship.charge_unloaded = true
           }
         }
       }

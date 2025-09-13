@@ -56,7 +56,7 @@ module.exports = (io, App) => {
       this.max_speed = App.vars.min_max_speed
       this.in_safe_zone = false
       this.last_fired = now
-      this.laser_charge_blocked = false
+      this.charge_blocked = false
       this.laser_charge = 0
       this.kills = 0
       this.deaths = 0
@@ -86,6 +86,7 @@ module.exports = (io, App) => {
       this.skull = false
       this.confused = false
       this.confused_date = 0
+      this.charge_unloaded = true
 
       this.coords(coords)
       this.calc_velocities()
@@ -781,9 +782,15 @@ module.exports = (io, App) => {
     ship.shift_press = data.shift_press
     ship.boom_press = data.boom_press
 
-    if (ship.laser_charge_blocked) {
+    if (ship.charge_blocked) {
       if (!ship.charge_press) {
-        ship.laser_charge_blocked = false
+        ship.charge_blocked = false
+      }
+    }
+
+    if (ship.charge_unloaded) {
+      if (!ship.charge_press) {
+        ship.charge_unloaded = false
       }
     }
   }

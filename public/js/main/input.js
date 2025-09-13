@@ -1,5 +1,5 @@
 const CHARGE_PRESS_DELAY = 225
-const SPACE_CHARGE_DEB_DELAY = 200
+const LASER_CHARGE_DEB_DELAY = 200
 const BOOM_CHARGE_DEB_DELAY = 200
 const CURSOR_DELAY = 1.2 * 1000
 
@@ -69,7 +69,7 @@ App.activate_key_detection = () => {
     }
     else if (e.key === ` `) {
       if (enabled) {
-        App.start_space_charge()
+        App.start_laser_charge()
         App.laser_fire_down = true
       }
       else {
@@ -110,7 +110,7 @@ App.activate_key_detection = () => {
       App.down_arrow = false
     }
     else if (e.key === ` `) {
-      App.cancel_space_charge()
+      App.cancel_laser_charge()
 
       if (App.laser_fire_down) {
         if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
@@ -125,9 +125,9 @@ App.activate_key_detection = () => {
     App.activity = true
   })
 
-  App.space_charge_debouncer = App.create_debouncer(() => {
+  App.laser_charge_debouncer = App.create_debouncer(() => {
     if (App.ship.in_safe_zone) {
-      App.cancel_space_charge()
+      App.cancel_laser_charge()
       return
     }
 
@@ -135,7 +135,7 @@ App.activate_key_detection = () => {
     App.charge_press = true
     App.activity = true
     App.play_audio(`charge`)
-  }, SPACE_CHARGE_DEB_DELAY)
+  }, LASER_CHARGE_DEB_DELAY)
 
   App.boom_charge_debouncer = App.create_debouncer(() => {
     if (App.ship.health > App.vars.low_health) {
@@ -147,26 +147,26 @@ App.activate_key_detection = () => {
   }, BOOM_CHARGE_DEB_DELAY)
 }
 
-App.start_space_charge = () => {
-  if (!App.space_charge_debouncer) {
+App.start_laser_charge = () => {
+  if (!App.laser_charge_debouncer) {
     return
   }
 
   if (App.ship.in_safe_zone || !App.ship.visible) {
-    App.cancel_space_charge()
+    App.cancel_laser_charge()
     return
   }
 
   App.charge_press_date = Date.now()
-  App.space_charge_debouncer.call()
+  App.laser_charge_debouncer.call()
 }
 
-App.cancel_space_charge = () => {
-  if (!App.space_charge_debouncer) {
+App.cancel_laser_charge = () => {
+  if (!App.laser_charge_debouncer) {
     return
   }
 
-  App.space_charge_debouncer.cancel()
+  App.laser_charge_debouncer.cancel()
   App.charge_press_date = Date.now()
   App.charge_press = false
   App.stop_charge_sound()

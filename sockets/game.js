@@ -263,6 +263,11 @@ module.exports = (io, App) => {
   }
 
   App.on_safe_zone_hit = (laser) => {
+    if ((laser.type === `charge`) || [`bomb`].includes(laser.type)) {
+      App.safe_zone_reflect(laser)
+      return false
+    }
+
     if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
       App.safe_zone.hit_date = Date.now()
       App.safe_zone.locked = !App.safe_zone.locked
@@ -272,14 +277,9 @@ module.exports = (io, App) => {
         laser: laser.to_obj(),
         locked: App.safe_zone.locked,
       })
-    }
 
-    if ((laser.type === `charge`) || [`bomb`].includes(laser.type)) {
-      App.safe_zone_reflect(laser)
-      return false
+      return true
     }
-
-    return true
   }
 
   App.get_safe_zone_coords = (num) => {
