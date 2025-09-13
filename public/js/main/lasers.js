@@ -84,6 +84,10 @@ class Laser {
       this.color = `red`
       this.start_color_cycle()
     }
+    else if (this.type === `charge`) {
+      App.colorize(this, App.colors.blue)
+      this.color = `blue`
+    }
   }
 
   start_color_cycle() {
