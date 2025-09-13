@@ -273,10 +273,8 @@ module.exports = (io, App) => {
 
         let warp = App.at_warp(laser)
 
-        if (warp) {
-          App.on_warp_hit(laser, warp);
-          [i, ii] = App.remove_laser(i, ii)
-          continue
+        if (warp && (warp.health === 0)) {
+          App.reflect_laser(warp, laser)
         }
       }
     }
@@ -418,7 +416,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `bomb`,
+        `skull`,
         source,
         ship,
         ship.rotation + 15,
@@ -429,7 +427,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `bomb`,
+        `skull`,
         source,
         ship,
         ship.rotation - 15,
@@ -583,16 +581,16 @@ module.exports = (io, App) => {
     App.send_lasers(ship, lasers)
   }
 
-  App.reflect_laser = (ship, laser, amount = 1) => {
-    if (laser.y < ship.y) {
-      if (laser.x < ship.x) {
+  App.reflect_laser = (thing, laser, amount = 1) => {
+    if (laser.y < thing.y) {
+      if (laser.x < thing.x) {
         laser.rotation = App.random_int(180, 270)
       }
       else {
         laser.rotation = App.random_int(90, 180)
       }
     }
-    else if (laser.x < ship.x) {
+    else if (laser.x < thing.x) {
       laser.rotation = App.random_int(270, 360)
     }
     else {

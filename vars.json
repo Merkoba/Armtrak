@@ -30,5 +30,5 @@
     "min_max_speed": 1.5,
     "bounce_push": 4,
     "boom_distance": 50,
-    "skull_kills": 10
+    "skull_kills": 1
 }
