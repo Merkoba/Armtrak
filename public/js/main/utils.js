@@ -304,3 +304,25 @@ App.get_time = () => {
   let seconds = App.padnum(now.getSeconds(), 2)
   return `${hours}:${minutes}:${seconds}`
 }
+
+App.toggle_blur = (thing, enable, blur_x = 2, blur_y = 2, quality = 2) => {
+  let sprite = thing.image
+
+  if (!enable) {
+    sprite.filters = null
+    sprite.uncache()
+  }
+  else {
+    // If it's not blurred, create a new filter
+    let blur_filter = new createjs.BlurFilter(blur_x, blur_y, quality)
+    sprite.filters = [blur_filter]
+
+    // Cache the sprite to make the filter visible
+    // It's important to get the bounds to define the cache area
+    let bounds = sprite.getBounds()
+
+    if (bounds) {
+      sprite.cache(bounds.x, bounds.y, bounds.width, bounds.height)
+    }
+  }
+}

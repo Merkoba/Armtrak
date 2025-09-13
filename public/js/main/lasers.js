@@ -62,10 +62,6 @@ class Laser {
       App.colorize(this, App.colors.orange)
       this.color = `orange`
     }
-    else if (this.type === `ripple_2`) {
-      App.colorize(this, App.colors.orange)
-      this.color = `orange`
-    }
     else if (this.type === `bomb`) {
       App.colorize(this, App.colors.magenta)
       this.color = `magenta`
@@ -89,7 +85,7 @@ class Laser {
       this.color = `blue`
     }
     else if (this.type === `skull`) {
-      App.colorize(this, App.colors.blue)
+      App.colorize(this, App.colors.white)
       this.color = `white`
     }
   }

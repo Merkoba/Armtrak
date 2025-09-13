@@ -183,6 +183,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let boom = changed.includes(`boom_charging`)
   let uname = changed.includes(`username`)
   let skull = changed.includes(`skull`)
+  let boost = changed.includes(`boost`)
 
   if (skull && ship.skull) {
     App.chat_msg(`💀 ${ship.username} is dangerous!`)
@@ -190,6 +191,10 @@ App.copy_ship = (src, ship = App.ship) => {
 
   if (boom || uname) {
     App.update_label(ship)
+  }
+
+  if (boost) {
+    App.toggle_blur(ship, ship.boost > 0)
   }
 
   return changed

@@ -18,7 +18,7 @@ module.exports = (io, App) => {
       },
       skull: {
         lock: 400,
-        damage: 100,
+        damage: 33,
         speed: 4,
         max_distance: 100,
         width: 32,
