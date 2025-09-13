@@ -55,8 +55,8 @@ class Laser {
       this.color = `green`
     }
     else if (this.type === `big`) {
-      App.colorize(this, App.colors.cyan)
-      this.color = `cyan`
+      App.colorize(this, App.colors.red)
+      this.color = `red`
     }
     else if (this.type === `ripple`) {
       App.colorize(this, App.colors.orange)

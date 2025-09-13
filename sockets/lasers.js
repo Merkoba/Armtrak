@@ -608,28 +608,31 @@ module.exports = (io, App) => {
     let overlap_x = combined_half_width - Math.abs(dx)
     let overlap_y = combined_half_height - Math.abs(dy)
 
-    // A collision on the side with the smallest overlap is the most likely
+    let normal_x = 0
+    let normal_y = 0
+
+    // Determine the surface normal vector based on the shallowest axis of collision
+
     if (overlap_x < overlap_y) {
-      // Horizontal collision, so we invert the x-velocity
-      laser.vx *= -1
-
-      // This optional step prevents the laser from getting stuck inside the thing
-      let sign = dx > 0 ? 1 : -1
-      laser.x += overlap_x * sign
+      // Horizontal collision (left/right sides)
+      normal_x = (dx > 0) ? 1 : -1
     }
+
     else {
-      // Vertical collision, so we invert the y-velocity
-      laser.vy *= -1
-
-      let sign = dy > 0 ? 1 : -1
-      laser.y += overlap_y * sign
+      // Vertical collision (top/bottom sides)
+      normal_y = (dy > 0) ? 1 : -1
     }
 
-    // After changing velocity, update the rotation to match the new vector
-    // Math.atan2 returns radians, so we convert it to degrees
-    let radians = Math.atan2(laser.vy, laser.vx)
-    laser.rotation = radians * (180 / Math.PI)
+    // Use the vector reflection formula: v_reflected = v - 2 * dot(v, n) * n
+    let dot_product = (laser.vx * normal_x) + (laser.vy * normal_y)
+    laser.vx = laser.vx - (2 * dot_product * normal_x)
+    laser.vy = laser.vy - (2 * dot_product * normal_y)
 
+    // Update rotation to match the new velocity direction
+    let new_rotation = (Math.atan2(laser.vy, laser.vx) * (180 / Math.PI)) + 90
+    laser.rotation = (new_rotation + 360) % 360
+
+    // Move the laser out of the object to prevent it from getting stuck
     laser.movetimes(amount)
   }
 
