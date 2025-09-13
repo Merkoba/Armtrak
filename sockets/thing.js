@@ -50,9 +50,9 @@ module.exports = (io, App) => {
       }
     }
 
-    movetimes(num) {
+    movetimes(num, vels) {
       for (let n = 1; n <= num; n++) {
-        this.move()
+        this.move(vels)
       }
     }
 
@@ -75,7 +75,7 @@ module.exports = (io, App) => {
       if (this.slowdown) {
         return (this.speed * this.slowdown) + this.boost
       }
-      
+
       return this.speed + this.boost
     }
   }
