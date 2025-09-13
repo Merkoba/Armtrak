@@ -21,7 +21,7 @@ class Laser {
     this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
     this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
 
-    if (data.type === `charge`) {
+    if ([`charge`, `skull`].includes(data.type)) {
       this.image = new createjs.Sprite(App.charge_sheet)
       this.image.gotoAndStop(1)
     }
