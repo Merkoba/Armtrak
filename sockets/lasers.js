@@ -1,6 +1,5 @@
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
-const LASER_LOCK_CHARGE = 600
 const LASER_BOMB_ATTACK = 100
 const LASER_MIN_DISTANCE = 10
 
@@ -9,14 +8,42 @@ module.exports = (io, App) => {
     static id = 1
 
     static types = {
-      single: {lock: 300},
-      double: {lock: 300},
-      triple: {lock: 400},
-      quad: {lock: 400},
-      big: {lock: 400},
-      ripple: {lock: 500},
-      bomb: {lock: 600},
-      mirror: {lock: 400},
+      charge: {
+        lock: 600,
+        damage: 100,
+      },
+      single: {
+        lock: 300,
+        damage: 12,
+      },
+      double: {
+        lock: 300,
+        damage: 12,
+      },
+      triple: {
+        lock: 400,
+        damage: 12,
+      },
+      quad: {
+        lock: 400,
+        damage: 12,
+      },
+      big: {
+        lock: 400,
+        damage: 12,
+      },
+      ripple: {
+        lock: 500,
+        damage: 12,
+      },
+      bomb: {
+        lock: 600,
+        damage: 12,
+      },
+      mirror: {
+        lock: 400,
+        damage: 12,
+      },
     }
 
     static num_types = Object.keys(Laser.types).length
@@ -69,12 +96,13 @@ module.exports = (io, App) => {
       return new Proxy(this, handler)
     }
 
-    get_dmg() {
-      if (this.type === `charge`) {
-        return App.vars.laser_hit_charge
-      }
+    laser_obj() {
+      return Laser.types[this.type]
+    }
 
-      return App.vars.laser_hit
+    get_dmg() {
+      let obj = this.laser_obj()
+      return obj.damage
     }
   }
 
@@ -208,7 +236,7 @@ module.exports = (io, App) => {
           ship.laser_charge += 1
 
           if (ship.laser_charge >= LASER_CHARGE_THR) {
-            App.fire_laser_charge(ship)
+            App.fire_laser(ship, `charge`)
           }
         }
       }
@@ -220,35 +248,24 @@ module.exports = (io, App) => {
 
   App.send_lasers = (ship, lasers) => {
     let laser_objs = []
-    let charged = false
 
     for (let laser of lasers) {
-      if (laser.type === `charge`) {
-        laser.max_distance *= 2
-        charged = true
-      }
-
       laser_objs.push(laser.to_obj())
       ship.lasers_fired += 1
       ship.lasers_fired_total += 1
     }
 
     ship.last_fired = Date.now()
-    let laser_type = Laser.types[ship.laser_type]
-    let lock
-
-    if (charged) {
-      lock = LASER_LOCK_CHARGE
-    }
-    else {
-      lock = laser_type.lock
-    }
-
+    let lock = lasers[0].laser_obj().lock
     ship.laser_lock = ship.last_fired + lock
     App.lasers.push(lasers)
   }
 
-  App.fire_laser = (ship) => {
+  App.fire_laser = (ship, laser_type = ``) => {
+    if (!laser_type) {
+      laser_type = ship.laser_type
+    }
+
     if (!ship.visible || ship.in_safe_zone) {
       return false
     }
@@ -356,7 +373,7 @@ module.exports = (io, App) => {
       ))
     }
 
-    if (ship.laser_type === `single`) {
+    if (laser_type === `single`) {
       let speed = 4
       let max_distance = 100
 
@@ -373,7 +390,7 @@ module.exports = (io, App) => {
         h,
       ))
     }
-    else if (ship.laser_type === `double`) {
+    else if (laser_type === `double`) {
       let speed = 4
       let max_distance = 100
       let type = `double`
@@ -404,7 +421,7 @@ module.exports = (io, App) => {
         h,
       ))
     }
-    else if (ship.laser_type === `triple`) {
+    else if (laser_type === `triple`) {
       let speed = 4
       let max_distance = 100
 
@@ -412,10 +429,10 @@ module.exports = (io, App) => {
       triple(speed, max_distance, 4, w, h)
       triple(speed, max_distance, 8, w, h)
     }
-    else if (ship.laser_type === `quad`) {
+    else if (laser_type === `quad`) {
       quad(4, 100, w, h)
     }
-    else if (ship.laser_type === `big`) {
+    else if (laser_type === `big`) {
       let speed = 4
       let max_distance = 100
 
@@ -432,7 +449,7 @@ module.exports = (io, App) => {
         hh,
       ))
     }
-    else if (ship.laser_type === `ripple`) {
+    else if (laser_type === `ripple`) {
       let speed = 4
       let max_distance = 100
 
@@ -466,7 +483,7 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
-    else if (ship.laser_type === `bomb`) {
+    else if (laser_type === `bomb`) {
       let speed = 3
       let max_distance = 100
 
@@ -485,7 +502,7 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
-    else if (ship.laser_type === `mirror`) {
+    else if (laser_type === `mirror`) {
       let speed = 4
       let max_distance = 100
       let type = `mirror`
@@ -520,45 +537,6 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
-
-    App.send_lasers(ship, lasers)
-  }
-
-  App.fire_laser_charge = (ship) => {
-    ship.laser_charge = 0
-    ship.laser_charge_blocked = true
-
-    if (!ship.visible || ship.in_safe_zone || ship.boost) {
-      return false
-    }
-
-    if (Date.now() < ship.laser_lock) {
-      return false
-    }
-
-    let lasers = []
-    ship.laser_charge = 0
-
-    let source = `ship`
-    let d = App.get_direction(ship)
-    d = App.to_radians(d)
-    let w = App.vars.charge_width
-    let h = App.vars.charge_height
-    let speed = 4
-    let max_distance = 100
-
-    lasers.push(new App.Laser(
-      `charge`,
-      source,
-      ship,
-      speed,
-      max_distance,
-      ship.rotation,
-      ship.x,
-      ship.y,
-      w,
-      h,
-    ))
 
     App.send_lasers(ship, lasers)
   }

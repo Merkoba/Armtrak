@@ -2,7 +2,7 @@
     "name": "Armtrak",
     "company": "Merkoba",
     "year": "2015",
-    "version": "8.1",
+    "version": "8.2",
     "bg_height": 2600,
     "bg_width": 2600,
     "ship_width": 24,
@@ -33,8 +33,6 @@
     "big_whale": 10,
     "max_booster": 100,
     "min_max_speed": 1.5,
-    "laser_hit": 12,
-    "laser_hit_charge": 100,
     "bounce_push": 8,
     "boom_distance": 50
 }

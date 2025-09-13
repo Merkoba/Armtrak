@@ -460,6 +460,5 @@ module.exports = (io, App) => {
     ship.respawn = true
     ship.boom_charging = false
     ship.get_speed_level()
-    ship.reset_arrows(true)
   }
 }
