@@ -397,7 +397,7 @@ module.exports = (io, App) => {
       ))
     }
 
-    if (ship.skull) {
+    if (ship.skull && (laser_type !== `charge`)) {
       let laser = new App.Laser(
         `bomb`,
         source,
