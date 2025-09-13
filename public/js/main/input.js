@@ -1,4 +1,4 @@
-const SPACE_PRESS_DELAY = 225
+const CHARGE_PRESS_DELAY = 225
 const SPACE_CHARGE_DEB_DELAY = 200
 const BOOM_CHARGE_DEB_DELAY = 200
 const CURSOR_DELAY = 1.2 * 1000
@@ -113,7 +113,7 @@ App.activate_key_detection = () => {
       App.cancel_space_charge()
 
       if (App.laser_fire_down) {
-        if ((Date.now() - App.space_press_date) < SPACE_PRESS_DELAY) {
+        if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
           App.fire_laser()
         }
       }
@@ -132,7 +132,7 @@ App.activate_key_detection = () => {
     }
 
     App.laser_fire_down = false
-    App.space_press = true
+    App.charge_press = true
     App.activity = true
     App.play_audio(`charge`)
   }, SPACE_CHARGE_DEB_DELAY)
@@ -157,7 +157,7 @@ App.start_space_charge = () => {
     return
   }
 
-  App.space_press_date = Date.now()
+  App.charge_press_date = Date.now()
   App.space_charge_debouncer.call()
 }
 
@@ -167,8 +167,8 @@ App.cancel_space_charge = () => {
   }
 
   App.space_charge_debouncer.cancel()
-  App.space_press_date = Date.now()
-  App.space_press = false
+  App.charge_press_date = Date.now()
+  App.charge_press = false
   App.stop_charge_sound()
 }
 
@@ -331,7 +331,7 @@ App.reset_arrows = () => {
   App.right_arrow = false
   App.up_arrow = false
   App.down_arrow = false
-  App.space_press = false
+  App.charge_press = false
   App.shift_press = false
   App.boom_press = false
   App.activity = true

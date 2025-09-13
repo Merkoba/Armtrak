@@ -48,7 +48,7 @@ module.exports = (io, App) => {
       this.down_arrow = false
       this.left_arrow = false
       this.right_arrow = false
-      this.space_press = false
+      this.charge_press = false
       this.shift_press = false
       this.boom_press = false
       this.health = BASE_HEALTH
@@ -254,7 +254,7 @@ module.exports = (io, App) => {
       this.right_arrow = false
 
       if (full) {
-        this.space_press = false
+        this.charge_press = false
         this.shift_press = false
         this.boom_press = false
       }
@@ -777,12 +777,12 @@ module.exports = (io, App) => {
     ship.down_arrow = data.down_arrow
     ship.left_arrow = data.left_arrow
     ship.right_arrow = data.right_arrow
-    ship.space_press = data.space_press
+    ship.charge_press = data.charge_press
     ship.shift_press = data.shift_press
     ship.boom_press = data.boom_press
 
     if (ship.laser_charge_blocked) {
-      if (!ship.space_press) {
+      if (!ship.charge_press) {
         ship.laser_charge_blocked = false
       }
     }

@@ -69,7 +69,7 @@ App.send_activity = () => {
       down_arrow: App.down_arrow,
       left_arrow: App.left_arrow,
       right_arrow: App.right_arrow,
-      space_press: App.space_press,
+      charge_press: App.charge_press,
       shift_press: App.shift_press,
       boom_press: App.boom_press,
     })

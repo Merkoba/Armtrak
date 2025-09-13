@@ -290,7 +290,7 @@ module.exports = (io, App) => {
 
   App.check_laser_charges = () => {
     for (let ship of App.ships) {
-      if (ship.space_press) {
+      if (ship.charge_press) {
         if (ship.in_safe_zone || ship.boost) {
           continue
         }
@@ -305,6 +305,7 @@ module.exports = (io, App) => {
 
           if (ship.laser_charge >= LASER_CHARGE_THR) {
             App.fire_laser(ship, `charge`)
+            ship.charge_press = false
           }
         }
       }
