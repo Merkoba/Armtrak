@@ -6,6 +6,7 @@ const RESPAWN_REST = 2 * SECOND
 const INVUL_TIME = 5 * SECOND
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
+const FREEZE_TIME = 2 * 1000
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -47,14 +48,14 @@ module.exports = (io, App) => {
       this.width = App.vars.ship_width
       this.height = App.vars.ship_height
       this.upgrades = 0
-      this.spawn_time = Date.now()
+      this.spawn_time = now
       this.laser_lock = 0
       this.lasers_fired = 0
       this.lasers_hit = 0
       this.lasers_fired_total = 0
       this.lasers_hit_total = 0
       this.respawn = false
-      this.damage_date = Date.now()
+      this.damage_date = now
       this.self_destructs = 0
       this.crashes = 0
       this.crashes_total = 0
@@ -62,6 +63,8 @@ module.exports = (io, App) => {
       this.speed_level = 0
       this.changed = true
       this.laser_type = `single`
+      this.freeze_date = 0
+      this.confusion_date = 0
 
       this.coords(coords)
       this.calc_velocities()
@@ -225,6 +228,32 @@ module.exports = (io, App) => {
         this.boom_press = false
       }
     }
+
+    confuse() {
+      if (!this.up_arrow && !this.down_arrow) {
+        this.up_arrow = true
+      }
+      else if (this.up_arrow) {
+        this.up_arrow = false
+        this.down_arrow = true
+      }
+      else if (this.down_arrow) {
+        this.down_arrow = false
+        this.up_arrow = true
+      }
+
+      if (!this.left_arrow && !this.right_arrow) {
+        this.left_arrow = true
+      }
+      else if (this.left_arrow) {
+        this.left_arrow = false
+        this.right_arrow = true
+      }
+      else if (this.right_arrow) {
+        this.right_arrow = false
+        this.left_arrow = true
+      }
+    }
   }
 
   App.Ship = Ship
@@ -284,6 +313,12 @@ module.exports = (io, App) => {
 
     let vx = ship.vx
     let vy = ship.vy
+
+    if ((Date.now() - ship.freeze_date) <= FREEZE_TIME) {
+      vx /= 2
+      vy /= 2
+    }
+
     let outside = !ship.in_safe_zone
 
     if (outside) {

@@ -1,4 +1,5 @@
 const MIN_VEL_LASER = 0.05
+const COLOR_DELAY = 200
 
 class Laser {
   constructor(data) {
@@ -10,6 +11,9 @@ class Laser {
     this.width = data.width
     this.height = data.height
     this.type = data.type
+    this.color_change = 0
+    this.color = ``
+    this.color_timeout = null
 
     let offset_from_center = data.height * 2
     let angle_in_radians = this.rotation * (Math.PI / 180)
@@ -37,39 +41,76 @@ class Laser {
 
   colorize() {
     if (this.type === `single`) {
-      // Original color
+      this.color = `original`
     }
-
-    if (this.type === `double`) {
-      // Original color
+    else if (this.type === `double`) {
+      this.color = `original`
     }
-
-    if (this.type === `triple`) {
+    else if (this.type === `triple`) {
       App.colorize(this, App.colors.yellow)
+      this.color = `yellow`
     }
-
-    if (this.type === `quad`) {
+    else if (this.type === `quad`) {
       App.colorize(this, App.colors.green)
+      this.color = `green`
     }
-
-    if (this.type === `big`) {
+    else if (this.type === `big`) {
       App.colorize(this, App.colors.cyan)
+      this.color = `cyan`
     }
-
-    if (this.type === `ripple`) {
+    else if (this.type === `ripple`) {
       App.colorize(this, App.colors.orange)
+      this.color = `orange`
     }
-
-    if (this.type === `ripple_2`) {
+    else if (this.type === `ripple_2`) {
       App.colorize(this, App.colors.orange)
+      this.color = `orange`
     }
-
-    if (this.type === `bomb`) {
+    else if (this.type === `bomb`) {
       App.colorize(this, App.colors.magenta)
+      this.color = `magenta`
+    }
+    else if (this.type === `mirror`) {
+      App.colorize(this, App.colors.yellow)
+      this.color = `yellow`
+    }
+    else if (this.type === `confusion`) {
+      // Start with red and set up the color cycling
+      App.colorize(this, App.colors.red)
+      this.color = `red`
+      this.start_color_cycle()
+    }
+  }
+
+  start_color_cycle() {
+    if (this.type !== `confusion`) return
+
+    this.color_timeout = setTimeout(() => {
+      this.cycle_color()
+    }, COLOR_DELAY)
+  }
+
+  cycle_color() {
+    if (this.color === `red`) {
+      App.colorize(this, App.colors.green)
+      this.color = `green`
+    }
+    else if (this.color === `green`) {
+      App.colorize(this, App.colors.blue)
+      this.color = `blue`
+    }
+    else {
+      App.colorize(this, App.colors.red)
+      this.color = `red`
     }
 
-    if (this.type === `mirror`) {
-      App.colorize(this, App.colors.yellow)
+    this.start_color_cycle()
+  }
+
+  cleanup() {
+    if (this.color_timeout) {
+      clearTimeout(this.color_timeout)
+      this.color_timeout = null
     }
   }
 }
@@ -92,6 +133,7 @@ App.laser_sound = (data) => {
 App.remove_laser = (id) => {
   App.lasers = App.lasers.filter((laser) => {
     if (laser.id === id) {
+      laser.cleanup()  // Clean up any timers
       App.remove_from_stage(laser.image, `laser`)
       return false
     }
@@ -135,6 +177,7 @@ App.update_lasers = (data) => {
 
   App.lasers = App.lasers.filter(laser => {
     if (!laser_ids.includes(laser.id)) {
+      laser.cleanup()  // Clean up any timers
       App.remove_from_stage(laser.image, `laser`)
       return false
     }

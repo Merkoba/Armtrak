@@ -88,7 +88,7 @@ module.exports = (io, App) => {
         width: 72,
         height: 72,
       },
-      chaos: {
+      confusion: {
         lock: 400,
         damage: 12,
         speed: 4,
@@ -523,6 +523,18 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
+    else if (laser_type === `confusion`) {
+      let laser = new App.Laser(
+        laser_type,
+        source,
+        ship,
+        ship.rotation,
+        x_1,
+        y_1,
+      )
+
+      lasers.push(laser)
+    }
 
     App.send_lasers(ship, lasers)
   }
@@ -582,6 +594,12 @@ module.exports = (io, App) => {
     }
     else if (laser.type === `bomb`) {
       App.explode_laser(laser)
+    }
+    else if (laser.type === `freeze`) {
+      ship.freeze_date = Date.now()
+    }
+    else if (laser.type === `confusion`) {
+      ship.confuse()
     }
     else {
       App.ship_hit(ship, laser)
