@@ -273,8 +273,16 @@ module.exports = (io, App) => {
 
         let warp = App.at_warp(laser)
 
-        if (warp && (warp.health === 0)) {
-          App.reflect_laser(warp, laser)
+        if (warp) {
+          if (warp.health === 0) {
+            App.reflect_laser(warp, laser)
+          }
+          else {
+            App.on_warp_hit(laser, warp);
+            [i, ii] = App.remove_laser(i, ii)
+          }
+
+          continue
         }
       }
     }
