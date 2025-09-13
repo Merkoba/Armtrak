@@ -615,12 +615,12 @@ module.exports = (io, App) => {
 
     if (overlap_x < overlap_y) {
       // Horizontal collision (left/right sides)
-      normal_x = (dx > 0) ? 1 : -1
+      normal_x = dx > 0 ? 1 : -1
     }
 
     else {
       // Vertical collision (top/bottom sides)
-      normal_y = (dy > 0) ? 1 : -1
+      normal_y = dy > 0 ? 1 : -1
     }
 
     // Use the vector reflection formula: v_reflected = v - 2 * dot(v, n) * n

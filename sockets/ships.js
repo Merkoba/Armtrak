@@ -1,3 +1,4 @@
+const tps = (t) => 1000 / t
 const SECOND = 1000
 const BASE_HEALTH = 100
 const MIN_MAX_HEALTH = 100
@@ -8,6 +9,14 @@ const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 const SLOWDOWN = 0.6
 const SLOW_TICKS = 100
+const BOOST_DELAY = tps(2)
+const BOOM_DELAY = tps(2)
+const BOOST_INC = 0.7
+const BOOSTER_DEC = 7
+const BOOSTER_INC = 5
+const BOOST_LOCK = 5
+const BOOM_INC = 0.5
+const BOOM_ATTACK = 100
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -581,5 +590,141 @@ module.exports = (io, App) => {
     }
 
     App.reset_ship(destroyed_ship)
+  }
+
+  App.start_boost_loop = () => {
+    function boost() {
+      for (let ship of App.ships) {
+        if (!ship.visible) {
+          continue
+        }
+
+        if (ship.boost_lock) {
+          ship.boost_lock -= 1
+          continue
+        }
+
+        let og_boost = ship.boost
+
+        if (ship.shift_press) {
+          let booster = ship.booster - BOOSTER_DEC
+
+          if (booster <= 0) {
+            booster = 0
+            ship.boost_lock = BOOST_LOCK
+            ship.boost = 0
+          }
+          else {
+            ship.boost = BOOST_INC
+          }
+
+          ship.booster = booster
+        }
+        else {
+          if (ship.boost) {
+            ship.boost_lock = BOOST_LOCK
+          }
+
+          ship.boost = 0
+
+          if (ship.booster < App.vars.max_booster) {
+            ship.booster += BOOSTER_INC
+
+            if (ship.booster > App.vars.max_booster) {
+              ship.booster = App.vars.max_booster
+            }
+          }
+        }
+
+        if (ship.boost !== og_boost) {
+          ship.calc_velocities()
+        }
+      }
+
+      setTimeout(() => {
+        boost()
+      }, BOOST_DELAY)
+    }
+
+    boost()
+  }
+
+  App.start_boom_loop = () => {
+    function charge() {
+      for (let ship of App.ships) {
+        if (!ship.visible) {
+          continue
+        }
+
+        if (ship.boom_press) {
+          if (ship.health <= App.vars.low_health) {
+            ship.boom_charge += BOOM_INC
+
+            if (ship.boom_charge >= App.vars.boom_charge) {
+              App.self_destruct(ship)
+            }
+            else if (ship.boom_charge >= App.vars.boom_charging) {
+              ship.boom_charging = true
+            }
+          }
+        }
+        else if (ship.boom_charge > 0) {
+          ship.boom_charge -= 1
+        }
+        else {
+          ship.boom_charging = false
+        }
+      }
+
+      setTimeout(() => {
+        charge()
+      }, BOOM_DELAY)
+    }
+
+    charge()
+  }
+
+  App.self_destruct = (ship) => {
+    if (!ship.visible) {
+      return
+    }
+
+    ship.health = 0
+    ship.visible = false
+    ship.deaths += 1
+    ship.self_destructs += 1
+    ship.boom_charge = 0
+
+    io.sockets.emit(`update`, {
+      type: `self_destroy`,
+      date: Date.now(),
+      ship: ship.to_obj(),
+    })
+
+    let ships = App.get_nearby_ships(ship, App.vars.boom_distance)
+
+    for (let p of ships) {
+      if (p.in_safe_zone) {
+        continue
+      }
+
+      p.health -= BOOM_ATTACK
+
+      if (p.health <= 0) {
+        App.destroyed(p, ship, `explosion`)
+      }
+    }
+
+    let warps = App.get_nearby_warps(ship, App.vars.boom_distance)
+
+    for (let w of warps) {
+      w.health -= BOOM_ATTACK
+
+      if (w.health <= 0) {
+        App.warp_destroyed(w, ship)
+      }
+    }
+
+    App.reset_ship(ship)
   }
 }
