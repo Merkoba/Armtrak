@@ -100,6 +100,9 @@ App.start_socket = () => {
     else if (data.type === `explosion`) {
       App.laser_explosion(data)
     }
+    else if (data.type === `all_warps_destroyed`) {
+      App.all_warps_destroyed(data)
+    }
   })
 
   App.socket.on(`disconnect`, () => {

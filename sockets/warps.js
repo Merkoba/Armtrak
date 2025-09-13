@@ -167,7 +167,10 @@ module.exports = (io, App) => {
     })
 
     if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
-      ship.skull = true
+      io.sockets.emit(`update`, {
+        type: `all_warps_destroyed`,
+        ship: ship.to_obj(),
+      })
     }
 
     App.upgrade(ship)
