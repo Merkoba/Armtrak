@@ -8,7 +8,7 @@ const INVUL_TIME = 5 * SECOND
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 const SLOWDOWN = 0.6
-const SLOW_TICKS = 100
+const SLOW_TIME = 5 * SECOND
 const BOOST_DELAY = tps(2)
 const BOOM_DELAY = tps(2)
 const BOOST_INC = 0.7
@@ -75,7 +75,7 @@ module.exports = (io, App) => {
       this.laser_type = `single`
       this.confusion_date = 0
       this.slowdown = 0
-      this.slowticks = 0
+      this.slowdown_date = 0
       this.skull = false
 
       this.coords(coords)
@@ -269,15 +269,13 @@ module.exports = (io, App) => {
 
     freeze() {
       this.slowdown = SLOWDOWN
-      this.slowticks = 0
+      this.slowdown_date = Date.now()
       this.calc_velocities()
     }
 
     check_freeze() {
       if (this.slowdown) {
-        this.slowticks += 1
-
-        if (this.slowticks >= SLOW_TICKS) {
+        if ((Date.now() - this.slowdown_date) >= SLOW_TIME) {
           this.slowdown = 0
         }
 
