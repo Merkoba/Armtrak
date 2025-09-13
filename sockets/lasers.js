@@ -125,6 +125,7 @@ module.exports = (io, App) => {
       this.ripple_amplitude = 1.48
       this.ripple_cycle = 48
       this.hits = 0
+      this.slowdown = 0
       this.calc_velocities()
       this.update_box()
 
@@ -596,7 +597,7 @@ module.exports = (io, App) => {
       App.explode_laser(laser)
     }
     else if (laser.type === `freeze`) {
-      ship.freeze_date = Date.now()
+      ship.freeze()
     }
     else if (laser.type === `confusion`) {
       ship.confuse()

@@ -6,7 +6,8 @@ const RESPAWN_REST = 2 * SECOND
 const INVUL_TIME = 5 * SECOND
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
-const FREEZE_TIME = 2 * 1000
+const SLOWDOWN = 0.5
+const SLOW_TICKS = 100
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -63,8 +64,9 @@ module.exports = (io, App) => {
       this.speed_level = 0
       this.changed = true
       this.laser_type = `single`
-      this.freeze_date = 0
       this.confusion_date = 0
+      this.slowdown = 0
+      this.slowticks = 0
 
       this.coords(coords)
       this.calc_velocities()
@@ -254,6 +256,21 @@ module.exports = (io, App) => {
         this.left_arrow = true
       }
     }
+
+    freeze() {
+      this.slowdown = SLOWDOWN
+      this.slowticks = 0
+    }
+
+    check_freeze() {
+      if (this.slowdown) {
+        this.slowticks += 1
+
+        if (this.slowticks >= SLOW_TICKS) {
+          this.slowdown = 0
+        }
+      }
+    }
   }
 
   App.Ship = Ship
@@ -307,17 +324,14 @@ module.exports = (io, App) => {
       return
     }
 
+    ship.check_freeze()
+
     if (!ship.moving()) {
       return
     }
 
     let vx = ship.vx
     let vy = ship.vy
-
-    if ((Date.now() - ship.freeze_date) <= FREEZE_TIME) {
-      vx /= 2
-      vy /= 2
-    }
 
     let outside = !ship.in_safe_zone
 

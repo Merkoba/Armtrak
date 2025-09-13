@@ -75,8 +75,12 @@ class Laser {
       this.color = `yellow`
     }
     else if (this.type === `confusion`) {
-      // Start with red and set up the color cycling
       App.colorize(this, App.colors.red)
+      this.color = `red`
+      this.start_color_cycle()
+    }
+    else if (this.type === `freeze`) {
+      App.colorize(this, App.colors.blue)
       this.color = `red`
       this.start_color_cycle()
     }
