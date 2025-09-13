@@ -299,37 +299,6 @@ module.exports = (io, App) => {
     charge()
   }
 
-  App.destroyed = (destroyed_ship, destroyer_ship, mode) => {
-    if (mode === `laser`) {
-      destroyer_ship.health += App.vars.laser_hit
-
-      if (destroyer_ship.health > destroyer_ship.max_health) {
-        destroyer_ship.health = destroyer_ship.max_health
-      }
-    }
-
-    let sudoku = destroyer_ship === destroyed_ship
-
-    destroyed_ship.visible = false
-    destroyed_ship.deaths += 1
-    destroyed_ship.health = 0
-    destroyer_ship.kills += 1
-
-    io.sockets.emit(`update`, {
-      type: `destroyed`,
-      date: Date.now(),
-      destroyer_ship: destroyer_ship.to_obj(),
-      destroyed_ship: destroyed_ship.to_obj(),
-      mode,
-    })
-
-    if ((mode !== `explosion`) && !sudoku) {
-      App.upgrade(destroyer_ship)
-    }
-
-    App.reset_ship(destroyed_ship)
-  }
-
   App.get_random_coords = () => {
     let x = App.random_int(10, App.vars.bg_width - 10)
     let y = App.random_int(10, App.vars.bg_height - 10)
@@ -782,29 +751,6 @@ module.exports = (io, App) => {
     let distance_x = Math.max(0, gap_x)
     let distance_y = Math.max(0, gap_y)
     return Math.sqrt(distance_x * distance_x + distance_y * distance_y)
-  }
-
-  App.get_nearby_ships = (target_ship, threshold) => {
-    let target = {
-      x: target_ship.x,
-      y: target_ship.y,
-      size: App.vars.ship_width,
-    }
-
-    return App.ships.filter(ship => {
-      if (!ship.visible || (ship.id === target_ship.id)) {
-        return false
-      }
-
-      let other = {
-        x: ship.x,
-        y: ship.y,
-        size: App.vars.ship_width,
-      }
-
-      let distance = App.calc_edge_distance(target, other)
-      return distance <= threshold
-    })
   }
 
   App.get_nearby_warps = (target_ship, threshold) => {

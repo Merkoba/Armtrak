@@ -463,4 +463,62 @@ module.exports = (io, App) => {
     ship.boom_charging = false
     ship.get_speed_level()
   }
+
+  App.get_nearby_ships = (target_ship, threshold) => {
+    let target = {
+      x: target_ship.x,
+      y: target_ship.y,
+      size: App.vars.ship_width,
+    }
+
+    return App.ships.filter(ship => {
+      if (!ship.visible || (ship.id === target_ship.id)) {
+        return false
+      }
+
+      let other = {
+        x: ship.x,
+        y: ship.y,
+        size: App.vars.ship_width,
+      }
+
+      let distance = App.calc_edge_distance(target, other)
+      return distance <= threshold
+    })
+  }
+
+  App.destroyed = (destroyed_ship, destroyer_ship, mode) => {
+    if (!destroyed_ship.visible) {
+      return
+    }
+
+    if (mode === `laser`) {
+      destroyer_ship.health += App.vars.laser_hit
+
+      if (destroyer_ship.health > destroyer_ship.max_health) {
+        destroyer_ship.health = destroyer_ship.max_health
+      }
+    }
+
+    let sudoku = destroyer_ship === destroyed_ship
+
+    destroyed_ship.visible = false
+    destroyed_ship.deaths += 1
+    destroyed_ship.health = 0
+    destroyer_ship.kills += 1
+
+    io.sockets.emit(`update`, {
+      type: `destroyed`,
+      date: Date.now(),
+      destroyer_ship: destroyer_ship.to_obj(),
+      destroyed_ship: destroyed_ship.to_obj(),
+      mode,
+    })
+
+    if ((mode !== `explosion`) && !sudoku) {
+      App.upgrade(destroyer_ship)
+    }
+
+    App.reset_ship(destroyed_ship)
+  }
 }
