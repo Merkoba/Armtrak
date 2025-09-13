@@ -2,6 +2,7 @@ const fs = require(`fs`)
 const path = require(`path`)
 const express = require(`express`)
 const session = require(`express-session`)
+const FileStore = require(`session-file-store`)(session)
 const bodyParser = require(`body-parser`)
 const multer = require(`multer`)
 const upload = multer()
@@ -15,6 +16,12 @@ module.exports = (App) => {
   const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
 
   App.session_mw = session({
+    store: new FileStore({
+      path: path.join(__dirname, `sessions`),
+      ttl: 86400, // 24 hours in seconds
+      retries: 3,
+      logFn: function() {} // Disable logging
+    }),
     secret: App.vars.session_secret,
     resave: false,
     saveUninitialized: true,

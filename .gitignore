@@ -6,3 +6,4 @@ package-lock.json
 public/img/ships/*
 public/img/lasers/*
 venv/*
+sessions/*
