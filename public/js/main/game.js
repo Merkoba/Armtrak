@@ -103,7 +103,7 @@ App.on_destroyed = (data) => {
   let sudoku = u === uu
   let kills = ``
 
-  if (dd.skull) {
+  if (!sudoku && dd.skull) {
     kills += ` (Big Kill)`
   }
 

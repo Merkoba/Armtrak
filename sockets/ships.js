@@ -514,6 +514,7 @@ module.exports = (io, App) => {
     ship.killed_time = Date.now()
     ship.respawn = true
     ship.boom_charging = false
+    ship.skull = false
     ship.get_speed_level()
   }
 
