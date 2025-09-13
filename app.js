@@ -64,6 +64,10 @@ module.exports = (App) => {
       fs.writeFileSync(temp_path, req.file.buffer)
       res.status(200).send({message: `Image saved successfully.`, temp_path})
 
+      console.log(`[UPLOAD] Session data:`, req.session)
+      console.log(`[UPLOAD] Username from session:`, req.session.ak_username)
+      console.log(`[UPLOAD] Body data:`, req.body)
+
       App.image_worker.postMessage({
         type: `process`,
         data: {

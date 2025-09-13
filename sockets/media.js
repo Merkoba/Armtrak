@@ -14,10 +14,16 @@ module.exports = (io, App) => {
   }, MEDIA_LEVEL_DELAY)
 
   App.on_image_processed = (data) => {
+    console.log(`[ON_IMAGE_PROCESSED] Received data:`, data)
+    console.log(`[ON_IMAGE_PROCESSED] Username:`, data.username)
+    console.log(`[ON_IMAGE_PROCESSED] Username type:`, typeof data.username)
+    console.log(`[ON_IMAGE_PROCESSED] Username undefined check:`, data.username !== undefined)
+
     App.media_level += 1
     let url = `images/render/${data.name}`
 
     if (data.username !== undefined) {
+      console.log(`[ON_IMAGE_PROCESSED] Username is defined, proceeding with socket emit`)
       let obj = {
         type: `add_image`,
         url,
@@ -29,8 +35,12 @@ module.exports = (io, App) => {
         name: data.name,
       }
 
+      console.log(`[ON_IMAGE_PROCESSED] Emitting object:`, obj)
       App.add_image(obj)
       io.sockets.emit(`update`, obj)
+      console.log(`[ON_IMAGE_PROCESSED] Socket emit completed`)
+    } else {
+      console.log(`[ON_IMAGE_PROCESSED] Username is undefined, skipping socket emit`)
     }
   }
 
