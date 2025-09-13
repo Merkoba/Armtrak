@@ -13,9 +13,14 @@ module.exports = (App) => {
   require(`./routes/index`)(routes, App)
 
   let app = express()
+
+  // Trust proxy for reverse proxy setups
+  app.set('trust proxy', 1)
+
   const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
 
   App.session_mw = session({
+    name: 'armtrak.sid', // Explicit session name for reverse proxy
     store: new FileStore({
       path: path.join(__dirname, `sessions`),
       ttl: 86400, // 24 hours in seconds
@@ -25,11 +30,32 @@ module.exports = (App) => {
     secret: App.vars.session_secret,
     resave: false,
     saveUninitialized: true,
-    cookie: {secure: false},
+    cookie: {
+      secure: false, // Keep false unless Apache is forwarding HTTPS properly
+      sameSite: `lax`,
+      httpOnly: false,
+      maxAge: 86400000, // 24 hours in milliseconds
+    },
   })
 
   app.use(App.session_mw)
   App.session = session
+
+  // Debug middleware for production reverse proxy issues
+  if (process.env.NODE_ENV === 'production') {
+    app.use((req, res, next) => {
+      console.log(`[PROXY DEBUG] URL: ${req.url}`)
+      console.log(`[PROXY DEBUG] X-Forwarded-For: ${req.headers['x-forwarded-for']}`)
+      console.log(`[PROXY DEBUG] X-Real-IP: ${req.headers['x-real-ip']}`)
+      console.log(`[PROXY DEBUG] Cookie: ${req.headers.cookie}`)
+      console.log(`[PROXY DEBUG] Session ID: ${req.sessionID}`)
+      console.log(`[PROXY DEBUG] Session exists: ${!!req.session}`)
+      if (req.session) {
+        console.log(`[PROXY DEBUG] Session ak_username: ${req.session.ak_username}`)
+      }
+      next()
+    })
+  }
 
   // view engine setup
   app.set(`views`, path.join(__dirname, `views`))
@@ -64,9 +90,11 @@ module.exports = (App) => {
       fs.writeFileSync(temp_path, req.file.buffer)
       res.status(200).send({message: `Image saved successfully.`, temp_path})
 
+      console.log(`[UPLOAD] Session ID:`, req.sessionID)
       console.log(`[UPLOAD] Session data:`, req.session)
       console.log(`[UPLOAD] Username from session:`, req.session.ak_username)
       console.log(`[UPLOAD] Body data:`, req.body)
+      console.log(`[UPLOAD] Environment:`, process.env.NODE_ENV)
 
       App.image_worker.postMessage({
         type: `process`,
