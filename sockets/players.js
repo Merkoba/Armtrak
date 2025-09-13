@@ -93,6 +93,7 @@ module.exports = (io, App) => {
     socket.ak_ship.username = username
     let session = socket.request.session
     session.ak_username = socket.ak_ship.username
+    session.save()
 
     if (App.get_socket_by_username(username)) {
       socket.emit(`update`, {

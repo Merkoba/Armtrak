@@ -73,11 +73,6 @@ io.engine.use(App.session_mw)
 // Debug Socket.IO sessions in production
 if (process.env.NODE_ENV === 'production') {
   io.engine.use((req, res, next) => {
-    console.log(`[SOCKET DEBUG] Session ID: ${req.sessionID}`)
-    console.log(`[SOCKET DEBUG] Session exists: ${!!req.session}`)
-    if (req.session) {
-      console.log(`[SOCKET DEBUG] Session ak_username: ${req.session.ak_username}`)
-    }
     next()
   })
 }

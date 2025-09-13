@@ -2,12 +2,106 @@ const fs = require(`fs`)
 const path = require(`path`)
 const express = require(`express`)
 const session = require(`express-session`)
-const FileStore = require(`session-file-store`)(session)
 const bodyParser = require(`body-parser`)
 const multer = require(`multer`)
 const upload = multer()
 const {get_temp_path} = require(`./workers/images`)
 const routes = {}
+
+// Custom Map-based session store
+class MapStore extends session.Store {
+  constructor(options = {}) {
+    super(options)
+    this.sessions = new Map()
+    this.ttl = options.ttl || 86400 // 24 hours in seconds
+
+    // Clean up expired sessions every hour
+    setInterval(() => {
+      this.cleanup()
+    }, 3600000)
+  }
+
+  get(sid, callback) {
+    try {
+      const session = this.sessions.get(sid)
+      if (!session) {
+        return callback()
+      }
+
+      // Check if session has expired
+      if (Date.now() > session.expires) {
+        this.sessions.delete(sid)
+        return callback()
+      }
+
+      callback(null, session.data)
+    } catch (error) {
+      callback(error)
+    }
+  }
+
+  set(sid, session, callback) {
+    try {
+      const expires = Date.now() + (this.ttl * 1000)
+      this.sessions.set(sid, {
+        data: session,
+        expires: expires
+      })
+      callback && callback()
+    } catch (error) {
+      callback && callback(error)
+    }
+  }
+
+  destroy(sid, callback) {
+    try {
+      this.sessions.delete(sid)
+      callback && callback()
+    } catch (error) {
+      callback && callback(error)
+    }
+  }
+
+  clear(callback) {
+    try {
+      this.sessions.clear()
+      callback && callback()
+    } catch (error) {
+      callback && callback(error)
+    }
+  }
+
+  length(callback) {
+    try {
+      callback(null, this.sessions.size)
+    } catch (error) {
+      callback(error)
+    }
+  }
+
+  all(callback) {
+    try {
+      const sessions = {}
+      for (const [sid, session] of this.sessions) {
+        if (Date.now() <= session.expires) {
+          sessions[sid] = session.data
+        }
+      }
+      callback(null, sessions)
+    } catch (error) {
+      callback(error)
+    }
+  }
+
+  cleanup() {
+    const now = Date.now()
+    for (const [sid, session] of this.sessions) {
+      if (now > session.expires) {
+        this.sessions.delete(sid)
+      }
+    }
+  }
+}
 
 module.exports = (App) => {
   require(`./routes/index`)(routes, App)
@@ -15,17 +109,14 @@ module.exports = (App) => {
   let app = express()
 
   // Trust proxy for reverse proxy setups
-  app.set('trust proxy', 1)
+  app.set(`trust proxy`, 1)
 
   const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
 
   App.session_mw = session({
-    name: 'armtrak.sid', // Explicit session name for reverse proxy
-    store: new FileStore({
-      path: path.join(__dirname, `sessions`),
+    name: `armtrak.sid`, // Explicit session name for reverse proxy
+    store: new MapStore({
       ttl: 86400, // 24 hours in seconds
-      retries: 3,
-      logFn() {}, // Disable logging
     }),
     secret: App.vars.session_secret,
     resave: false,
@@ -42,17 +133,8 @@ module.exports = (App) => {
   App.session = session
 
   // Debug middleware for production reverse proxy issues
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV === `production`) {
     app.use((req, res, next) => {
-      console.log(`[PROXY DEBUG] URL: ${req.url}`)
-      console.log(`[PROXY DEBUG] X-Forwarded-For: ${req.headers['x-forwarded-for']}`)
-      console.log(`[PROXY DEBUG] X-Real-IP: ${req.headers['x-real-ip']}`)
-      console.log(`[PROXY DEBUG] Cookie: ${req.headers.cookie}`)
-      console.log(`[PROXY DEBUG] Session ID: ${req.sessionID}`)
-      console.log(`[PROXY DEBUG] Session exists: ${!!req.session}`)
-      if (req.session) {
-        console.log(`[PROXY DEBUG] Session ak_username: ${req.session.ak_username}`)
-      }
       next()
     })
   }
@@ -89,12 +171,6 @@ module.exports = (App) => {
       let temp_name = path.basename(temp_path)
       fs.writeFileSync(temp_path, req.file.buffer)
       res.status(200).send({message: `Image saved successfully.`, temp_path})
-
-      console.log(`[UPLOAD] Session ID:`, req.sessionID)
-      console.log(`[UPLOAD] Session data:`, req.session)
-      console.log(`[UPLOAD] Username from session:`, req.session.ak_username)
-      console.log(`[UPLOAD] Body data:`, req.body)
-      console.log(`[UPLOAD] Environment:`, process.env.NODE_ENV)
 
       App.image_worker.postMessage({
         type: `process`,
