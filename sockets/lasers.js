@@ -614,14 +614,14 @@ module.exports = (io, App) => {
       laser.vx *= -1
 
       // This optional step prevents the laser from getting stuck inside the thing
-      let sign = (dx > 0) ? 1 : -1
+      let sign = dx > 0 ? 1 : -1
       laser.x += overlap_x * sign
     }
     else {
       // Vertical collision, so we invert the y-velocity
       laser.vy *= -1
 
-      let sign = (dy > 0) ? 1 : -1
+      let sign = dy > 0 ? 1 : -1
       laser.y += overlap_y * sign
     }
 
