@@ -639,7 +639,7 @@ module.exports = (io, App) => {
   App.change_laser_type = (ship, announce = true, type = ``) => {
     if (!type) {
       let keys = Object.keys(App.Laser.types)
-      let exclude = []
+      let exclude = [0, 1]
 
       if (ship.laser_type) {
         exclude.push(keys.indexOf(ship.laser_type))
