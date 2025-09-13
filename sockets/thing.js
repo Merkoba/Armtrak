@@ -75,9 +75,8 @@ module.exports = (io, App) => {
       if (this.slowdown) {
         return (this.speed * this.slowdown) + this.boost
       }
-      else {
-        return this.speed + this.boost
-      }
+      
+      return this.speed + this.boost
     }
   }
 

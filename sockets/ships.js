@@ -6,7 +6,7 @@ const RESPAWN_REST = 2 * SECOND
 const INVUL_TIME = 5 * SECOND
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
-const SLOWDOWN = 0.5
+const SLOWDOWN = 0.6
 const SLOW_TICKS = 100
 
 module.exports = (io, App) => {
@@ -260,6 +260,7 @@ module.exports = (io, App) => {
     freeze() {
       this.slowdown = SLOWDOWN
       this.slowticks = 0
+      this.calc_velocities()
     }
 
     check_freeze() {
@@ -269,6 +270,8 @@ module.exports = (io, App) => {
         if (this.slowticks >= SLOW_TICKS) {
           this.slowdown = 0
         }
+
+        this.calc_velocities()
       }
     }
   }

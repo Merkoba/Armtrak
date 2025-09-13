@@ -87,7 +87,7 @@ class Laser {
   }
 
   start_color_cycle() {
-    if (this.type !== `confusion`) return
+    if (this.type !== `confusion`) {return}
 
     this.color_timeout = setTimeout(() => {
       this.cycle_color()
@@ -137,7 +137,7 @@ App.laser_sound = (data) => {
 App.remove_laser = (id) => {
   App.lasers = App.lasers.filter((laser) => {
     if (laser.id === id) {
-      laser.cleanup()  // Clean up any timers
+      laser.cleanup() // Clean up any timers
       App.remove_from_stage(laser.image, `laser`)
       return false
     }
@@ -181,7 +181,7 @@ App.update_lasers = (data) => {
 
   App.lasers = App.lasers.filter(laser => {
     if (!laser_ids.includes(laser.id)) {
-      laser.cleanup()  // Clean up any timers
+      laser.cleanup() // Clean up any timers
       App.remove_from_stage(laser.image, `laser`)
       return false
     }
