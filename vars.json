@@ -25,7 +25,7 @@
     "boom_charging": 0.25,
     "update_fps": 20,
     "max_players": 100,
-    "allowed_domains": [],
+    "allowed_domains": ["https://armtrak.space"],
     "max_booster": 100,
     "min_max_speed": 1.5,
     "bounce_push": 4,
