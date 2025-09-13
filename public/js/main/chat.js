@@ -20,7 +20,7 @@ App.check_chat = (msg) => {
     App.check_chat(App.prev_cmd)
   }
   else if (App.msg_is_ok(msg)) {
-    App.chat_msg(msg, App.username)
+    App.chat_msg(msg, App.ship.username)
     App.socket.emit(`sendchat`, {msg})
   }
 }

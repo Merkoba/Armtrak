@@ -11,7 +11,6 @@ App.prepare_game = () => {
 
 App.on_join = (data) => {
   App.started = true
-  App.username = data.username
   App.youtube = data.youtube
   App.warps = data.warps
   App.safe_zone_locked = data.safe_zone_locked

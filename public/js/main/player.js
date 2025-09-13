@@ -1,12 +1,12 @@
 App.get_username = () => {
-  App.username = App.prompt_username()
+  App.ship.username = App.prompt_username()
 
-  if (!App.username) {
+  if (!App.ship.username) {
     return
   }
 
   let model = App.config.model || `random`
-  App.socket.emit(`add_user`, {username: App.username, model})
+  App.socket.emit(`add_user`, {username: App.ship.username, model})
 }
 
 App.prompt_username = () => {

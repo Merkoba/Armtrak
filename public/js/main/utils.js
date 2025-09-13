@@ -134,6 +134,10 @@ App.space_word = (word) => {
 }
 
 App.clean_username = (s) => {
+  if (!s) {
+    return ``
+  }
+
   s = s.replace(/[^a-zA-Z0-9 ]/g, ``).trim()
   return s.replace(/\s+/g, ` `)
 }

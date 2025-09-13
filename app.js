@@ -20,7 +20,7 @@ module.exports = (App) => {
       path: path.join(__dirname, `sessions`),
       ttl: 86400, // 24 hours in seconds
       retries: 3,
-      logFn: function() {} // Disable logging
+      logFn() {}, // Disable logging
     }),
     secret: App.vars.session_secret,
     resave: false,

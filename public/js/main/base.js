@@ -1,5 +1,6 @@
 App.ls_config = `config_v1`
 
+App.ship = {}
 App.left_arrow = false
 App.right_arrow = false
 App.up_arrow = false
