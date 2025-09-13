@@ -397,7 +397,41 @@ module.exports = (io, App) => {
       ))
     }
 
-    if (laser_type === `charge`) {
+    if (ship.skull) {
+      let laser = new App.Laser(
+        `bomb`,
+        source,
+        ship,
+        ship.rotation,
+        x_1,
+        y_1,
+      )
+
+      lasers.push(laser)
+
+      laser = new App.Laser(
+        `bomb`,
+        source,
+        ship,
+        ship.rotation + 15,
+        x_1,
+        y_1,
+      )
+
+      lasers.push(laser)
+
+      laser = new App.Laser(
+        `bomb`,
+        source,
+        ship,
+        ship.rotation - 15,
+        x_1,
+        y_1,
+      )
+
+      lasers.push(laser)
+    }
+    else if (laser_type === `charge`) {
       lasers.push(new App.Laser(
         laser_type,
         source,
