@@ -315,6 +315,10 @@ module.exports = (io, App) => {
   }
 
   App.send_lasers = (ship, lasers) => {
+    if (!lasers.length) {
+      return
+    }
+
     let laser_objs = []
 
     for (let laser of lasers) {
@@ -590,24 +594,41 @@ module.exports = (io, App) => {
   }
 
   App.reflect_laser = (thing, laser, amount = 1) => {
-    if (laser.y < thing.y) {
-      if (laser.x < thing.x) {
-        laser.rotation = App.random_int(180, 270)
-      }
-      else {
-        laser.rotation = App.random_int(90, 180)
-      }
-    }
-    else if (laser.x < thing.x) {
-      laser.rotation = App.random_int(270, 360)
+    let laser_center_x = laser.x + (laser.width / 2)
+    let laser_center_y = laser.y + (laser.height / 2)
+    let thing_center_x = thing.x + (thing.width / 2)
+    let thing_center_y = thing.y + (thing.height / 2)
+
+    let dx = laser_center_x - thing_center_x
+    let dy = laser_center_y - thing_center_y
+
+    let combined_half_width = (laser.width / 2) + (thing.width / 2)
+    let combined_half_height = (laser.height / 2) + (thing.height / 2)
+
+    let overlap_x = combined_half_width - Math.abs(dx)
+    let overlap_y = combined_half_height - Math.abs(dy)
+
+    // A collision on the side with the smallest overlap is the most likely
+    if (overlap_x < overlap_y) {
+      // Horizontal collision, so we invert the x-velocity
+      laser.vx *= -1
+
+      // This optional step prevents the laser from getting stuck inside the thing
+      let sign = (dx > 0) ? 1 : -1
+      laser.x += overlap_x * sign
     }
     else {
-      laser.rotation = App.random_int(0, 90)
+      // Vertical collision, so we invert the y-velocity
+      laser.vy *= -1
+
+      let sign = (dy > 0) ? 1 : -1
+      laser.y += overlap_y * sign
     }
 
-    let velocities = App.get_vector_velocities(laser)
-    laser.vx = velocities[0]
-    laser.vy = velocities[1]
+    // After changing velocity, update the rotation to match the new vector
+    // Math.atan2 returns radians, so we convert it to degrees
+    let radians = Math.atan2(laser.vy, laser.vx)
+    laser.rotation = radians * (180 / Math.PI)
 
     laser.movetimes(amount)
   }

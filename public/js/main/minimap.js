@@ -54,13 +54,11 @@ App.update_minimap = () => {
       context.fillStyle = `#3399FF`
     }
     // Enemy ship
+    else if (ship.skull) {
+      context.fillStyle = `#9966FF`
+    }
     else {
-      if (ship.skull) {
-        context.fillStyle = `#9966FF`
-      }
-      else {
-        context.fillStyle = `#FF6666`
-      }
+      context.fillStyle = `#FF6666`
     }
 
     context.fill()
