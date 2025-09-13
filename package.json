@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node --stack-trace-limit=3 ./bin/www",
-    "dev": "PORT=3000 node ./bin/www",
-    "prod": "PORT=80 node ./bin/www",
+    "prod": "NODE_ENV=production node --stack-trace-limit=3 ./bin/www",
 		"lint":	"eslint --cache -c eslint.config.mjs",
 		"fix": "eslint --fix -c eslint.config.mjs"
   },
