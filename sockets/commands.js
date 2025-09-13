@@ -76,5 +76,15 @@ module.exports = (io, App) => {
       App.write_file(`youtube_key`, value)
       console.info(`YouTube key updated`)
     }
+    else if (split[0] === `skull`) {
+      let value = split.slice(1).join(` `).trim()
+      let socket = App.get_socket_by_username(value)
+
+      if (!socket) {
+        return
+      }
+
+      socket.ak_ship.skull = true
+    }
   }
 }
