@@ -166,6 +166,10 @@ module.exports = (io, App) => {
       warp,
     })
 
+    if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
+      ship.skull = true
+    }
+
     App.upgrade(ship)
   }
 

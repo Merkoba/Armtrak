@@ -67,6 +67,7 @@ module.exports = (io, App) => {
       this.confusion_date = 0
       this.slowdown = 0
       this.slowticks = 0
+      this.skull = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -545,7 +546,6 @@ module.exports = (io, App) => {
     }
 
     let sudoku = destroyer_ship === destroyed_ship
-    let big_kill = destroyed_ship.deaths >= App.vars.big_kill
 
     destroyed_ship.visible = false
     destroyed_ship.deaths += 1
@@ -563,7 +563,7 @@ module.exports = (io, App) => {
     if ((mode !== `explosion`) && !sudoku) {
       let num
 
-      if (big_kill) {
+      if (destroyed_ship.skull) {
         num = 3
       }
       else {
