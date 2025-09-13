@@ -14,10 +14,6 @@ module.exports = (io, App) => {
   }, MEDIA_LEVEL_DELAY)
 
   App.on_image_processed = (data) => {
-    if (App.media_level >= App.max_media_level) {
-      return
-    }
-
     App.media_level += 1
     let url = `images/render/${data.name}`
 
