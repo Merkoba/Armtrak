@@ -544,15 +544,8 @@ module.exports = (io, App) => {
       return
     }
 
-    if (mode === `laser`) {
-      destroyer_ship.health += App.vars.laser_hit
-
-      if (destroyer_ship.health > destroyer_ship.max_health) {
-        destroyer_ship.health = destroyer_ship.max_health
-      }
-    }
-
     let sudoku = destroyer_ship === destroyed_ship
+    let big_kill = destroyed_ship.deaths >= App.vars.big_kill
 
     destroyed_ship.visible = false
     destroyed_ship.deaths += 1
@@ -568,7 +561,18 @@ module.exports = (io, App) => {
     })
 
     if ((mode !== `explosion`) && !sudoku) {
-      App.upgrade(destroyer_ship)
+      let num
+
+      if (big_kill) {
+        num = 3
+      }
+      else {
+        num = 1
+      }
+
+      for (let n = 1; n <= num; n++) {
+        App.upgrade(destroyer_ship)
+      }
     }
 
     App.reset_ship(destroyed_ship)

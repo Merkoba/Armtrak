@@ -30,5 +30,6 @@
     "max_booster": 100,
     "min_max_speed": 1.5,
     "bounce_push": 8,
-    "boom_distance": 50
+    "boom_distance": 50,
+    "big_kill": 1
 }

@@ -1,6 +1,5 @@
 const UPDATE_GAME_FPS = 30
 const UPDATE_STAGE_FPS = 33
-const BIG_KILL = 10
 
 App.prepare_game = () => {
   App.create_stage()
@@ -104,7 +103,7 @@ App.on_destroyed = (data) => {
   let sudoku = u === uu
   let kills = ``
 
-  if (dd.kills >= BIG_KILL) {
+  if (dd.kills >= App.vars.big_kill) {
     kills += ` (Big Kill)`
   }
 
