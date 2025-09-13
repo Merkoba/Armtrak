@@ -9,6 +9,7 @@ const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 const SLOWDOWN = 0.6
 const SLOW_TIME = 5 * SECOND
+const CONFUSE_TIME = 5 * SECOND
 const BOOST_DELAY = tps(2)
 const BOOM_DELAY = tps(2)
 const BOOST_INC = 0.7
@@ -17,6 +18,7 @@ const BOOSTER_INC = 5
 const BOOST_LOCK = 5
 const BOOM_INC = 0.5
 const BOOM_ATTACK = 100
+const ROTATION_STEP = 3
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -77,6 +79,8 @@ module.exports = (io, App) => {
       this.slowdown = 0
       this.slowdown_date = 0
       this.skull = false
+      this.confused = false
+      this.confused_date = 0
 
       this.coords(coords)
       this.calc_velocities()
@@ -241,32 +245,6 @@ module.exports = (io, App) => {
       }
     }
 
-    confuse() {
-      if (!this.up_arrow && !this.down_arrow) {
-        this.up_arrow = true
-      }
-      else if (this.up_arrow) {
-        this.up_arrow = false
-        this.down_arrow = true
-      }
-      else if (this.down_arrow) {
-        this.down_arrow = false
-        this.up_arrow = true
-      }
-
-      if (!this.left_arrow && !this.right_arrow) {
-        this.left_arrow = true
-      }
-      else if (this.left_arrow) {
-        this.left_arrow = false
-        this.right_arrow = true
-      }
-      else if (this.right_arrow) {
-        this.right_arrow = false
-        this.left_arrow = true
-      }
-    }
-
     freeze() {
       this.slowdown = SLOWDOWN
       this.slowdown_date = Date.now()
@@ -280,6 +258,19 @@ module.exports = (io, App) => {
         }
 
         this.calc_velocities()
+      }
+    }
+
+    confuse() {
+      this.confused = true
+      this.confuse_date = Date.now()
+    }
+
+    check_confuse() {
+      if (this.confused) {
+        if ((Date.now() - this.confuse_date) >= CONFUSE_TIME) {
+          this.confused = false
+        }
       }
     }
   }
@@ -315,10 +306,20 @@ module.exports = (io, App) => {
         // Rest in this line of code
       }
       else if (ship.left_arrow) {
-        App.turn_left(ship)
+        if (ship.confused) {
+          App.turn_right(ship)
+        }
+        else {
+          App.turn_left(ship)
+        }
       }
       else if (ship.right_arrow) {
-        App.turn_right(ship)
+        if (ship.confused) {
+          App.turn_left(ship)
+        }
+        else {
+          App.turn_right(ship)
+        }
       }
     }
   }
@@ -336,6 +337,7 @@ module.exports = (io, App) => {
     }
 
     ship.check_freeze()
+    ship.check_confuse()
 
     if (!ship.moving()) {
       return
@@ -724,5 +726,15 @@ module.exports = (io, App) => {
     }
 
     App.reset_ship(ship)
+  }
+
+  App.turn_left = (ship) => {
+    ship.rotation -= ROTATION_STEP
+    ship.calc_velocities()
+  }
+
+  App.turn_right = (ship) => {
+    ship.rotation += ROTATION_STEP
+    ship.calc_velocities()
   }
 }

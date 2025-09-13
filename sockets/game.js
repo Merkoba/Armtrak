@@ -1,22 +1,16 @@
 const SECOND = 1000
 const tps = (t) => 1000 / t
-
 const SIMULATION_DELAY = tps(60)
 const REGEN_DELAY = tps(1)
-
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
 const REGEN_COOLDOWN = 2 * SECOND
 const REGEN_KILLS_LIMIT = 5
-
 const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.05
-
-const ROTATION_STEP = 3
 const RESPAWN_TIME = 5 * SECOND
-
 const SAFE_ZONE_LOCK = 250
 
 module.exports = (io, App) => {
@@ -353,16 +347,6 @@ module.exports = (io, App) => {
     }
 
     return direction
-  }
-
-  App.turn_left = (ship) => {
-    ship.rotation -= ROTATION_STEP
-    ship.calc_velocities()
-  }
-
-  App.turn_right = (ship) => {
-    ship.rotation += ROTATION_STEP
-    ship.calc_velocities()
   }
 
   App.get_random_model = (model) => {
