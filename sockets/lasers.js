@@ -434,9 +434,9 @@ module.exports = (io, App) => {
       ))
     }
     else if (laser_type === `triple`) {
-      triple(speed, max_distance, 1, w, h)
-      triple(speed, max_distance, 4, w, h)
-      triple(speed, max_distance, 8, w, h)
+      triple(1, w, h)
+      triple(4, w, h)
+      triple(8, w, h)
     }
     else if (laser_type === `quad`) {
       quad(4, 100, w, h)

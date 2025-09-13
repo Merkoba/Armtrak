@@ -330,7 +330,9 @@ module.exports = (io, App) => {
     if (ship.in_safe_zone && outside) {
       if (App.safe_zone.locked || (ship.kills >= App.vars.big_whale)) {
         App.bounce_ship(ship, App.safe_zone)
-        return
+      }
+      else {
+        App.change_laser_type(ship, true, `single`)
       }
     }
   }

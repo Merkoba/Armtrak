@@ -98,8 +98,6 @@ App.intro_msg = (s) => {
 }
 
 App.show_intro = () => {
-  App.intro_msg(`Move with the arrow keys and shoot with spacebar`)
-  App.intro_msg(`Press and hold attack for a while to make a charged laser`)
   App.intro_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
   App.intro_msg(`Images can also be drag and dropped from your computer`)
   App.intro_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
@@ -112,6 +110,8 @@ App.show_intro = () => {
   App.intro_msg(`There are warps moving around the map that can be used or destroyed`)
   App.intro_msg(`The Safe Zone can be locked and unlocked with lasers`)
   App.intro_msg(`Press and hold Enter to self-destruct when you're low on health`)
+  App.intro_msg(`Press and hold attack for a while to make a charged laser`)
+  App.intro_msg(`Move with the arrow keys and shoot with spacebar`)
 }
 
 App.clear_chat_input = () => {
