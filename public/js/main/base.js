@@ -42,6 +42,7 @@ App.init = async () => {
   App.setup_focus()
   App.setup_upload()
   App.setup_name_change()
+  App.setup_credits()
   await App.setup_sheets()
   App.prepare_game()
 }

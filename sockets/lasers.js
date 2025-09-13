@@ -594,6 +594,7 @@ module.exports = (io, App) => {
   }
 
   App.reflect_laser = (thing, laser, amount = 1) => {
+    laser.hits += 1
     let laser_center_x = laser.x + (laser.width / 2)
     let laser_center_y = laser.y + (laser.height / 2)
     let thing_center_x = thing.x + (thing.width / 2)

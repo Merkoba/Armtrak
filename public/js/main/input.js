@@ -307,6 +307,12 @@ App.setup_name_change = () => {
   })
 }
 
+App.setup_credits = () => {
+  DOM.ev(`#credits`, `click`, () => {
+    App.show_credits()
+  })
+}
+
 App.scroll_to_bottom = () => {
   setTimeout(() => {
     let el = DOM.el(`#canvas_container`)

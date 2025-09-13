@@ -2,15 +2,10 @@ const SECOND = 1000
 const tps = (t) => 1000 / t
 const SIMULATION_DELAY = tps(60)
 const REGEN_DELAY = tps(1)
-const MAX_MAX_HEALTH = 200
-const HEALTH_UPGRADE_STEP = 10
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
 const REGEN_COOLDOWN = 2 * SECOND
 const REGEN_KILLS_LIMIT = 5
-const MAX_MAX_SPEED = 1.8
-const SPEED_UPGRADE_STEP = 0.05
-const RESPAWN_TIME = 5 * SECOND
 const SAFE_ZONE_LOCK = 250
 
 module.exports = (io, App) => {
@@ -154,110 +149,6 @@ module.exports = (io, App) => {
 
     // 4. Return the coordinates once a suitable point is found.
     return [x, y]
-  }
-
-  App.respawn = (ship) => {
-    ship.respawn = false
-    let delay = RESPAWN_TIME - (Date.now() - ship.killed_time)
-
-    if (delay < 0) {
-      delay = 0
-    }
-
-    setTimeout(function() {
-      ship.coords(App.get_random_coords())
-      ship.update_box()
-      ship.update_model()
-      App.change_laser_type(ship, false)
-      ship.visible = true
-      ship.spawn_time = Date.now()
-    }, delay)
-  }
-
-  App.ship_update = (socket, data) => {
-    let ship = socket.ak_ship
-    ship.up_arrow = data.up_arrow
-    ship.down_arrow = data.down_arrow
-    ship.left_arrow = data.left_arrow
-    ship.right_arrow = data.right_arrow
-    ship.space_press = data.space_press
-    ship.shift_press = data.shift_press
-    ship.boom_press = data.boom_press
-
-    if (ship.laser_charge_blocked) {
-      if (!ship.space_press) {
-        ship.laser_charge_blocked = false
-      }
-    }
-  }
-
-  App.upgrade = (ship, include_laser = true) => {
-    let nums = []
-
-    if (include_laser && !ship.skull) {
-      nums.push(1)
-    }
-
-    if (ship.max_health < MAX_MAX_HEALTH) {
-      nums.push(2)
-    }
-
-    if (ship.max_speed < MAX_MAX_SPEED) {
-      nums.push(3)
-    }
-
-    if (nums.length === 0) {
-      return false
-    }
-
-    let num = nums.sort(function(){return 0.5 - Math.random()})[0]
-
-    if (num === 1) {
-      App.change_laser_type(ship)
-    }
-    else if (num === 2) {
-      App.increase_max_health(ship)
-    }
-    else if (num === 3) {
-      App.increase_max_speed(ship)
-    }
-    else {
-      return false
-    }
-
-    return true
-  }
-
-  App.on_upgrade = (ship, what, announce) => {
-    ship.upgrades += 1
-    let socket = App.get_socket_by_username(ship.username)
-
-    if (socket && announce) {
-      socket.emit(`update`, {
-        type: `upgrade`,
-        ship: ship.to_obj(),
-        what,
-      })
-    }
-  }
-
-  App.increase_max_health = (ship) => {
-    if (ship.max_health >= MAX_MAX_HEALTH) {
-      return
-    }
-
-    ship.max_health += HEALTH_UPGRADE_STEP
-    App.on_upgrade(ship, `health`)
-  }
-
-  App.increase_max_speed = (ship) => {
-    if (ship.max_speed >= MAX_MAX_SPEED) {
-      return
-    }
-
-    ship.max_speed += SPEED_UPGRADE_STEP
-    ship.get_speed_level()
-    App.on_upgrade(ship, `speed`)
   }
 
   App.setup_safe_zone = () => {

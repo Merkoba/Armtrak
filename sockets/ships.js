@@ -19,6 +19,11 @@ const BOOST_LOCK = 5
 const BOOM_INC = 0.5
 const BOOM_ATTACK = 100
 const ROTATION_STEP = 3
+const MAX_MAX_HEALTH = 200
+const HEALTH_UPGRADE_STEP = 10
+const MAX_MAX_SPEED = 1.8
+const SPEED_UPGRADE_STEP = 0.05
+const RESPAWN_TIME = 5 * SECOND
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -525,6 +530,7 @@ module.exports = (io, App) => {
     ship.boom_charging = false
     ship.skull = false
     ship.get_speed_level()
+    App.change_laser_type(ship, false, `single`)
   }
 
   App.get_nearby_ships = (target_ship, threshold) => {
@@ -736,5 +742,108 @@ module.exports = (io, App) => {
   App.turn_right = (ship) => {
     ship.rotation += ROTATION_STEP
     ship.calc_velocities()
+  }
+
+  App.respawn = (ship) => {
+    ship.respawn = false
+    let delay = RESPAWN_TIME - (Date.now() - ship.killed_time)
+
+    if (delay < 0) {
+      delay = 0
+    }
+
+    setTimeout(function() {
+      ship.coords(App.get_random_coords())
+      ship.update_box()
+      ship.update_model()
+      ship.visible = true
+      ship.spawn_time = Date.now()
+    }, delay)
+  }
+
+  App.ship_update = (socket, data) => {
+    let ship = socket.ak_ship
+    ship.up_arrow = data.up_arrow
+    ship.down_arrow = data.down_arrow
+    ship.left_arrow = data.left_arrow
+    ship.right_arrow = data.right_arrow
+    ship.space_press = data.space_press
+    ship.shift_press = data.shift_press
+    ship.boom_press = data.boom_press
+
+    if (ship.laser_charge_blocked) {
+      if (!ship.space_press) {
+        ship.laser_charge_blocked = false
+      }
+    }
+  }
+
+  App.upgrade = (ship, include_laser = true) => {
+    let nums = []
+
+    if (include_laser && !ship.skull) {
+      nums.push(1)
+    }
+
+    if (ship.max_health < MAX_MAX_HEALTH) {
+      nums.push(2)
+    }
+
+    if (ship.max_speed < MAX_MAX_SPEED) {
+      nums.push(3)
+    }
+
+    if (nums.length === 0) {
+      return false
+    }
+
+    let num = nums.sort(function(){return 0.5 - Math.random()})[0]
+
+    if (num === 1) {
+      App.change_laser_type(ship)
+    }
+    else if (num === 2) {
+      App.increase_max_health(ship)
+    }
+    else if (num === 3) {
+      App.increase_max_speed(ship)
+    }
+    else {
+      return false
+    }
+
+    return true
+  }
+
+  App.on_upgrade = (ship, what, announce) => {
+    ship.upgrades += 1
+    let socket = App.get_socket_by_username(ship.username)
+
+    if (socket && announce) {
+      socket.emit(`update`, {
+        type: `upgrade`,
+        ship: ship.to_obj(),
+        what,
+      })
+    }
+  }
+
+  App.increase_max_health = (ship) => {
+    if (ship.max_health >= MAX_MAX_HEALTH) {
+      return
+    }
+
+    ship.max_health += HEALTH_UPGRADE_STEP
+    App.on_upgrade(ship, `health`)
+  }
+
+  App.increase_max_speed = (ship) => {
+    if (ship.max_speed >= MAX_MAX_SPEED) {
+      return
+    }
+
+    ship.max_speed += SPEED_UPGRADE_STEP
+    ship.get_speed_level()
+    App.on_upgrade(ship, `speed`)
   }
 }

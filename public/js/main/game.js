@@ -188,3 +188,16 @@ App.on_crash = (data) => {
 App.name_change = (data) => {
   App.chat_msg(`🧑‍✈️ ${data.old_username} is now known as ${data.username}`)
 }
+
+App.show_credits = () => {
+  if (!App.msg_credits) {
+    App.msg_credits = Msg.factory({
+      class: `blue`,
+    })
+
+    let s = `Developed by Merkoba / madprops.<br>Initial version in 2015. Big improvements in 2025.<br>Lots of feedback from whale the playtester, su, lolcat, and others.`
+    App.msg_credits.set(s)
+  }
+
+  App.msg_credits.show()
+}
