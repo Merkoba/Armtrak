@@ -165,7 +165,7 @@ module.exports = (io, App) => {
         data.url = query
         // Use filename from URL as title if present; otherwise default
         let last = u.pathname.split(`/`).pop()
-        data.title = (last && last.length > 0) ? decodeURIComponent(last) : (data.title || `Image`)
+        data.title = last && (last.length > 0) ? decodeURIComponent(last) : data.title || `Image`
       }
       catch (e) {
         // Fallbacks if URL parsing fails
@@ -304,7 +304,7 @@ module.exports = (io, App) => {
               if (video.id && video.snippet && video.snippet.title) {
                 callback({
                   success: true,
-                  id: (typeof video.id === `string`) ? video.id : (video.id.videoId || queryOrOpts.id),
+                  id: typeof video.id === `string` ? video.id : video.id.videoId || opts.id,
                   title: video.snippet.title,
                 })
               }
@@ -315,20 +315,18 @@ module.exports = (io, App) => {
                 })
               }
             }
+            else if (video.id && video.id.videoId) {
+              callback({
+                success: true,
+                id: video.id.videoId,
+                title: video.snippet.title,
+              })
+            }
             else {
-              if (video.id && video.id.videoId) {
-                callback({
-                  success: true,
-                  id: video.id.videoId,
-                  title: video.snippet.title,
-                })
-              }
-              else {
-                callback({
-                  success: false,
-                  message: `No valid video found`,
-                })
-              }
+              callback({
+                success: false,
+                message: `No valid video found`,
+              })
             }
           }
           else {
