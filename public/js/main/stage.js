@@ -6,6 +6,9 @@ App.create_stage = () => {
   let star_small_radius_min = 1
   let star_small_radius_var = 2
 
+  App.stage.canvas.width = 500
+  App.stage.canvas.height = 375
+
   App.star_layer = new createjs.Container()
   App.image_layer = new createjs.Container()
   App.zone_layer = new createjs.Container()
@@ -14,6 +17,8 @@ App.create_stage = () => {
   App.ship_layer = new createjs.Container()
   App.laser_layer = new createjs.Container()
   App.explosion_layer = new createjs.Container()
+
+  App.image_layer.alpha = App.vars.image_opacity
 
   App.stage.addChild(
     App.star_layer,
@@ -50,9 +55,6 @@ App.create_stage = () => {
         Math.random() * 360, // rotation of the star
       )
   }
-
-  App.stage.canvas.width = 500
-  App.stage.canvas.height = 375
 
   App.warp_markers = new createjs.Shape()
   App.warp_layer_fill.addChild(App.warp_markers)
