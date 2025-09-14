@@ -31,5 +31,5 @@
     "bounce_push": 4,
     "boom_distance": 50,
     "skull_kills": 10,
-    "image_opacity": 1
+    "images_opacity": 30
 }

@@ -323,10 +323,14 @@ App.setup_credits = () => {
 }
 
 App.setup_opacity = () => {
-  DOM.ev(`#opacity`, `click`, (e) => {
-    let opacity = parseInt(e.target.value) / 100
+  let el = DOM.el(`#opacity`)
+
+  DOM.ev(el, `click`, (e) => {
+    let opacity = parseInt(e.target.value)
     App.change_images_opacity(opacity)
   })
+
+  el.value = App.vars.images_opacity
 }
 
 App.setup_selects = () => {
