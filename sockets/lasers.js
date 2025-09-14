@@ -601,38 +601,38 @@ module.exports = (io, App) => {
     // Axis-aligned bounce off a square warp (centered at warp.x/warp.y)
     // Reflect velocity against the nearest face and push the laser just
     // outside so it won't remain inside on the next tick.
-    const half = warp.width / 2
-    const xMin = warp.x - half
-    const xMax = warp.x + half
-    const yMin = warp.y - half
-    const yMax = warp.y + half
+    let half = warp.width / 2
+    let xMin = warp.x - half
+    let xMax = warp.x + half
+    let yMin = warp.y - half
+    let yMax = warp.y + half
 
     // Distances to each face from current laser position
-    const dLeft = Math.abs(laser.x - xMin)
-    const dRight = Math.abs(xMax - laser.x)
-    const dTop = Math.abs(laser.y - yMin)
-    const dBottom = Math.abs(yMax - laser.y)
+    let dLeft = Math.abs(laser.x - xMin)
+    let dRight = Math.abs(xMax - laser.x)
+    let dTop = Math.abs(laser.y - yMin)
+    let dBottom = Math.abs(yMax - laser.y)
 
-    const minD = Math.min(dLeft, dRight, dTop, dBottom)
-    const tol = 0.0001 // tiny tolerance for corner ties
-    const push = 2 // how far to push outside the face
+    let minD = Math.min(dLeft, dRight, dTop, dBottom)
+    let tol = 0.0001 // tiny tolerance for corner ties
+    let push = 2 // how far to push outside the face
 
     let flipX = false
     let flipY = false
 
     // Determine which face we hit (nearest penetration). If it's a corner
     // tie within tolerance, flip both components.
-    const nearVertical = (Math.abs(dLeft - minD) <= tol) || (Math.abs(dRight - minD) <= tol)
-    const nearHorizontal = (Math.abs(dTop - minD) <= tol) || (Math.abs(dBottom - minD) <= tol)
+    let near_vertical = (Math.abs(dLeft - minD) <= tol) || (Math.abs(dRight - minD) <= tol)
+    let near_horizontal = (Math.abs(dTop - minD) <= tol) || (Math.abs(dBottom - minD) <= tol)
 
-    if (nearVertical && nearHorizontal) {
+    if (near_vertical && near_horizontal) {
       // Corner bounce: flip both and snap outside diagonally
       flipX = true
       flipY = true
       laser.x = (laser.x < warp.x) ? (xMin - push) : (xMax + push)
       laser.y = (laser.y < warp.y) ? (yMin - push) : (yMax + push)
     }
-    else if (nearVertical) {
+    else if (near_vertical) {
       // Left or right face
       flipX = true
       if (Math.abs(dLeft - minD) <= tol) {
@@ -663,8 +663,8 @@ module.exports = (io, App) => {
 
     // Update rotation to match new velocity vector, with 0°=north, 90°=east
     // Map (vx, vy) to this compass-style angle (y+ is down):
-    const angleDeg = (Math.atan2(laser.vx, -laser.vy) * 180 / Math.PI + 360) % 360
-    laser.rotation = angleDeg
+    let angle_deg = (Math.atan2(laser.vx, -laser.vy) * 180 / Math.PI + 360) % 360
+    laser.rotation = angle_deg
 
     // Optional tiny nudge along the new direction for visual separation
     // without relying only on the normal push.
