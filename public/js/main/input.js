@@ -90,6 +90,7 @@ App.activate_key_detection = () => {
 
   DOM.ev(document, `keyup`, (e) => {
     if (!App.started) {
+      App.reset_arrows()
       return
     }
 

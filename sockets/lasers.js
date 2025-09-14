@@ -18,7 +18,7 @@ module.exports = (io, App) => {
       },
       skull: {
         lock: 400,
-        damage: 90,
+        damage: 80,
         speed: 4,
         max_distance: 120,
         width: 32,
@@ -264,8 +264,9 @@ module.exports = (io, App) => {
 
         if (ship_hit) {
           if (laser.distance >= LASER_MIN_DISTANCE) {
-            App.on_laser_hit(laser, ship_hit);
-            [i, ii] = App.remove_laser(i, ii)
+            if (App.on_laser_hit(laser, ship_hit)) {
+              [i, ii] = App.remove_laser(i, ii)
+            }
           }
 
           continue
@@ -275,7 +276,7 @@ module.exports = (io, App) => {
 
         if (warp) {
           if (warp.health === 0) {
-            App.reflect_laser(warp, laser)
+            App.reflect_warp_laser(warp, laser)
           }
           else {
             App.on_warp_hit(laser, warp);
@@ -596,8 +597,9 @@ module.exports = (io, App) => {
     App.send_lasers(ship, lasers)
   }
 
-  App.reflect_laser = (thing, laser, amount = 1) => {
+  App.reflect_warp_laser = (thing, laser, amount = 1) => {
     laser.hits += 1
+
     let laser_center_x = laser.x + (laser.width / 2)
     let laser_center_y = laser.y + (laser.height / 2)
     let thing_center_x = thing.x + (thing.width / 2)
@@ -637,6 +639,29 @@ module.exports = (io, App) => {
     laser.rotation = (new_rotation + 360) % 360
 
     // Move the laser out of the object to prevent it from getting stuck
+    laser.movetimes(amount, 2)
+  }
+
+  App.reflect_laser = (ship, laser, amount = 1) => {
+    if (laser.y < ship.y) {
+      if (laser.x < ship.x) {
+        laser.rotation = App.random_int(180, 270)
+      }
+      else {
+        laser.rotation = App.random_int(90, 180)
+      }
+    }
+    else if (laser.x < ship.x) {
+      laser.rotation = App.random_int(270, 360)
+    }
+    else {
+      laser.rotation = App.random_int(0, 90)
+    }
+
+    let velocities = App.get_vector_velocities(laser)
+    laser.vx = velocities[0]
+    laser.vy = velocities[1]
+
     laser.movetimes(amount)
   }
 
@@ -665,12 +690,18 @@ module.exports = (io, App) => {
   }
 
   App.on_laser_hit = (laser, ship) => {
-    let can_reflect = (ship.boost > 0) && (App.random_int(1, 2) === 2)
+    if (ship !== laser.ship) {
+      laser.hits += 1
+    }
+
+    let can_reflect = ship.boost && (App.random_int(1, 2) === 2)
 
     if (can_reflect) {
       App.reflect_laser(ship, laser)
+      return false
     }
-    else if (laser.type === `bomb`) {
+
+    if (laser.type === `bomb`) {
       App.explode_laser(laser)
     }
     else {
@@ -690,9 +721,7 @@ module.exports = (io, App) => {
       })
     }
 
-    if (ship !== laser.ship) {
-      laser.hits += 1
-    }
+    return true
   }
 
   App.explode_laser = (laser) => {
