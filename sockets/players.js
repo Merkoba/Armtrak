@@ -40,7 +40,7 @@ module.exports = (io, App) => {
     let session = socket.request.session
     let username = App.clean_username(data.username)
 
-    if (!username || (username.length > App.max_username_length)) {
+    if (!username || (username.length > App.vars.max_username_length)) {
       socket.disconnect()
       return
     }

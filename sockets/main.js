@@ -7,7 +7,6 @@ module.exports = (io, App) => {
   App.image_instance = ``
   App.image_scraper = ``
   App.scores = []
-  App.max_username_length = 28
 
   let sockets_dir = path.join(__dirname, `../sockets`)
   let priority = [`thing.js`]

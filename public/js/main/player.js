@@ -14,7 +14,7 @@ App.prompt_username = (retry = true) => {
     let uname = App.config.username || ``
     let username = App.clean_username(prompt(`Pick Your Name`, uname))
 
-    if (username && (username.length <= App.max_username_length)) {
+    if (username && (username.length <= App.vars.max_username_length)) {
       return username
     }
 

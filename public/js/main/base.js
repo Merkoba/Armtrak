@@ -13,7 +13,6 @@ App.enemy_lasers = []
 App.last_fired = Date.now()
 App.ships = []
 App.images = []
-App.max_username_length = 28
 App.dot_radius = 45
 App.dot_radius_small = 28
 App.label_size = 8

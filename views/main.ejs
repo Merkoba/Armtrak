@@ -80,7 +80,7 @@
 
 						<div class="sep">|</div>
 
-						<select id="models">
+						<select id="models" class="select">
 							<option value="random">Random</option>
 
 							<% for (let i = 1; i <= num_models; i++) { %>
@@ -90,7 +90,7 @@
 
 						<div class="sep">|</div>
 
-						<select id="views">
+						<select id="views" class="select">
 							<option value="full">Full View</option>
 							<option value="map">Map View</option>
 							<option value="minimap">Minimap</option>
@@ -98,7 +98,7 @@
 
 						<div class="sep">|</div>
 
-						<select id="opacity">
+						<select id="opacity" class="select">
 							<% for (let i = 100; i >= 10; i -= 10) { %>
 								<option value="<%= i %>"><%= i %>% img</option>
 							<% } %>
