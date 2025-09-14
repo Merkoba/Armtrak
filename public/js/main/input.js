@@ -24,11 +24,6 @@ App.activate_key_detection = () => {
       return
     }
 
-    if (App.empty_input()) {
-      input.blur()
-      App.focus_canvas()
-    }
-
     let focused = input === document.activeElement
     let enabled = App.empty_input() || !focused
     App.unselect_text()
