@@ -21,8 +21,8 @@ body, html {
 	flex-shrink: 0;
 	display: flex;
 	flex-direction: row;
-	padding-top: 0.5rem;
-	padding-bottom: 0.8rem;
+	padding-top: 0.35rem;
+	padding-bottom: 0.6rem;
 	font-size: 1rem;
 }
 
@@ -251,7 +251,6 @@ iframe {
 
 #about {
 	color: white;
-	text-shadow: 1px 1px black;
 	flex-grow: 0;
 	flex-shrink: 0;
 	padding-right: 1rem;

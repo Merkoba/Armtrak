@@ -26,6 +26,7 @@ App.on_join = (data) => {
   App.do_game_update()
   App.do_stage_update()
   App.do_move_update()
+  App.update_name()
   App.start_safe_zone_loop()
 
   setTimeout(() => {
@@ -194,7 +195,7 @@ App.show_credits = () => {
       class: `blue`,
     })
 
-    let s = `Developed by Merkoba / madprops<br>Initial version in 2015. Big improvements in 2025.<br>Lots of feedback and suggestions from whale the playtester. Also su, lolcat, ai, and others.`
+    let s = `Developed by Merkoba / madprops<br>Initial version in 2015. Big improvements in 2025.<br>Lots of feedback and suggestions from whale the playtester.<br>Also su, lolcat, ai, and others.`
     App.msg_credits.set(s)
   }
 

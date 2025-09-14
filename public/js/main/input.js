@@ -314,13 +314,13 @@ App.setup_upload = () => {
 }
 
 App.setup_name_change = () => {
-  DOM.ev(`#name_change`, `click`, () => {
+  DOM.ev(`#name`, `click`, () => {
     App.change_name()
   })
 }
 
 App.setup_credits = () => {
-  DOM.ev(`#credits`, `click`, () => {
+  DOM.ev(`#about`, `click`, () => {
     App.show_credits()
   })
 }

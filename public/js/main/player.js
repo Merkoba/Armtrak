@@ -9,7 +9,7 @@ App.get_username = () => {
   App.socket.emit(`add_user`, {username: App.ship.username, model})
 }
 
-App.prompt_username = () => {
+App.prompt_username = (retry = true) => {
   for (let i = 0; i < 999; i++) {
     let uname = App.config.username || ``
     let username = App.clean_username(prompt(`Pick Your Name`, uname))
@@ -17,11 +17,15 @@ App.prompt_username = () => {
     if (username && (username.length <= App.max_username_length)) {
       return username
     }
+
+    if (!retry) {
+      break
+    }
   }
 }
 
 App.change_name = () => {
-  let username = App.prompt_username()
+  let username = App.prompt_username(false)
 
   if (!username || (username === App.ship.username)) {
     return
@@ -29,6 +33,7 @@ App.change_name = () => {
 
   App.config.username = username
   App.save_config()
+  App.update_name()
   App.socket.emit(`change_name`, {username})
 }
 
@@ -99,4 +104,8 @@ App.my_thing = (thing) => {
   }
 
   return thing.username === App.ship.username
+}
+
+App.update_name = () => {
+  DOM.el(`#name`).textContent = App.ship.username
 }
