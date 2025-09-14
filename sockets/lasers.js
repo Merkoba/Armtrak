@@ -629,8 +629,8 @@ module.exports = (io, App) => {
       // Corner bounce: flip both and snap outside diagonally
       flipX = true
       flipY = true
-      laser.x = (laser.x < warp.x) ? (xMin - push) : (xMax + push)
-      laser.y = (laser.y < warp.y) ? (yMin - push) : (yMax + push)
+      laser.x = laser.x < warp.x ? xMin - push : xMax + push
+      laser.y = laser.y < warp.y ? yMin - push : yMax + push
     }
     else if (near_vertical) {
       // Left or right face
@@ -657,6 +657,7 @@ module.exports = (io, App) => {
     if (flipX) {
       laser.vx = -laser.vx
     }
+
     if (flipY) {
       laser.vy = -laser.vy
     }
@@ -668,7 +669,7 @@ module.exports = (io, App) => {
 
     // Optional tiny nudge along the new direction for visual separation
     // without relying only on the normal push.
-    if (typeof laser.movetimes === 'function') {
+    if (typeof laser.movetimes === `function`) {
       laser.movetimes(1)
     }
   }
