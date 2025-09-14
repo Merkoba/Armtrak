@@ -197,15 +197,6 @@ App.check_yt_command = (msg) => {
       return true
     }
   }
-  else {
-    let expr = /(youtu\.be\/|[?&]v=)([^&]+)/
-    let result = msg.match(expr)
-
-    if (result) {
-      App.play_yt(result[2])
-      return true
-    }
-  }
 
   return false
 }

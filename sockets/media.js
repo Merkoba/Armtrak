@@ -7,6 +7,34 @@ module.exports = (io, App) => {
   App.max_media_level = 3
   App.media_level = 0
 
+  App.get_youtube_id = (url) => {
+    // Handle youtu.be URLs
+    if (url.includes(`youtu.be/`)) {
+      const match = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/)
+      return match ? match[1] : null
+    }
+
+    // Handle youtube.com URLs
+    if (url.includes(`youtube.com/watch`)) {
+      const match = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/)
+      return match ? match[1] : null
+    }
+
+    // Handle youtube.com/embed URLs
+    if (url.includes(`youtube.com/embed/`)) {
+      const match = url.match(/embed\/([a-zA-Z0-9_-]{11})/)
+      return match ? match[1] : null
+    }
+
+    // Handle youtube.com/shorts URLs
+    if (url.includes(`youtube.com/shorts/`)) {
+      const match = url.match(/shorts\/([a-zA-Z0-9_-]{11})/)
+      return match ? match[1] : null
+    }
+
+    return null
+  }
+
   setInterval(() => {
     if (App.media_level > 0) {
       App.media_level -= 1
@@ -47,7 +75,62 @@ module.exports = (io, App) => {
       return
     }
 
+    function use_obj(obj) {
+      io.sockets.emit(`update`, obj)
+      App.write_file(`youtube`, JSON.stringify(obj), false)
+      App.youtube = obj
+    }
+
     App.media_level += 1
+
+    // If video_id provided directly, prefer that
+    if (data.video_id) {
+      App.perform_youtube_search({id: data.video_id}, (result) => {
+        if (result.success) {
+          use_obj({
+            type: `youtube_result`,
+            id: result.id,
+            title: result.title,
+            username: socket.ak_ship.username,
+            date: Date.now(),
+          })
+        }
+        else {
+          App.search_error(socket)
+        }
+      })
+      return
+    }
+
+    if (data.query.includes(`youtube`) || data.query.includes(`youtu.be`)) {
+      let video_id = App.get_youtube_id(data.query)
+
+      if (video_id) {
+        // If we have an ID, try to fetch the title via API
+        App.perform_youtube_search({id: video_id}, (result) => {
+          if (result.success) {
+            use_obj({
+              type: `youtube_result`,
+              id: video_id,
+              title: result.title,
+              username: socket.ak_ship.username,
+              date: Date.now(),
+            })
+          }
+          else {
+            // Fallback to default title if API lookup fails
+            use_obj({
+              type: `youtube_result`,
+              id: video_id,
+              title: `YouTube Video`,
+              username: socket.ak_ship.username,
+              date: Date.now(),
+            })
+          }
+        })
+        return
+      }
+    }
 
     App.perform_youtube_search(data.query, (result) => {
       if (result.success) {
@@ -59,9 +142,7 @@ module.exports = (io, App) => {
           date: Date.now(),
         }
 
-        io.sockets.emit(`update`, obj)
-        App.write_file(`youtube`, JSON.stringify(obj), false)
-        App.youtube = obj
+        use_obj(obj)
       }
       else {
         App.search_error(socket)
@@ -141,7 +222,7 @@ module.exports = (io, App) => {
     return ans
   }
 
-  App.perform_youtube_search = (query, callback) => {
+  App.perform_youtube_search = (opts, callback) => {
     App.read_file(`youtube_key`)
 
     if (!App.youtube_key) {
@@ -156,15 +237,31 @@ module.exports = (io, App) => {
     let https = require(`https`)
     let query_string = require(`querystring`)
 
-    let params = query_string.stringify({
-      part: `snippet`,
-      type: `video`,
-      q: query,
-      key: App.youtube_key,
-      maxResults: 1,
-    })
+    // Support both text query and lookup by specific video ID
+    let is_id_lookup = (typeof opts === `object`) && opts && opts.id
 
-    let url = `https://www.googleapis.com/youtube/v3/search?${params}`
+    let url
+
+    if (is_id_lookup) {
+      // Use Videos API to fetch snippet (title) by ID
+      let params = query_string.stringify({
+        part: `snippet`,
+        id: opts.id,
+        key: App.youtube_key,
+        maxResults: 1,
+      })
+      url = `https://www.googleapis.com/youtube/v3/videos?${params}`
+    }
+    else {
+      let params = query_string.stringify({
+        part: `snippet`,
+        type: `video`,
+        q: opts,
+        key: App.youtube_key,
+        maxResults: 1,
+      })
+      url = `https://www.googleapis.com/youtube/v3/search?${params}`
+    }
 
     https.get(url, (res) => {
       let data = ``
@@ -180,18 +277,36 @@ module.exports = (io, App) => {
           if (response && response.items && (response.items.length > 0)) {
             let video = response.items[0]
 
-            if (video.id && video.id.videoId) {
-              callback({
-                success: true,
-                id: video.id.videoId,
-                title: video.snippet.title,
-              })
+            if (is_id_lookup) {
+              // videos.list returns items with id as the string id and snippet
+              if (video.id && video.snippet && video.snippet.title) {
+                callback({
+                  success: true,
+                  id: (typeof video.id === `string`) ? video.id : (video.id.videoId || queryOrOpts.id),
+                  title: video.snippet.title,
+                })
+              }
+              else {
+                callback({
+                  success: false,
+                  message: `No video found for ID`,
+                })
+              }
             }
             else {
-              callback({
-                success: false,
-                message: `No valid video found`,
-              })
+              if (video.id && video.id.videoId) {
+                callback({
+                  success: true,
+                  id: video.id.videoId,
+                  title: video.snippet.title,
+                })
+              }
+              else {
+                callback({
+                  success: false,
+                  message: `No valid video found`,
+                })
+              }
             }
           }
           else {
