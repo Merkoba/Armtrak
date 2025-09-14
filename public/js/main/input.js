@@ -20,16 +20,20 @@ App.activate_key_detection = () => {
     let input = DOM.el(`#chat_input`)
     App.laser_fire_down = false
 
-    if (e.repeat) {
-      return
-    }
-
     let focused = input === document.activeElement
     let enabled = App.empty_input() || !focused
     App.unselect_text()
 
     if (enabled && (input.value.trim() === ``)) {
       input.value = ``
+    }
+
+    if (!input.value && (e.key === ` `)) {
+      e.preventDefault()
+    }
+
+    if (e.repeat) {
+      return
     }
 
     if (e.key === `Enter`) {
