@@ -28,6 +28,10 @@ App.activate_key_detection = () => {
     let enabled = App.empty_input() || !focused
     App.unselect_text()
 
+    if (enabled && (input.value.trim() === ``)) {
+      input.value = ``
+    }
+
     if (e.key === `Enter`) {
       if (enabled) {
         App.boom_press = true
@@ -325,7 +329,7 @@ App.setup_opacity = () => {
     App.change_images_opacity(opacity)
   })
 
-  el.value = App.vars.images_opacity
+  el.value = App.config.opacity || App.vars.images_opacity
 }
 
 App.setup_selects = () => {

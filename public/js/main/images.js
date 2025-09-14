@@ -333,5 +333,7 @@ App.hide_image_viewer = () => {
 }
 
 App.change_images_opacity = (opacity) => {
-  App.image_layer.alpha = opacity / 100
+  App.config.opacity = opacity
+  App.image_layer.alpha = App.config.opacity / 100
+  App.save_config()
 }

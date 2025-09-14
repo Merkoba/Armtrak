@@ -75,7 +75,8 @@ App.create_stage = () => {
   App.stage.regY = 0
 
   App.add_to_stage(star_field, `star`)
-  App.change_images_opacity(App.vars.images_opacity)
+  let opacity = App.config.opacity || App.vars.images_opacity
+  App.change_images_opacity(opacity)
 }
 
 App.update_stage = () => {
