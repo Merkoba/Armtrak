@@ -5,14 +5,14 @@ App.setup_stats = () => {
   function handle_tick() {
     frame_count += 1
 
-    let currentTime = createjs.Ticker.getTime()
-    let timeElapsed = currentTime - last_time
+    let current_time = createjs.Ticker.getTime()
+    let time_elapsed = current_time - last_time
 
-    if (timeElapsed >= 1000) {
+    if (time_elapsed >= 1000) {
       App.fps = frame_count
 
       frame_count = 0
-      last_time = currentTime
+      last_time = current_time
     }
   }
 
@@ -91,9 +91,17 @@ App.show_ship_stats = () => {
 
   for (let ship of App.ships) {
     let item = DOM.create(`div`, `ship_stats_item`, `ship`)
+    let icon
+
+    if (ship.skull) {
+      icon = `💀`
+    }
+    else {
+      icon = `🚀`
+    }
 
     let uname_el = DOM.create(`div`, `ship_stats_uname`)
-    uname_el.textContent = `🚀 ${ship.username}`
+    uname_el.textContent = `${icon} ${ship.username}`
 
     let info_el = DOM.create(`div`, `ship_stats_info`)
     let hit_rate = App.get_hit_rate(ship, false)
