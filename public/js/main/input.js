@@ -333,6 +333,7 @@ App.setup_selects = () => {
   DOM.ev(document, `change`, (e) => {
     if (e.target.tagName === `SELECT`) {
       e.target.blur()
+      App.focus_canvas()
     }
   })
 }
