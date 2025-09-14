@@ -156,7 +156,29 @@ module.exports = (io, App) => {
     }
 
     App.media_level += 1
-    let ans = await App.perform_image_search(data.query)
+    let query = (data.query || ``).trim()
+
+    // If the query is a URL, bypass search and directly download it
+    if (query.startsWith(`http://`) || query.startsWith(`https://`)) {
+      try {
+        let u = new URL(query)
+        data.url = query
+        // Use filename from URL as title if present; otherwise default
+        let last = u.pathname.split(`/`).pop()
+        data.title = (last && last.length > 0) ? decodeURIComponent(last) : (data.title || `Image`)
+      }
+      catch (e) {
+        // Fallbacks if URL parsing fails
+        data.url = query
+        data.title = data.title || `Image`
+      }
+
+      data.username = socket.ak_ship.username
+      App.image_worker.postMessage({type: `download`, data})
+      return
+    }
+
+    let ans = await App.perform_image_search(query)
 
     if (ans) {
       data.url = ans.url
