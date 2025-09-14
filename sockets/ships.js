@@ -540,6 +540,7 @@ module.exports = (io, App) => {
     ship.respawn = true
     ship.boom_charging = false
     ship.skull = false
+    ship.reset_arrows(true)
     ship.get_speed_level()
     App.change_laser_type(ship, false, `single`)
   }
