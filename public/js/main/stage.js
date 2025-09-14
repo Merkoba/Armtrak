@@ -79,6 +79,10 @@ App.create_stage = () => {
 }
 
 App.update_stage = () => {
+  if (App.config.view === `minimap`) {
+    return
+  }
+
   App.stage.update()
 }
 

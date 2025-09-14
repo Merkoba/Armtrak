@@ -276,7 +276,7 @@ module.exports = (io, App) => {
 
         if (warp) {
           if (warp.health === 0) {
-            App.reflect_warp_laser(warp, laser)
+            App.bounce_from_warp(warp, laser)
           }
           else {
             App.on_warp_hit(laser, warp);
@@ -597,49 +597,80 @@ module.exports = (io, App) => {
     App.send_lasers(ship, lasers)
   }
 
-  App.reflect_warp_laser = (thing, laser, amount = 1) => {
-    laser.hits += 1
+  App.bounce_from_warp = (warp, laser) => {
+    // Axis-aligned bounce off a square warp (centered at warp.x/warp.y)
+    // Reflect velocity against the nearest face and push the laser just
+    // outside so it won't remain inside on the next tick.
+    const half = warp.width / 2
+    const xMin = warp.x - half
+    const xMax = warp.x + half
+    const yMin = warp.y - half
+    const yMax = warp.y + half
 
-    let laser_center_x = laser.x + (laser.width / 2)
-    let laser_center_y = laser.y + (laser.height / 2)
-    let thing_center_x = thing.x + (thing.width / 2)
-    let thing_center_y = thing.y + (thing.height / 2)
+    // Distances to each face from current laser position
+    const dLeft = Math.abs(laser.x - xMin)
+    const dRight = Math.abs(xMax - laser.x)
+    const dTop = Math.abs(laser.y - yMin)
+    const dBottom = Math.abs(yMax - laser.y)
 
-    let dx = laser_center_x - thing_center_x
-    let dy = laser_center_y - thing_center_y
+    const minD = Math.min(dLeft, dRight, dTop, dBottom)
+    const tol = 0.0001 // tiny tolerance for corner ties
+    const push = 2 // how far to push outside the face
 
-    let combined_half_width = (laser.width / 2) + (thing.width / 2)
-    let combined_half_height = (laser.height / 2) + (thing.height / 2)
+    let flipX = false
+    let flipY = false
 
-    let overlap_x = combined_half_width - Math.abs(dx)
-    let overlap_y = combined_half_height - Math.abs(dy)
+    // Determine which face we hit (nearest penetration). If it's a corner
+    // tie within tolerance, flip both components.
+    const nearVertical = (Math.abs(dLeft - minD) <= tol) || (Math.abs(dRight - minD) <= tol)
+    const nearHorizontal = (Math.abs(dTop - minD) <= tol) || (Math.abs(dBottom - minD) <= tol)
 
-    let normal_x = 0
-    let normal_y = 0
-
-    // Determine the surface normal vector based on the shallowest axis of collision
-
-    if (overlap_x < overlap_y) {
-      // Horizontal collision (left/right sides)
-      normal_x = dx > 0 ? 1 : -1
+    if (nearVertical && nearHorizontal) {
+      // Corner bounce: flip both and snap outside diagonally
+      flipX = true
+      flipY = true
+      laser.x = (laser.x < warp.x) ? (xMin - push) : (xMax + push)
+      laser.y = (laser.y < warp.y) ? (yMin - push) : (yMax + push)
     }
-
+    else if (nearVertical) {
+      // Left or right face
+      flipX = true
+      if (Math.abs(dLeft - minD) <= tol) {
+        laser.x = xMin - push
+      }
+      else {
+        laser.x = xMax + push
+      }
+    }
     else {
-      // Vertical collision (top/bottom sides)
-      normal_y = dy > 0 ? 1 : -1
+      // Top or bottom face
+      flipY = true
+      if (Math.abs(dTop - minD) <= tol) {
+        laser.y = yMin - push
+      }
+      else {
+        laser.y = yMax + push
+      }
     }
 
-    // Use the vector reflection formula: v_reflected = v - 2 * dot(v, n) * n
-    let dot_product = (laser.vx * normal_x) + (laser.vy * normal_y)
-    laser.vx = laser.vx - (2 * dot_product * normal_x)
-    laser.vy = laser.vy - (2 * dot_product * normal_y)
+    // Reflect velocity components
+    if (flipX) {
+      laser.vx = -laser.vx
+    }
+    if (flipY) {
+      laser.vy = -laser.vy
+    }
 
-    // Update rotation to match the new velocity direction
-    let new_rotation = (Math.atan2(laser.vy, laser.vx) * (180 / Math.PI)) + 90
-    laser.rotation = (new_rotation + 360) % 360
+    // Update rotation to match new velocity vector, with 0°=north, 90°=east
+    // Map (vx, vy) to this compass-style angle (y+ is down):
+    const angleDeg = (Math.atan2(laser.vx, -laser.vy) * 180 / Math.PI + 360) % 360
+    laser.rotation = angleDeg
 
-    // Move the laser out of the object to prevent it from getting stuck
-    laser.movetimes(amount, 2)
+    // Optional tiny nudge along the new direction for visual separation
+    // without relying only on the normal push.
+    if (typeof laser.movetimes === 'function') {
+      laser.movetimes(1)
+    }
   }
 
   App.reflect_laser = (ship, laser, amount = 1) => {
