@@ -18,7 +18,9 @@ App.create_stage = () => {
   App.laser_layer = new createjs.Container()
   App.explosion_layer = new createjs.Container()
 
-  App.image_layer.alpha = App.vars.image_opacity
+  if (App.vars.image_opacity < 1) {
+    App.image_layer.alpha = App.vars.image_opacity
+  }
 
   App.stage.addChild(
     App.star_layer,

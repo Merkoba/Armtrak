@@ -331,3 +331,7 @@ App.image_viewer_next = () => {
 App.hide_image_viewer = () => {
   App.msg_image_viewer.close()
 }
+
+App.change_images_opacity = (opacity) => {
+  App.image_layer.alpha = opacity
+}

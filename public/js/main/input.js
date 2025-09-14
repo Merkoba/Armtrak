@@ -13,6 +13,10 @@ App.activate_key_detection = () => {
       return
     }
 
+    if (document.activeElement && (document.activeElement.tagName === `SELECT`)) {
+      return
+    }
+
     let input = DOM.el(`#chat_input`)
     App.laser_fire_down = false
 
@@ -91,6 +95,10 @@ App.activate_key_detection = () => {
   DOM.ev(document, `keyup`, (e) => {
     if (!App.started) {
       App.reset_arrows()
+      return
+    }
+
+    if (document.activeElement && (document.activeElement.tagName === `SELECT`)) {
       return
     }
 
@@ -311,6 +319,21 @@ App.setup_name_change = () => {
 App.setup_credits = () => {
   DOM.ev(`#credits`, `click`, () => {
     App.show_credits()
+  })
+}
+
+App.setup_opacity = () => {
+  DOM.ev(`#opacity`, `click`, (e) => {
+    let opacity = parseInt(e.target.value) / 100
+    App.change_images_opacity(opacity)
+  })
+}
+
+App.setup_selects = () => {
+  DOM.ev(document, `change`, (e) => {
+    if (e.target.tagName === `SELECT`) {
+      e.target.blur()
+    }
   })
 }
 

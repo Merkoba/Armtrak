@@ -199,7 +199,7 @@ module.exports = (io, App) => {
         this.calc_velocities()
         let vx = this.vx * App.vars.bounce_push
         let vy = this.vy * App.vars.bounce_push
-        this.movetimes(2, [vx, vy])
+        this.move([vx, vy])
         this.check_safe_zone()
       }
     }

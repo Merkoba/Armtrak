@@ -98,6 +98,14 @@
 
 						<div class="sep">|</div>
 
+						<select id="opacity">
+							<% for (let i = 100; i >= 10; i -= 10) { %>
+								<option value="<%= i %>"><%= i %>% Img</option>
+							<% } %>
+						</select>
+
+						<div class="sep">|</div>
+
 						<div id="name_change" class="btn">Name</div>
 
 						<div class="sep">|</div>
