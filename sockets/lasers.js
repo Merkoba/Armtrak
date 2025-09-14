@@ -69,8 +69,8 @@ module.exports = (io, App) => {
         damage: 12,
         speed: 4,
         max_distance: 100,
-        width: 72,
-        height: 72,
+        width: 32,
+        height: 32,
       },
       bomb: {
         lock: 600,
@@ -130,7 +130,7 @@ module.exports = (io, App) => {
       this.vy = 0
       this.changed = true
       this.ripple_counter = 0
-      this.ripple_amplitude = 1.48
+      this.ripple_amplitude = 0.9
       this.ripple_cycle = 48
       this.hits = 0
       this.slowdown = 0
@@ -190,7 +190,7 @@ module.exports = (io, App) => {
               let perp_vy = (vx / speed) * laser.ripple_amplitude
               let half_cycle = laser.ripple_cycle / 2
 
-              if (!laser.mode === 1) {
+              if (laser.mode === 1) {
                 if (laser.ripple_counter < half_cycle) {
                   final_vx = vx + perp_vx // Starts by adding
                   final_vy = vy + perp_vy
@@ -532,6 +532,31 @@ module.exports = (io, App) => {
       )
 
       laser.mode = 2
+      lasers.push(laser)
+
+      laser = new App.Laser(
+        `ripple`,
+        source,
+        ship,
+        ship.rotation,
+        x_2,
+        y_2,
+      )
+
+      laser.movetimes(6)
+      lasers.push(laser)
+
+      laser = new App.Laser(
+        `ripple`,
+        source,
+        ship,
+        ship.rotation,
+        x_3,
+        y_3,
+      )
+
+      laser.mode = 2
+      laser.movetimes(6)
       lasers.push(laser)
     }
     else if (laser_type === `bomb`) {
