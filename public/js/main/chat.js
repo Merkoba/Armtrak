@@ -7,13 +7,10 @@ App.send_to_chat = () => {
 }
 
 App.check_chat = (msg) => {
-  if (App.check_yt_command(msg)) {
+  if (App.check_img_command(msg)) {
     App.prev_cmd = msg
   }
-  else if (App.check_img_command(msg)) {
-    App.prev_cmd = msg
-  }
-  else if (App.check_image_url(msg)) {
+  else if (App.check_yt_command(msg)) {
     App.prev_cmd = msg
   }
   else if (App.check_prev_cmd(msg)) {

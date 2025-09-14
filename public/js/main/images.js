@@ -169,25 +169,6 @@ App.check_img_command = (msg) => {
   return false
 }
 
-App.check_image_url = (msg) => {
-  if (msg.indexOf(` `) === -1) {
-    if (/\.(jpe?g|png|gif|webp)$/i.test(msg)) {
-      for (let image of App.images) {
-        if (image.url === msg) {
-          return false
-        }
-      }
-
-      let [x, y] = App.get_ship_coords()
-      App.socket.emit(`image_url`, {url: msg, x, y})
-      App.uploading()
-      return true
-    }
-  }
-
-  return false
-}
-
 App.img_search = (q) => {
   let [x, y] = App.get_ship_coords()
   App.socket.emit(`image_search`, {query: q, x, y})

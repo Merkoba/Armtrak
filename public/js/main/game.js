@@ -194,7 +194,7 @@ App.show_credits = () => {
       class: `blue`,
     })
 
-    let s = `Developed by Merkoba / madprops.<br>Initial version in 2015. Big improvements in 2025.<br>Lots of feedback from whale the playtester, su, lolcat, and others.`
+    let s = `Developed by Merkoba / madprops.<br>Initial version in 2015. Big improvements in 2025.<br>Lots of feedback and suggestions from whale the playtester. Also su, lolcat, ai, and others.`
     App.msg_credits.set(s)
   }
 
