@@ -221,7 +221,7 @@ App.setup_minimap_drag = () => {
     }
   })
 
-  DOM.ev(minimap, `mousedown`, (e) => {
+  DOM.ev(minimap, `auxclick`, (e) => {
     if (e.button === 1) {
       App.reset_stage()
     }
