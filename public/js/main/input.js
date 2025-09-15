@@ -323,9 +323,11 @@ App.setup_upload = () => {
         if (App.file_picker.files.length === 0) {
           App.hide_canvas_cursor()
         }
+
         window.removeEventListener(`focus`, focus_handler)
       }, 200)
     }
+
     window.addEventListener(`focus`, focus_handler)
     App.file_picker.click()
   })

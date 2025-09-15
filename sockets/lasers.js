@@ -13,7 +13,7 @@ module.exports = (io, App) => {
     static types = {
       charge: {
         lock: 600,
-        damage: 100,
+        damage: 80,
         speed: 4,
         max_distance: 120,
         width: MID_LASER,
