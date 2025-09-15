@@ -1,4 +1,3 @@
-const ZOOM_STEP = 35
 const DRAG_LOCK = 1 * 1250
 
 App.create_stage = () => {
@@ -401,7 +400,7 @@ App.stage_zoom = (e) => {
   let width = App.stage.canvas.width
   let height = App.stage.canvas.height
   let aspect_ratio = width / height
-  let step = ZOOM_STEP
+  let step = App.vars.zoom_step
 
   let new_width
 

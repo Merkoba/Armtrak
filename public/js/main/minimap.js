@@ -228,29 +228,6 @@ App.setup_minimap_drag = () => {
   })
 
   DOM.ev(minimap, `wheel`, (e) => {
-    let direction = e.deltaY > 0 ? `down` : `up`
-
-    let width = App.stage.canvas.width
-    let height = App.stage.canvas.height
-    let aspect_ratio = width / height
-    let step = ZOOM_STEP
-
-    let new_width
-
-    if (direction === `up`) {
-      new_width = Math.max(step, width - step)
-    }
-    else if (direction === `down`) {
-      new_width = width + step
-    }
-
-    let new_height = Math.round(new_width / aspect_ratio)
-
-    if ((new_width < 100) || (new_width > 1000)) {
-      return
-    }
-
-    App.stage.canvas.width = new_width
-    App.stage.canvas.height = new_height
+    App.stage_zoom(e)
   })
 }
