@@ -19,6 +19,7 @@ const BOOST_LOCK = 5
 const BOOM_INC = 0.5
 const BOOM_ATTACK = 100
 const ROTATION_STEP = 3
+const ROTATION_STEP_MOVING = 4
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
 const MAX_MAX_SPEED = 1.8
@@ -747,12 +748,24 @@ module.exports = (io, App) => {
   }
 
   App.turn_left = (ship) => {
-    ship.rotation -= ROTATION_STEP
+    if (ship.speed) {
+      ship.rotation -= ROTATION_STEP_MOVING
+    }
+    else {
+      ship.rotation -= ROTATION_STEP
+    }
+
     ship.calc_velocities()
   }
 
   App.turn_right = (ship) => {
-    ship.rotation += ROTATION_STEP
+    if (ship.speed) {
+      ship.rotation += ROTATION_STEP_MOVING
+    }
+    else {
+      ship.rotation += ROTATION_STEP
+    }
+
     ship.calc_velocities()
   }
 

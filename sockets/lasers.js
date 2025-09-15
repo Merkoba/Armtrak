@@ -357,8 +357,8 @@ module.exports = (io, App) => {
     let d = App.get_direction(ship)
     d = App.to_radians(d)
 
-    let x = (ship.width / 2 * 0.6) * Math.cos(d)
-    let y = (ship.width / 2 * 0.6) * Math.sin(d)
+    let x = (ship.width / 2 * 0.77) * Math.cos(d)
+    let y = (ship.width / 2 * 0.77) * Math.sin(d)
 
     let x_1 = ship.x
     let y_1 = ship.y
