@@ -18,6 +18,7 @@ App.on_join = (data) => {
   App.ship = App.create_ship(data.ship)
   App.update_warps()
   App.update_minimap()
+  App.setup_minimap_drag()
   App.setup_stats()
   App.on_player_join(data.username)
   App.config.username = data.username

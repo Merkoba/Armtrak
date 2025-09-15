@@ -166,20 +166,12 @@ App.create_stage = () => {
   })
 
   // Mouse up event to stop camera dragging
-  DOM.ev(container, `mouseup`, (e) => {
-    if (e.button === 0 && App.camera_dragging) {
+  DOM.ev(document, `mouseup`, (e) => {
+    if (e.button === 0 && App.camera_dragging || App.minimap_dragging) {
       App.camera_dragging = false
       container.style.cursor = `grab`
-      App.last_drag_time = Date.now()
-      e.preventDefault()
-    }
-  })
-
-  // Mouse leave event to stop dragging when mouse leaves container
-  DOM.ev(container, `mouseleave`, (e) => {
-    if (App.camera_dragging) {
-      App.camera_dragging = false
-      container.style.cursor = `grab`
+      App.minimap_dragging = false
+      minimap.style.cursor = `grab`
       App.last_drag_time = Date.now()
     }
   })
