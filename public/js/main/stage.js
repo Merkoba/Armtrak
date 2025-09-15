@@ -83,30 +83,7 @@ App.create_stage = () => {
   let container = DOM.el(`#canvas_container`)
 
   DOM.ev(container, `wheel`, (e) => {
-    let direction = e.deltaY > 0 ? `down` : `up`
-
-    let width = App.stage.canvas.width
-    let height = App.stage.canvas.height
-    let aspect_ratio = width / height
-    let step = ZOOM_STEP
-
-    let new_width
-
-    if (direction === `up`) {
-      new_width = Math.max(step, width - step)
-    }
-    else if (direction === `down`) {
-      new_width = width + step
-    }
-
-    let new_height = Math.round(new_width / aspect_ratio)
-
-    if ((new_width < 100) || (new_width > 1000)) {
-      return
-    }
-
-    App.stage.canvas.width = new_width
-    App.stage.canvas.height = new_height
+    App.stage_zoom(e)
   })
 
   DOM.ev(container, `auxclick`, (e) => {
@@ -122,6 +99,8 @@ App.create_stage = () => {
   App.camera_start_reg_x = 0
   App.camera_start_reg_y = 0
   App.last_drag_time = 0
+  App.camera_animating = false
+  App.camera_animation_id = null
 
   // Mouse move function for camera dragging
   let handle_camera_move = (e) => {
@@ -235,6 +214,15 @@ App.update_camera = () => {
     return
   }
 
+  if (App.camera_animating) {
+    if (App.camera_animation_id) {
+      cancelAnimationFrame(App.camera_animation_id)
+    }
+
+    App.camera_animating = false
+    App.camera_animation_id = null
+  }
+
   // Don't update camera if currently dragging or if drag happened recently
   if (App.camera_dragging || App.minimap_dragging) {
     return
@@ -328,12 +316,21 @@ App.resize_stage = () => {
 }
 
 App.reset_stage = () => {
-  App.stage.canvas.width = App.vars.canvas_width
-  App.stage.canvas.height = App.vars.canvas_height
+  if (App.stage.canvas.width !== App.vars.canvas_width) {
+    App.stage.canvas.width = App.vars.canvas_width
+    App.stage.canvas.height = App.vars.canvas_height
+  }
+
   App.camera_dragging = false
   App.minimap_dragging = false
   App.last_drag_time = 0
-  App.smooth_camera()
+
+  if (App.ship.speed <= 0) {
+    App.smooth_camera()
+  }
+  else {
+    App.update_camera()
+  }
 }
 
 App.smooth_camera = () => {
@@ -341,42 +338,86 @@ App.smooth_camera = () => {
     return
   }
 
-  let target_x = App.ship.container.x - (App.stage.canvas.width / 2)
-  let target_y = App.ship.container.y - (App.stage.canvas.height / 2)
+  // Simple smooth follow to ship's current position (no prediction)
   let world_width = App.vars.bg_width
   let world_height = App.vars.bg_height
   let screen_width = App.stage.canvas.width
   let screen_height = App.stage.canvas.height
 
+  let duration = 1400 // ms, a bit longer
+  let start_time = Date.now()
+
+  App.camera_animating = true
+  App.camera_animation_id = null
+
+  // Compute static target once
+  let target_x = App.ship.container.x - (screen_width / 2)
+  let target_y = App.ship.container.y - (screen_height / 2)
+
+  // Clamp to world bounds
   target_x = Math.max(0, Math.min(target_x, world_width - screen_width))
   target_y = Math.max(0, Math.min(target_y, world_height - screen_height))
 
-  let current_x = App.stage.regX
-  let current_y = App.stage.regY
-  let duration = 1000 // 1 second
-  let start_time = Date.now()
+  let start_x = App.stage.regX
+  let start_y = App.stage.regY
 
   let animate_camera = () => {
-    let elapsed = Date.now() - start_time
-    let progress = Math.min(elapsed / duration, 1)
+    // Abort if user starts dragging
+    if (App.camera_dragging || App.minimap_dragging) {
+      App.camera_animating = false
+      return
+    }
 
-    // Easing function for smooth movement
+    let now = Date.now()
+    let elapsed = now - start_time
+    let progress = Math.min(elapsed / duration, 1)
     let eased_progress = 1 - Math.pow(1 - progress, 3) // ease-out cubic
 
-    let new_x = current_x + ((target_x - current_x) * eased_progress)
-    let new_y = current_y + ((target_y - current_y) * eased_progress)
+    // Interpolate from start to target
+    let new_x = start_x + ((target_x - start_x) * eased_progress)
+    let new_y = start_y + ((target_y - start_y) * eased_progress)
 
     App.move_stage(new_x, new_y)
 
-    if (progress < 1) {
-      requestAnimationFrame(animate_camera)
-    }
-    else {
-      // Ensure we end up exactly at target
+    // Stop when close enough after animation window
+    let close_enough = (Math.abs(target_x - new_x) < 0.5) && (Math.abs(target_y - new_y) < 0.5)
+
+    if ((progress >= 1) || close_enough) {
       App.move_stage(target_x, target_y)
-      App.update_camera() // Final camera update
+      App.camera_animating = false
+      App.update_camera() // Final alignment and camera box update
+      return
     }
+
+    App.camera_animation_id = requestAnimationFrame(animate_camera)
   }
 
-  animate_camera()
+  App.camera_animation_id = requestAnimationFrame(animate_camera)
+}
+
+App.stage_zoom = (e) => {
+  let direction = e.deltaY > 0 ? `down` : `up`
+
+  let width = App.stage.canvas.width
+  let height = App.stage.canvas.height
+  let aspect_ratio = width / height
+  let step = ZOOM_STEP
+
+  let new_width
+
+  if (direction === `up`) {
+    new_width = Math.max(step, width - step)
+  }
+  else if (direction === `down`) {
+    new_width = width + step
+  }
+
+  let new_height = Math.round(new_width / aspect_ratio)
+
+  if ((new_width < 100) || (new_width > 1000)) {
+    return
+  }
+
+  App.stage.canvas.width = new_width
+  App.stage.canvas.height = new_height
 }
