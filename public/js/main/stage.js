@@ -143,8 +143,8 @@ App.create_stage = () => {
       let dx = e.clientX - App.drag_start_x
       let dy = e.clientY - App.drag_start_y
 
-      let new_reg_x = App.camera_start_reg_x - dx
-      let new_reg_y = App.camera_start_reg_y - dy
+      let new_reg_x = App.stage.regX - dx
+      let new_reg_y = App.stage.regY - dy
 
       // Clamp to world bounds
       let world_width = App.vars.bg_width
@@ -155,20 +155,12 @@ App.create_stage = () => {
       let clamped_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
       let clamped_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
 
-      // Check if we hit an unmovable edge
-      let hit_edge_x = (new_reg_x !== clamped_reg_x)
-      let hit_edge_y = (new_reg_y !== clamped_reg_y)
-
-      // If we hit both edges or can't move at all, stop dragging
-      if ((hit_edge_x && hit_edge_y) ||
-          (clamped_reg_x === App.stage.regX && clamped_reg_y === App.stage.regY)) {
-        App.camera_dragging = false
-        container.style.cursor = `grab`
-        App.last_drag_time = Date.now()
-        return
-      }
-
       App.move_stage(clamped_reg_x, clamped_reg_y)
+
+      // Update drag start position for next frame
+      App.drag_start_x = e.clientX
+      App.drag_start_y = e.clientY
+
       e.preventDefault()
     }
   })
