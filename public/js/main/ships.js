@@ -169,6 +169,8 @@ App.copy_ship = (src, ship = App.ship) => {
     }
 
     if (presence) {
+      App.activity = false
+
       if (ship.visible) {
         App.set_chat_placeholder(`Message or command`)
       }

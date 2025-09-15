@@ -114,6 +114,7 @@ App.on_destroyed = (data) => {
   }
 
   if (App.my_thing(dd)) {
+    App.activity = false
     App.stopper()
   }
 
