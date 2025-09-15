@@ -122,6 +122,7 @@ App.create_stage = () => {
   App.drag_start_y = 0
   App.camera_start_reg_x = 0
   App.camera_start_reg_y = 0
+  App.last_drag_time = 0
 
   // Mouse down event for camera dragging
   DOM.ev(container, `mousedown`, (e) => {
@@ -151,10 +152,23 @@ App.create_stage = () => {
       let screen_width = App.stage.canvas.width
       let screen_height = App.stage.canvas.height
 
-      new_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
-      new_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
+      let clamped_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
+      let clamped_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
 
-      App.move_stage(new_reg_x, new_reg_y)
+      // Check if we hit an unmovable edge
+      let hit_edge_x = (new_reg_x !== clamped_reg_x)
+      let hit_edge_y = (new_reg_y !== clamped_reg_y)
+
+      // If we hit both edges or can't move at all, stop dragging
+      if ((hit_edge_x && hit_edge_y) ||
+          (clamped_reg_x === App.stage.regX && clamped_reg_y === App.stage.regY)) {
+        App.camera_dragging = false
+        container.style.cursor = `grab`
+        App.last_drag_time = Date.now()
+        return
+      }
+
+      App.move_stage(clamped_reg_x, clamped_reg_y)
       e.preventDefault()
     }
   })
@@ -164,6 +178,7 @@ App.create_stage = () => {
     if (e.button === 0 && App.camera_dragging) {
       App.camera_dragging = false
       container.style.cursor = `grab`
+      App.last_drag_time = Date.now()
       e.preventDefault()
     }
   })
@@ -173,6 +188,7 @@ App.create_stage = () => {
     if (App.camera_dragging) {
       App.camera_dragging = false
       container.style.cursor = `grab`
+      App.last_drag_time = Date.now()
     }
   })
 
@@ -218,6 +234,12 @@ App.remove_from_stage = (what, layer = ``) => {
 
 App.update_camera = () => {
   if (!App.ship) {
+    return
+  }
+
+  // Don't update camera if drag happened within last 3 seconds
+  let time_since_drag = Date.now() - App.last_drag_time
+  if (time_since_drag < (3 * 1000)) {
     return
   }
 
