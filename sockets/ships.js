@@ -765,6 +765,7 @@ module.exports = (io, App) => {
     }
 
     setTimeout(function() {
+      ship.reset_arrows(true)
       ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
