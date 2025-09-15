@@ -154,7 +154,7 @@ App.create_stage = () => {
 
   // Mouse up function for camera dragging
   let handle_camera_up = (e) => {
-    if (e.button === 0 && (App.camera_dragging || App.minimap_dragging)) {
+    if ((e.button === 0) && (App.camera_dragging || App.minimap_dragging)) {
       if (App.camera_dragging) {
         App.camera_dragging = false
         container.style.cursor = `grab`
