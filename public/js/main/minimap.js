@@ -145,9 +145,6 @@ App.setup_minimap_drag = () => {
   // Mouse move function for minimap dragging
   let handle_minimap_move = (e) => {
     if (App.minimap_dragging) {
-      let dx = e.clientX - App.minimap_drag_start_x
-      let dy = e.clientY - App.minimap_drag_start_y
-
       // Get minimap coordinates relative to the canvas
       let rect = minimap.getBoundingClientRect()
       let minimap_x = e.clientX - rect.left

@@ -283,13 +283,6 @@ App.setup_focus = () => {
     App.resize_stage()
     App.scroll_to_bottom()
   })
-
-  DOM.ev(window, `click`, (e) => {
-    if (!e.target.closest(`#canvas_container`)) {
-      App.reset_arrows()
-      App.stop_stuff()
-    }
-  })
 }
 
 App.setup_upload = () => {
