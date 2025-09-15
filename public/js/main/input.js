@@ -21,19 +21,16 @@ App.activate_key_detection = () => {
     App.laser_fire_down = false
 
     let focused = input === document.activeElement
-    let enabled = App.empty_input() || !focused
+    let enabled = !focused
     App.unselect_text()
-
-    if (enabled && (input.value.trim() === ``)) {
-      input.value = ``
-    }
-
-    if (!input.value && (e.key === ` `)) {
-      e.preventDefault()
-    }
 
     if (e.repeat) {
       return
+    }
+
+    if (e.key === `Tab`) {
+      e.preventDefault()
+      App.toggle_focus()
     }
 
     if (e.key === `Enter`) {
@@ -45,7 +42,12 @@ App.activate_key_detection = () => {
         App.send_to_chat()
       }
     }
-    else if (e.key === `ArrowLeft`) {
+    else if ((e.key === `ArrowUp`) || (e.key === `w`)) {
+      if (enabled) {
+        App.up_arrow = true
+      }
+    }
+    else if ((e.key === `ArrowLeft`) || (e.key === `a`)) {
       if (App.msg_image_viewer.is_open()) {
         App.image_viewer_prev()
       }
@@ -53,22 +55,17 @@ App.activate_key_detection = () => {
         App.left_arrow = true
       }
     }
-    else if (e.key === `ArrowUp`) {
+    else if ((e.key === `ArrowDown`) || (e.key === `s`)) {
       if (enabled) {
-        App.up_arrow = true
+        App.down_arrow = true
       }
     }
-    else if (e.key === `ArrowRight`) {
+    else if ((e.key === `ArrowRight`) || (e.key === `d`)) {
       if (App.msg_image_viewer.is_open()) {
         App.image_viewer_next()
       }
       else if (enabled) {
         App.right_arrow = true
-      }
-    }
-    else if (e.key === `ArrowDown`) {
-      if (enabled) {
-        App.down_arrow = true
       }
     }
     else if (e.key === `Escape`) {
@@ -79,17 +76,11 @@ App.activate_key_detection = () => {
         App.start_laser_charge()
         App.laser_fire_down = true
       }
-      else {
-        input.focus()
-      }
     }
     else if (e.key === `Shift`) {
       if (enabled) {
         App.shift_press = true
       }
-    }
-    else {
-      input.focus()
     }
 
     App.activity = true
@@ -109,17 +100,17 @@ App.activate_key_detection = () => {
       App.boom_press = false
       App.stop_boom_sound()
     }
-    else if (e.key === `ArrowLeft`) {
-      App.left_arrow = false
-    }
-    else if (e.key === `ArrowUp`) {
+    else if ((e.key === `ArrowUp`) || (e.key === `w`)) {
       App.up_arrow = false
     }
-    else if (e.key === `ArrowRight`) {
-      App.right_arrow = false
+    else if ((e.key === `ArrowLeft`) || (e.key === `a`)) {
+      App.left_arrow = false
     }
-    else if (e.key === `ArrowDown`) {
+    else if ((e.key === `ArrowDown`) || (e.key === `s`)) {
       App.down_arrow = false
+    }
+    else if ((e.key === `ArrowRight`) || (e.key === `d`)) {
+      App.right_arrow = false
     }
     else if (e.key === ` `) {
       App.cancel_laser_charge()
@@ -393,4 +384,18 @@ App.hide_canvas_cursor = () => {
 
 App.show_canvas_cursor = () => {
   DOM.el(`#main`).classList.remove(`hide_cursor`)
+}
+
+App.toggle_focus = () => {
+  let input = DOM.el(`#chat_input`)
+  let focused = input === document.activeElement
+
+  if (focused) {
+    // Chat is focused, switch to canvas
+    input.blur()
+    App.focus_canvas()
+  } else {
+    // Canvas is focused (or nothing), switch to chat
+    App.focus_chat()
+  }
 }
