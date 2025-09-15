@@ -20,7 +20,7 @@ module.exports = (io, App) => {
         height: MID_LASER,
       },
       skull: {
-        lock: 400,
+        lock: 600,
         damage: 80,
         speed: 4,
         max_distance: 120,

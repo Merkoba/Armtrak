@@ -50,6 +50,10 @@ module.exports = (io, App) => {
     let ships = []
 
     for (let ship of App.ships) {
+      if (ship.needs_movement) {
+        continue
+      }
+
       if (ship.changed || force) {
         ships.push(ship.to_obj())
         ship.changed = false

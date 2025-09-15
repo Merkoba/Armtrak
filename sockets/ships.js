@@ -3,7 +3,6 @@ const SECOND = 1000
 const BASE_HEALTH = 100
 const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 25
-const RESPAWN_REST = 2 * SECOND
 const INVUL_TIME = 5 * SECOND
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
@@ -72,7 +71,6 @@ module.exports = (io, App) => {
       this.lasers_hit = 0
       this.lasers_fired_total = 0
       this.lasers_hit_total = 0
-      this.respawn = false
       this.damage_date = now
       this.self_destructs = 0
       this.crashes = 0
@@ -88,6 +86,7 @@ module.exports = (io, App) => {
       this.confused = false
       this.confused_date = 0
       this.charge_unloaded = true
+      this.needs_movement = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -209,6 +208,13 @@ module.exports = (io, App) => {
       this.speed_level = this.max_speed / App.vars.min_max_speed
     }
 
+    increase_speed() {
+      if (this.speed < this.max_speed) {
+        this.speed += this.max_speed * SPEED_STEP
+        this.calc_velocities()
+      }
+    }
+
     decrease_speed() {
       let reverse = this.down_arrow
       let og_speed = this.speed
@@ -238,13 +244,6 @@ module.exports = (io, App) => {
 
       if (speed !== og_speed) {
         this.speed = speed
-        this.calc_velocities()
-      }
-    }
-
-    increase_speed() {
-      if (this.speed < this.max_speed) {
-        this.speed += this.max_speed * SPEED_STEP
         this.calc_velocities()
       }
     }
@@ -296,16 +295,6 @@ module.exports = (io, App) => {
 
   App.move_ships = () => {
     for (let ship of App.ships) {
-      if (ship.respawn) {
-        if (ship.up_arrow || ship.down_arrow || ship.left_arrow || ship.right_arrow) {
-          if ((Date.now() - ship.killed_time) > RESPAWN_REST) {
-            App.respawn(ship)
-          }
-
-          continue
-        }
-      }
-
       if (!ship.visible) {
         continue
       }
@@ -538,7 +527,6 @@ module.exports = (io, App) => {
     ship.booster = App.vars.max_booster
     ship.kills = 0
     ship.killed_time = Date.now()
-    ship.respawn = true
     ship.boom_charging = false
     ship.skull = false
     ship.reset_arrows(true)
@@ -609,6 +597,7 @@ module.exports = (io, App) => {
     }
 
     App.reset_ship(destroyed_ship)
+    App.respawn(destroyed_ship)
   }
 
   App.start_boost_loop = () => {
@@ -770,25 +759,24 @@ module.exports = (io, App) => {
   }
 
   App.respawn = (ship) => {
-    ship.respawn = false
-    let delay = RESPAWN_TIME - (Date.now() - ship.killed_time)
-
-    if (delay < 0) {
-      delay = 0
-    }
-
     setTimeout(function() {
       ship.reset_arrows(true)
       ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
-      ship.visible = true
+      ship.needs_movement = true
       ship.spawn_time = Date.now()
-    }, delay)
+    }, RESPAWN_TIME)
   }
 
   App.ship_update = (socket, data) => {
     let ship = socket.ak_ship
+
+    if (ship.needs_movement) {
+      ship.needs_movement = false
+      ship.visible = true
+    }
+
     ship.up_arrow = data.up_arrow
     ship.down_arrow = data.down_arrow
     ship.left_arrow = data.left_arrow
