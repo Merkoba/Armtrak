@@ -23,16 +23,21 @@ App.update_minimap = () => {
 
   // Draw the main canvas's visible area on the minimap
   // This rectangle will show what part of the world is currently visible
-  let visibleX = App.stage.canvas.x * scaleX
-  let visibleY = App.stage.canvas.y * scaleY
-  let visible_width = main_canvas_width * scaleX
-  let visible_height = main_canvas_height * scaleY
+  let visibleX = App.stage.regX * scaleX
+  let visibleY = App.stage.regY * scaleY
+  let visible_width = App.stage.canvas.width * scaleX
+  let visible_height = App.stage.canvas.height * scaleY
 
+  // Draw a barely visible viewport indicator
   context.beginPath()
   context.rect(visibleX, visibleY, visible_width, visible_height)
-  context.strokeStyle = `#FFFFFF`
-  context.lineWidth = 2
+  context.strokeStyle = `rgba(255, 255, 255, 0.15)`
+  context.lineWidth = 1
   context.stroke()
+
+  // Add a subtle fill to make it even more barely visible
+  context.fillStyle = `rgba(255, 255, 255, 0.05)`
+  context.fill()
 
   // Ship dots
   for (let ship of App.ships) {
