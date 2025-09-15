@@ -1,6 +1,12 @@
 :root {
 	--color_1: rgb(80, 79, 115);
 	--panel_color: rgb(71, 71, 71);
+	--panel_height: 2.2rem;
+}
+
+@font-face {
+  font-family: "Nova Square";
+  src: url("../fonts/NovaSquare-Regular.ttf") format("truetype");
 }
 
 body, html {
@@ -8,7 +14,7 @@ body, html {
 	width: 100%;
 	margin: 0;
 	padding: 0;
-	font-family: sans-serif;
+	font-family: Nova Square;
 	background-color: rgb(57, 57, 62);
 	overflow: hidden;
 	font-size: 18px;
@@ -22,15 +28,15 @@ body, html {
 }
 
 #top {
+	height: var(--panel_height);
+	background-color: var(--panel_color);
+	justify-content: flex-start;
 	flex-grow: 0;
 	flex-shrink: 0;
 	display: flex;
 	flex-direction: row;
-	font-size: 1rem;
 	align-items: center;
-	justify-content: flex-start;
-	background-color: var(--panel_color);
-	height: 2rem;
+	font-size: 1rem;
 }
 
 #middle {
@@ -193,6 +199,10 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	min-width: 4rem;
 }
 
+#chat_input::placeholder {
+	font-family: Nova Square;
+}
+
 #upload_image {
 	color: white;
 	flex-shrink: 0;
@@ -243,7 +253,6 @@ iframe {
 	padding-left: 1rem;
 	display: flex;
 	gap: 0.8rem;
-	font-family: monospace;
 	cursor: default;
 	user-select: none;
 }
@@ -283,6 +292,7 @@ select {
 	outline: none;
 	border: none;
 	font-size: 1rem;
+	font-family: Nova Square;
 }
 
 select:hover {
@@ -296,10 +306,9 @@ select:hover {
 }
 
 #stats {
-	height: 2rem;
+	height: var(--panel_height);
 	width: 100%;
 	color: white;
-	font-family: monospace;
 	background-color: var(--panel_color);
 	flex-grow: 0;
 	flex-shrink: 0;
@@ -416,4 +425,40 @@ select:hover {
 	display: flex;
 	align-items: center;
 	justify-content: center;
+}
+
+#credits_container {
+	display: flex;
+	font-size: 1.1rem;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+#credits_title {
+	font-size: 1.4rem;
+}
+
+#credits_image {
+	width: 80px;
+	padding-bottom: 0.8rem;
+	display: inline-block;
+	will-change: transform;
+	animation: credits_marquee 4s linear infinite;
+	align-self: flex-start;
+}
+
+@keyframes credits_marquee {
+	0% {
+		transform: translateX(-100%);
+	}
+	100% {
+		transform: translateX(777%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#credits_image {
+		animation: none;
+	}
 }

@@ -196,8 +196,23 @@ App.show_credits = () => {
       class: `blue`,
     })
 
+    let c = DOM.create(`div`, ``, `credits_container`)
+
+    let title = DOM.create(`div`, ``, `credits_title`)
+    title.textContent = `${App.vars.name} v${App.vars.version}`
+
     let s = `Developed by Merkoba / madprops<br>Initial version in 2015. Big improvements in 2025.<br>Lots of feedback and suggestions from whale the playtester.<br>Also su, lolcat, ai, and others.`
-    App.msg_credits.set(s)
+    let el = DOM.create(`div`, ``, `credits_text`)
+    el.innerHTML = s
+
+    let img = DOM.create(`img`, ``, `credits_image`)
+    img.src = `img/whale.png`
+
+    c.append(title)
+    c.append(img)
+    c.append(el)
+
+    App.msg_credits.set(c)
   }
 
   App.msg_credits.show()
