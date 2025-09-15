@@ -754,8 +754,7 @@ module.exports = (io, App) => {
       laser.hits += 1
     }
 
-    // 80% Chance
-    let can_reflect = ship.boost && (App.random_int(1, 5) <= 4)
+    let can_reflect = ship.boost && App.chance(App.vars.reflection_chance)
 
     if (can_reflect) {
       App.reflect_laser(ship, laser)

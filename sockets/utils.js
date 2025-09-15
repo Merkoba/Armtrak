@@ -314,4 +314,8 @@ module.exports = (io, App) => {
     App.read_file(`bans`, `json`, [])
     return App.bans.includes(ip)
   }
+
+  App.chance = (percentage) => {
+    return App.random_int(1, 100) <= percentage
+  }
 }
