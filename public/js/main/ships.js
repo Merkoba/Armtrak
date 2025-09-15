@@ -134,7 +134,6 @@ App.create_label = (username) => {
 
 App.copy_ship = (src, ship = App.ship) => {
   let changed = App.copy_obj(src, ship, [])
-  let og_visible = ship.container.visible
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -170,6 +169,7 @@ App.copy_ship = (src, ship = App.ship) => {
 
     if (presence) {
       App.activity = false
+      App.stopper()
 
       if (ship.visible) {
         App.set_chat_placeholder(`Message or command`)
@@ -177,10 +177,6 @@ App.copy_ship = (src, ship = App.ship) => {
       else {
         App.set_chat_placeholder(`Move around to respawn`)
       }
-    }
-
-    if (og_visible !== src.visible) {
-      App.stopper()
     }
   }
 
