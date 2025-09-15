@@ -46,14 +46,14 @@ App.do_game_update = () => {
 
   setTimeout(() => {
     App.do_game_update()
-  }, 1000 / UPDATE_GAME_FPS)
+  }, App.SECOND / UPDATE_GAME_FPS)
 }
 
 App.do_stage_update = () => {
   App.update_stage()
   setTimeout(() => {
     App.do_stage_update()
-  }, 1000 / UPDATE_STAGE_FPS)
+  }, App.SECOND / UPDATE_STAGE_FPS)
 }
 
 App.do_move_update = () => {
@@ -62,7 +62,7 @@ App.do_move_update = () => {
 
   setTimeout(() => {
     App.do_move_update()
-  }, 1000 / App.vars.update_fps)
+  }, App.SECOND / App.vars.update_fps)
 }
 
 App.send_activity = () => {

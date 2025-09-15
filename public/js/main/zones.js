@@ -1,4 +1,4 @@
-const SAFE_ZONE_DELAY = 30 * 1000
+const SAFE_ZONE_DELAY = 30 * App.SECOND
 
 App.show_safe_zone = () => {
   // 1. Get predefined dimensions

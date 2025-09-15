@@ -1,7 +1,7 @@
 const CHARGE_PRESS_DELAY = 225
 const LASER_CHARGE_DEB_DELAY = 200
 const BOOM_CHARGE_DEB_DELAY = 200
-const CURSOR_DELAY = 1.2 * 1000
+const CURSOR_DELAY = 1.2 * App.SECOND
 
 App.activate_key_detection = () => {
   DOM.ev(`#canvas`, `click`, () => {
@@ -354,7 +354,7 @@ App.scroll_to_bottom = () => {
         behavior: `smooth`,
       })
     }
-  }, 1000)
+  }, App.SECOND)
 }
 
 App.reset_arrows = () => {

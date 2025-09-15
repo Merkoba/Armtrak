@@ -1,4 +1,4 @@
-const DRAG_LOCK = 1 * 1250
+const DRAG_LOCK = App.SECOND
 
 App.create_stage = () => {
   App.resize_stage()
@@ -103,7 +103,8 @@ App.create_stage = () => {
 
   // Mouse move function for camera dragging
   let handle_camera_move = (e) => {
-    if (App.camera_dragging) {
+    if (App.mouse_down) {
+      App.camera_dragging = true
       let dx = e.clientX - App.drag_start_x
       let dy = e.clientY - App.drag_start_y
 
@@ -131,6 +132,8 @@ App.create_stage = () => {
 
   // Mouse up function for camera dragging
   let handle_camera_up = (e) => {
+    App.mouse_down = false
+
     if ((e.button === 0) && (App.camera_dragging || App.minimap_dragging)) {
       if (App.camera_dragging) {
         App.camera_dragging = false
@@ -152,7 +155,7 @@ App.create_stage = () => {
   // Mouse down event for camera dragging
   DOM.ev(container, `mousedown`, (e) => {
     if (e.button === 0) { // Left mouse button
-      App.camera_dragging = true
+      App.mouse_down = true
       App.drag_start_x = e.clientX
       App.drag_start_y = e.clientY
       App.camera_start_reg_x = App.stage.regX

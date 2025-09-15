@@ -225,6 +225,14 @@ module.exports = (App) => {
     let main_dir = path.join(__dirname, `public`, `js`, `main`)
     let files = fs.readdirSync(main_dir)
 
+    // Move base.js to the front of the array to ensure it's loaded first
+    let base_file_index = files.indexOf(`base.js`)
+
+    if ((base_file_index > -1)) {
+      files.splice(base_file_index, 1)
+      files.unshift(`base.js`)
+    }
+
     let contents = [
       `const App = {}`,
     ]

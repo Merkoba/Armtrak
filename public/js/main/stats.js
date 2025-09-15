@@ -8,7 +8,7 @@ App.setup_stats = () => {
     let current_time = createjs.Ticker.getTime()
     let time_elapsed = current_time - last_time
 
-    if (time_elapsed >= 1000) {
+    if (time_elapsed >= App.SECOND) {
       App.fps = frame_count
 
       frame_count = 0
