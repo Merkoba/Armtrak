@@ -107,10 +107,11 @@ App.show_intro = () => {
   App.intro_msg(`Health regens over time. It regens faster at the Safe Zone`)
   App.intro_msg(`There are warps moving around the map that can be used or destroyed`)
   App.intro_msg(`The Safe Zone can be locked and unlocked with lasers`)
+  App.intro_msg(`Red image = Health Upgrade | Green image = Laser Change | Blue image = Speed Upgrade`)
   App.intro_msg(`Toggle between game and chat with Tab`)
   App.intro_msg(`Press and hold Enter to self-destruct when you're low on health`)
-  App.intro_msg(`Press and hold attack for a while to make a charged laser`)
-  App.intro_msg(`Move with the arrow keys and shoot with spacebar`)
+  App.intro_msg(`Move with the arrow keys or wasd`)
+  App.intro_msg(`Shoot with spacebar. (Hold to fire a charged laser)`)
 }
 
 App.clear_chat_input = () => {
