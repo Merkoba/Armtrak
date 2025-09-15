@@ -212,8 +212,10 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	outline: none;
 	flex-shrink: 1;
 	flex-grow: 1;
-	height: 2rem;
+	height: var(--panel_height);
 	min-width: 4rem;
+	padding-left: 0.5rem;
+	padding-right: 0.5rem;
 }
 
 #chat_input::placeholder {

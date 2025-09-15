@@ -228,7 +228,7 @@ module.exports = (App) => {
     // Move base.js to the front of the array to ensure it's loaded first
     let base_file_index = files.indexOf(`base.js`)
 
-    if ((base_file_index > -1)) {
+    if (base_file_index > -1) {
       files.splice(base_file_index, 1)
       files.unshift(`base.js`)
     }
