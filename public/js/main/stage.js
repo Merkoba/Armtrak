@@ -134,7 +134,6 @@ App.create_stage = () => {
     if ((e.button === 0) && (App.camera_dragging || App.minimap_dragging)) {
       if (App.camera_dragging) {
         App.camera_dragging = false
-        container.style.cursor = `grab`
 
         // Remove document-level event listeners
         document.removeEventListener(`mousemove`, handle_camera_move)
@@ -144,9 +143,6 @@ App.create_stage = () => {
       if (App.minimap_dragging) {
         App.minimap_dragging = false
         let minimap = document.getElementById(`minimap`)
-        if (minimap) {
-          minimap.style.cursor = `grab`
-        }
       }
 
       App.last_drag_time = Date.now()
@@ -161,7 +157,6 @@ App.create_stage = () => {
       App.drag_start_y = e.clientY
       App.camera_start_reg_x = App.stage.regX
       App.camera_start_reg_y = App.stage.regY
-      container.style.cursor = `grabbing`
 
       // Add document-level event listeners for dragging
       document.addEventListener(`mousemove`, handle_camera_move)

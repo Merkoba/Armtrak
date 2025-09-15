@@ -192,7 +192,6 @@ App.setup_minimap_drag = () => {
   let handle_minimap_up = (e) => {
     if (App.minimap_dragging) {
       App.minimap_dragging = false
-      minimap.style.cursor = `grab`
 
       // Remove document-level event listeners
       document.removeEventListener(`mousemove`, handle_minimap_move)
@@ -211,7 +210,6 @@ App.setup_minimap_drag = () => {
       App.minimap_dragging = true
       App.minimap_drag_start_x = e.clientX
       App.minimap_drag_start_y = e.clientY
-      minimap.style.cursor = `grabbing`
 
       // Add document-level event listeners for dragging
       document.addEventListener(`mousemove`, handle_minimap_move)
