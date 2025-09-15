@@ -202,7 +202,7 @@ App.show_credits = () => {
     let title = DOM.create(`div`, ``, `credits_title`)
     title.textContent = `${App.vars.name} v${App.vars.version}`
 
-    let s = `Developed by Merkoba / madprops<br>Initial version in 2015. Big improvements in 2025.<br>Lots of feedback and suggestions from whale the playtester.<br>Also su, lolcat, ai, and others.`
+    let s = `Developed by Merkoba / madprops<br>Initial version in 2015. Big improvements in 2025<br>Lots of feedback and suggestions from whale the playtester<br>Also su, lolcat, ai, and others`
     let el = DOM.create(`div`, ``, `credits_text`)
     el.innerHTML = s
 
