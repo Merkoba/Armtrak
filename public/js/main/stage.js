@@ -124,21 +124,8 @@ App.create_stage = () => {
   App.camera_start_reg_y = 0
   App.last_drag_time = 0
 
-  // Mouse down event for camera dragging
-  DOM.ev(container, `mousedown`, (e) => {
-    if (e.button === 0) { // Left mouse button
-      App.camera_dragging = true
-      App.drag_start_x = e.clientX
-      App.drag_start_y = e.clientY
-      App.camera_start_reg_x = App.stage.regX
-      App.camera_start_reg_y = App.stage.regY
-      container.style.cursor = `grabbing`
-      e.preventDefault()
-    }
-  })
-
-  // Mouse move event for camera dragging
-  DOM.ev(container, `mousemove`, (e) => {
+  // Mouse move function for camera dragging
+  let handle_camera_move = (e) => {
     if (App.camera_dragging) {
       let dx = e.clientX - App.drag_start_x
       let dy = e.clientY - App.drag_start_y
@@ -163,16 +150,47 @@ App.create_stage = () => {
 
       e.preventDefault()
     }
-  })
+  }
 
-  // Mouse up event to stop camera dragging
-  DOM.ev(document, `mouseup`, (e) => {
-    if (e.button === 0 && App.camera_dragging || App.minimap_dragging) {
-      App.camera_dragging = false
-      container.style.cursor = `grab`
-      App.minimap_dragging = false
-      minimap.style.cursor = `grab`
+  // Mouse up function for camera dragging
+  let handle_camera_up = (e) => {
+    if (e.button === 0 && (App.camera_dragging || App.minimap_dragging)) {
+      if (App.camera_dragging) {
+        App.camera_dragging = false
+        container.style.cursor = `grab`
+
+        // Remove document-level event listeners
+        document.removeEventListener(`mousemove`, handle_camera_move)
+        document.removeEventListener(`mouseup`, handle_camera_up)
+      }
+
+      if (App.minimap_dragging) {
+        App.minimap_dragging = false
+        let minimap = document.getElementById(`minimap`)
+        if (minimap) {
+          minimap.style.cursor = `grab`
+        }
+      }
+
       App.last_drag_time = Date.now()
+    }
+  }
+
+  // Mouse down event for camera dragging
+  DOM.ev(container, `mousedown`, (e) => {
+    if (e.button === 0) { // Left mouse button
+      App.camera_dragging = true
+      App.drag_start_x = e.clientX
+      App.drag_start_y = e.clientY
+      App.camera_start_reg_x = App.stage.regX
+      App.camera_start_reg_y = App.stage.regY
+      container.style.cursor = `grabbing`
+
+      // Add document-level event listeners for dragging
+      document.addEventListener(`mousemove`, handle_camera_move)
+      document.addEventListener(`mouseup`, handle_camera_up)
+
+      e.preventDefault()
     }
   })
 

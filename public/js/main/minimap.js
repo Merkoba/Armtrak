@@ -142,19 +142,8 @@ App.setup_minimap_drag = () => {
   App.minimap_drag_start_x = 0
   App.minimap_drag_start_y = 0
 
-  // Mouse down event for minimap dragging
-  DOM.ev(minimap, `mousedown`, (e) => {
-    if (e.button === 0) { // Left mouse button
-      App.minimap_dragging = true
-      App.minimap_drag_start_x = e.clientX
-      App.minimap_drag_start_y = e.clientY
-      minimap.style.cursor = `grabbing`
-      e.preventDefault()
-    }
-  })
-
-  // Mouse move event for minimap dragging
-  DOM.ev(minimap, `mousemove`, (e) => {
+  // Mouse move function for minimap dragging
+  let handle_minimap_move = (e) => {
     if (App.minimap_dragging) {
       let dx = e.clientX - App.minimap_drag_start_x
       let dy = e.clientY - App.minimap_drag_start_y
@@ -197,6 +186,36 @@ App.setup_minimap_drag = () => {
       // Update drag start position for next frame
       App.minimap_drag_start_x = e.clientX
       App.minimap_drag_start_y = e.clientY
+
+      e.preventDefault()
+    }
+  }
+
+  // Mouse up function for minimap dragging
+  let handle_minimap_up = (e) => {
+    if (App.minimap_dragging) {
+      App.minimap_dragging = false
+      minimap.style.cursor = `grab`
+
+      // Remove document-level event listeners
+      document.removeEventListener(`mousemove`, handle_minimap_move)
+      document.removeEventListener(`mouseup`, handle_minimap_up)
+
+      e.preventDefault()
+    }
+  }
+
+  // Mouse down event for minimap dragging
+  DOM.ev(minimap, `mousedown`, (e) => {
+    if (e.button === 0) { // Left mouse button
+      App.minimap_dragging = true
+      App.minimap_drag_start_x = e.clientX
+      App.minimap_drag_start_y = e.clientY
+      minimap.style.cursor = `grabbing`
+
+      // Add document-level event listeners for dragging
+      document.addEventListener(`mousemove`, handle_minimap_move)
+      document.addEventListener(`mouseup`, handle_minimap_up)
 
       e.preventDefault()
     }
