@@ -28,8 +28,8 @@ App.goto_bottom = () => {
 
 App.focus_chat = () => {
   DOM.el(`#chat_input`).focus()
-  App.reset_arrows()
   App.stop_stuff()
+  App.reset_arrows()
 }
 
 App.start_chat = () => {

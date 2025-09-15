@@ -298,7 +298,6 @@ App.get_opacity = () => {
   if (App.config.opacity !== undefined) {
     return App.config.opacity
   }
-  else {
-    return App.vars.images_opacity
-  }
+  
+  return App.vars.images_opacity
 }

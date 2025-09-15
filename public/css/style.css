@@ -242,6 +242,10 @@ a.chat:link, a.chat:visited, a.chat:hover {
 	background-color: rgb(109, 67, 198);
 }
 
+#main.hide_cursor #upload_image {
+    cursor: none;
+}
+
 #self_destruct {
 	color: white;
 	flex-shrink: 0;

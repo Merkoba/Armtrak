@@ -280,8 +280,8 @@ App.setup_clicks = () => {
 
 App.setup_focus = () => {
   DOM.ev(document, `blur`, () => {
-    App.reset_arrows()
     App.stop_stuff()
+    App.reset_arrows()
   })
 
   DOM.ev(window, `resize`, () => {
@@ -307,10 +307,8 @@ App.setup_upload = () => {
     let files = e.target.files
     App.upload_image(files)
     App.hide_canvas_cursor()
-  })
-
-  DOM.ev(App.file_picker, `cancel`, () => {
-    App.hide_canvas_cursor()
+    // Reset value to allow selecting the same file again
+    e.target.value = ``
   })
 
   App.file_picker.type = `file`
@@ -318,6 +316,17 @@ App.setup_upload = () => {
   App.file_picker.multiple = false
 
   DOM.ev(`#upload_image`, `click`, () => {
+    // The 'focus' event will handle hiding the cursor on cancel.
+    let focus_handler = () => {
+      // Use a timeout to allow the 'change' event to fire first.
+      setTimeout(() => {
+        if (App.file_picker.files.length === 0) {
+          App.hide_canvas_cursor()
+        }
+        window.removeEventListener(`focus`, focus_handler)
+      }, 200)
+    }
+    window.addEventListener(`focus`, focus_handler)
     App.file_picker.click()
   })
 }
