@@ -106,7 +106,7 @@ Use trailing commas if possible on all sorts of lists.
 
 Avoid inline ifs, for example:
 
-Not this: if (something) do
+Not this: if (something) {do}
 
 Instead:
 
