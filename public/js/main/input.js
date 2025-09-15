@@ -42,10 +42,6 @@ App.activate_key_detection = () => {
       }
     }
 
-    if (e.repeat) {
-      return
-    }
-
     if (!ignored_keys.includes(e.key) && !focused) {
       input.focus()
     }

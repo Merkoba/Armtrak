@@ -142,43 +142,48 @@ App.setup_minimap_drag = () => {
   App.minimap_drag_start_x = 0
   App.minimap_drag_start_y = 0
 
+  // Helper function to move camera based on minimap coordinates
+  let move_camera_to_minimap_position = (e) => {
+    // Get minimap coordinates relative to the canvas
+    let rect = minimap.getBoundingClientRect()
+    let minimap_x = e.clientX - rect.left
+    let minimap_y = e.clientY - rect.top
+
+    // Convert minimap coordinates to world coordinates
+    let minimap_width = 400
+    let main_canvas_width = 1200
+    let main_canvas_height = 800
+    let minimap_height = Math.round(minimap_width * (main_canvas_height / main_canvas_width))
+
+    let bg_width = App.vars.bg_width
+    let bg_height = App.vars.bg_height
+    let scaleX = minimap_width / bg_width
+    let scaleY = minimap_height / bg_height
+
+    // Convert to world coordinates
+    let world_x = minimap_x / scaleX
+    let world_y = minimap_y / scaleY
+
+    // Calculate camera position (center the view on the clicked point)
+    let camera_x = world_x - (App.stage.canvas.width / 2)
+    let camera_y = world_y - (App.stage.canvas.height / 2)
+
+    // Clamp to world bounds
+    let world_width = App.vars.bg_width
+    let world_height = App.vars.bg_height
+    let screen_width = App.stage.canvas.width
+    let screen_height = App.stage.canvas.height
+
+    let clamped_camera_x = Math.max(0, Math.min(camera_x, world_width - screen_width))
+    let clamped_camera_y = Math.max(0, Math.min(camera_y, world_height - screen_height))
+
+    App.move_stage(clamped_camera_x, clamped_camera_y)
+  }
+
   // Mouse move function for minimap dragging
   let handle_minimap_move = (e) => {
     if (App.minimap_dragging) {
-      // Get minimap coordinates relative to the canvas
-      let rect = minimap.getBoundingClientRect()
-      let minimap_x = e.clientX - rect.left
-      let minimap_y = e.clientY - rect.top
-
-      // Convert minimap coordinates to world coordinates
-      let minimap_width = 400
-      let main_canvas_width = 1200
-      let main_canvas_height = 800
-      let minimap_height = Math.round(minimap_width * (main_canvas_height / main_canvas_width))
-
-      let bg_width = App.vars.bg_width
-      let bg_height = App.vars.bg_height
-      let scaleX = minimap_width / bg_width
-      let scaleY = minimap_height / bg_height
-
-      // Convert to world coordinates
-      let world_x = minimap_x / scaleX
-      let world_y = minimap_y / scaleY
-
-      // Calculate camera position (center the view on the clicked point)
-      let camera_x = world_x - (App.stage.canvas.width / 2)
-      let camera_y = world_y - (App.stage.canvas.height / 2)
-
-      // Clamp to world bounds
-      let world_width = App.vars.bg_width
-      let world_height = App.vars.bg_height
-      let screen_width = App.stage.canvas.width
-      let screen_height = App.stage.canvas.height
-
-      let clamped_camera_x = Math.max(0, Math.min(camera_x, world_width - screen_width))
-      let clamped_camera_y = Math.max(0, Math.min(camera_y, world_height - screen_height))
-
-      App.move_stage(clamped_camera_x, clamped_camera_y)
+      move_camera_to_minimap_position(e)
 
       // Update drag start position for next frame
       App.minimap_drag_start_x = e.clientX
@@ -217,6 +222,15 @@ App.setup_minimap_drag = () => {
 
       e.preventDefault()
     }
+  })
+
+  DOM.ev(minimap, `click`, (e) => {
+    move_camera_to_minimap_position(e)
+
+    // Set the last drag time to prevent camera updates
+    App.last_drag_time = Date.now()
+
+    e.preventDefault()
   })
 
   DOM.ev(minimap, `auxclick`, (e) => {
