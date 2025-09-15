@@ -113,7 +113,10 @@ App.create_stage = () => {
     if (e.button === 1) {
       App.stage.canvas.width = App.vars.canvas_width
       App.stage.canvas.height = App.vars.canvas_height
-      App.reset_camera_to_ship()
+      App.camera_dragging = false
+      App.minimap_dragging = false
+      App.last_drag_time = 0
+      App.update_camera()
     }
   })
 
@@ -274,12 +277,6 @@ App.update_camera = () => {
 App.move_stage = (x, y) => {
   App.stage.regX = x
   App.stage.regY = y
-}
-
-App.reset_camera_to_ship = () => {
-  if (App.ship) {
-    App.update_camera()
-  }
 }
 
 App.viewport_bounds = () => {
