@@ -55,6 +55,20 @@ module.exports = (io, App) => {
         username: data.username,
         date: Date.now(),
         name: data.name,
+        color: data.color,
+      }
+
+      let socket = App.get_socket_by_username(data.username)
+      let ship = socket.ak_ship
+
+      if (data.color === `red`) {
+        App.increase_max_health(ship)
+      }
+      else if (data.color === `green`) {
+        App.change_laser_type(ship)
+      }
+      else if (data.color === `blue`) {
+        App.increase_max_speed(ship)
       }
 
       App.add_image(obj)

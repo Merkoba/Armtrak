@@ -833,7 +833,7 @@ module.exports = (io, App) => {
     return true
   }
 
-  App.on_upgrade = (ship, what, announce) => {
+  App.on_upgrade = (ship, what, announce = true) => {
     ship.upgrades += 1
     let socket = App.get_socket_by_username(ship.username)
 

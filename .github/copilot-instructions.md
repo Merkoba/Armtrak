@@ -1,0 +1,84 @@
+When generating javascript code, use the following guidelines:
+
+All strings should use backticks ` if possible.
+Prefer string interpolation to joins.
+Prefer snake_case for variables.
+
+Use a single line break when using if else. For example:
+
+if (something) {
+    ....
+}
+else if (something) {
+    ...
+}
+else {
+
+}
+
+Also use that bracket style for those blocks and functions.
+
+Use () => function format if possible.
+
+Add new functions to the App object, like:
+
+App.myfunc = () => {
+    ...
+}
+
+Add parenthesis to compound operations for example: if ((a + 3) > (b - 4)) {...}
+
+Don't use semicolons unless strictly necesary.
+
+Use 2 spaces for indentation.
+
+Don't use spaces between one-line objects like { .... } For example:
+
+{a: 1, b: 2} instead of { a: 1, b: 2 }
+
+Space out blocks of code in logical groups. For example:
+
+let a = 4
+let b = 5
+let c = 9
+
+if () {
+    ...
+}
+
+for (let item of items) {
+    ....
+}
+
+let d = 8
+let f = 12
+
+----
+
+Don't use const unless top level variables that use all caps.
+
+For example don't do:
+
+const radius = 45
+
+Instead do:
+
+let radius = 45
+
+Use const like:
+
+const path = require(`path`)
+
+or
+
+const JUMP_DELAY = 1200
+
+---
+
+For time integers use multiplication, for example:
+
+let delay = 50 * 1000  (50 seconds)
+
+Instead of:
+
+let delay = 50000
