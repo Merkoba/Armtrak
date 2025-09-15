@@ -29,7 +29,7 @@
     "max_booster": 100,
     "min_max_speed": 1.5,
     "bounce_push": 4,
-    "boom_distance": 50,
+    "boom_distance": 33,
     "skull_kills": 10,
     "images_opacity": 100,
     "max_username_length": 30,
