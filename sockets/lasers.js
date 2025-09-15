@@ -725,7 +725,7 @@ module.exports = (io, App) => {
   App.change_laser_type = (ship, announce = true, type = ``) => {
     if (!type) {
       let keys = Object.keys(App.Laser.types)
-      let exclude = [0, 1]
+      let exclude = [0, 1, 2]
 
       if (ship.laser_type) {
         exclude.push(keys.indexOf(ship.laser_type))
