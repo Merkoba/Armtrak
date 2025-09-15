@@ -33,7 +33,6 @@ App.focus_chat = () => {
 }
 
 App.start_chat = () => {
-  App.focus_chat()
   App.goto_bottom()
 }
 
