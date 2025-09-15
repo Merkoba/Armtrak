@@ -280,8 +280,7 @@ App.setup_clicks = () => {
 
 App.setup_focus = () => {
   DOM.ev(document, `blur`, () => {
-    App.stop_stuff()
-    App.reset_arrows()
+    App.stopper()
   })
 
   DOM.ev(window, `resize`, () => {

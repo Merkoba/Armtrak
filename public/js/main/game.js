@@ -114,8 +114,7 @@ App.on_destroyed = (data) => {
   }
 
   if (App.my_thing(dd)) {
-    App.stop_stuff()
-    App.reset_arrows()
+    App.stopper()
   }
 
   App.show_explosion(dd.x, dd.y)
@@ -217,4 +216,9 @@ App.show_credits = () => {
   }
 
   App.msg_credits.show()
+}
+
+App.stopper = () => {
+  App.reset_arrows()
+  App.stop_stuff()
 }
