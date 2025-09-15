@@ -113,3 +113,8 @@ Instead:
 if (something) {
     do
 }
+
+
+---
+
+If arrays are long enough, split them into linebreaks instead of a long line.

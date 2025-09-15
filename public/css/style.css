@@ -2,6 +2,7 @@
 	--color_1: rgb(80, 79, 115);
 	--panel_color: rgb(71, 71, 71);
 	--panel_height: 2.2rem;
+	--panel_font_family: monospace;
 }
 
 @font-face {
@@ -122,6 +123,7 @@ body, html {
 	position: relative;
 	display: flex;
 	flex-direction: column;
+	font-size: 1.05rem;
 }
 
 #chat_area_parent {
@@ -164,7 +166,10 @@ body, html {
 }
 
 .chat_message {
-	display: inline;
+	display: inline-block;
+	text-indent: -2rem;
+	margin-left: 2rem;
+	overflow-wrap: anywhere;
 }
 
 .chat_counter {
@@ -247,6 +252,7 @@ iframe {
 
 #hud {
 	color: white;
+	font-family: var(--panel_font_family);
 	text-shadow: 1px 1px black;
 	flex-grow: 1;
 	flex-shrink: 1;

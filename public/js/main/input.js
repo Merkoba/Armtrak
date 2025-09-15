@@ -8,6 +8,16 @@ App.activate_key_detection = () => {
     DOM.el(`#chat_input`).blur()
   })
 
+  let ignored_keys = [
+    `Shift`,
+    `ArrowUp`,
+    `ArrowDown`,
+    `ArrowLeft`,
+    `ArrowRight`,
+    ` `,
+    `Enter`,
+  ]
+
   DOM.ev(document, `keydown`, (e) => {
     if (!App.started || e.ctrlKey || e.altKey || App.any_modal_open()) {
       return
@@ -28,6 +38,10 @@ App.activate_key_detection = () => {
       return
     }
 
+    if (!ignored_keys.includes(e.key) && !focused) {
+      input.focus()
+    }
+
     if (e.key === `Tab`) {
       e.preventDefault()
       App.toggle_focus()
@@ -42,12 +56,12 @@ App.activate_key_detection = () => {
         App.send_to_chat()
       }
     }
-    else if ((e.key === `ArrowUp`) || (e.key === `w`)) {
+    else if (e.key === `ArrowUp`) {
       if (enabled) {
         App.up_arrow = true
       }
     }
-    else if ((e.key === `ArrowLeft`) || (e.key === `a`)) {
+    else if (e.key === `ArrowLeft`) {
       if (App.msg_image_viewer.is_open()) {
         App.image_viewer_prev()
       }
@@ -55,12 +69,12 @@ App.activate_key_detection = () => {
         App.left_arrow = true
       }
     }
-    else if ((e.key === `ArrowDown`) || (e.key === `s`)) {
+    else if (e.key === `ArrowDown`) {
       if (enabled) {
         App.down_arrow = true
       }
     }
-    else if ((e.key === `ArrowRight`) || (e.key === `d`)) {
+    else if (e.key === `ArrowRight`) {
       if (App.msg_image_viewer.is_open()) {
         App.image_viewer_next()
       }
@@ -70,6 +84,7 @@ App.activate_key_detection = () => {
     }
     else if (e.key === `Escape`) {
       App.clear_chat_input()
+      App.focus_canvas()
     }
     else if (e.key === ` `) {
       if (enabled) {
@@ -102,16 +117,16 @@ App.activate_key_detection = () => {
       App.boom_press = false
       App.stop_boom_sound()
     }
-    else if ((e.key === `ArrowUp`) || (e.key === `w`)) {
+    else if (e.key === `ArrowUp`) {
       App.up_arrow = false
     }
-    else if ((e.key === `ArrowLeft`) || (e.key === `a`)) {
+    else if (e.key === `ArrowLeft`) {
       App.left_arrow = false
     }
-    else if ((e.key === `ArrowDown`) || (e.key === `s`)) {
+    else if (e.key === `ArrowDown`) {
       App.down_arrow = false
     }
-    else if ((e.key === `ArrowRight`) || (e.key === `d`)) {
+    else if (e.key === `ArrowRight`) {
       App.right_arrow = false
     }
     else if (e.key === ` `) {
