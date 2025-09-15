@@ -22,7 +22,7 @@ const ROTATION_STEP = 3
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
 const MAX_MAX_SPEED = 1.8
-const SPEED_UPGRADE_STEP = 0.05
+const SPEED_UPGRADE_STEP = 0.1
 const RESPAWN_TIME = 5 * SECOND
 
 module.exports = (io, App) => {
