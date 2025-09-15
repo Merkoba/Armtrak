@@ -192,9 +192,6 @@ App.create_stage = () => {
       e.preventDefault()
     }
   })
-
-  // Set initial cursor style
-  container.style.cursor = `grab`
 }
 
 App.update_stage = () => {
@@ -336,5 +333,50 @@ App.reset_stage = () => {
   App.camera_dragging = false
   App.minimap_dragging = false
   App.last_drag_time = 0
-  App.update_camera()
+  App.smooth_camera()
+}
+
+App.smooth_camera = () => {
+  if (!App.ship) {
+    return
+  }
+
+  let target_x = App.ship.container.x - (App.stage.canvas.width / 2)
+  let target_y = App.ship.container.y - (App.stage.canvas.height / 2)
+  let world_width = App.vars.bg_width
+  let world_height = App.vars.bg_height
+  let screen_width = App.stage.canvas.width
+  let screen_height = App.stage.canvas.height
+
+  target_x = Math.max(0, Math.min(target_x, world_width - screen_width))
+  target_y = Math.max(0, Math.min(target_y, world_height - screen_height))
+
+  let current_x = App.stage.regX
+  let current_y = App.stage.regY
+  let duration = 1000 // 1 second
+  let start_time = Date.now()
+
+  let animate_camera = () => {
+    let elapsed = Date.now() - start_time
+    let progress = Math.min(elapsed / duration, 1)
+
+    // Easing function for smooth movement
+    let eased_progress = 1 - Math.pow(1 - progress, 3) // ease-out cubic
+
+    let new_x = current_x + ((target_x - current_x) * eased_progress)
+    let new_y = current_y + ((target_y - current_y) * eased_progress)
+
+    App.move_stage(new_x, new_y)
+
+    if (progress < 1) {
+      requestAnimationFrame(animate_camera)
+    }
+    else {
+      // Ensure we end up exactly at target
+      App.move_stage(target_x, target_y)
+      App.update_camera() // Final camera update
+    }
+  }
+
+  animate_camera()
 }

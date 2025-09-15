@@ -226,7 +226,4 @@ App.setup_minimap_drag = () => {
       App.reset_stage()
     }
   })
-
-  // Set initial cursor style
-  minimap.style.cursor = `grab`
 }
