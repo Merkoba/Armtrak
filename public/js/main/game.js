@@ -219,6 +219,6 @@ App.show_credits = () => {
 }
 
 App.stopper = () => {
-  App.reset_arrows()
   App.stop_stuff()
+  App.reset_arrows()
 }

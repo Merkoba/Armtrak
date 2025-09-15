@@ -163,6 +163,10 @@ App.copy_ship = (src, ship = App.ship) => {
       }
     }
 
+    if (changed.length && !ship.visible) {
+      App.stop_stuff()
+    }
+
     if (presence) {
       if (ship.visible) {
         App.set_chat_placeholder(`Message or command`)
