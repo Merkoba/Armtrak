@@ -1,3 +1,5 @@
+const ZOOM_STEP = 50
+
 App.create_stage = () => {
   App.resize_stage()
   App.stage = new createjs.Stage(`canvas`)
@@ -77,6 +79,29 @@ App.create_stage = () => {
   App.add_to_stage(star_field, `star`)
   let opacity = App.config.opacity || App.vars.images_opacity
   App.change_images_opacity(opacity)
+
+  DOM.ev(`#canvas_container`, `wheel`, (e) => {
+    let direction = e.deltaY > 0 ? `down` : `up`
+
+    let width = App.stage.canvas.width
+    let height = App.stage.canvas.height
+    let aspect_ratio = width / height
+    let step = ZOOM_STEP
+
+    let new_width
+
+    if (direction === `up`) {
+      new_width = Math.max(step, width - step)
+    }
+    else if (direction === `down`) {
+      new_width = width + step
+    }
+
+    let new_height = Math.round(new_width / aspect_ratio)
+
+    App.stage.canvas.width = new_width
+    App.stage.canvas.height = new_height
+  })
 }
 
 App.update_stage = () => {
