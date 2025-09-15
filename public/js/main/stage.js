@@ -112,8 +112,72 @@ App.create_stage = () => {
     if (e.button === 1) {
       App.stage.canvas.width = App.vars.canvas_width
       App.stage.canvas.height = App.vars.canvas_height
+      App.reset_camera_to_ship()
     }
   })
+
+  // Camera drag variables
+  App.camera_dragging = false
+  App.drag_start_x = 0
+  App.drag_start_y = 0
+  App.camera_start_reg_x = 0
+  App.camera_start_reg_y = 0
+
+  // Mouse down event for camera dragging
+  DOM.ev(container, `mousedown`, (e) => {
+    if (e.button === 0) { // Left mouse button
+      App.camera_dragging = true
+      App.drag_start_x = e.clientX
+      App.drag_start_y = e.clientY
+      App.camera_start_reg_x = App.stage.regX
+      App.camera_start_reg_y = App.stage.regY
+      container.style.cursor = `grabbing`
+      e.preventDefault()
+    }
+  })
+
+  // Mouse move event for camera dragging
+  DOM.ev(container, `mousemove`, (e) => {
+    if (App.camera_dragging) {
+      let dx = e.clientX - App.drag_start_x
+      let dy = e.clientY - App.drag_start_y
+
+      let new_reg_x = App.camera_start_reg_x - dx
+      let new_reg_y = App.camera_start_reg_y - dy
+
+      // Clamp to world bounds
+      let world_width = App.vars.bg_width
+      let world_height = App.vars.bg_height
+      let screen_width = App.stage.canvas.width
+      let screen_height = App.stage.canvas.height
+
+      new_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
+      new_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
+
+      App.move_stage(new_reg_x, new_reg_y)
+      e.preventDefault()
+    }
+  })
+
+  // Mouse up event to stop camera dragging
+  DOM.ev(container, `mouseup`, (e) => {
+    if (e.button === 0 && App.camera_dragging) {
+      App.camera_dragging = false
+      container.style.cursor = `grab`
+      e.preventDefault()
+    }
+  })
+
+  // Mouse leave event to stop dragging when mouse leaves container
+  DOM.ev(container, `mouseleave`, (e) => {
+    if (App.camera_dragging) {
+      App.camera_dragging = false
+      container.style.cursor = `grab`
+    }
+  })
+
+  // Set initial cursor style
+  container.style.cursor = `grab`
 }
 
 App.update_stage = () => {
@@ -180,6 +244,12 @@ App.update_camera = () => {
 App.move_stage = (x, y) => {
   App.stage.regX = x
   App.stage.regY = y
+}
+
+App.reset_camera_to_ship = () => {
+  if (App.ship) {
+    App.update_camera()
+  }
 }
 
 App.viewport_bounds = () => {
