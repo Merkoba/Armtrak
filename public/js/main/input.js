@@ -14,8 +14,8 @@ App.activate_key_detection = () => {
     `ArrowDown`,
     `ArrowLeft`,
     `ArrowRight`,
-    ` `,
     `Enter`,
+    ` `,
   ]
 
   DOM.ev(document, `keydown`, (e) => {
@@ -54,6 +54,7 @@ App.activate_key_detection = () => {
       }
       else {
         App.send_to_chat()
+        App.focus_canvas()
       }
     }
     else if (e.key === `ArrowUp`) {
