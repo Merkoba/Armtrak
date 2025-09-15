@@ -175,6 +175,7 @@ App.copy_ship = (src, ship = App.ship) => {
         App.set_chat_placeholder(`Move around to respawn`)
       }
 
+      App.reset_arrows()
       App.stop_stuff()
     }
   }
