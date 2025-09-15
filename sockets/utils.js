@@ -314,4 +314,4 @@ module.exports = (io, App) => {
     App.read_file(`bans`, `json`, [])
     return App.bans.includes(ip)
   }
- }
+}
