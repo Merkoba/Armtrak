@@ -760,11 +760,11 @@ module.exports = (io, App) => {
 
   App.respawn = (ship) => {
     setTimeout(function() {
+      ship.needs_movement = true
       ship.reset_arrows(true)
       ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
-      ship.needs_movement = true
       ship.spawn_time = Date.now()
     }, RESPAWN_TIME)
   }
