@@ -34,6 +34,14 @@ App.activate_key_detection = () => {
     let enabled = !focused
     App.unselect_text()
 
+    if ([`ArrowUp`, `ArrowDown`].includes(e.key)) {
+      if (focused) {
+        App.focus_canvas()
+        focused = false
+        enabled = true
+      }
+    }
+
     if (e.repeat) {
       return
     }
