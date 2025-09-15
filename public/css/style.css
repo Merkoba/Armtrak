@@ -325,6 +325,7 @@ select:hover {
 	justify-content: flex-start;
 	padding-left: 1rem;
 	user-select: none;
+	font-family: var(--panel_font_family);
 }
 
 #stats > div {

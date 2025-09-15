@@ -201,6 +201,9 @@ App.setup_minimap_drag = () => {
       document.removeEventListener(`mousemove`, handle_minimap_move)
       document.removeEventListener(`mouseup`, handle_minimap_up)
 
+      // Set the last drag time to prevent camera updates
+      App.last_drag_time = Date.now()
+
       e.preventDefault()
     }
   }

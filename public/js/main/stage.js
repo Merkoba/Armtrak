@@ -1,4 +1,5 @@
 const ZOOM_STEP = 50
+const DRAG_LOCK = 2 * 1000
 
 App.create_stage = () => {
   App.resize_stage()
@@ -241,7 +242,8 @@ App.update_camera = () => {
 
   // Don't update camera if drag happened within last 3 seconds
   let time_since_drag = Date.now() - App.last_drag_time
-  if (time_since_drag < (3 * 1000)) {
+
+  if (time_since_drag < DRAG_LOCK) {
     return
   }
 
