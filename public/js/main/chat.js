@@ -66,9 +66,25 @@ App.format_msg = (msg, uname = ``) => {
   let el = DOM.create(`div`, `chat_message_container`)
 
   if (uname) {
+    let ucont = DOM.create(`div`, `chat_username_container`)
     let uc = DOM.create(`div`, `chat_username`)
-    uc.textContent = `${uname}:`
-    el.append(uc)
+    uc.textContent = uname
+
+    let ship = App.get_ship_by_username(uname)
+
+    if (ship && ship.visible) {
+      uc.classList.add(`visible`)
+    }
+    else {
+      uc.classList.add(`invisible`)
+    }
+
+    let colons = DOM.create(`div`, ``, `chat_username_colons`)
+    colons.textContent = `:`
+
+    ucont.append(uc)
+    ucont.append(colons)
+    el.append(ucont)
   }
 
   let mc = DOM.create(`div`, `chat_message`)

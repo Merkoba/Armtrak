@@ -158,18 +158,30 @@ body, html {
     color: white;
 }
 
+.chat_username_container {
+	display: inline-flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+	margin-right: 0.5rem;
+	gap: 3px;
+}
+
 .chat_username {
     font-weight: bold;
     white-space: nowrap;
-    margin-right: 0.5rem;
-	display: inline;
+}
+
+.chat_username.visible {
+	border-bottom: 2px solid #b4eab4;
+}
+
+.chat_username.invisible {
+	border-bottom: 2px solid #f48abb;
 }
 
 .chat_message {
-	display: inline-block;
-	text-indent: -2rem;
-	margin-left: 2rem;
-	overflow-wrap: anywhere;
+	display: inline;
 }
 
 .chat_counter {
