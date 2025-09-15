@@ -227,10 +227,6 @@ App.setup_clicks = () => {
     }, 500)
   }, {once: true})
 
-  DOM.ev(`#images_toggle`, `click`, () => {
-    App.toggle_images()
-  })
-
   DOM.ev(`#sound_toggle`, `click`, () => {
     App.toggle_sound()
   })
@@ -346,7 +342,7 @@ App.setup_opacity = () => {
     App.change_images_opacity(opacity)
   })
 
-  el.value = App.config.opacity || App.vars.images_opacity
+  el.value = App.get_opacity()
 }
 
 App.setup_selects = () => {

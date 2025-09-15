@@ -53,12 +53,6 @@ class PlacedImage {
 }
 
 App.setup_images = () => {
-  if (App.config.images === undefined) {
-    App.config.images = true
-    App.save_config()
-  }
-
-  App.check_images()
   let t = DOM.el(`#image_viewer_template`)
 
   App.msg_image_viewer = Msg.factory({
@@ -197,7 +191,7 @@ App.image_is_visible = (image) => {
 }
 
 App.cull_images = () => {
-  if (!App.config.images) {
+  if (App.config.opacity === 0) {
     return
   }
 
@@ -244,25 +238,6 @@ App.upload_image = (files) => {
     else {
       console.warn(`Dropped file is not an image`)
     }
-  }
-}
-
-App.toggle_images = () => {
-  App.config.images = !App.config.images
-  App.save_config()
-  App.check_images()
-}
-
-App.check_images = () => {
-  let toggle = DOM.el(`#images_toggle`)
-
-  if (App.config.images) {
-    toggle.textContent = `Images: On`
-    App.image_layer.visible = true
-  }
-  else {
-    toggle.textContent = `Images: Off`
-    App.image_layer.visible = false
   }
 }
 
@@ -317,4 +292,13 @@ App.change_images_opacity = (opacity) => {
   App.config.opacity = opacity
   App.image_layer.alpha = App.config.opacity / 100
   App.save_config()
+}
+
+App.get_opacity = () => {
+  if (App.config.opacity !== undefined) {
+    return App.config.opacity
+  }
+  else {
+    return App.vars.images_opacity
+  }
 }

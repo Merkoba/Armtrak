@@ -27,8 +27,6 @@
 					<div class="sep">|</div>
 					<div id="laser_type">Laser: 1 </div>
 					<div class="sep">|</div>
-					<div id="images_toggle" class="button">Images: On</div>
-					<div class="sep">|</div>
 					<div id="sound_toggle" class="button">Sound: On</div>
 					<div class="sep">|</div>
 					<div id="music_toggle" class="button">Music: On</div>
@@ -99,7 +97,7 @@
 						<div class="sep">|</div>
 
 						<select id="opacity" class="select">
-							<% for (let i = 100; i >= 10; i -= 10) { %>
+							<% for (let i = 100; i >= 0; i -= 10) { %>
 								<option value="<%= i %>"><%= i %>% img</option>
 							<% } %>
 						</select>
