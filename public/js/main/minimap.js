@@ -219,6 +219,9 @@ App.setup_minimap_drag = () => {
 
       e.preventDefault()
     }
+    else if (e.button === 1) {
+      App.reset_stage()
+    }
   })
 
   // Set initial cursor style

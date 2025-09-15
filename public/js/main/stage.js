@@ -1,5 +1,5 @@
 const ZOOM_STEP = 50
-const DRAG_LOCK = 2 * 1000
+const DRAG_LOCK = 1 * 1250
 
 App.create_stage = () => {
   App.resize_stage()
@@ -111,12 +111,7 @@ App.create_stage = () => {
 
   DOM.ev(container, `auxclick`, (e) => {
     if (e.button === 1) {
-      App.stage.canvas.width = App.vars.canvas_width
-      App.stage.canvas.height = App.vars.canvas_height
-      App.camera_dragging = false
-      App.minimap_dragging = false
-      App.last_drag_time = 0
-      App.update_camera()
+      App.reset_stage()
     }
   })
 
@@ -333,4 +328,13 @@ App.resize_stage = () => {
   // Set CSS dimensions for display
   canvas.style.width = `${canvas_width}px`
   canvas.style.height = `${canvas_height}px`
+}
+
+App.reset_stage = () => {
+  App.stage.canvas.width = App.vars.canvas_width
+  App.stage.canvas.height = App.vars.canvas_height
+  App.camera_dragging = false
+  App.minimap_dragging = false
+  App.last_drag_time = 0
+  App.update_camera()
 }
