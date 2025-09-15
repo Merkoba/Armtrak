@@ -86,6 +86,24 @@ And there are no special/admin accounts.
 
 ---
 
+`ban` with a username argument.
+
+Ban an ip.
+
+---
+
+`unban` with an ip argument.
+
+Unban an ip.
+
+---
+
+`bans` with no arguments.
+
+List banned ips.
+
+---
+
 `clear_images` with no arguments.
 
 Clears and removes all the images.
