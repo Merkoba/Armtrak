@@ -75,7 +75,7 @@ module.exports = (io, App) => {
     if (App.images.length) {
       for (let image of App.images) {
         image.silent = true
-        io.sockets.emit(`update`, image)
+        socket.emit(`update`, image)
       }
     }
 
