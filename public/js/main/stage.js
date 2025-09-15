@@ -8,8 +8,8 @@ App.create_stage = () => {
   let star_small_radius_min = 1
   let star_small_radius_var = 2
 
-  App.stage.canvas.width = 500
-  App.stage.canvas.height = 375
+  App.stage.canvas.width = App.vars.canvas_width
+  App.stage.canvas.height = App.vars.canvas_height
 
   App.star_layer = new createjs.Container()
   App.image_layer = new createjs.Container()
@@ -79,8 +79,9 @@ App.create_stage = () => {
   App.add_to_stage(star_field, `star`)
   let opacity = App.config.opacity || App.vars.images_opacity
   App.change_images_opacity(opacity)
+  let container = DOM.el(`#canvas_container`)
 
-  DOM.ev(`#canvas_container`, `wheel`, (e) => {
+  DOM.ev(container, `wheel`, (e) => {
     let direction = e.deltaY > 0 ? `down` : `up`
 
     let width = App.stage.canvas.width
@@ -99,8 +100,19 @@ App.create_stage = () => {
 
     let new_height = Math.round(new_width / aspect_ratio)
 
+    if ((new_width < 100) || (new_width > 1000)) {
+      return
+    }
+
     App.stage.canvas.width = new_width
     App.stage.canvas.height = new_height
+  })
+
+  DOM.ev(container, `auxclick`, (e) => {
+    if (e.button === 1) {
+      App.stage.canvas.width = App.vars.canvas_width
+      App.stage.canvas.height = App.vars.canvas_height
+    }
   })
 }
 
