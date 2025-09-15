@@ -1,5 +1,13 @@
 module.exports = (io, App) => {
   io.on(`connection`, (socket) => {
+    // Check if IP is banned
+    let ip = socket.request.connection.remoteAddress
+
+    if (App.is_ip_banned(ip)) {
+      socket.disconnect()
+      return
+    }
+
     socket.on(`add_user`, (data) => {
       if (App.ships.length >= App.vars.max_players) {
         return

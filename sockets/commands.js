@@ -23,6 +23,9 @@ module.exports = (io, App) => {
       else if (cmd === `disable_nsfw`) {
         App.disable_nsfw()
       }
+      else if (split[0] === `bans`) {
+        App.list_banned_ips()
+      }
     }
     else if (split[0] === `kick`) {
       let value = split.slice(1).join(` `).trim()
@@ -31,6 +34,19 @@ module.exports = (io, App) => {
       if (socket) {
         App.kick_socket(socket)
       }
+    }
+    else if (split[0] === `ban`) {
+      let value = split.slice(1).join(` `).trim()
+      let socket = App.get_socket_by_username(value)
+
+      if (socket) {
+        App.ban_ip(socket.request.connection.remoteAddress)
+        App.kick_socket(socket)
+      }
+    }
+    else if (split[0] === `unban`) {
+      let ip = split.slice(1).join(` `).trim()
+      App.unban_ip(ip)
     }
     else if (split[0] === `uplaser`) {
       let type = ``

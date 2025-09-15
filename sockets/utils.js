@@ -257,4 +257,61 @@ module.exports = (io, App) => {
 
     return is_in_hue_range && is_saturated && is_in_lightness_range
   }
-}
+
+  App.ban_ip = (ip) => {
+    if (!ip) {
+      return
+    }
+
+    App.read_file(`bans`, `json`, [])
+
+    if (!App.bans.includes(ip)) {
+      App.bans.push(ip)
+      App.write_file(`bans`, JSON.stringify(App.bans))
+      console.info(`Banned IP: ${ip}`)
+    }
+  }
+
+  App.unban_ip = (ip) => {
+    if (!ip) {
+      console.info(`No IP provided`)
+      return
+    }
+
+    App.read_file(`bans`, `json`, [])
+    let index = App.bans.indexOf(ip)
+
+    if (index !== -1) {
+      App.bans.splice(index, 1)
+      App.write_file(`bans`, JSON.stringify(App.bans))
+      console.info(`Unbanned IP: ${ip}`)
+    }
+    else {
+      console.info(`IP not found in ban list: ${ip}`)
+    }
+  }
+
+  App.list_banned_ips = () => {
+    App.read_file(`bans`, `json`, [])
+
+    if (App.bans.length === 0) {
+      console.info(`No banned IPs`)
+    }
+    else {
+      console.info(`Banned IPs (${App.bans.length}):`)
+
+      for (let ip of App.bans) {
+        console.info(`  ${ip}`)
+      }
+    }
+  }
+
+  App.is_ip_banned = (ip) => {
+    if (!ip) {
+      return false
+    }
+
+    App.read_file(`bans`, `json`, [])
+    return App.bans.includes(ip)
+  }
+ }
