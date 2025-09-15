@@ -1,4 +1,4 @@
-const ZOOM_STEP = 50
+const ZOOM_STEP = 35
 const DRAG_LOCK = 1 * 1250
 
 App.create_stage = () => {
