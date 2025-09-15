@@ -245,7 +245,10 @@ App.move_ships = () => {
     if (App.ship_moving(ship)) {
       ship.x += ship.vx
       ship.y += ship.vy
-      App.update_camera()
+
+      if (App.my_thing(ship)) {
+        App.update_camera()
+      }
     }
   }
 }
