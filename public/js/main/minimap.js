@@ -207,6 +207,7 @@ App.setup_minimap_drag = () => {
 
   // Mouse down event for minimap dragging
   DOM.ev(minimap, `mousedown`, (e) => {
+    console.log(e.button)
     if (e.button === 0) { // Left mouse button
       App.minimap_dragging = true
       App.minimap_drag_start_x = e.clientX
