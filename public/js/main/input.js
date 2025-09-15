@@ -87,6 +87,8 @@ App.activate_key_detection = () => {
   })
 
   DOM.ev(document, `keyup`, (e) => {
+    App.activity = true
+
     if (!App.started) {
       App.reset_arrows()
       return
@@ -124,8 +126,6 @@ App.activate_key_detection = () => {
     else if (e.key === `Shift`) {
       App.shift_press = false
     }
-
-    App.activity = true
   })
 
   App.laser_charge_debouncer = App.create_debouncer(() => {
