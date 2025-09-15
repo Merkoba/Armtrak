@@ -240,7 +240,11 @@ App.update_camera = () => {
     return
   }
 
-  // Don't update camera if drag happened within last 3 seconds
+  // Don't update camera if currently dragging or if drag happened recently
+  if (App.camera_dragging || App.minimap_dragging) {
+    return
+  }
+
   let time_since_drag = Date.now() - App.last_drag_time
 
   if (time_since_drag < DRAG_LOCK) {
