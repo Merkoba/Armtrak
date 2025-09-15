@@ -302,6 +302,11 @@ App.setup_upload = () => {
   DOM.ev(App.file_picker, `change`, (e) => {
     let files = e.target.files
     App.upload_image(files)
+    App.hide_canvas_cursor()
+  })
+
+  DOM.ev(App.file_picker, `cancel`, () => {
+    App.hide_canvas_cursor()
   })
 
   App.file_picker.type = `file`
