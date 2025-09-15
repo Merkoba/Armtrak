@@ -139,7 +139,7 @@ function unlink_file(file_path) {
   }
 }
 
-async function get_predominant_rgb (path) {
+async function get_predominant_rgb(path) {
   try {
     // Downsample for speed while preserving overall color balance
     let sample_size = 64
@@ -147,12 +147,13 @@ async function get_predominant_rgb (path) {
     let meta = await image.metadata()
 
     // If extremely small, skip resize to avoid upscaling bias
-    let needs_resize = (meta.width || 0) > sample_size || (meta.height || 0) > sample_size
+    let needs_resize = ((meta.width || 0) > sample_size) || ((meta.height || 0) > sample_size)
+
     let pipeline = needs_resize
       ? image.resize({width: sample_size, height: sample_size, fit: `inside`})
       : image
 
-    let {data, info} = await pipeline.raw().toBuffer({ resolveWithObject: true })
+    let {data, info} = await pipeline.raw().toBuffer({resolveWithObject: true})
     // info.channels should be 4 due to ensureAlpha()
     let channels = info.channels || 4
     let has_alpha = channels === 4
@@ -183,9 +184,18 @@ async function get_predominant_rgb (path) {
       return null
     }
 
-    if (rSum >= gSum && rSum >= bSum) return `red`
-    if (gSum >= rSum && gSum >= bSum) return `green`
-    if (bSum >= rSum && bSum >= gSum) return `blue`
+    if ((rSum >= gSum) && (rSum >= bSum)) {
+      return `red`
+    }
+
+    if ((gSum >= rSum) && (gSum >= bSum)) {
+      return `green`
+    }
+
+    if ((bSum >= rSum) && (bSum >= gSum)) {
+      return `blue`
+    }
+
     return null
   }
   catch (err) {

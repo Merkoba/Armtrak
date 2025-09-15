@@ -394,7 +394,8 @@ App.toggle_focus = () => {
     // Chat is focused, switch to canvas
     input.blur()
     App.focus_canvas()
-  } else {
+  }
+  else {
     // Canvas is focused (or nothing), switch to chat
     App.focus_chat()
   }

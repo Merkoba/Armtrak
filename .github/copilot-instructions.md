@@ -82,3 +82,34 @@ let delay = 50 * 1000  (50 seconds)
 Instead of:
 
 let delay = 50000
+
+---
+
+If multiline statements, separate them as blocks with linebreaks, for example:
+
+let a = 1
+
+let b = [
+    1,
+    2,
+    3,
+]
+
+let c = 3
+let d = 4
+
+---
+
+Use trailing commas if possible on all sorts of lists.
+
+---
+
+Avoid inline ifs, for example:
+
+Not this: if (something) do
+
+Instead:
+
+if (something) {
+    do
+}
