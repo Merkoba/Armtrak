@@ -13,7 +13,7 @@ module.exports = (io, App) => {
     static types = {
       charge: {
         lock: 600,
-        damage: 80,
+        damage: 100,
         speed: 4,
         max_distance: 120,
         width: MID_LASER,
@@ -632,6 +632,8 @@ module.exports = (io, App) => {
   }
 
   App.bounce_from_warp = (warp, laser) => {
+    laser.hits += 1
+
     // Axis-aligned bounce off a square warp (centered at warp.x/warp.y)
     // Reflect velocity against the nearest face and push the laser just
     // outside so it won't remain inside on the next tick.
