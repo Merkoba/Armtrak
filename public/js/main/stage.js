@@ -270,6 +270,19 @@ App.viewport_bounds = () => {
   }
 }
 
+App.is_ship_visible = () => {
+  if (!App.ship) {
+    return false
+  }
+
+  let vb = App.viewport_bounds()
+  let ship_x = App.ship.container.x
+  let ship_y = App.ship.container.y
+
+  return (ship_x >= vb.left) && (ship_x <= vb.right) &&
+         (ship_y >= vb.top) && (ship_y <= vb.bottom)
+}
+
 App.set_view = () => {
   DOM.el(`#hud`).classList.remove(`full`)
   DOM.el(`#stats`).classList.remove(`full`)
@@ -322,7 +335,7 @@ App.reset_stage = () => {
   App.minimap_dragging = false
   App.last_drag_time = 0
 
-  if (App.ship.speed <= 0) {
+  if (App.ship.speed === 0) {
     App.smooth_camera()
   }
   else {
@@ -359,9 +372,16 @@ App.smooth_camera = () => {
   let start_y = App.stage.regY
 
   let animate_camera = () => {
+    // Stop immediately if animation was cancelled externally
+    if (!App.camera_animating) {
+      App.camera_animation_id = null
+      return
+    }
+
     // Abort if user starts dragging
     if (App.camera_dragging || App.minimap_dragging) {
       App.camera_animating = false
+      App.camera_animation_id = null
       return
     }
 
@@ -382,6 +402,7 @@ App.smooth_camera = () => {
     if ((progress >= 1) || close_enough) {
       App.move_stage(target_x, target_y)
       App.camera_animating = false
+  App.camera_animation_id = null
       App.update_camera() // Final alignment and camera box update
       return
     }
@@ -417,4 +438,8 @@ App.stage_zoom = (e) => {
 
   App.stage.canvas.width = new_width
   App.stage.canvas.height = new_height
+
+  if (App.is_ship_visible() && (App.ship.speed === 0)) {
+    App.smooth_camera()
+  }
 }
