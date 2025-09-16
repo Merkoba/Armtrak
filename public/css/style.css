@@ -3,6 +3,7 @@
 	--panel_color: rgb(71, 71, 71);
 	--panel_height: 2.2rem;
 	--panel_font_family: monospace;
+	--panel_gap: 0.8rem;
 }
 
 @font-face {
@@ -142,11 +143,11 @@ body, html {
 	scrollbar-width: none;
 	display: flex;
 	flex-direction: column;
-	gap: 0.8rem;
 	padding-left: 0.5rem;
 	padding-right: 0.5rem;
 	padding-bottom: 1rem;
 	box-sizing: border-box;
+	gap: var(--panel_gap);
 }
 
 #chat_area::-webkit-scrollbar {
@@ -277,9 +278,9 @@ iframe {
 	flex-shrink: 1;
 	padding-left: 1rem;
 	display: flex;
-	gap: 0.8rem;
 	cursor: default;
 	user-select: none;
+	gap: var(--panel_gap);
 }
 
 #hud > div {
@@ -339,12 +340,12 @@ select:hover {
 	flex-shrink: 0;
 	display: flex;
 	flex-direction: row;
-	gap: 1rem;
 	align-items: center;
 	justify-content: flex-start;
 	padding-left: 1rem;
 	user-select: none;
 	font-family: var(--panel_font_family);
+	gap: var(--panel_gap);
 }
 
 #stats > div {
@@ -371,7 +372,7 @@ select:hover {
 #ship_stats_container {
 	display: flex;
 	flex-direction: column;
-	gap: 1rem;
+	gap: 1.25rem;
 }
 
 .ship_stats_item {
