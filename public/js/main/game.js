@@ -1,5 +1,6 @@
 const UPDATE_GAME_FPS = 30
 const UPDATE_STAGE_FPS = 33
+const STATS_PANEL_DELAY = 1 * App.SECOND
 
 App.prepare_game = () => {
   App.create_stage()
@@ -25,6 +26,7 @@ App.on_join = (data) => {
   App.save_config()
   App.show_intro()
   App.do_game_update()
+  App.do_stats_update()
   App.do_stage_update()
   App.do_move_update()
   App.update_name()
@@ -48,8 +50,17 @@ App.do_game_update = () => {
   }, App.SECOND / UPDATE_GAME_FPS)
 }
 
+App.do_stats_update = () => {
+  App.update_stats()
+
+  setTimeout(() => {
+    App.do_stats_update()
+  }, STATS_PANEL_DELAY)
+}
+
 App.do_stage_update = () => {
   App.update_stage()
+
   setTimeout(() => {
     App.do_stage_update()
   }, App.SECOND / UPDATE_STAGE_FPS)

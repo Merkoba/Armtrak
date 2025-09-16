@@ -127,3 +127,19 @@ App.show_ship_stats = () => {
 App.stats_open = () => {
   return App.msg_ship_stats.is_open()
 }
+
+App.update_stats = () => {
+  if (!App.started) {
+    return
+  }
+
+  let fps = App.padnum(parseInt(App.fps), 3)
+  let hit_rate = App.get_hit_rate(App.ship)
+  let num_images = App.images.length
+  let num_players = App.ships.length
+
+  DOM.el(`#fps`).textContent = fps
+  DOM.el(`#hit_rate`).textContent = `${hit_rate}%`
+  DOM.el(`#num_images`).textContent = num_images
+  DOM.el(`#num_ships`).textContent = num_players
+}
