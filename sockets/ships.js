@@ -273,11 +273,14 @@ module.exports = (io, App) => {
     check_freeze() {
       if (this.slowdown) {
         if ((Date.now() - this.slowdown_date) >= SLOW_TIME) {
-          this.slowdown = 0
+          this.stop_freeze()
         }
-
-        this.calc_velocities()
       }
+    }
+
+    stop_freeze() {
+      this.slowdown = 0
+      this.calc_velocities()
     }
 
     confuse() {
@@ -303,11 +306,15 @@ module.exports = (io, App) => {
     check_big() {
       if (this.big) {
         if ((Date.now() - this.big_date) >= BIG_TIME) {
-          this.big = false
-          this.width = App.vars.ship_width
-          this.height = App.vars.ship_height
+          this.stop_big()
         }
       }
+    }
+
+    stop_big() {
+      this.big = false
+      this.width = App.vars.ship_width
+      this.height = App.vars.ship_height
     }
   }
 
@@ -550,6 +557,9 @@ module.exports = (io, App) => {
     ship.killed_time = Date.now()
     ship.boom_charging = false
     ship.skull = false
+    ship.confused = false
+    ship.stop_freeze()
+    ship.stop_big()
     ship.reset_arrows(true)
     ship.get_speed_level()
     App.change_laser_type(ship, false, `single`)
