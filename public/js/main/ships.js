@@ -205,7 +205,7 @@ App.copy_ship = (src, ship = App.ship) => {
     App.chat_msg(`💀 ${ship.username} is dangerous!`)
   }
 
-  if (boom || uname) {
+  if (boom || uname || skull) {
     App.update_label(ship)
   }
 
