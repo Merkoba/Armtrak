@@ -21,8 +21,11 @@ echo "✅ Tag $commit_count created and pushed"
 
 echo "🚀 Creating GitHub release..."
 
-# Format the release name
-release_name="v${commit_count}"
+# Read version from vars.json
+version=$(grep -o '"version": *"[^"]*"' vars.json | cut -d'"' -f4)
+
+# Format the release name using version from vars.json
+release_name="v${version}"
 
 # Use custom release notes if provided, otherwise use default
 if [ -n "$1" ]; then
