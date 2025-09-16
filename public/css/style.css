@@ -339,7 +339,7 @@ select:hover {
 	flex-shrink: 0;
 	display: flex;
 	flex-direction: row;
-	gap: 0.8rem;
+	gap: 1rem;
 	align-items: center;
 	justify-content: flex-start;
 	padding-left: 1rem;
