@@ -281,9 +281,9 @@ module.exports = (io, App) => {
         laser: laser.to_obj(),
         locked: App.safe_zone.locked,
       })
-
-      return true
     }
+
+    return true
   }
 
   App.get_safe_zone_coords = (num) => {

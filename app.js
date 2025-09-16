@@ -171,6 +171,9 @@ module.exports = (App) => {
       let temp_name = path.basename(temp_path)
       fs.writeFileSync(temp_path, req.file.buffer)
       res.status(200).send({message: `Image saved successfully.`, temp_path})
+      let fname = path.basename(req.file.originalname, path.extname(req.file.originalname))
+      fname = fname.substring(0, 20). trim().replace(/[-_]+$/, ``)
+      let title = fname || `Uploaded`
 
       App.image_worker.postMessage({
         type: `process`,
@@ -179,7 +182,7 @@ module.exports = (App) => {
           username: req.session.ak_username,
           x: req.body.x,
           y: req.body.y,
-          title: `Uploaded`,
+          title,
         },
       })
     }
