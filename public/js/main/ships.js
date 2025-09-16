@@ -203,6 +203,10 @@ App.copy_ship = (src, ship = App.ship) => {
     if (uname) {
       DOM.el(`#name`).textContent = ship.username
     }
+
+    if (afk && !ship.afk) {
+      App.check_smooth()
+    }
   }
 
   if (skull && ship.skull) {
@@ -215,10 +219,6 @@ App.copy_ship = (src, ship = App.ship) => {
 
   if (boost) {
     App.toggle_blur(ship, ship.boost > 0)
-  }
-
-  if (afk && !ship.afk) {
-    App.check_smooth()
   }
 
   return changed

@@ -7,19 +7,29 @@ App.send_to_chat = () => {
 }
 
 App.check_chat = (msg) => {
-  if (App.check_img_command(msg)) {
-    App.prev_cmd = msg
+  App.chat_command_checks = [
+    App.check_img_command,
+    App.check_yt_command,
+    App.check_afk_cmd,
+  ]
+
+  let is_command = false
+
+  for (let fn of App.chat_command_checks) {
+    if (fn(msg)) {
+      is_command = true
+      break
+    }
   }
-  else if (App.check_yt_command(msg)) {
-    App.prev_cmd = msg
-  }
-  else if (App.check_afk_cmd(msg)) {
+
+  if (is_command) {
     App.prev_cmd = msg
   }
   else if (App.check_prev_cmd(msg)) {
     App.check_chat(App.prev_cmd)
   }
   else if (App.msg_is_ok(msg)) {
+    App.prev_cmd = msg
     App.chat_msg(msg, App.ship.username)
     App.socket.emit(`sendchat`, {msg})
   }
