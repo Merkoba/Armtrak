@@ -424,6 +424,10 @@ App.stage_zoom = (e) => {
   let aspect_ratio = width / height
   let step = App.vars.zoom_step
 
+  // Always use the center of the current camera viewport
+  let world_x = App.stage.regX + (width / 2)
+  let world_y = App.stage.regY + (height / 2)
+
   let new_width
 
   if (direction === `up`) {
@@ -439,10 +443,19 @@ App.stage_zoom = (e) => {
     return
   }
 
+  // Calculate new camera position to keep the same world coordinate centered
+  let new_reg_x = world_x - (new_width / 2)
+  let new_reg_y = world_y - (new_height / 2)
+
+  // Clamp to world bounds
+  let world_width = App.vars.bg_width
+  let world_height = App.vars.bg_height
+  new_reg_x = Math.max(0, Math.min(new_reg_x, world_width - new_width))
+  new_reg_y = Math.max(0, Math.min(new_reg_y, world_height - new_height))
+
   App.stage.canvas.width = new_width
   App.stage.canvas.height = new_height
-
-  App.check_smooth()
+  App.move_stage(new_reg_x, new_reg_y)
 }
 
 App.check_smooth = () => {
