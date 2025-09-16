@@ -153,3 +153,9 @@ App.set_chat_placeholder = (text) => {
 App.check_prev_cmd = (msg) => {
   return (msg === `/prev`) && App.prev_cmd
 }
+
+App.setup_chat = () => {
+  DOM.ev(`#chat_input`, `focus`, () => {
+    App.reset_arrows()
+  })
+}
