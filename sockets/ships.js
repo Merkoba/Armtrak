@@ -15,7 +15,6 @@ const BOOM_DELAY = tps(2)
 const BOOST_INC = 0.7
 const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
-const BOOST_LOCK = 5
 const BOOM_INC = 0.5
 const BOOM_ATTACK = 100
 const ROTATION_STEP = 2.8
@@ -25,6 +24,7 @@ const HEALTH_UPGRADE_STEP = 10
 const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.1
 const RESPAWN_TIME = 5 * SECOND
+const BOOST_LOCK_TIME = 5 * SECOND
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -40,7 +40,6 @@ module.exports = (io, App) => {
       this.speed = 0
       this.boost = 0
       this.booster = App.vars.max_booster,
-      this.boost_lock = 0
       this.rotation = 0
       this.model_mode = 1
       this.model = 1
@@ -51,6 +50,8 @@ module.exports = (io, App) => {
       this.right_arrow = false
       this.charge_press = false
       this.shift_press = false
+      this.boost_locked = false
+      this.boost_lock_date = 0
       this.boom_press = false
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
@@ -327,6 +328,20 @@ module.exports = (io, App) => {
     come_back() {
       this.afk = false
       this.visible = true
+    }
+
+    lock_boost() {
+      this.boost = 0
+      this.boost_locked = true
+      this.boost_lock_date = Date.now()
+    }
+
+    check_boost_lock() {
+      if (this.boost_locked) {
+        if ((Date.now() - this.boost_lock_date) >= BOOST_LOCK_TIME) {
+          this.boost_locked = false
+        }
+      }
     }
   }
 
@@ -656,8 +671,9 @@ module.exports = (io, App) => {
           continue
         }
 
-        if (ship.boost_lock) {
-          ship.boost_lock -= 1
+        ship.check_boost_lock()
+
+        if (ship.boost_locked) {
           continue
         }
 
@@ -667,9 +683,8 @@ module.exports = (io, App) => {
           let booster = ship.booster - BOOSTER_DEC
 
           if (booster <= 0) {
+            ship.lock_boost()
             booster = 0
-            ship.boost_lock = BOOST_LOCK
-            ship.boost = 0
           }
           else {
             ship.boost = BOOST_INC
@@ -679,7 +694,7 @@ module.exports = (io, App) => {
         }
         else {
           if (ship.boost) {
-            ship.boost_lock = BOOST_LOCK
+            ship.lock_boost()
           }
 
           ship.boost = 0
