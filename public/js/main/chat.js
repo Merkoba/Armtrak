@@ -13,8 +13,14 @@ App.check_chat = (msg) => {
   else if (App.check_yt_command(msg)) {
     App.prev_cmd = msg
   }
+  else if (App.check_afk_cmd(msg)) {
+    App.prev_cmd = msg
+  }
   else if (App.check_prev_cmd(msg)) {
     App.check_chat(App.prev_cmd)
+  }
+  else if (App.check_afk_cmd(msg)) {
+    App.prev_cmd = msg
   }
   else if (App.msg_is_ok(msg)) {
     App.chat_msg(msg, App.ship.username)

@@ -274,7 +274,7 @@ App.setup_clicks = () => {
   }
 
   DOM.ev(`#afk_button`, `click`, () => {
-    App.go_afk()
+    App.toggle_afk()
   })
 }
 

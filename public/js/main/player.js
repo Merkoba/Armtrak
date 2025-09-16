@@ -110,7 +110,7 @@ App.update_name = () => {
   DOM.el(`#name`).textContent = App.ship.username
 }
 
-App.go_afk = () => {
+App.toggle_afk = () => {
   App.socket.emit(`afk`, {})
 }
 
@@ -120,4 +120,13 @@ App.afk_on = () => {
 
 App.afk_off = () => {
   App.chat_msg(`💨 No longer AFK`)
+}
+
+App.check_afk_cmd = (msg) => {
+  if (msg === `afk`) {
+    App.toggle_afk()
+    return true
+  }
+
+  return false
 }
