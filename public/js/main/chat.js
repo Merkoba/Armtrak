@@ -166,10 +166,6 @@ App.uploading = () => {
   App.chat_msg(`📤 Uploading...`)
 }
 
-App.set_chat_placeholder = (text) => {
-  DOM.el(`#chat_input`).placeholder = text
-}
-
 App.check_prev_cmd = (msg) => {
   return (msg === `/prev`) && App.prev_cmd
 }

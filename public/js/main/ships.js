@@ -191,13 +191,6 @@ App.copy_ship = (src, ship = App.ship) => {
     if (presence) {
       App.activity = false
       App.stopper()
-
-      if (ship.visible) {
-        App.set_chat_placeholder(`Message or command`)
-      }
-      else {
-        App.set_chat_placeholder(`Move around to respawn`)
-      }
     }
 
     if (uname) {
