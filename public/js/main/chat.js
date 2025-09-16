@@ -42,7 +42,7 @@ App.chat_urlize = (msg) => {
   return msg.replace(/\S+\.\w{2,}\S*/g, `<a class="chat" target="_blank" href="$&">$&</a>`)
 }
 
-App.chat_msg = (msg, uname = ``, onclick) => {
+App.chat_msg = (msg, uname = ``, onclick = undefined) => {
   let id_msg = `${msg} - ${uname}`
 
   if (App.last_msg === id_msg) {
