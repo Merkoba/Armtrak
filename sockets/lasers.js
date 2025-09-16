@@ -168,7 +168,13 @@ module.exports = (io, App) => {
 
     get_dmg() {
       let obj = this.laser_obj()
-      return obj.damage
+      let dmg = obj.damage
+
+      if (laser.ship.big) {
+        dmg *= 2
+      }
+
+      return dmg
     }
   }
 

@@ -25,8 +25,7 @@ class Laser {
       this.image = new createjs.Sprite(App.charge_sheet)
       this.image.gotoAndStop(1)
     }
-
-    if ([`big`].includes(data.type)) {
+    else if ([`big`].includes(data.type)) {
       this.image = new createjs.Sprite(App.ship_sheet)
       this.image.gotoAndStop(3)
     }
