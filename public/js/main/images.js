@@ -290,7 +290,15 @@ App.hide_image_viewer = () => {
 
 App.change_images_opacity = (opacity) => {
   App.config.opacity = opacity
-  App.image_layer.alpha = App.config.opacity / 100
+
+  if (opacity > 0) {
+    App.image_layer.visible = true
+    App.image_layer.alpha = App.config.opacity / 100
+  }
+  else {
+    App.image_layer.visible = false
+  }
+
   App.save_config()
 }
 
@@ -298,6 +306,6 @@ App.get_opacity = () => {
   if (App.config.opacity !== undefined) {
     return App.config.opacity
   }
-  
+
   return App.vars.images_opacity
 }
