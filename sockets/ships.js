@@ -87,7 +87,6 @@ module.exports = (io, App) => {
       this.confused = false
       this.confused_date = 0
       this.charge_unloaded = true
-      this.needs_movement = false
       this.big_date = 0
       this.big = false
 
@@ -453,7 +452,13 @@ module.exports = (io, App) => {
 
   App.ship_crash = (attacker, target) => {
     if (target.visible) {
-      target.health -= CRASH_DAMAGE + attacker.full_speed()
+      let dmg = CRASH_DAMAGE + attacker.full_speed()
+
+      if (attacker.big) {
+        dmg *= 2
+      }
+
+      target.health -= dmg
       target.damage_date = Date.now()
 
       if (target.health < 0) {
@@ -791,22 +796,17 @@ module.exports = (io, App) => {
 
   App.respawn = (ship) => {
     setTimeout(function() {
-      ship.needs_movement = true
       ship.reset_arrows(true)
       ship.coords(App.get_random_coords())
       ship.update_box()
       ship.update_model()
+      ship.visible = true
       ship.spawn_time = Date.now()
     }, RESPAWN_TIME)
   }
 
   App.ship_update = (socket, data) => {
     let ship = socket.ak_ship
-
-    if (ship.needs_movement) {
-      ship.needs_movement = false
-      ship.visible = true
-    }
 
     ship.up_arrow = data.up_arrow
     ship.down_arrow = data.down_arrow
