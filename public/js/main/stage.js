@@ -271,7 +271,7 @@ App.viewport_bounds = () => {
 }
 
 App.is_ship_visible = () => {
-  if (!App.ship) {
+  if (!App.ship || !App.ship.visible) {
     return false
   }
 
@@ -439,6 +439,10 @@ App.stage_zoom = (e) => {
   App.stage.canvas.width = new_width
   App.stage.canvas.height = new_height
 
+  App.check_smooth()
+}
+
+App.check_smooth = () => {
   if (App.is_ship_visible() && (App.ship.speed === 0)) {
     App.smooth_camera()
   }

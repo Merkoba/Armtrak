@@ -167,6 +167,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let uname = changed.includes(`username`)
   let skull = changed.includes(`skull`)
   let boost = changed.includes(`boost`)
+  let afk = changed.includes(`afk`)
   let boosted = boost || changed.includes(`booster`)
 
   if (ship === App.ship) {
@@ -214,6 +215,10 @@ App.copy_ship = (src, ship = App.ship) => {
 
   if (boost) {
     App.toggle_blur(ship, ship.boost > 0)
+  }
+
+  if (afk && !ship.afk) {
+    App.check_smooth()
   }
 
   return changed
