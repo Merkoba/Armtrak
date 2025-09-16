@@ -673,13 +673,13 @@ module.exports = (io, App) => {
 
         ship.check_boost_lock()
 
-        if (ship.boost_locked) {
-          continue
-        }
-
         let og_boost = ship.boost
 
         if (ship.shift_press) {
+          if (ship.boost_locked) {
+            continue
+          }
+
           let booster = ship.booster - BOOSTER_DEC
 
           if (booster <= 0) {
