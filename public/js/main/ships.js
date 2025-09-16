@@ -30,12 +30,15 @@ class Ship {
 }
 
 App.update_ships = (data) => {
+  let some_changed = false
+
   for (let item of data.ships) {
     let ship = App.get_or_create_ship(item)
     let changed = App.copy_ship(item, ship)
 
     if (changed.length) {
       ship.updated = true
+      some_changed = true
 
       if (App.my_thing(ship)) {
         if ([`x`, `y`].some(k => changed.includes(k))) {
@@ -57,6 +60,8 @@ App.update_ships = (data) => {
       }
     }
   }
+
+  App.new_stats = some_changed
 }
 
 App.get_or_create_ship = (data) => {

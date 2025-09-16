@@ -1,6 +1,7 @@
+App.ship = {}
 App.ls_config = `config_v1`
 
-App.ship = {}
+App.SECOND = 1000
 App.left_arrow = false
 App.right_arrow = false
 App.up_arrow = false
@@ -22,13 +23,12 @@ App.activity = false
 App.charge_press_date = Date.now()
 App.audios = []
 App.volume = 100
-App.stats_enabled = false
 App.hit_rate = 0
 App.started = false
 App.safe_zone_locked = false
 App.last_msg = ``
 App.msg_counter = 0
-App.SECOND = 1000
+App.new_stats = false
 
 App.init = async () => {
   App.get_config()

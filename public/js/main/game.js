@@ -42,7 +42,6 @@ App.do_game_update = () => {
   }
 
   App.send_activity()
-  App.update_stats()
 
   setTimeout(() => {
     App.do_game_update()

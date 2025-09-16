@@ -1,3 +1,5 @@
+const STATS_DELAY = 2 * App.SECOND
+
 App.setup_stats = () => {
   let frame_count = 0
   let last_time = createjs.Ticker.getTime()
@@ -17,7 +19,6 @@ App.setup_stats = () => {
   }
 
   createjs.Ticker.on(`tick`, handle_tick)
-  App.stats_enabled = true
   App.fps = 0
   let stats = DOM.el(`#ship_stats`)
 
@@ -40,22 +41,13 @@ App.setup_stats = () => {
 
   let c = DOM.create(`div`, undefined, `ship_stats_container`)
   App.msg_ship_stats.set(c)
-}
 
-App.update_stats = () => {
-  if (!App.stats_enabled) {
-    return
-  }
-
-  let fps = App.padnum(parseInt(App.fps), 3)
-  let hit_rate = App.get_hit_rate(App.ship)
-  let num_images = App.images.length
-  let num_players = App.ships.length
-
-  DOM.el(`#fps`).textContent = fps
-  DOM.el(`#hit_rate`).textContent = `${hit_rate}%`
-  DOM.el(`#num_images`).textContent = num_images
-  DOM.el(`#num_ships`).textContent = num_players
+  setInterval(() => {
+    if (App.stats_open() && App.new_stats) {
+      App.show_ship_stats()
+      App.new_stats = false
+    }
+  }, STATS_DELAY)
 }
 
 App.get_hit_rate = (ship, pad = true) => {
@@ -130,4 +122,8 @@ App.show_ship_stats = () => {
   }
 
   App.msg_ship_stats.show()
+}
+
+App.stats_open = () => {
+  return App.msg_ship_stats.is_open()
 }
