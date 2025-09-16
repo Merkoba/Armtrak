@@ -170,7 +170,7 @@ module.exports = (io, App) => {
       let obj = this.laser_obj()
       let dmg = obj.damage
 
-      if (laser.ship.big) {
+      if (this.ship.big) {
         dmg *= 2
       }
 
