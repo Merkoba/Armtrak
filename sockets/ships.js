@@ -619,7 +619,7 @@ module.exports = (io, App) => {
       mode,
     })
 
-    if ((mode !== `explosion`) && !sudoku) {
+    if (!sudoku) {
       let num
 
       if (destroyed_ship.skull) {
