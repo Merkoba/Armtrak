@@ -332,6 +332,7 @@ App.reset_stage = () => {
   if (App.stage.canvas.width !== App.vars.canvas_width) {
     App.stage.canvas.width = App.vars.canvas_width
     App.stage.canvas.height = App.vars.canvas_height
+    return
   }
 
   App.camera_dragging = false
