@@ -9,6 +9,8 @@
     "ship_height": 24,
     "laser_width": 24,
     "laser_height": 24,
+    "big_width": 24,
+    "big_height": 24,
     "max_chat_message_length": 500,
     "max_images": 30,
     "session_secret": "mntvtmna",

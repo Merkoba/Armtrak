@@ -27,6 +27,19 @@ App.setup_sheets = async () => {
       },
     },
     {
+      key: `big_sheet`,
+      options: {
+        images: [`/img/bigs/sheet.png`],
+        frames: {
+          width: App.vars.big_width,
+          height: App.vars.big_height,
+          regX: App.vars.big_width / 2,
+          regY: App.vars.big_height / 2,
+          count: 1,
+        },
+      },
+    },
+    {
       key: `charge_sheet`,
       options: {
         images: [`/img/charges/sheet.png`],

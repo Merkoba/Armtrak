@@ -64,8 +64,8 @@ module.exports = (io, App) => {
         damage: 25,
         speed: 4,
         max_distance: 100,
-        width: SMALL_LASER,
-        height: SMALL_LASER,
+        width: BIG_LASER,
+        height: BIG_LASER,
       },
       ripple: {
         lock: 500,

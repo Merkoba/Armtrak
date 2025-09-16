@@ -300,6 +300,7 @@ module.exports = (io, App) => {
       this.width = App.vars.ship_width * 2
       this.height = App.vars.ship_height * 2
       this.big_date = Date.now()
+      this.update_box()
     }
 
     check_big() {
@@ -314,6 +315,7 @@ module.exports = (io, App) => {
       this.big = false
       this.width = App.vars.ship_width
       this.height = App.vars.ship_height
+      this.update_box()
     }
   }
 

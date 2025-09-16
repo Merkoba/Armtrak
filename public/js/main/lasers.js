@@ -21,13 +21,19 @@ class Laser {
     this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
     this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
 
+    let width = this.width
+    let height = this.height
+
     if ([`charge`, `skull`].includes(data.type)) {
       this.image = new createjs.Sprite(App.charge_sheet)
       this.image.gotoAndStop(1)
     }
     else if ([`big`].includes(data.type)) {
-      this.image = new createjs.Sprite(App.ship_sheet)
-      this.image.gotoAndStop(3)
+      width /= 2
+      height /= 2
+
+      this.image = new createjs.Sprite(App.big_sheet)
+      this.image.gotoAndStop(0)
     }
     else {
       this.image = new createjs.Sprite(App.laser_sheet)
@@ -37,8 +43,8 @@ class Laser {
     this.image.x = this.x
     this.image.y = this.y
     this.image.rotation = this.rotation
-    this.image.scaleX = this.width / this.image.getBounds().width
-    this.image.scaleY = this.height / this.image.getBounds().height
+    this.image.scaleX = width / this.image.getBounds().width
+    this.image.scaleY = height / this.image.getBounds().height
     this.updated = false
     this.colorize()
   }
