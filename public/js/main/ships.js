@@ -21,6 +21,12 @@ class Ship {
     this.upgrades = 0
     this.updated = false
   }
+
+  update_size() {
+    this.image.scaleX = this.width / this.image.getBounds().width
+    this.image.scaleY = this.height / this.image.getBounds().height
+    this.label.y = this.height / 2 + 5
+  }
 }
 
 App.update_ships = (data) => {
@@ -44,6 +50,10 @@ App.update_ships = (data) => {
 
       if (changed.includes(`health`)) {
         App.update_label(ship)
+      }
+
+      if (changed.includes(`width`) || changed.includes(`height`)) {
+        ship.update_size()
       }
     }
   }
@@ -91,6 +101,7 @@ App.create_ship = (data) => {
   ship.container.x = data.x
   ship.container.y = data.y
 
+  ship.update_size()
   App.add_to_stage(ship.container, `ship`)
   App.ships.push(ship)
   return ship
@@ -271,4 +282,9 @@ App.update_label = (ship) => {
   }
 
   ship.label.text = text
+}
+
+App.update_size = (ship, data) => {
+  ship.width = data.width
+  ship.height = data.height
 }

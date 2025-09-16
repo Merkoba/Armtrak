@@ -138,7 +138,7 @@ module.exports = (io, App) => {
     let target = {
       x: target_ship.x,
       y: target_ship.y,
-      size: App.vars.ship_width,
+      size: target_ship.width,
     }
 
     return App.warps.filter(warp => {

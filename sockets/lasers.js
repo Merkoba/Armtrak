@@ -60,12 +60,12 @@ module.exports = (io, App) => {
         height: SMALL_LASER,
       },
       big: {
-        lock: 400,
-        damage: 12,
+        lock: 500,
+        damage: 25,
         speed: 4,
         max_distance: 100,
-        width: BIG_LASER,
-        height: BIG_LASER,
+        width: SMALL_LASER,
+        height: SMALL_LASER,
       },
       ripple: {
         lock: 500,
@@ -621,6 +621,18 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
+    else if (laser_type === `confusion`) {
+      let laser = new App.Laser(
+        laser_type,
+        source,
+        ship,
+        ship.rotation,
+        x_1,
+        y_1,
+      )
+
+      lasers.push(laser)
+    }
 
     App.send_lasers(ship, lasers)
   }
@@ -770,6 +782,9 @@ module.exports = (io, App) => {
       }
       else if (laser.type === `confusion`) {
         ship.confuse()
+      }
+      else if (laser.type === `big`) {
+        ship.grow()
       }
 
       App.ship_hit(ship, laser)

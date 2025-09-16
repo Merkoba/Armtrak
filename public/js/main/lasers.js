@@ -12,8 +12,8 @@ class Laser {
     this.height = data.height
     this.type = data.type
     this.color_change = 0
-    this.color = ``
     this.color_timeout = null
+    this.color = ``
 
     let offset_from_center = data.height * 2
     let angle_in_radians = this.rotation * (Math.PI / 180)
@@ -24,6 +24,10 @@ class Laser {
     if ([`charge`, `skull`].includes(data.type)) {
       this.image = new createjs.Sprite(App.charge_sheet)
       this.image.gotoAndStop(1)
+    }
+    if ([`big`].includes(data.type)) {
+      this.image = new createjs.Sprite(App.ship_sheet)
+      this.image.gotoAndStop(3)
     }
     else {
       this.image = new createjs.Sprite(App.laser_sheet)

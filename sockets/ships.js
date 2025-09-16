@@ -9,6 +9,7 @@ const SPEED_STEP_REDUCE = 0.038
 const SLOWDOWN = 0.6
 const SLOW_TIME = 5 * SECOND
 const CONFUSE_TIME = 5 * SECOND
+const BIG_TIME = 5 * SECOND
 const BOOST_DELAY = tps(2)
 const BOOM_DELAY = tps(2)
 const BOOST_INC = 0.7
@@ -87,6 +88,8 @@ module.exports = (io, App) => {
       this.confused_date = 0
       this.charge_unloaded = true
       this.needs_movement = false
+      this.big_date = 0
+      this.big = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -289,6 +292,23 @@ module.exports = (io, App) => {
         }
       }
     }
+
+    grow() {
+      this.big = true
+      this.width = App.vars.ship_width * 2
+      this.height = App.vars.ship_height * 2
+      this.big_date = Date.now()
+    }
+
+    check_big() {
+      if (this.big) {
+        if ((Date.now() - this.big_date) >= BIG_TIME) {
+          this.big = false
+          this.width = App.vars.ship_width
+          this.height = App.vars.ship_height
+        }
+      }
+    }
   }
 
   App.Ship = Ship
@@ -344,6 +364,7 @@ module.exports = (io, App) => {
 
     ship.check_freeze()
     ship.check_confuse()
+    ship.check_big()
 
     if (!ship.moving()) {
       return
@@ -538,7 +559,7 @@ module.exports = (io, App) => {
     let target = {
       x: target_ship.x,
       y: target_ship.y,
-      size: App.vars.ship_width,
+      size: target_ship.width,
     }
 
     return App.ships.filter(ship => {
@@ -549,7 +570,7 @@ module.exports = (io, App) => {
       let other = {
         x: ship.x,
         y: ship.y,
-        size: App.vars.ship_width,
+        size: ship.width,
       }
 
       let distance = App.calc_edge_distance(target, other)
