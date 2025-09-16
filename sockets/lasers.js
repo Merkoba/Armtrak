@@ -621,18 +621,6 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
-    else if (laser_type === `confusion`) {
-      let laser = new App.Laser(
-        laser_type,
-        source,
-        ship,
-        ship.rotation,
-        x_1,
-        y_1,
-      )
-
-      lasers.push(laser)
-    }
 
     App.send_lasers(ship, lasers)
   }
