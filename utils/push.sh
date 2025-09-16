@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
-check.sh &&
+utils/check.sh &&
 ~/lab/pushtrak.sh
