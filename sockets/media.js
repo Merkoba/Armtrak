@@ -46,6 +46,12 @@ module.exports = (io, App) => {
     let url = `images/render/${data.name}`
 
     if (data.username !== undefined) {
+      let socket = App.get_socket_by_username(data.username)
+
+      if (!socket) {
+        return
+      }
+
       let obj = {
         type: `add_image`,
         url,
@@ -58,7 +64,6 @@ module.exports = (io, App) => {
         color: data.color,
       }
 
-      let socket = App.get_socket_by_username(data.username)
       let ship = socket.ak_ship
 
       if (data.color === `red`) {
