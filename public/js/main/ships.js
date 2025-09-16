@@ -161,11 +161,15 @@ App.copy_ship = (src, ship = App.ship) => {
     ship.container.visible = src.visible
   }
 
-  if (ship === App.ship) {
-    let upgraded = changed.includes(`upgrades`) || changed.includes(`health`)
-    let boosted = changed.includes(`boost`) || changed.includes(`booster`)
-    let presence = changed.includes(`visible`)
+  let upgraded = changed.includes(`upgrades`) || changed.includes(`health`)
+  let presence = changed.includes(`visible`)
+  let boom = changed.includes(`boom_charging`)
+  let uname = changed.includes(`username`)
+  let skull = changed.includes(`skull`)
+  let boost = changed.includes(`boost`)
+  let boosted = boost || changed.includes(`booster`)
 
+  if (ship === App.ship) {
     if (upgraded || boosted || !App.hud_updated) {
       App.update_hud()
     }
@@ -194,12 +198,11 @@ App.copy_ship = (src, ship = App.ship) => {
         App.set_chat_placeholder(`Move around to respawn`)
       }
     }
-  }
 
-  let boom = changed.includes(`boom_charging`)
-  let uname = changed.includes(`username`)
-  let skull = changed.includes(`skull`)
-  let boost = changed.includes(`boost`)
+    if (uname) {
+      DOM.el(`#name`).textContent = ship.username
+    }
+  }
 
   if (skull && ship.skull) {
     App.chat_msg(`💀 ${ship.username} is dangerous!`)
