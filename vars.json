@@ -2,7 +2,7 @@
     "name": "Armtrak",
     "company": "Merkoba",
     "year": "2015",
-    "version": "11.2",
+    "version": "11.3",
     "bg_height": 2600,
     "bg_width": 2600,
     "ship_width": 24,
@@ -38,5 +38,6 @@
     "canvas_width": 500,
     "canvas_height": 375,
     "zoom_step": 35,
-    "reflection_chance": 66
+    "reflection_chance": 66,
+    "starseed": "1853854284"
 }

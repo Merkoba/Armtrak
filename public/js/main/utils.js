@@ -93,6 +93,8 @@ App.random_number = (args = {}) => {
 
   App.def_args(def_args, args)
 
+  let rand_fn = args.rand || App.rand || Math.random
+
   if (args.exclude.length > 0) {
     let available = []
 
@@ -106,23 +108,57 @@ App.random_number = (args = {}) => {
       return
     }
 
-    let random_index
-
-    if (args.rand) {
-      random_index = Math.floor(args.rand() * available.length)
-    }
-    else {
-      random_index = Math.floor(Math.random() * available.length)
-    }
+    let random_index = Math.floor(rand_fn() * available.length)
 
     return available[random_index]
   }
 
-  if (args.rand) {
-    return Math.floor(args.rand() * (args.max - args.min + 1) + args.min)
+  return Math.floor(rand_fn() * (args.max - args.min + 1) + args.min)
+}
+
+App.hash_seed = (seed) => {
+  if ((seed === undefined) || (seed === null)) {
+    App.error(`Invalid seed`)
+    return
   }
 
-  return Math.floor(Math.random() * (args.max - args.min + 1) + args.min)
+  let s = 2166136261
+  let str = String(seed)
+
+  for (let i = 0; i < str.length; i++) {
+    s ^= str.charCodeAt(i)
+    s = Math.imul(s, 16777619)
+  }
+
+  return (s >>> 0)
+}
+
+App.create_rng = (seed) => {
+  let state = App.hash_seed(seed) || 0
+
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0
+
+    let t = state
+    t = Math.imul((t ^ (t >>> 15)), (t | 1))
+    t ^= Math.imul((t ^ (t >>> 7)), (t | 61))
+    t ^= (t >>> 14)
+
+    return ((t >>> 0) / 4294967296)
+  }
+}
+
+App.seed_rng = (seed) => {
+  App.rand = App.create_rng(seed)
+}
+
+App.clear_rng = () => {
+  App.rand = undefined
+}
+
+App.randnum = () => {
+  let rand_fn = App.rand || Math.random
+  return rand_fn()
 }
 
 App.space_word = (word) => {
