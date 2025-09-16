@@ -402,7 +402,7 @@ App.smooth_camera = () => {
     if ((progress >= 1) || close_enough) {
       App.move_stage(target_x, target_y)
       App.camera_animating = false
-  App.camera_animation_id = null
+      App.camera_animation_id = null
       App.update_camera() // Final alignment and camera box update
       return
     }
