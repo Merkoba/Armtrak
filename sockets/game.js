@@ -381,9 +381,17 @@ module.exports = (io, App) => {
 
     if (ship.afk) {
       ship.come_back()
+
+      socket.emit(`update`, {
+        type: `afk_off`,
+      })
     }
     else {
       ship.go_afk()
+
+      socket.emit(`update`, {
+        type: `afk_on`,
+      })
     }
   }
 }

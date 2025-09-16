@@ -113,3 +113,11 @@ App.update_name = () => {
 App.go_afk = () => {
   App.socket.emit(`afk`, {})
 }
+
+App.afk_on = () => {
+  App.chat_msg(`💨 You went AFK`)
+}
+
+App.afk_off = () => {
+  App.chat_msg(`💨 No longer AFK`)
+}

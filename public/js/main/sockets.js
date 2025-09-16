@@ -103,6 +103,12 @@ App.start_socket = () => {
     else if (data.type === `all_warps_destroyed`) {
       App.all_warps_destroyed(data)
     }
+    else if (data.type === `afk_on`) {
+      App.afk_on()
+    }
+    else if (data.type === `afk_off`) {
+      App.afk_off()
+    }
   })
 
   App.socket.on(`disconnect`, () => {
