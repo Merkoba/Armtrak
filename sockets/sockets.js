@@ -93,6 +93,10 @@ module.exports = (io, App) => {
       App.check_cmd(socket, data)
     })
 
+    socket.on(`afk`, (data) => {
+      App.go_afk(socket)
+    })
+
     socket.on(`disconnect`, () => {
       if (socket.ak_ship) {
         App.remove_ship(socket.ak_ship.username)

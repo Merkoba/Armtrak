@@ -272,6 +272,10 @@ App.setup_clicks = () => {
   if (App.config.view) {
     views.value = App.config.view
   }
+
+  DOM.ev(`#afk_button`, `click`, () => {
+    App.go_afk()
+  })
 }
 
 App.setup_focus = () => {

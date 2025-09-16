@@ -109,3 +109,7 @@ App.my_thing = (thing) => {
 App.update_name = () => {
   DOM.el(`#name`).textContent = App.ship.username
 }
+
+App.go_afk = () => {
+  App.socket.emit(`afk`, {})
+}

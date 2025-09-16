@@ -1,5 +1,6 @@
 :root {
 	--color_1: rgb(80, 79, 115);
+	--color_2: rgb(109, 67, 198);
 	--panel_color: rgb(71, 71, 71);
 	--panel_height: 2.2rem;
 	--panel_font_family: JB Mono;
@@ -245,7 +246,7 @@ a.chat:link, a.chat:visited, a.chat:hover {
 }
 
 #upload_image:hover {
-	background-color: rgb(109, 67, 198);
+	background-color: var(--color_2);
 }
 
 #main.hide_cursor #upload_image {
@@ -493,4 +494,15 @@ select:hover {
 	#credits_image {
 		animation: none;
 	}
+}
+
+.panel_button {
+	background-color: var(--color_1);
+	padding-left: 0.5rem;
+	padding-right: 0.5rem;
+	cursor: pointer;
+}
+
+.panel_button:hover {
+	background-color: var(--color_2);
 }

@@ -89,6 +89,7 @@ module.exports = (io, App) => {
       this.charge_unloaded = true
       this.big_date = 0
       this.big = false
+      this.afk = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -316,6 +317,16 @@ module.exports = (io, App) => {
       this.width = App.vars.ship_width
       this.height = App.vars.ship_height
       this.update_box()
+    }
+
+    go_afk() {
+      this.afk = true
+      this.visible = false
+    }
+
+    come_back() {
+      this.afk = false
+      this.visible = true
     }
   }
 

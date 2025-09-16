@@ -371,4 +371,19 @@ module.exports = (io, App) => {
     let reflected = 360 - heading
     return reflected % 360
   }
+
+  App.go_afk = (socket) => {
+    let ship = socket.ak_ship
+
+    if (ship.health !== ship.max_health) {
+      return
+    }
+
+    if (ship.afk) {
+      ship.come_back()
+    }
+    else {
+      ship.go_afk()
+    }
+  }
 }
