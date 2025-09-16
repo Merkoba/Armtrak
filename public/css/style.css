@@ -506,3 +506,11 @@ select:hover {
 .panel_button:hover {
 	background-color: var(--color_2);
 }
+
+.clickable {
+	cursor: pointer;
+}
+
+.clickable:hover {
+	text-decoration: underline;
+}

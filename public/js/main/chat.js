@@ -42,7 +42,7 @@ App.chat_urlize = (msg) => {
   return msg.replace(/\S+\.\w{2,}\S*/g, `<a class="chat" target="_blank" href="$&">$&</a>`)
 }
 
-App.chat_msg = (msg, uname = ``) => {
+App.chat_msg = (msg, uname = ``, onclick) => {
   let id_msg = `${msg} - ${uname}`
 
   if (App.last_msg === id_msg) {
@@ -53,6 +53,13 @@ App.chat_msg = (msg, uname = ``) => {
 
   let fmt = App.format_msg(msg, uname)
   fmt.title = App.get_time()
+
+  if (onclick) {
+    let msg_el = DOM.el(`.chat_message`, fmt)
+    DOM.ev(msg_el, `click`, onclick)
+    msg_el.classList.add(`clickable`)
+  }
+
   DOM.el(`#chat_area`).append(fmt)
   App.last_msg = id_msg
   App.msg_counter = 1

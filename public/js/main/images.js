@@ -110,7 +110,11 @@ App.add_image = (data) => {
     App.last_image = image
 
     if (!data.silent) {
-      App.chat_msg(`${App.image_icon} ${data.title || `Image`} (${data.username})`)
+      let s = `${App.image_icon} ${data.title || `Image`} (${data.username})`
+
+      App.chat_msg(s, ``, () => {
+        App.show_image_viewer(image)
+      })
     }
   }
 }
@@ -241,25 +245,34 @@ App.upload_image = (files) => {
   }
 }
 
-App.show_image_viewer = () => {
+App.show_image_viewer = (image) => {
   if (!App.images.length) {
     return
   }
 
   App.msg_image_viewer.show()
   App.image_viewer_image = 0
-  App.load_image_viewer()
+  App.load_image_viewer(image)
 }
 
-App.load_image_viewer = () => {
+App.load_image_viewer = (image) => {
   let images = [...App.images].sort((a, b) => b.date - a.date)
-  let i = App.image_viewer_image
-  let l = images.length
-  let url = images[i].url
-  let image = DOM.el(`#image_viewer_image`)
-  image.src = url
-  image.title = `${images[i].title} - ${images[i].username}`
-  DOM.el(`#image_viewer_text`).textContent = `Images (${i + 1}/${l})`
+  let i
+
+  if (image) {
+    i = images.indexOf(image)
+  }
+  else {
+    i = App.image_viewer_image
+    image = images[i]
+  }
+
+  let url = image.url
+  let len = images.length
+  let el = DOM.el(`#image_viewer_image`)
+  el.src = url
+  el.title = `${image.title} - ${image.username}`
+  DOM.el(`#image_viewer_text`).textContent = `Images (${i + 1}/${len})`
 }
 
 App.image_viewer_prev = () => {
