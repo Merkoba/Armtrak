@@ -311,10 +311,10 @@ module.exports = (io, App) => {
         }
 
         let ship_hit = App.check_ship_collision(laser)
-        let static = [`flame`, `mine`].includes(laser.type)
+        let unmoving = [`flame`, `mine`].includes(laser.type)
 
         if (ship_hit) {
-          if ((laser.distance >= LASER_MIN_DISTANCE) || static) {
+          if ((laser.distance >= LASER_MIN_DISTANCE) || unmoving) {
             if (App.on_laser_hit(laser, ship_hit)) {
               [i, ii] = App.remove_laser(i, ii)
             }
