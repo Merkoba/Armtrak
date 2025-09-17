@@ -79,6 +79,8 @@ App.setup_images = () => {
       App.hide_image_viewer()
     }
   })
+
+  App.change_images_opacity(App.config.opacity)
 }
 
 App.get_unloaded_image = () => {
@@ -302,6 +304,10 @@ App.hide_image_viewer = () => {
 }
 
 App.change_images_opacity = (opacity) => {
+  if (opacity === undefined) {
+    opacity = 100
+  }
+
   App.config.opacity = opacity
 
   if (opacity > 0) {

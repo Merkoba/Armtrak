@@ -335,13 +335,11 @@ App.setup_credits = () => {
 
 App.setup_opacity = () => {
   let el = DOM.el(`#opacity`)
+  el.textContent = App.get_opacity_name()
 
   DOM.ev(el, `click`, (e) => {
-    let opacity = parseInt(e.target.value)
-    App.change_images_opacity(opacity)
+    App.opacity_picker(e)
   })
-
-  el.value = App.get_opacity()
 }
 
 App.setup_selects = () => {
@@ -519,5 +517,45 @@ App.get_view_name = () => {
   }
   else if (v === `minimap`) {
     return `Minimap`
+  }
+}
+
+App.opacity_picker = (e) => {
+  let items = []
+
+  function on_action (value, name) {
+    App.config.opacity = value
+    App.save_config()
+    DOM.el(`#opacity`).textContent = name
+    App.change_images_opacity(value)
+  }
+
+  for (let n = 100; n >= 0; n -= 10) {
+    let name = `${n}% img`
+
+    items.push({
+      text: name,
+      value: n,
+      action: () => {
+        on_action(n, name)
+      },
+    })
+  }
+
+  // Get the cursor positon
+  let x = e.clientX
+  let y = e.clientY
+
+  App.show_context({items, x, y})
+}
+
+App.get_opacity_name = () => {
+  let o = App.config.opacity
+
+  if (o !== undefined) {
+    return `${o}% img`
+  }
+  else {
+    return `100% img`
   }
 }
