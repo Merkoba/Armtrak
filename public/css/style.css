@@ -324,16 +324,20 @@ iframe {
 	cursor: default;
 }
 
-select {
+.select {
 	color: white;
 	background-color: var(--color_1);
 	outline: none;
 	border: none;
 	font-size: 1rem;
 	font-family: Nova Square;
+	padding-left: 0.3rem;
+	padding-right: 0.3rem;
+	padding-top: 0.2rem;
+	padding-bottom: 0.2rem;
 }
 
-select:hover {
+.select:hover {
 	background-color: rgb(91, 90, 129);
 	cursor: pointer;
 }
@@ -500,17 +504,6 @@ select:hover {
 	#credits_image {
 		animation: none;
 	}
-}
-
-.panel_button {
-	background-color: var(--color_1);
-	padding-left: 0.5rem;
-	padding-right: 0.5rem;
-	cursor: pointer;
-}
-
-.panel_button:hover {
-	background-color: var(--color_2);
 }
 
 .clickable {

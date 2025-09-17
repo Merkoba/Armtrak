@@ -369,3 +369,11 @@ App.toggle_blur = (thing, enable, blur_x = 2, blur_y = 2, quality = 2) => {
     }
   }
 }
+
+App.show_context = (args = {}) => {
+  NeedContext.show({
+    items: args.items,
+    x: args.x,
+    y: args.y,
+  })
+}

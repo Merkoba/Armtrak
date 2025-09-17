@@ -20,7 +20,7 @@ App.activate_key_detection = () => {
 
   DOM.ev(document, `keydown`, (e) => {
     if (!App.started || e.ctrlKey || e.altKey ||
-      App.any_modal_open() || (e.key === `Control`)) {
+      App.any_modal_open() || (e.key === `Control`) || NeedContext.open) {
       return
     }
 
@@ -218,11 +218,17 @@ App.cancel_boom_charge = () => {
 }
 
 App.setup_clicks = () => {
-  DOM.ev(document, `click`, () => {
+  DOM.ev(document, `click`, (e) => {
     setTimeout(() => {
       App.autoplay_youtube()
     }, 500)
   }, {once: true})
+
+  DOM.ev(document, `click`, (e) => {
+    if (e.target.tagName === `SELECT`) {
+      App.reset_arrows()
+    }
+  })
 
   DOM.ev(`#sound_toggle`, `click`, () => {
     App.toggle_sound()
@@ -243,22 +249,14 @@ App.setup_clicks = () => {
   })
 
   let models = DOM.el(`#models`)
+  models.textContent = App.config.model || `Random`
 
-  DOM.ev(models, `change`, () => {
-    let model = models.value
-
-    if (model !== `random`) {
-      model = parseInt(model)
-    }
-
-    App.config.model = model
-    App.save_config()
-    App.socket.emit(`model_change`, {model})
-    models.blur()
+  DOM.ev(models, `click`, (e) => {
+    App.model_picker(e)
   })
 
   if (App.config.model) {
-    models.value = App.config.model
+    models.textContent = App.config.model
   }
 
   let views = DOM.el(`#views`)
@@ -428,4 +426,39 @@ App.toggle_focus = () => {
     // Canvas is focused (or nothing), switch to chat
     App.focus_chat()
   }
+}
+
+App.model_picker = (e) => {
+  let items = []
+
+  function on_action (value, name) {
+    DOM.el(`#models`).textContent = name
+    App.socket.emit(`model_change`, {model: value})
+  }
+
+  items.push({
+    text: `Random`,
+    value: `random`,
+    action: () => {
+      on_action(`random`, `Random`)
+    },
+  })
+
+  for (let n = 1; n <= App.vars.num_models; n++) {
+    let name = `Model ${n}`
+
+    items.push({
+      text: name,
+      value: n,
+      action: () => {
+        on_action(n, name)
+      },
+    })
+  }
+
+  // Get the cursor positon
+  let x = e.clientX
+  let y = e.clientY
+
+  App.show_context({items, x, y})
 }

@@ -8,7 +8,7 @@ const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 2.4 * 1000
-const TRIANGLE_SIDE_SCALE = 2.4
+const TRIANGLE_SIDE_SCALE = 2.6
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {

@@ -32,6 +32,7 @@ App.new_stats = false
 App.fx_volume = 1.0
 
 App.init = async () => {
+  NeedContext.init()
   App.get_config()
   App.set_view()
   App.after_volume()

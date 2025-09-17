@@ -11,6 +11,7 @@
 		<script src="/js/libs/easeljs.min.js"></script>
 		<script src="/js/libs/dom.js"></script>
 		<script src="/js/libs/msg.js"></script>
+		<script src="/js/libs/needcontext.js"></script>
 		<script src="/js/bundle.main.js"></script>
 		<script src="/js/init.js"></script>
 	</head>
@@ -50,7 +51,7 @@
 					</div>
 
 					<div id="stats">
-						<div id="afk_button" title="Go AFK (Requires full health)" class="panel_button">AFK</div>
+						<div id="afk_button" title="Go AFK (Requires full health)" class="select">AFK</div>
 
 						<div class="sep">|</div>
 
@@ -81,15 +82,7 @@
 						</div>
 
 						<div class="sep">|</div>
-
-						<select id="models" class="select">
-							<option value="random">Random</option>
-
-							<% for (let i = 1; i <= num_models; i++) { %>
-								<option value="<%= i %>">Model <%= i %></option>
-							<% } %>
-						</select>
-
+						<div id="models" class="select"></div>
 						<div class="sep">|</div>
 
 						<select id="views" class="select">
