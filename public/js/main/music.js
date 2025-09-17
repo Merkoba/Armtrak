@@ -133,7 +133,7 @@ App.play_yt = (id) => {
 
 App.youtube_msg = () => {
   let data = App.youtube
-  App.chat_msg(`${App.radio_icon} ${data.title} (${data.username})`)
+  App.chat_msg({icon: App.radio_icon, msg: `${data.title} (${data.username})`})
 }
 
 App.autoplay_youtube = () => {

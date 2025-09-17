@@ -30,7 +30,7 @@ App.check_chat = (msg) => {
   }
   else if (App.msg_is_ok(msg)) {
     App.prev_cmd = msg
-    App.chat_msg(msg, App.ship.username)
+    App.chat_msg({msg, uname: App.ship.username})
     App.socket.emit(`sendchat`, {msg})
   }
 }
@@ -52,8 +52,13 @@ App.chat_urlize = (msg) => {
   return msg.replace(/\S+\.\w{2,}\S*/g, `<a class="chat" target="_blank" href="$&">$&</a>`)
 }
 
-App.chat_msg = (msg, uname = ``, onclick = undefined) => {
-  let id_msg = `${msg} - ${uname}`
+App.chat_msg = (args = {}) => {
+  let def_args = {
+    uname: ``,
+  }
+
+  App.def_args(def_args, args)
+  let id_msg = `${args.msg} - ${args.uname}`
 
   if (App.last_msg === id_msg) {
     App.msg_counter += 1
@@ -61,12 +66,12 @@ App.chat_msg = (msg, uname = ``, onclick = undefined) => {
     return
   }
 
-  let fmt = App.format_msg(msg, uname)
+  let fmt = App.format_msg(args)
   fmt.title = App.get_time()
 
-  if (onclick) {
+  if (args.onclick) {
     let msg_el = DOM.el(`.chat_message`, fmt)
-    DOM.ev(msg_el, `click`, onclick)
+    DOM.ev(msg_el, `click`, args.onclick)
     msg_el.classList.add(`clickable`)
   }
 
@@ -81,15 +86,21 @@ App.msg_is_ok = (msg) => {
   return (msg.length > 0) && (msg.length < max)
 }
 
-App.format_msg = (msg, uname = ``) => {
+App.format_msg = (args = {}) => {
   let el = DOM.create(`div`, `chat_message_container`)
 
-  if (uname) {
+  if (args.icon) {
+    let icon = DOM.create(`div`, `chat_icon`)
+    icon.textContent = args.icon
+    el.append(icon)
+  }
+
+  if (args.uname) {
     let ucont = DOM.create(`div`, `chat_username_container`)
     let uc = DOM.create(`div`, `chat_username`)
-    uc.textContent = uname
+    uc.textContent = args.uname
 
-    let ship = App.get_ship_by_username(uname)
+    let ship = App.get_ship_by_username(args.uname)
 
     if (ship && ship.visible) {
       uc.classList.add(`visible`)
@@ -107,7 +118,7 @@ App.format_msg = (msg, uname = ``) => {
   }
 
   let mc = DOM.create(`div`, `chat_message`)
-  let s = App.chat_urlize(App.clean_string(msg))
+  let s = App.chat_urlize(App.clean_string(args.msg))
   mc.innerHTML = s
   el.append(mc)
 
@@ -120,13 +131,13 @@ App.format_msg = (msg, uname = ``) => {
 }
 
 App.on_kicked = () => {
-  App.chat_msg(`😭 You were disconnected`)
+  App.chat_msg({icon: `😭`, msg: `You were disconnected`})
   DOM.el(`#canvas_container`).classList.add(`kicked`)
 }
 
-App.intro_msg = (s) => {
-  let ico = `👨🏻‍🚀`
-  App.chat_msg(`${ico} ${s}`)
+App.intro_msg = (msg) => {
+  let icon = `👨🏻‍🚀`
+  App.chat_msg({icon, msg})
 }
 
 App.show_intro = () => {
@@ -155,7 +166,7 @@ App.clear_chat_input = () => {
 }
 
 App.searching = () => {
-  App.chat_msg(`🌎 Searching...`)
+  App.chat_msg({icon: `🌎`, msg: `Searching...`})
 }
 
 App.empty_input = () => {
@@ -163,7 +174,7 @@ App.empty_input = () => {
 }
 
 App.uploading = () => {
-  App.chat_msg(`📤 Uploading...`)
+  App.chat_msg({icon: `📤`, msg: `Uploading...`})
 }
 
 App.check_prev_cmd = (msg) => {

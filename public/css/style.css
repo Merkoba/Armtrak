@@ -163,6 +163,12 @@ body, html {
 .chat_message_container {
     word-wrap: break-word;
     color: white;
+	display: flex;
+	flex-direction: row;
+}
+
+.chat_icon {
+	padding-right: 0.5rem;
 }
 
 .chat_username_container {

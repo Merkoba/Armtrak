@@ -94,7 +94,7 @@ App.on_upgrade = (data) => {
     after = ``
   }
 
-  App.chat_msg(`👽 ${action} ${data.what}${after}`)
+  App.chat_msg({icon: `👽`, msg: `${action} ${data.what}${after}`})
   App.copy_ship(data.ship)
 }
 
@@ -115,11 +115,11 @@ App.toggle_afk = () => {
 }
 
 App.afk_on = () => {
-  App.chat_msg(`💨 You went AFK`)
+  App.chat_msg({msg: `💨 You went AFK`})
 }
 
 App.afk_off = () => {
-  App.chat_msg(`💨 No longer AFK`)
+  App.chat_msg({msg: `💨 No longer AFK`})
 }
 
 App.check_afk_cmd = (msg) => {

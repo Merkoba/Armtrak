@@ -13,7 +13,7 @@ App.start_socket = () => {
     }
 
     if (data.type === `chat_msg`) {
-      App.chat_msg(data.msg, data.username)
+      App.chat_msg({msg: data.msg, uname: data.username})
     }
     else if (data.type === `joined`) {
       App.on_player_join(data.username)
@@ -26,7 +26,7 @@ App.start_socket = () => {
       App.play_youtube(true)
     }
     else if (data.type === `search_error`) {
-      App.chat_msg(`(Nothing was found)`)
+      App.chat_msg({msg: `(Nothing was found)`})
     }
     else if (data.type === `game_update`) {
       App.on_game_update(data)
@@ -38,10 +38,10 @@ App.start_socket = () => {
       App.on_laser_hit_safe_zone(data)
     }
     else if (data.type === `success`) {
-      App.chat_msg(data.message)
+      App.chat_msg({msg: data.message})
     }
     else if (data.type === `error`) {
-      App.chat_msg(data.message)
+      App.chat_msg({msg: data.message})
     }
     else if (data.type === `destroyed`) {
       App.on_destroyed(data)
@@ -118,6 +118,6 @@ App.start_socket = () => {
 
     App.started = false
     DOM.el(`#canvas_container`).classList.add(`disabled`)
-    App.chat_msg(`⛓️‍💥 You were disconnected. Maybe there's a new version. Try reloading`)
+    App.chat_msg({icon: `⛓️‍💥`, msg: `You were disconnected. Maybe there's a new version. Try reloading`})
   })
 }

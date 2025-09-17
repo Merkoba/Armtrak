@@ -1,6 +1,6 @@
 App.on_warped = (data) => {
   App.warp_sound_effect()
-  App.chat_msg(`🔮 You warped to x: ${data.x}, y: ${data.y}`)
+  App.chat_msg({icon: `🔮`, msg: `You warped to x: ${data.x}, y: ${data.y}`})
 }
 
 App.on_warp_hit = (data) => {
@@ -15,7 +15,7 @@ App.on_warp_hit = (data) => {
 
 App.on_warp_destroyed = (data) => {
   App.warps = data.warps
-  App.chat_msg(`📡 ${data.warp.name} was DESTROYED by ${data.ship.username}`)
+  App.chat_msg({icon: `📡`, msg: `${data.warp.name} was DESTROYED by ${data.ship.username}`})
   App.update_warps()
 
   App.nearby_sound(data.warp.x, data.warp.y, () => {
@@ -84,5 +84,5 @@ App.on_warps_moved = (data) => {
 }
 
 App.all_warps_destroyed = (data) => {
-  App.chat_msg(`📡 ${data.ship.username} destroyed ALL the warps!`)
+  App.chat_msg({icon: `📡`, msg: `${data.ship.username} destroyed ALL the warps!`})
 }

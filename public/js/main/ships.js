@@ -203,7 +203,7 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (skull && ship.skull) {
-    App.chat_msg(`💀 ${ship.username} is dangerous!`)
+    App.chat_msg({icon: `💀`, msg: `${ship.username} is dangerous!`})
   }
 
   if (boom || uname || skull) {

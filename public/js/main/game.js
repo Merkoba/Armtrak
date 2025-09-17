@@ -92,11 +92,11 @@ App.send_activity = () => {
 }
 
 App.on_player_join = (username) => {
-  App.chat_msg(`🚀 ${username} has joined`)
+  App.chat_msg({icon: `🚀`, msg: `${username} has joined`})
 }
 
 App.on_disconnection = (data) => {
-  App.chat_msg(`➡️ ${data.username} has left`)
+  App.chat_msg({icon: `➡️`, msg: `${data.username} has left`})
   App.remove_ship(data.username)
 }
 
@@ -149,7 +149,7 @@ App.on_destroyed = (data) => {
   }
 
   msg = `${icon} ${u} ${msg} ${kills}`
-  App.chat_msg(msg)
+  App.chat_msg({msg})
 
   let des = App.get_ship_by_id(d.id)
   App.copy_ship(d, des)
@@ -181,7 +181,7 @@ App.get_sudoku_msg = (num) => {
 App.on_self_destroy = (data) => {
   App.stop_stuff()
   App.show_explosion(data.ship.x, data.ship.y)
-  App.chat_msg(`🤪 ${data.ship.username} went crazy`)
+  App.chat_msg({icon: `🤪`, msg: `${data.ship.username} went crazy`})
 }
 
 App.stop_stuff = () => {
@@ -198,7 +198,7 @@ App.on_crash = (data) => {
 }
 
 App.name_change = (data) => {
-  App.chat_msg(`🧑‍✈️ ${data.old_username} is now known as ${data.username}`)
+  App.chat_msg({icon: `🧑‍✈️`, msg: `${data.old_username} is now known as ${data.username}`})
 }
 
 App.show_credits = () => {

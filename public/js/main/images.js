@@ -110,11 +110,11 @@ App.add_image = (data) => {
     App.last_image = image
 
     if (!data.silent) {
-      let s = `${App.image_icon} ${data.title || `Image`} (${data.username})`
+      let s = `${data.title || `Image`} (${data.username})`
 
-      App.chat_msg(s, ``, () => {
+      App.chat_msg({icon: App.image_icon, msg: s, onclick: () => {
         App.show_image_viewer(image)
-      })
+      }})
     }
   }
 }
@@ -229,12 +229,12 @@ App.upload_image = (files) => {
           }
           else {
             console.error(`Failed to upload file`)
-            App.chat_msg(`😩 Upload failed`)
+            App.chat_msg({icon: `😩`, msg: `Upload failed`})
           }
         })
         .catch((error) => {
           console.error(`Error uploading file:`, error)
-          App.chat_msg(`😩 Upload failed`)
+          App.chat_msg({icon: `😩`, msg: `Upload failed`})
         })
 
       App.uploading()
