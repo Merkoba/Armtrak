@@ -434,6 +434,10 @@ App.model_picker = (e) => {
     },
   })
 
+  items.push({
+    separator: true,
+  })
+
   for (let n = 1; n <= App.vars.num_models; n++) {
     let name = `Model ${n}`
 
@@ -457,7 +461,7 @@ App.get_model_name = () => {
   if (!App.config.model || (App.config.model === `random`)) {
     return `Random`
   }
-  
+
   return `Model ${App.config.model}`
 }
 
@@ -554,6 +558,6 @@ App.get_opacity_name = () => {
   if (o !== undefined) {
     return `${o}% img`
   }
-  
+
   return `100% img`
 }
