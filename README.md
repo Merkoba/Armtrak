@@ -128,6 +128,12 @@ Try to avoid nsfw images in search results.
 
 ---
 
+`prev` with no arguments.
+
+Run the previous command.
+
+---
+
 ## Credits
 
 lolcat: 4get, tester, and suggestions.
