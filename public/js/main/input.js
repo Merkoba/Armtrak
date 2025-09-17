@@ -249,28 +249,18 @@ App.setup_clicks = () => {
   })
 
   let models = DOM.el(`#models`)
-  models.textContent = App.config.model || `Random`
+  models.textContent = App.get_model_name()
 
   DOM.ev(models, `click`, (e) => {
     App.model_picker(e)
   })
 
-  if (App.config.model) {
-    models.textContent = App.config.model
-  }
-
   let views = DOM.el(`#views`)
+  views.textContent = App.config.view || `Full View`
 
-  DOM.ev(views, `change`, () => {
-    App.config.view = views.value
-    App.save_config()
-    App.set_view()
-    views.blur()
+  DOM.ev(views, `change`, (e) => {
+    App.view_picker(e)
   })
-
-  if (App.config.view) {
-    views.value = App.config.view
-  }
 
   DOM.ev(`#afk_button`, `click`, () => {
     App.toggle_afk()
@@ -432,6 +422,8 @@ App.model_picker = (e) => {
   let items = []
 
   function on_action (value, name) {
+    App.config.model = value
+    App.save_config()
     DOM.el(`#models`).textContent = name
     App.socket.emit(`model_change`, {model: value})
   }
@@ -461,4 +453,50 @@ App.model_picker = (e) => {
   let y = e.clientY
 
   App.show_context({items, x, y})
+}
+
+App.view_picker = () => {
+  let items = []
+
+  function on_action (value, name) {
+    App.config.model = value
+    App.save_config()
+    DOM.el(`#models`).textContent = name
+    App.socket.emit(`model_change`, {model: value})
+  }
+
+  items.push({
+    text: `Random`,
+    value: `random`,
+    action: () => {
+      on_action(`random`, `Random`)
+    },
+  })
+
+  for (let n = 1; n <= App.vars.num_models; n++) {
+    let name = `Model ${n}`
+
+    items.push({
+      text: name,
+      value: n,
+      action: () => {
+        on_action(n, name)
+      },
+    })
+  }
+
+  // Get the cursor positon
+  let x = e.clientX
+  let y = e.clientY
+
+  App.show_context({items, x, y})
+}
+
+App.get_model_name = () => {
+  if (!App.config.model || (App.config.model === `random`)) {
+    return `Random`
+  }
+  else {
+    return `Model ${App.config.model}`
+  }
 }
