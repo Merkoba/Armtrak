@@ -213,7 +213,7 @@ module.exports = (io, App) => {
       let can_reflect = ship.boost && !this.static() && App.chance(App.vars.reflection_chance)
 
       if (can_reflect) {
-        App.reflect_laser(ship, laser)
+        ship.reflect_laser(laser)
         return false
       }
 
@@ -970,29 +970,6 @@ module.exports = (io, App) => {
     if (typeof laser.movetimes === `function`) {
       laser.movetimes(1)
     }
-  }
-
-  App.reflect_laser = (ship, laser, amount = 1) => {
-    if (laser.y < ship.y) {
-      if (laser.x < ship.x) {
-        laser.rotation = App.random_int(180, 270)
-      }
-      else {
-        laser.rotation = App.random_int(90, 180)
-      }
-    }
-    else if (laser.x < ship.x) {
-      laser.rotation = App.random_int(270, 360)
-    }
-    else {
-      laser.rotation = App.random_int(0, 90)
-    }
-
-    let velocities = App.get_vector_velocities(laser)
-    laser.vx = velocities[0]
-    laser.vy = velocities[1]
-
-    laser.movetimes(amount)
   }
 
   App.get_laser = (type) => {

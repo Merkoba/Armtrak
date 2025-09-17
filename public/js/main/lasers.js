@@ -270,7 +270,7 @@ App.setup_laser_picker = () => {
   App.msg_laser_picker = Msg.factory({
     after_close: () => {
       clearInterval(App.laser_picker_interval)
-    }
+    },
   })
 
   let t = DOM.el(`#laser_picker_template`)

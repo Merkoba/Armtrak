@@ -648,6 +648,29 @@ module.exports = (io, App) => {
 
       this.reset()
     }
+
+    reflect_laser (laser, amount = 1) {
+      if (laser.y < this.y) {
+        if (laser.x < this.x) {
+          laser.rotation = App.random_int(180, 270)
+        }
+        else {
+          laser.rotation = App.random_int(90, 180)
+        }
+      }
+      else if (laser.x < this.x) {
+        laser.rotation = App.random_int(270, 360)
+      }
+      else {
+        laser.rotation = App.random_int(0, 90)
+      }
+
+      let velocities = App.get_vector_velocities(laser)
+      laser.vx = velocities[0]
+      laser.vy = velocities[1]
+
+      laser.movetimes(amount)
+    }
   }
 
   App.Ship = Ship
