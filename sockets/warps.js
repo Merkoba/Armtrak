@@ -2,6 +2,7 @@ const SECOND = 1000
 const MINUTE = 60 * SECOND
 const WARP_DELAY = 5 * MINUTE
 const WARP_HEALTH = 300
+const PICKER_CHANCE = 4
 
 module.exports = (io, App) => {
   class Warp {
@@ -61,9 +62,9 @@ module.exports = (io, App) => {
         })
       }
 
-      let n = App.random_int(1, 5)
+      let n = App.random_int(1, PICKER_CHANCE)
 
-      if (n === 5) {
+      if (n === 1) {
         ship.pick_laser()
       }
       else {
