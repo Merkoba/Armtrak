@@ -7,7 +7,7 @@ const MID_LASER = 32
 const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
-const DURATION_1 = 2.4 * 1000
+const DURATION_1 = 2.2 * 1000
 const TRIANGLE_SIDE_SCALE = 2.6
 
 module.exports = (io, App) => {

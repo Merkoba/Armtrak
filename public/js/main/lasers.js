@@ -154,6 +154,12 @@ App.laser_sound = (data) => {
     if (data.type === `charge`) {
       App.play_audio(`laser_charge`)
     }
+    else if (data.type === `flame`) {
+      App.play_audio(`laser_flame`)
+    }
+    else if (data.type === `triangle`) {
+      App.play_audio(`laser_flame`)
+    }
     else if (data.type === `skull`) {
       App.play_audio(`laser_skull`)
     }
@@ -267,6 +273,7 @@ App.laser_explosion = (data) => {
 }
 
 App.pick_laser = () => {
+  App.reset_arrows()
   clearTimeout(App.context_timeout)
 
   let opts = [

@@ -69,14 +69,11 @@ App.play_audio = (what) => {
     return
   }
 
-  App.audios = App.audios.filter((source) => {
-    if (source.type === what) {
-      source.stop()
-      return false
+  for (let item of App.audios) {
+    if (item.type === what) {
+      return
     }
-
-    return true
-  })
+  }
 
   if (App.audios.length >= MAX_AUDIOS) {
     return
