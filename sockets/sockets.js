@@ -8,6 +8,17 @@ module.exports = (io, App) => {
       return
     }
 
+    socket.on(`disconnect`, () => {
+      if (socket.ak_ship) {
+        App.remove_ship(socket.ak_ship.username)
+
+        io.sockets.emit(`update`, {
+          type: `disconnection`,
+          username: socket.ak_ship.username,
+        })
+      }
+    })
+
     socket.on(`add_user`, (data) => {
       if (App.ships.length >= App.vars.max_players) {
         return
@@ -97,14 +108,9 @@ module.exports = (io, App) => {
       App.go_afk(socket)
     })
 
-    socket.on(`disconnect`, () => {
+    socket.on(`pick_laser`, (data) => {
       if (socket.ak_ship) {
-        App.remove_ship(socket.ak_ship.username)
-
-        io.sockets.emit(`update`, {
-          type: `disconnection`,
-          username: socket.ak_ship.username,
-        })
+        App.pick_laser(socket, data)
       }
     })
   })

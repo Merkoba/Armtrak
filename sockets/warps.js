@@ -173,7 +173,14 @@ module.exports = (io, App) => {
       })
     }
 
-    App.upgrade(ship)
+    let n = App.random_int(1, 5)
+
+    if (n <= 5) {
+      ship.pick_laser()
+    }
+    else {
+      ship.upgrade()
+    }
   }
 
   App.Warp = Warp

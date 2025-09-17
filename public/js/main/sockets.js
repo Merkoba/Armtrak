@@ -109,6 +109,9 @@ App.start_socket = () => {
     else if (data.type === `afk_off`) {
       App.afk_off()
     }
+    else if (data.type === `pick_laser`) {
+      App.pick_laser()
+    }
   })
 
   App.socket.on(`disconnect`, () => {

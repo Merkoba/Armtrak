@@ -91,6 +91,7 @@ module.exports = (io, App) => {
       this.big_date = 0
       this.big = false
       this.afk = false
+      this.laser_picker_date = now
 
       this.coords(coords)
       this.calc_velocities()
@@ -205,6 +206,15 @@ module.exports = (io, App) => {
         let vy = this.vy * App.vars.bounce_push
         this.move([vx, vy])
         this.check_safe_zone()
+      }
+
+      let socket = App.get_socket_by_username(this.username)
+
+      if (socket) {
+        io.sockets.emit(`update`, {
+          type: `bounce`,
+          ship: this.to_obj(),
+        })
       }
     }
 
@@ -343,6 +353,301 @@ module.exports = (io, App) => {
         }
       }
     }
+
+    upgrade(include_laser = true) {
+      let nums = []
+
+      if (include_laser && !this.skull) {
+        nums.push(1)
+      }
+
+      if (this.max_health < MAX_MAX_HEALTH) {
+        nums.push(2)
+      }
+
+      if (this.max_speed < MAX_MAX_SPEED) {
+        nums.push(3)
+      }
+
+      if (nums.length === 0) {
+        return false
+      }
+
+      let num = nums.sort(function(){return 0.5 - Math.random()})[0]
+
+      if (num === 1) {
+        this.change_laser_type()
+      }
+      else if (num === 2) {
+        this.increase_max_health()
+      }
+      else if (num === 3) {
+        this.increase_max_speed()
+      }
+      else {
+        return false
+      }
+
+      return true
+    }
+
+    pick_laser() {
+      let socket = App.get_socket_by_username(this.username)
+      this.laser_picker_date = Date.now()
+
+      socket.emit(`update`, {
+        type: `pick_laser`,
+      })
+    }
+
+    change_laser_type(announce = true, type = ``) {
+      if (!type) {
+        let keys = Object.keys(App.Laser.types)
+        let exclude = [0, 1, 2]
+
+        if (this.laser_type) {
+          exclude.push(keys.indexOf(this.laser_type))
+        }
+
+        let index = App.random_number({
+          min: 0,
+          max: App.Laser.num_types - 1,
+          exclude,
+        })
+
+        type = keys[index]
+      }
+
+      let og_type = this.laser_type
+      this.laser_type = type
+      announce = announce && (type !== og_type)
+      this.on_upgrade(`laser`, announce)
+    }
+
+    on_upgrade(what, announce = true) {
+      this.upgrades += 1
+      let socket = App.get_socket_by_username(this.username)
+
+      if (socket && announce) {
+        socket.emit(`update`, {
+          type: `upgrade`,
+          ship: this.to_obj(),
+          what,
+        })
+      }
+    }
+
+    increase_max_health() {
+      if (this.max_health >= MAX_MAX_HEALTH) {
+        return
+      }
+
+      this.max_health += HEALTH_UPGRADE_STEP
+      this.on_upgrade(`health`)
+    }
+
+    increase_max_speed() {
+      if (this.max_speed >= MAX_MAX_SPEED) {
+        return
+      }
+
+      this.max_speed += SPEED_UPGRADE_STEP
+      this.get_speed_level()
+      this.on_upgrade(`speed`)
+    }
+
+    turn_left() {
+      if (this.speed) {
+        this.rotation -= ROTATION_STEP_MOVING
+      }
+      else {
+        this.rotation -= ROTATION_STEP
+      }
+
+      this.calc_velocities()
+    }
+
+    turn_right() {
+      if (this.speed) {
+        this.rotation += ROTATION_STEP_MOVING
+      }
+      else {
+        this.rotation += ROTATION_STEP
+      }
+
+      this.calc_velocities()
+    }
+
+    movetick() {
+      let warp = App.at_warp(this)
+
+      if (warp) {
+        if (App.warp(this, warp)) {
+          return
+        }
+
+        this.bounce(warp)
+        return
+      }
+
+      this.check_freeze()
+      this.check_confuse()
+      this.check_big()
+
+      if (!this.moving()) {
+        return
+      }
+
+      let vx = this.vx
+      let vy = this.vy
+
+      let outside = !this.in_safe_zone
+
+      if (outside) {
+        let crash = App.check_ship_collision(this)
+
+        if (crash) {
+          let n = App.random_int(1, 5)
+
+          if (n === 1) {
+            App.ship_crash(this, crash)
+            this.bounce(crash)
+            return
+          }
+          else if (n === 3) {
+            this.bounce(crash)
+            return
+          }
+        }
+      }
+
+      this.move([vx, vy])
+
+      let mh = App.vars.bg_height
+      let mw = App.vars.bg_width
+
+      if (this.x <= 0) {
+        this.x = mw
+      }
+      else if (this.x >= mw) {
+        this.x = 0
+      }
+      else if (this.y <= 0) {
+        this.y = mh
+      }
+      else if (this.y >= mh) {
+        this.y = 0
+      }
+
+      this.vx = vx
+      this.vy = vy
+      this.update_box()
+      this.check_safe_zone()
+
+      if (this.in_safe_zone && outside) {
+        if (App.safe_zone.locked || (this.kills >= App.vars.skull_kills)) {
+          this.bounce(App.safe_zone)
+        }
+        else {
+          this.change_laser_type(true, `single`)
+        }
+      }
+    }
+
+    on_hit(laser) {
+      if (this.visible) {
+        this.health -= laser.get_dmg()
+        this.damage_date = Date.now()
+
+        if (this.health < 0) {
+          this.health = 0
+        }
+
+        if (this.health <= 0) {
+          App.destroyed(laser.ship, `laser`)
+        }
+
+        laser.ship.lasers_hit += 1
+        laser.ship.lasers_hit_total += 1
+      }
+    }
+
+    reset() {
+      this.lasers_fired = 0
+      this.lasers_hit = 0
+      this.crashes = 0
+      this.upgrades = 0
+      this.max_health = MIN_MAX_HEALTH
+      this.health = this.max_health
+      this.max_speed = App.vars.min_max_speed
+      this.speed = 0
+      this.booster = App.vars.max_booster
+      this.kills = 0
+      this.killed_time = Date.now()
+      this.boom_charging = false
+      this.skull = false
+      this.confused = false
+      this.stop_freeze()
+      this.stop_big()
+      this.reset_arrows(true)
+      this.get_speed_level()
+      this.change_laser_type(false, `single`)
+    }
+
+    respawn() {
+      setTimeout(function() {
+        this.reset_arrows(true)
+        this.coords(App.get_random_coords())
+        this.update_box()
+        this.update_model()
+        this.visible = true
+        this.spawn_time = Date.now()
+      }, RESPAWN_TIME)
+    }
+
+    self_destruct() {
+      if (!this.visible) {
+        return
+      }
+
+      this.health = 0
+      this.visible = false
+      this.deaths += 1
+      this.self_destructs += 1
+      this.boom_charge = 0
+
+      io.sockets.emit(`update`, {
+        type: `self_destroy`,
+        date: Date.now(),
+        ship: this.to_obj(),
+      })
+
+      let ships = App.get_nearby_ships(ship, App.vars.boom_distance)
+
+      for (let p of ships) {
+        if (p.in_safe_zone) {
+          continue
+        }
+
+        p.health -= BOOM_ATTACK
+
+        if (p.health <= 0) {
+          App.destroyed(p, ship, `explosion`)
+        }
+      }
+
+      let warps = App.get_nearby_warps(ship, App.vars.boom_distance)
+
+      for (let w of warps) {
+        w.health -= BOOM_ATTACK
+
+        if (w.health <= 0) {
+          App.warp_destroyed(w, ship)
+        }
+      }
+
+      this.reset()
+    }
   }
 
   App.Ship = Ship
@@ -353,7 +658,7 @@ module.exports = (io, App) => {
         continue
       }
 
-      App.move_ship(ship)
+      ship.movetick()
 
       if (ship.up_arrow) {
         ship.increase_speed()
@@ -367,114 +672,20 @@ module.exports = (io, App) => {
       }
       else if (ship.left_arrow) {
         if (ship.confused) {
-          App.turn_right(ship)
+          ship.turn_right()
         }
         else {
-          App.turn_left(ship)
+          ship.turn_left()
         }
       }
       else if (ship.right_arrow) {
         if (ship.confused) {
-          App.turn_left(ship)
+          ship.turn_left()
         }
         else {
-          App.turn_right(ship)
+          ship.turn_right()
         }
       }
-    }
-  }
-
-  App.move_ship = (ship) => {
-    let warp = App.at_warp(ship)
-
-    if (warp) {
-      if (App.warp(ship, warp)) {
-        return
-      }
-
-      App.bounce_ship(ship, warp)
-      return
-    }
-
-    ship.check_freeze()
-    ship.check_confuse()
-    ship.check_big()
-
-    if (!ship.moving()) {
-      return
-    }
-
-    let vx = ship.vx
-    let vy = ship.vy
-
-    let outside = !ship.in_safe_zone
-
-    if (outside) {
-      let crash = App.check_ship_collision(ship)
-
-      if (crash) {
-        let n = App.random_int(1, 5)
-
-        if (n === 1) {
-          App.ship_crash(ship, crash)
-          App.bounce_ship(ship, crash)
-          return
-        }
-        else if (n === 3) {
-          App.bounce_ship(ship, crash)
-          return
-        }
-      }
-    }
-
-    ship.move([vx, vy])
-
-    let mh = App.vars.bg_height
-    let mw = App.vars.bg_width
-
-    if (ship.x <= 0) {
-      ship.x = mw
-    }
-    else if (ship.x >= mw) {
-      ship.x = 0
-    }
-    else if (ship.y <= 0) {
-      ship.y = mh
-    }
-    else if (ship.y >= mh) {
-      ship.y = 0
-    }
-
-    ship.vx = vx
-    ship.vy = vy
-    ship.update_box()
-    ship.check_safe_zone()
-
-    if (ship.in_safe_zone && outside) {
-      if (App.safe_zone.locked || (ship.kills >= App.vars.skull_kills)) {
-        App.bounce_ship(ship, App.safe_zone)
-      }
-      else {
-        App.change_laser_type(ship, true, `single`)
-      }
-    }
-  }
-
-  App.ship_hit = (ship, laser) => {
-    if (ship.visible) {
-      ship.health -= laser.get_dmg()
-      ship.damage_date = Date.now()
-
-      if (ship.health < 0) {
-        ship.health = 0
-      }
-
-      if (ship.health <= 0) {
-        App.destroyed(ship, laser.ship, `laser`)
-      }
-
-      laser.ship.lasers_hit += 1
-      laser.ship.lasers_hit_total += 1
     }
   }
 
@@ -558,18 +769,6 @@ module.exports = (io, App) => {
     App.ships.push(socket.ak_ship)
   }
 
-  App.bounce_ship = (ship, thing) => {
-    ship.bounce(thing)
-    let socket = App.get_socket_by_username(ship.username)
-
-    if (socket) {
-      io.sockets.emit(`update`, {
-        type: `bounce`,
-        ship: ship.to_obj(),
-      })
-    }
-  }
-
   App.remove_ship = (uname) => {
     for (let [i, ship] of App.ships.entries()) {
       if (ship.username === uname) {
@@ -577,28 +776,6 @@ module.exports = (io, App) => {
         return
       }
     }
-  }
-
-  App.reset_ship = (ship) => {
-    ship.lasers_fired = 0
-    ship.lasers_hit = 0
-    ship.crashes = 0
-    ship.upgrades = 0
-    ship.max_health = MIN_MAX_HEALTH
-    ship.health = ship.max_health
-    ship.max_speed = App.vars.min_max_speed
-    ship.speed = 0
-    ship.booster = App.vars.max_booster
-    ship.kills = 0
-    ship.killed_time = Date.now()
-    ship.boom_charging = false
-    ship.skull = false
-    ship.confused = false
-    ship.stop_freeze()
-    ship.stop_big()
-    ship.reset_arrows(true)
-    ship.get_speed_level()
-    App.change_laser_type(ship, false, `single`)
   }
 
   App.get_nearby_ships = (target_ship, threshold) => {
@@ -659,12 +836,12 @@ module.exports = (io, App) => {
       }
 
       for (let n = 1; n <= num; n++) {
-        App.upgrade(destroyer_ship, num === 1)
+        destroyer_ship.upgrade(num === 1)
       }
     }
 
-    App.reset_ship(destroyed_ship)
-    App.respawn(destroyed_ship)
+    destroyed_ship.reset()
+    destroyed_ship.respawn()
   }
 
   App.start_boost_loop = () => {
@@ -736,7 +913,7 @@ module.exports = (io, App) => {
             ship.boom_charge += BOOM_INC
 
             if (ship.boom_charge >= App.vars.boom_charge) {
-              App.self_destruct(ship)
+              this.self_destruct()
             }
             else if (ship.boom_charge >= App.vars.boom_charging) {
               ship.boom_charging = true
@@ -757,83 +934,6 @@ module.exports = (io, App) => {
     }
 
     charge()
-  }
-
-  App.self_destruct = (ship) => {
-    if (!ship.visible) {
-      return
-    }
-
-    ship.health = 0
-    ship.visible = false
-    ship.deaths += 1
-    ship.self_destructs += 1
-    ship.boom_charge = 0
-
-    io.sockets.emit(`update`, {
-      type: `self_destroy`,
-      date: Date.now(),
-      ship: ship.to_obj(),
-    })
-
-    let ships = App.get_nearby_ships(ship, App.vars.boom_distance)
-
-    for (let p of ships) {
-      if (p.in_safe_zone) {
-        continue
-      }
-
-      p.health -= BOOM_ATTACK
-
-      if (p.health <= 0) {
-        App.destroyed(p, ship, `explosion`)
-      }
-    }
-
-    let warps = App.get_nearby_warps(ship, App.vars.boom_distance)
-
-    for (let w of warps) {
-      w.health -= BOOM_ATTACK
-
-      if (w.health <= 0) {
-        App.warp_destroyed(w, ship)
-      }
-    }
-
-    App.reset_ship(ship)
-  }
-
-  App.turn_left = (ship) => {
-    if (ship.speed) {
-      ship.rotation -= ROTATION_STEP_MOVING
-    }
-    else {
-      ship.rotation -= ROTATION_STEP
-    }
-
-    ship.calc_velocities()
-  }
-
-  App.turn_right = (ship) => {
-    if (ship.speed) {
-      ship.rotation += ROTATION_STEP_MOVING
-    }
-    else {
-      ship.rotation += ROTATION_STEP
-    }
-
-    ship.calc_velocities()
-  }
-
-  App.respawn = (ship) => {
-    setTimeout(function() {
-      ship.reset_arrows(true)
-      ship.coords(App.get_random_coords())
-      ship.update_box()
-      ship.update_model()
-      ship.visible = true
-      ship.spawn_time = Date.now()
-    }, RESPAWN_TIME)
   }
 
   App.ship_update = (socket, data) => {
@@ -858,74 +958,5 @@ module.exports = (io, App) => {
         ship.charge_unloaded = false
       }
     }
-  }
-
-  App.upgrade = (ship, include_laser = true) => {
-    let nums = []
-
-    if (include_laser && !ship.skull) {
-      nums.push(1)
-    }
-
-    if (ship.max_health < MAX_MAX_HEALTH) {
-      nums.push(2)
-    }
-
-    if (ship.max_speed < MAX_MAX_SPEED) {
-      nums.push(3)
-    }
-
-    if (nums.length === 0) {
-      return false
-    }
-
-    let num = nums.sort(function(){return 0.5 - Math.random()})[0]
-
-    if (num === 1) {
-      App.change_laser_type(ship)
-    }
-    else if (num === 2) {
-      App.increase_max_health(ship)
-    }
-    else if (num === 3) {
-      App.increase_max_speed(ship)
-    }
-    else {
-      return false
-    }
-
-    return true
-  }
-
-  App.on_upgrade = (ship, what, announce = true) => {
-    ship.upgrades += 1
-    let socket = App.get_socket_by_username(ship.username)
-
-    if (socket && announce) {
-      socket.emit(`update`, {
-        type: `upgrade`,
-        ship: ship.to_obj(),
-        what,
-      })
-    }
-  }
-
-  App.increase_max_health = (ship) => {
-    if (ship.max_health >= MAX_MAX_HEALTH) {
-      return
-    }
-
-    ship.max_health += HEALTH_UPGRADE_STEP
-    App.on_upgrade(ship, `health`)
-  }
-
-  App.increase_max_speed = (ship) => {
-    if (ship.max_speed >= MAX_MAX_SPEED) {
-      return
-    }
-
-    ship.max_speed += SPEED_UPGRADE_STEP
-    ship.get_speed_level()
-    App.on_upgrade(ship, `speed`)
   }
 }

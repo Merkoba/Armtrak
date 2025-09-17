@@ -81,7 +81,8 @@ module.exports = (io, App) => {
         return
       }
 
-      App.change_laser_type(socket.ak_ship, true, type)
+      let ship = socket.ak_ship
+      ship.change_laser_type(true, type)
     }
     else if (split[0] === `instance`) {
       let value = split.slice(1).join(` `).trim()

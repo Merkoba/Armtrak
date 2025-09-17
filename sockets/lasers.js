@@ -204,6 +204,67 @@ module.exports = (io, App) => {
     static() {
       return [`flame`, `mine`, `triangle`].includes(this.type)
     }
+
+    on_hit(ship) {
+      if (ship !== this.ship) {
+        this.hits += 1
+      }
+
+      let can_reflect = ship.boost && !this.static() && App.chance(App.vars.reflection_chance)
+
+      if (can_reflect) {
+        App.reflect_laser(ship, laser)
+        return false
+      }
+
+      if (this.type === `bomb`) {
+        this.explode()
+      }
+      else {
+        if (this.type === `freeze`) {
+          ship.freeze()
+        }
+        else if (this.type === `confusion`) {
+          ship.confuse()
+        }
+        else if (this.type === `big`) {
+          ship.grow()
+        }
+
+        ship.on_hit(this)
+
+        io.sockets.emit(`update`, {
+          type: `laser_hit`,
+          ship_hit: ship.to_obj(),
+          laser: this.to_obj(),
+        })
+
+        if (this.static()) {
+          return false
+        }
+      }
+
+      return true
+    }
+
+    explode() {
+      let ships = App.get_nearby_ships(this, App.vars.boom_distance)
+
+      for (let ship of ships) {
+        ship.health -= LASER_BOMB_ATTACK
+
+        if (ship.health <= 0) {
+          App.destroyed(ship, this.ship, `explosion`)
+        }
+      }
+
+      if (!ships.length) {
+        io.sockets.emit(`update`, {
+          type: `explosion`,
+          laser: this.to_obj(),
+        })
+      }
+    }
   }
 
   App.Laser = Laser
@@ -346,7 +407,7 @@ module.exports = (io, App) => {
         }
         else {
           if (laser.type === `bomb`) {
-            App.explode_laser(laser)
+            laser.explode()
           }
 
           [i, ii] = App.remove_laser(i, ii)
@@ -375,7 +436,7 @@ module.exports = (io, App) => {
 
         if (ship_hit) {
           if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
-            if (App.on_laser_hit(laser, ship_hit)) {
+            if (laser.on_hit(ship_hit)) {
               [i, ii] = App.remove_laser(i, ii)
             }
           }
@@ -934,92 +995,18 @@ module.exports = (io, App) => {
     laser.movetimes(amount)
   }
 
-  App.change_laser_type = (ship, announce = true, type = ``) => {
-    if (!type) {
-      let keys = Object.keys(App.Laser.types)
-      let exclude = [0, 1, 2]
-
-      if (ship.laser_type) {
-        exclude.push(keys.indexOf(ship.laser_type))
-      }
-
-      let index = App.random_number({
-        min: 0,
-        max: App.Laser.num_types - 1,
-        exclude,
-      })
-
-      type = keys[index]
-    }
-
-    let og_type = ship.laser_type
-    ship.laser_type = type
-    announce = announce && (type !== og_type)
-    App.on_upgrade(ship, `laser`, announce)
-  }
-
-  App.on_laser_hit = (laser, ship) => {
-    if (ship !== laser.ship) {
-      laser.hits += 1
-    }
-
-    let can_reflect = ship.boost && !laser.static() && App.chance(App.vars.reflection_chance)
-
-    if (can_reflect) {
-      App.reflect_laser(ship, laser)
-      return false
-    }
-
-    if (laser.type === `bomb`) {
-      App.explode_laser(laser)
-    }
-    else {
-      if (laser.type === `freeze`) {
-        ship.freeze()
-      }
-      else if (laser.type === `confusion`) {
-        ship.confuse()
-      }
-      else if (laser.type === `big`) {
-        ship.grow()
-      }
-
-      App.ship_hit(ship, laser)
-
-      io.sockets.emit(`update`, {
-        type: `laser_hit`,
-        ship_hit: ship.to_obj(),
-        laser: laser.to_obj(),
-      })
-
-      if (laser.static()) {
-        return false
-      }
-    }
-
-    return true
-  }
-
-  App.explode_laser = (laser) => {
-    let ships = App.get_nearby_ships(laser, App.vars.boom_distance)
-
-    for (let ship of ships) {
-      ship.health -= LASER_BOMB_ATTACK
-
-      if (ship.health <= 0) {
-        App.destroyed(ship, laser.ship, `explosion`)
-      }
-    }
-
-    if (!ships.length) {
-      io.sockets.emit(`update`, {
-        type: `explosion`,
-        laser: laser.to_obj(),
-      })
-    }
-  }
-
   App.get_laser = (type) => {
     return App.Laser.types[type]
+  }
+
+  App.pick_laser = (socket, data) => {
+    let ship = socket.ak_ship
+    let keys = Object.keys(Laser.types)
+
+    if (keys.includes(data.laser)) {
+      if ((Date.now() - ship.laser_picker_date) <= App.vars.laser_picker_time) {
+        ship.change_laser_type(true, data.laser)
+      }
+    }
   }
 }
