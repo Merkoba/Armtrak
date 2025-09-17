@@ -112,9 +112,9 @@ module.exports = (io, App) => {
         height: BIG_LASER,
       },
       flame: {
-        damage: 0.12,
+        damage: 0.2,
         width: MID_LASER,
-        height: MID_LASER * 3,
+        height: MID_LASER * 4,
         duration: DURATION_1,
       },
       mine: {
@@ -831,7 +831,7 @@ module.exports = (io, App) => {
       laser.hits += 1
     }
 
-    let can_reflect = ship.boost && App.chance(App.vars.reflection_chance)
+    let can_reflect = ship.boost && !ship.static() && App.chance(App.vars.reflection_chance)
 
     if (can_reflect) {
       App.reflect_laser(ship, laser)
@@ -851,10 +851,6 @@ module.exports = (io, App) => {
       else if (laser.type === `big`) {
         ship.grow()
       }
-      else if (laser.type === `flame`) {
-        App.ship_hit(ship, laser)
-        return false
-      }
 
       App.ship_hit(ship, laser)
 
@@ -863,6 +859,10 @@ module.exports = (io, App) => {
         ship_hit: ship.to_obj(),
         laser: laser.to_obj(),
       })
+
+      if (laser.type === `flame`) {
+        return false
+      }
     }
 
     return true
