@@ -29,6 +29,7 @@ App.safe_zone_locked = false
 App.last_msg = ``
 App.msg_counter = 0
 App.new_stats = false
+App.fx_volume = 1.0
 
 App.init = async () => {
   App.get_config()

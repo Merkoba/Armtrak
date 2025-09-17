@@ -1,4 +1,5 @@
 const MAX_AUDIOS = 5
+const NEARBY_DISTANCE = 360
 
 App.setup_sound = async () => {
   App.audio_context = new (window.AudioContext || window.webkitAudioContext)()
@@ -86,6 +87,7 @@ App.play_audio = (what) => {
   source.type = what
 
   let gain_node = App.audio_context.createGain()
+  gain_node.gain.value = App.fx_volume
   source.connect(gain_node)
   gain_node.connect(App.audio_context.destination)
 
@@ -323,9 +325,13 @@ App.nearby_sound = (x, y, callback) => {
   let dx = x - camera_center_x
   let dy = y - camera_center_y
   let distance = Math.sqrt((dx * dx) + (dy * dy))
-  let n = 500
+  let n = NEARBY_DISTANCE
 
-  if (distance <= n) {
+  if (distance <= (n * 3)) {
+    let max_distance = n * 3
+    let volume_percentage = Math.max(0, (max_distance - distance) / max_distance)
+    App.fx_volume = volume_percentage
+
     try {
       callback()
     }
