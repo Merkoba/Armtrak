@@ -428,7 +428,7 @@ module.exports = (io, App) => {
 
   App.move_lasers = (only_this) => {
     for (let [i, laser_group] of App.lasers.entries()) {
-      if (only_this && laser_group !== only_this) {
+      if (only_this && (laser_group !== only_this)) {
         continue
       }
 
