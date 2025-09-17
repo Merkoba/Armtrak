@@ -136,13 +136,14 @@ App.activate_key_detection = () => {
       App.right_arrow = false
     }
     else if (e.key === ` `) {
-      App.cancel_laser_charge()
-
       if (App.laser_fire_down) {
         if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
           App.fire_laser()
+          App.laser_fire_down = false
         }
       }
+
+      App.cancel_laser_charge()
     }
     else if (e.key === `Shift`) {
       App.shift_press = false
@@ -191,7 +192,7 @@ App.cancel_laser_charge = () => {
   }
 
   App.laser_charge_debouncer.cancel()
-  App.charge_press_date = Date.now()
+  App.charge_press_date = 0
   App.charge_press = false
   App.stop_charge_sound()
 }
