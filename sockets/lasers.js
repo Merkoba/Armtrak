@@ -9,6 +9,8 @@ const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 2.2 * 1000
 const TRIANGLE_SIDE_SCALE = 2.6
+const SPEED_1 = 4
+const SPEED_2 = 4
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {
@@ -18,7 +20,7 @@ module.exports = (io, App) => {
       charge: {
         lock: 600,
         damage: 100,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: MORE_DISTANCE,
         width: MID_LASER,
         height: MID_LASER,
@@ -26,7 +28,7 @@ module.exports = (io, App) => {
       skull: {
         lock: 600,
         damage: 80,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: MORE_DISTANCE,
         width: MID_LASER,
         height: MID_LASER,
@@ -34,7 +36,7 @@ module.exports = (io, App) => {
       single: {
         lock: 300,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: SMALL_LASER,
         height: SMALL_LASER,
@@ -42,7 +44,7 @@ module.exports = (io, App) => {
       double: {
         lock: 300,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: SMALL_LASER,
         height: SMALL_LASER,
@@ -50,7 +52,7 @@ module.exports = (io, App) => {
       triple: {
         lock: 400,
         damage: 12,
-        speed: 4.2,
+        speed: SPEED_2,
         max_distance: NORMAL_DISTANCE,
         width: MID_LASER,
         height: MID_LASER,
@@ -58,7 +60,7 @@ module.exports = (io, App) => {
       quad: {
         lock: 400,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: SMALL_LASER,
         height: SMALL_LASER,
@@ -66,7 +68,7 @@ module.exports = (io, App) => {
       big: {
         lock: 500,
         damage: 25,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: BIG_LASER,
         height: BIG_LASER,
@@ -74,7 +76,7 @@ module.exports = (io, App) => {
       ripple: {
         lock: 500,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: MID_LASER,
         height: MID_LASER,
@@ -82,7 +84,7 @@ module.exports = (io, App) => {
       bomb: {
         lock: 600,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: 80,
         width: BIG_LASER,
         height: BIG_LASER,
@@ -90,7 +92,7 @@ module.exports = (io, App) => {
       mirror: {
         lock: 400,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: BIG_LASER,
         height: BIG_LASER,
@@ -98,7 +100,7 @@ module.exports = (io, App) => {
       freeze: {
         lock: 400,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: BIG_LASER,
         height: BIG_LASER,
@@ -106,7 +108,7 @@ module.exports = (io, App) => {
       confusion: {
         lock: 400,
         damage: 12,
-        speed: 4,
+        speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: BIG_LASER,
         height: BIG_LASER,
@@ -620,6 +622,8 @@ module.exports = (io, App) => {
     }
 
     if (ship.skull && (laser_type !== `charge`)) {
+      ship.laser_type = `skull`
+
       let laser = new App.Laser(
         `skull`,
         source,
