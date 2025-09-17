@@ -289,6 +289,9 @@ App.colors = {
   magenta: [1, 0.3, 1],
   pink: [1, 0.8, 0.85],
   white: [1, 1, 1],
+  brown: [0.6, 0.4, 0.2],
+  gray: [0.6, 0.6, 0.6],
+  black: [0.2, 0.2, 0.2],
 }
 
 App.colorize = (thing, rgb_color) => {

@@ -16,16 +16,9 @@ class Laser {
     this.color = ``
 
     let angle_in_radians = this.rotation * (Math.PI / 180)
-
-    if (this.type === `flamethrower`) {
-      this.x = data.x
-      this.y = data.y
-    }
-    else {
-      let offset_from_center = data.height * 2
-      this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
-      this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
-    }
+    let offset_from_center = data.height * 2
+    this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
+    this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
 
     let width = this.width
     let height = this.height
@@ -41,10 +34,6 @@ class Laser {
       this.image = new createjs.Sprite(App.big_sheet)
       this.image.gotoAndStop(0)
     }
-    else if (this.type === `flamethrower`) {
-      this.image = new createjs.Sprite(App.laser_sheet)
-      this.image.gotoAndStop(0)
-    }
     else {
       this.image = new createjs.Sprite(App.laser_sheet)
       this.image.gotoAndStop(0)
@@ -54,18 +43,8 @@ class Laser {
     this.image.y = this.y
     this.image.rotation = this.rotation
 
-    if (this.type !== `flamethrower`) {
-      this.image.scaleX = width / this.image.getBounds().width
-      this.image.scaleY = height / this.image.getBounds().height
-    }
-    else {
-      let bounds = this.image.getBounds()
-
-      if (bounds) {
-        this.image.scaleX = this.width / bounds.width
-        this.image.scaleY = this.height / bounds.height
-      }
-    }
+    this.image.scaleX = width / this.image.getBounds().width
+    this.image.scaleY = height / this.image.getBounds().height
 
     this.updated = false
     this.colorize()
@@ -120,9 +99,13 @@ class Laser {
       App.colorize(this, App.colors.white)
       this.color = `white`
     }
-    else if (this.type === `flamethrower`) {
+    else if (this.type === `flame`) {
       App.colorize(this, App.colors.orange)
       this.color = `orange`
+    }
+    else if (this.type === `mine`) {
+      App.colorize(this, App.colors.brown)
+      this.color = `brown`
     }
   }
 
@@ -171,9 +154,6 @@ App.laser_sound = (data) => {
     else if (data.type === `skull`) {
       App.play_audio(`laser_skull`)
     }
-    else if (data.type === `flamethrower`) {
-      App.play_audio(`flamethrower`)
-    }
     else {
       App.play_audio(`laser`)
     }
@@ -221,15 +201,6 @@ App.update_lasers = (data) => {
       laser.image.x = laser_data.x
       laser.image.y = laser_data.y
       laser.image.rotation = laser_data.rotation
-
-      if (laser.type === `flamethrower`) {
-        let bounds = laser.image.getBounds && laser.image.getBounds()
-        if (bounds) {
-          laser.image.scaleX = laser_data.width / bounds.width
-          laser.image.scaleY = laser_data.height / bounds.height
-        }
-      }
-
       laser_ids.push(laser.id)
     }
   }
