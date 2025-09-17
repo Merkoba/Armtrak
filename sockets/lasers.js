@@ -7,8 +7,8 @@ const MID_LASER = 32
 const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
-const DURATION_1 = 1.2 * 1000
-const DURATION_2 = 2.4 * 1000
+const DURATION_1 = 2.4 * 1000
+const TRIANGLE_SIDE_SCALE = 2.4
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {
@@ -121,7 +121,13 @@ module.exports = (io, App) => {
         damage: 12,
         width: MID_LASER,
         height: MID_LASER * 3,
-        duration: DURATION_2,
+        duration: DURATION_1,
+      },
+      triangle: {
+        damage: 0.2,
+        width: MID_LASER,
+        height: MID_LASER * 3,
+        duration: DURATION_1,
       },
     }
 
@@ -196,7 +202,7 @@ module.exports = (io, App) => {
     }
 
     static() {
-      return [`flame`, `mine`].includes(this.type)
+      return [`flame`, `mine`, `triangle`].includes(this.type)
     }
   }
 
@@ -207,7 +213,7 @@ module.exports = (io, App) => {
 
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
-        if ([`flame`, `mine`].includes(laser.type)) {
+        if (laser.static()) {
           if ((now - laser.date) >= laser.duration) {
             [i, ii] = App.remove_laser(i, ii)
           }
@@ -222,6 +228,55 @@ module.exports = (io, App) => {
               laser.rotation = rot
               laser.x = laser.ship.x + dx * offset
               laser.y = laser.ship.y + dy * offset
+            }
+          }
+          else if (laser.type === `triangle`) {
+            if (laser.ship && laser.ship.visible) {
+              let ship = laser.ship
+              let d_rad = App.to_radians(ship.rotation)
+              let f_x = Math.cos(d_rad)
+              let f_y = Math.sin(d_rad)
+              let s_x = -Math.sin(d_rad)
+              let s_y = Math.cos(d_rad)
+
+              let side = ship.width * TRIANGLE_SIDE_SCALE
+              let height = side * Math.sqrt(3) / 2
+              let top_dist = (2 / 3) * height
+              let base_dist = (1 / 3) * height
+              let half_base = side / 2
+
+              let x_top = ship.x + f_x * top_dist
+              let y_top = ship.y + f_y * top_dist
+              let x_base = ship.x - f_x * base_dist
+              let y_base = ship.y - f_y * base_dist
+              let x_bl = x_base + s_x * half_base
+              let y_bl = y_base + s_y * half_base
+              let x_br = x_base - s_x * half_base
+              let y_br = y_base - s_y * half_base
+
+              let edge_rotation = (dx, dy) => {
+                return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
+              }
+
+              if (!laser.triangle_index) {
+                laser.triangle_index = 1
+              }
+
+              if (laser.triangle_index === 1) {
+                laser.x = (x_top + x_bl) / 2
+                laser.y = (y_top + y_bl) / 2
+                laser.rotation = edge_rotation(x_bl - x_top, y_bl - y_top)
+              }
+              else if (laser.triangle_index === 2) {
+                laser.x = (x_bl + x_br) / 2
+                laser.y = (y_bl + y_br) / 2
+                laser.rotation = edge_rotation(x_br - x_bl, y_br - y_bl)
+              }
+              else if (laser.triangle_index === 3) {
+                laser.x = (x_br + x_top) / 2
+                laser.y = (y_br + y_top) / 2
+                laser.rotation = edge_rotation(x_top - x_br, y_top - y_br)
+              }
             }
           }
 
@@ -308,7 +363,7 @@ module.exports = (io, App) => {
 
         if (laser.in_safe_zone) {
           if (App.on_safe_zone_hit(laser)) {
-            if (laser.type !== `flame`) {
+            if (!laser.static()) {
               [i, ii] = App.remove_laser(i, ii)
             }
           }
@@ -337,7 +392,7 @@ module.exports = (io, App) => {
           else {
             App.on_warp_hit(laser, warp)
 
-            if (laser.type !== `flame`) {
+            if (!laser.static()) {
               [i, ii] = App.remove_laser(i, ii)
             }
           }
@@ -701,6 +756,78 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
+    else if (laser_type === `triangle`) {
+      // Build an equilateral triangle outline around the ship (static, follows ship each tick)
+      let d_rad = App.to_radians(ship.rotation)
+      let f_x = Math.cos(d_rad)
+      let f_y = Math.sin(d_rad)
+      let s_x = -Math.sin(d_rad)
+      let s_y = Math.cos(d_rad)
+
+      let side = ship.width * TRIANGLE_SIDE_SCALE
+      let height = side * Math.sqrt(3) / 2
+      let top_dist = (2 / 3) * height
+      let base_dist = (1 / 3) * height
+      let half_base = side / 2
+
+      let x_top = ship.x + f_x * top_dist
+      let y_top = ship.y + f_y * top_dist
+      let x_base = ship.x - f_x * base_dist
+      let y_base = ship.y - f_y * base_dist
+      let x_bl = x_base + s_x * half_base
+      let y_bl = y_base + s_y * half_base
+      let x_br = x_base - s_x * half_base
+      let y_br = y_base - s_y * half_base
+
+      let edge_rotation = (dx, dy) => {
+        return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
+      }
+
+      let e1_mx = (x_top + x_bl) / 2
+      let e1_my = (y_top + y_bl) / 2
+      let e1_rot = edge_rotation(x_bl - x_top, y_bl - y_top)
+
+      let e2_mx = (x_bl + x_br) / 2
+      let e2_my = (y_bl + y_br) / 2
+      let e2_rot = edge_rotation(x_br - x_bl, y_br - y_bl)
+
+      let e3_mx = (x_br + x_top) / 2
+      let e3_my = (y_br + y_top) / 2
+      let e3_rot = edge_rotation(x_top - x_br, y_top - y_br)
+
+      let l1 = new App.Laser(
+        laser_type,
+        source,
+        ship,
+        e1_rot,
+        e1_mx,
+        e1_my,
+      )
+      l1.triangle_index = 1
+      lasers.push(l1)
+
+      let l2 = new App.Laser(
+        laser_type,
+        source,
+        ship,
+        e2_rot,
+        e2_mx,
+        e2_my,
+      )
+      l2.triangle_index = 2
+      lasers.push(l2)
+
+      let l3 = new App.Laser(
+        laser_type,
+        source,
+        ship,
+        e3_rot,
+        e3_mx,
+        e3_my,
+      )
+      l3.triangle_index = 3
+      lasers.push(l3)
+    }
 
     App.send_lasers(ship, lasers)
   }
@@ -836,7 +963,7 @@ module.exports = (io, App) => {
       laser.hits += 1
     }
 
-    let can_reflect = ship.boost && !ship.static() && App.chance(App.vars.reflection_chance)
+    let can_reflect = ship.boost && !laser.static() && App.chance(App.vars.reflection_chance)
 
     if (can_reflect) {
       App.reflect_laser(ship, laser)
@@ -865,7 +992,7 @@ module.exports = (io, App) => {
         laser: laser.to_obj(),
       })
 
-      if (laser.type === `flame`) {
+      if (laser.static()) {
         return false
       }
     }

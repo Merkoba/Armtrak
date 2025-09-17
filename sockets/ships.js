@@ -516,7 +516,10 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       if (thing.ship && (thing.ship === ship)) {
         if (thing.source !== `zone`) {
-          if (thing.hits <= 0) {
+          if ([`flame`, `triangle`].includes(thing.type)) {
+            continue
+          }
+          else if (thing.hits <= 0) {
             continue
           }
         }

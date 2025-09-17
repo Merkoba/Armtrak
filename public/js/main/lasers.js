@@ -106,6 +106,10 @@ class Laser {
       App.colorize(this, App.colors.orange)
       this.color = `orange`
     }
+    else if (this.type === `triangle`) {
+      App.colorize(this, App.colors.gray)
+      this.color = `gray`
+    }
   }
 
   start_color_cycle() {
@@ -172,7 +176,7 @@ App.remove_laser = (id) => {
 }
 
 App.on_laser_hit = (data) => {
-  if (![`flame`].includes(data.laser.type)) {
+  if (![`flame`, `triangle`].includes(data.laser.type)) {
     App.remove_laser(data.laser.id)
   }
 
