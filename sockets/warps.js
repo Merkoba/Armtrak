@@ -175,7 +175,7 @@ module.exports = (io, App) => {
 
     let n = App.random_int(1, 5)
 
-    if (n <= 5) {
+    if (n === 5) {
       ship.pick_laser()
     }
     else {

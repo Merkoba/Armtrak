@@ -91,7 +91,7 @@ module.exports = (io, App) => {
       this.big_date = 0
       this.big = false
       this.afk = false
-      this.laser_picker_date = now
+      this.laser_picker_date = 0
 
       this.coords(coords)
       this.calc_velocities()

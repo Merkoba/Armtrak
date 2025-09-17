@@ -1005,6 +1005,7 @@ module.exports = (io, App) => {
 
     if (keys.includes(data.laser)) {
       if ((Date.now() - ship.laser_picker_date) <= App.vars.laser_picker_time) {
+        ship.laser_picker_date = 0
         ship.change_laser_type(true, data.laser)
       }
     }
