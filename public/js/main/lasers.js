@@ -100,12 +100,11 @@ class Laser {
       this.color = `white`
     }
     else if (this.type === `flame`) {
-      App.colorize(this, App.colors.orange)
-      this.color = `orange`
+      this.color = `original`
     }
     else if (this.type === `mine`) {
-      App.colorize(this, App.colors.brown)
-      this.color = `brown`
+      App.colorize(this, App.colors.orange)
+      this.color = `orange`
     }
   }
 

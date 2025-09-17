@@ -7,7 +7,7 @@ const MID_LASER = 32
 const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
-const DURATION_1 = 3 * 1000
+const DURATION_1 = 1.2 * 1000
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {
@@ -193,6 +193,10 @@ module.exports = (io, App) => {
 
       return dmg
     }
+
+    static() {
+      return [`flame`, `mine`].includes(this.type)
+    }
   }
 
   App.Laser = Laser
@@ -311,10 +315,9 @@ module.exports = (io, App) => {
         }
 
         let ship_hit = App.check_ship_collision(laser)
-        let unmoving = [`flame`, `mine`].includes(laser.type)
 
         if (ship_hit) {
-          if ((laser.distance >= LASER_MIN_DISTANCE) || unmoving) {
+          if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
             if (App.on_laser_hit(laser, ship_hit)) {
               [i, ii] = App.remove_laser(i, ii)
             }
