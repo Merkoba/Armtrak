@@ -69,7 +69,7 @@ App.play_audio = (what) => {
     return
   }
 
-  if ([`laser_flame`, `laser_hit`]) {
+  if ([`laser_flame`, `hit`].includes(what)) {
     for (let item of App.audios) {
       if (item.type === what) {
         return
