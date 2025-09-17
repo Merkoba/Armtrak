@@ -308,7 +308,9 @@ module.exports = (io, App) => {
 
         if (laser.in_safe_zone) {
           if (App.on_safe_zone_hit(laser)) {
-            [i, ii] = App.remove_laser(i, ii)
+            if (laser.type !== `flame`) {
+              [i, ii] = App.remove_laser(i, ii)
+            }
           }
 
           continue
@@ -333,8 +335,11 @@ module.exports = (io, App) => {
             App.bounce_from_warp(warp, laser)
           }
           else {
-            App.on_warp_hit(laser, warp);
-            [i, ii] = App.remove_laser(i, ii)
+            App.on_warp_hit(laser, warp)
+
+            if (laser.type !== `flame`) {
+              [i, ii] = App.remove_laser(i, ii)
+            }
           }
 
           continue

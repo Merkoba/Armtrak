@@ -1,5 +1,17 @@
 module.exports = (io, App) => {
   App.run_command = (cmd) => {
+    if (cmd === `prev`) {
+      App.read_file(`command`)
+
+      if (!App.command) {
+        return
+      }
+
+      App.run_command(App.command)
+      return
+    }
+
+    App.write_file(`command`, cmd)
     let split = cmd.split(` `)
 
     if (split.length === 1) {
