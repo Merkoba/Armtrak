@@ -8,6 +8,7 @@ const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 1.2 * 1000
+const DURATION_2 = 2.4 * 1000
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {
@@ -120,7 +121,7 @@ module.exports = (io, App) => {
         damage: 12,
         width: MID_LASER,
         height: MID_LASER * 3,
-        duration: DURATION_1,
+        duration: DURATION_2,
       },
     }
 
