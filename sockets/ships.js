@@ -595,7 +595,11 @@ module.exports = (io, App) => {
     }
 
     respawn() {
-      setTimeout(function() {
+      setTimeout(() => {
+        if (!App.ships.includes(this)) {
+          return
+        }
+
         this.reset_arrows(true)
         this.coords(App.get_random_coords())
         this.update_box()
