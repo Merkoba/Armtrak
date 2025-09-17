@@ -632,24 +632,24 @@ module.exports = (io, App) => {
         p.health -= BOOM_ATTACK
 
         if (p.health <= 0) {
-          App.destroyed(p, ship, `explosion`)
+          App.destroyed(p, this, `explosion`)
         }
       }
 
-      let warps = ship.get_nearby_warps(App.vars.boom_distance)
+      let warps = this.get_nearby_warps(App.vars.boom_distance)
 
       for (let w of warps) {
         w.health -= BOOM_ATTACK
 
         if (w.health <= 0) {
-          App.warp_destroyed(w, ship)
+          App.warp_destroyed(w, this)
         }
       }
 
       this.reset()
     }
 
-    reflect_laser (laser, amount = 1) {
+    reflect_laser(laser, amount = 1) {
       if (laser.y < this.y) {
         if (laser.x < this.x) {
           laser.rotation = App.random_int(180, 270)

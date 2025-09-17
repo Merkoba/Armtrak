@@ -213,7 +213,7 @@ module.exports = (io, App) => {
       let can_reflect = ship.boost && !this.static() && App.chance(App.vars.reflection_chance)
 
       if (can_reflect) {
-        ship.reflect_laser(laser)
+        ship.reflect_laser(this)
         return false
       }
 

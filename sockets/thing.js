@@ -79,7 +79,7 @@ module.exports = (io, App) => {
       return this.speed + this.boost
     }
 
-    get_nearby_ships (threshold) {
+    get_nearby_ships(threshold) {
       let target = {
         x: this.x,
         y: this.y,
