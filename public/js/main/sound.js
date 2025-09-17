@@ -69,10 +69,22 @@ App.play_audio = (what) => {
     return
   }
 
-  for (let item of App.audios) {
-    if (item.type === what) {
-      return
+  if ([`laser_flame`, `laser_hit`]) {
+    for (let item of App.audios) {
+      if (item.type === what) {
+        return
+      }
     }
+  }
+  else {
+    App.audios = App.audios.filter((source) => {
+      if (source.type === what) {
+        source.stop()
+        return false
+      }
+
+      return true
+    })
   }
 
   if (App.audios.length >= MAX_AUDIOS) {
