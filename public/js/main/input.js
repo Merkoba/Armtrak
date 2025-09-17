@@ -256,9 +256,9 @@ App.setup_clicks = () => {
   })
 
   let views = DOM.el(`#views`)
-  views.textContent = App.config.view || `Full View`
+  views.textContent = App.get_view_name()
 
-  DOM.ev(views, `change`, (e) => {
+  DOM.ev(views, `click`, (e) => {
     App.view_picker(e)
   })
 
@@ -455,35 +455,48 @@ App.model_picker = (e) => {
   App.show_context({items, x, y})
 }
 
-App.view_picker = () => {
+App.get_model_name = () => {
+  if (!App.config.model || (App.config.model === `random`)) {
+    return `Random`
+  }
+  else {
+    return `Model ${App.config.model}`
+  }
+}
+
+App.view_picker = (e) => {
   let items = []
 
   function on_action (value, name) {
-    App.config.model = value
+    App.config.view = value
     App.save_config()
-    DOM.el(`#models`).textContent = name
-    App.socket.emit(`model_change`, {model: value})
+    DOM.el(`#views`).textContent = name
+    App.set_view()
   }
 
   items.push({
-    text: `Random`,
-    value: `random`,
+    text: `Full View`,
+    value: `full`,
     action: () => {
-      on_action(`random`, `Random`)
+      on_action(`full`, `Full View`)
     },
   })
 
-  for (let n = 1; n <= App.vars.num_models; n++) {
-    let name = `Model ${n}`
+  items.push({
+    text: `Map View`,
+    value: `map`,
+    action: () => {
+      on_action(`map`, `Map View`)
+    },
+  })
 
-    items.push({
-      text: name,
-      value: n,
-      action: () => {
-        on_action(n, name)
-      },
-    })
-  }
+  items.push({
+    text: `Minimap`,
+    value: `minimap`,
+    action: () => {
+      on_action(`minimap`, `Minimap`)
+    },
+  })
 
   // Get the cursor positon
   let x = e.clientX
@@ -492,11 +505,19 @@ App.view_picker = () => {
   App.show_context({items, x, y})
 }
 
-App.get_model_name = () => {
-  if (!App.config.model || (App.config.model === `random`)) {
-    return `Random`
+App.get_view_name = () => {
+  let v = App.config.view
+
+  if (!v) {
+    return `Full View`
   }
-  else {
-    return `Model ${App.config.model}`
+  else if (v === `full`) {
+    return `Full View`
+  }
+  else if (v === `map`) {
+    return `Map View`
+  }
+  else if (v === `minimap`) {
+    return `Minimap`
   }
 }
