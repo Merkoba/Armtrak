@@ -267,6 +267,8 @@ App.laser_explosion = (data) => {
 }
 
 App.pick_laser = () => {
+  clearTimeout(App.context_timeout)
+
   let opts = [
     [`double`, `Double`],
     [`triple`, `Triple`],
@@ -295,7 +297,11 @@ App.pick_laser = () => {
   }
 
   App.show_context({
-    title: `👲🏻 Laser`,
+    title: `👲🏻 Pick a Laser`,
     items,
   })
+
+  App.context_timeout = setTimeout(() => {
+    NeedContext.hide()
+  }, App.vars.laser_picker_time)
 }
