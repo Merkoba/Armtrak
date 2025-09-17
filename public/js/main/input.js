@@ -419,7 +419,7 @@ App.toggle_focus = () => {
 App.model_picker = (e) => {
   let items = []
 
-  function on_action (value, name) {
+  function on_action(value, name) {
     App.config.model = value
     App.save_config()
     DOM.el(`#models`).textContent = name
@@ -457,15 +457,14 @@ App.get_model_name = () => {
   if (!App.config.model || (App.config.model === `random`)) {
     return `Random`
   }
-  else {
-    return `Model ${App.config.model}`
-  }
+  
+  return `Model ${App.config.model}`
 }
 
 App.view_picker = (e) => {
   let items = []
 
-  function on_action (value, name) {
+  function on_action(value, name) {
     App.config.view = value
     App.save_config()
     DOM.el(`#views`).textContent = name
@@ -523,7 +522,7 @@ App.get_view_name = () => {
 App.opacity_picker = (e) => {
   let items = []
 
-  function on_action (value, name) {
+  function on_action(value, name) {
     App.config.opacity = value
     App.save_config()
     DOM.el(`#opacity`).textContent = name
@@ -555,7 +554,6 @@ App.get_opacity_name = () => {
   if (o !== undefined) {
     return `${o}% img`
   }
-  else {
-    return `100% img`
-  }
+  
+  return `100% img`
 }

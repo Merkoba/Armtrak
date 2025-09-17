@@ -268,18 +268,18 @@ App.laser_explosion = (data) => {
 
 App.pick_laser = () => {
   let opts = [
-    ["double", "Double"],
-    ["triple", "Triple"],
-    ["quad", "Quad"],
-    ["big", "Big"],
-    ["ripple", "Ripple"],
-    ["bomb", "Bomb"],
-    ["mirror", "Mirror"],
-    ["freeze", "Freeze"],
-    ["confusion", "Confusion"],
-    ["flame", "Flame"],
-    ["mine", "Mine"],
-    ["triangle", "Triangle"],
+    [`double`, `Double`],
+    [`triple`, `Triple`],
+    [`quad`, `Quad`],
+    [`big`, `Big`],
+    [`ripple`, `Ripple`],
+    [`bomb`, `Bomb`],
+    [`mirror`, `Mirror`],
+    [`freeze`, `Freeze`],
+    [`confusion`, `Confusion`],
+    [`flame`, `Flame`],
+    [`mine`, `Mine`],
+    [`triangle`, `Triangle`],
   ]
 
   let items = []
@@ -290,7 +290,7 @@ App.pick_laser = () => {
       value: o[0],
       action: () => {
         App.socket.emit(`pick_laser`, {laser: o[0]})
-      }
+      },
     })
   }
 
