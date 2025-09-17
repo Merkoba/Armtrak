@@ -265,6 +265,23 @@ module.exports = (io, App) => {
         })
       }
     }
+
+    reposition_flame() {
+      if (this.type !== `flame`) {
+        return
+      }
+
+      if (this.ship && this.ship.visible) {
+        let rot = this.ship.rotation
+        let rad = App.to_radians(rot)
+        let dx = Math.sin(rad)
+        let dy = -Math.cos(rad)
+        let offset = (this.height || 0) / 2
+        this.rotation = rot
+        this.x = this.ship.x + dx * offset
+        this.y = this.ship.y + dy * offset
+      }
+    }
   }
 
   App.Laser = Laser
@@ -285,16 +302,7 @@ module.exports = (io, App) => {
           }
 
           if (laser.type === `flame`) {
-            if (laser.ship && laser.ship.visible) {
-              let rot = laser.ship.rotation
-              let rad = App.to_radians(rot)
-              let dx = Math.sin(rad)
-              let dy = -Math.cos(rad)
-              let offset = (laser.height || 0) / 2
-              laser.rotation = rot
-              laser.x = laser.ship.x + dx * offset
-              laser.y = laser.ship.y + dy * offset
-            }
+            laser.reposition_flame()
           }
           else if (laser.type === `triangle`) {
             if (laser.ship && laser.ship.visible) {
@@ -681,6 +689,19 @@ module.exports = (io, App) => {
     }
     else if (laser_type === `quad`) {
       quad(4, 100)
+    }
+    else if (laser_type === `flame`) {
+      let laser = new App.Laser(
+        laser_type,
+        source,
+        ship,
+        ship.rotation,
+        x_1,
+        y_1,
+      )
+
+      laser.reposition_flame()
+      lasers.push(laser)
     }
     else if (laser_type === `big`) {
       lasers.push(new App.Laser(
