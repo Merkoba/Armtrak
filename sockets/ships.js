@@ -564,7 +564,7 @@ module.exports = (io, App) => {
         }
 
         if (this.health <= 0) {
-          App.destroyed(laser.ship, `laser`)
+          App.destroyed(this, laser.ship, `laser`)
         }
 
         laser.ship.lasers_hit += 1
