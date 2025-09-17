@@ -690,19 +690,6 @@ module.exports = (io, App) => {
     else if (laser_type === `quad`) {
       quad(4, 100)
     }
-    else if (laser_type === `flame`) {
-      let laser = new App.Laser(
-        laser_type,
-        source,
-        ship,
-        ship.rotation,
-        x_1,
-        y_1,
-      )
-
-      laser.reposition_flame()
-      lasers.push(laser)
-    }
     else if (laser_type === `big`) {
       lasers.push(new App.Laser(
         laser_type,
@@ -831,6 +818,7 @@ module.exports = (io, App) => {
         y_1,
       )
 
+      laser.reposition_flame()
       lasers.push(laser)
     }
     else if (laser_type === `mine`) {
