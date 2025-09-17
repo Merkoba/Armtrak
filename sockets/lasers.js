@@ -248,7 +248,7 @@ module.exports = (io, App) => {
     }
 
     explode() {
-      let ships = App.get_nearby_ships(this, App.vars.boom_distance)
+      let ships = this.get_nearby_ships(App.vars.boom_distance)
 
       for (let ship of ships) {
         ship.health -= LASER_BOMB_ATTACK

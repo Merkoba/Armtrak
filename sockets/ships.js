@@ -572,29 +572,6 @@ module.exports = (io, App) => {
       }
     }
 
-    get_nearby_ships (threshold) {
-      let target = {
-        x: target_ship.x,
-        y: target_ship.y,
-        size: target_ship.width,
-      }
-
-      return App.ships.filter(ship => {
-        if (!this.visible || (this.id === target_ship.id)) {
-          return false
-        }
-
-        let other = {
-          x: this.x,
-          y: this.y,
-          size: this.width,
-        }
-
-        let distance = App.calc_edge_distance(target, other)
-        return distance <= threshold
-      })
-    }
-
     reset() {
       this.lasers_fired = 0
       this.lasers_hit = 0

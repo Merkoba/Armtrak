@@ -78,6 +78,29 @@ module.exports = (io, App) => {
 
       return this.speed + this.boost
     }
+
+    get_nearby_ships (threshold) {
+      let target = {
+        x: this.x,
+        y: this.y,
+        size: this.width,
+      }
+
+      return App.ships.filter(ship => {
+        if (!ship.visible || (ship.id === this.id)) {
+          return false
+        }
+
+        let other = {
+          x: ship.x,
+          y: ship.y,
+          size: ship.width,
+        }
+
+        let distance = App.calc_edge_distance(target, other)
+        return distance <= threshold
+      })
+    }
   }
 
   App.Thing = Thing
