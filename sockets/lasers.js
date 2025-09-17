@@ -295,7 +295,6 @@ module.exports = (io, App) => {
 
           [i, ii] = App.remove_laser(i, ii)
         }
-
       }
     }
   }
