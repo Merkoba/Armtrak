@@ -40,6 +40,36 @@ module.exports = (io, App) => {
       this.destroyer = null
       this.coords()
     }
+
+    on_destroy(ship) {
+      this.health = 0
+      this.active = false
+      this.destroyed += 1
+      this.destroyer = ship
+
+      io.sockets.emit(`update`, {
+        type: `warp_destroyed`,
+        ship: ship.to_obj(),
+        warps: App.warps,
+        warp: this,
+      })
+
+      if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
+        io.sockets.emit(`update`, {
+          type: `all_warps_destroyed`,
+          ship: ship.to_obj(),
+        })
+      }
+
+      let n = App.random_int(1, 5)
+
+      if (n === 5) {
+        ship.pick_laser()
+      }
+      else {
+        ship.upgrade()
+      }
+    }
   }
 
   App.start_warps = () => {
@@ -122,7 +152,7 @@ module.exports = (io, App) => {
     warp.health -= laser.get_dmg()
 
     if (warp.health <= 0) {
-      App.warp_destroyed(warp, laser.ship)
+      warp.on_destroy(laser.ship)
     }
     else {
       io.sockets.emit(`update`, {
@@ -151,36 +181,6 @@ module.exports = (io, App) => {
       let distance = App.calc_edge_distance(target, other)
       return distance <= threshold
     })
-  }
-
-  App.warp_destroyed = (warp, ship) => {
-    warp.health = 0
-    warp.active = false
-    warp.destroyed += 1
-    warp.destroyer = ship
-
-    io.sockets.emit(`update`, {
-      type: `warp_destroyed`,
-      ship: ship.to_obj(),
-      warps: App.warps,
-      warp,
-    })
-
-    if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
-      io.sockets.emit(`update`, {
-        type: `all_warps_destroyed`,
-        ship: ship.to_obj(),
-      })
-    }
-
-    let n = App.random_int(1, 5)
-
-    if (n === 5) {
-      ship.pick_laser()
-    }
-    else {
-      ship.upgrade()
-    }
   }
 
   App.Warp = Warp

@@ -274,6 +274,11 @@ module.exports = (io, App) => {
 
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
+        if ((laser.type !== `charge`) && (laser.type !== laser.ship.laser_type)) {
+          [i, ii] = App.remove_laser(i, ii)
+          continue
+        }
+
         if (laser.static()) {
           if ((now - laser.date) >= laser.duration) {
             [i, ii] = App.remove_laser(i, ii)
@@ -448,7 +453,9 @@ module.exports = (io, App) => {
 
         if (warp) {
           if (warp.health === 0) {
-            App.bounce_from_warp(warp, laser)
+            if (!laser.static()) {
+              App.bounce_from_warp(warp, laser)
+            }
           }
           else {
             App.on_warp_hit(laser, warp)

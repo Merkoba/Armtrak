@@ -67,13 +67,13 @@ module.exports = (io, App) => {
       let ship = socket.ak_ship
 
       if (data.color === `red`) {
-        App.increase_max_health(ship)
+        ship.increase_max_health()
       }
       else if (data.color === `green`) {
         App.change_laser_type(ship)
       }
       else if (data.color === `blue`) {
-        App.increase_max_speed(ship)
+        ship.increase_max_speed()
       }
 
       App.add_image(obj)
