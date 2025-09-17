@@ -572,6 +572,29 @@ module.exports = (io, App) => {
       }
     }
 
+    get_nearby_ships (threshold) {
+      let target = {
+        x: target_ship.x,
+        y: target_ship.y,
+        size: target_ship.width,
+      }
+
+      return App.ships.filter(ship => {
+        if (!this.visible || (this.id === target_ship.id)) {
+          return false
+        }
+
+        let other = {
+          x: this.x,
+          y: this.y,
+          size: this.width,
+        }
+
+        let distance = App.calc_edge_distance(target, other)
+        return distance <= threshold
+      })
+    }
+
     reset() {
       this.lasers_fired = 0
       this.lasers_hit = 0
@@ -622,7 +645,7 @@ module.exports = (io, App) => {
         ship: this.to_obj(),
       })
 
-      let ships = App.get_nearby_ships(ship, App.vars.boom_distance)
+      let ships = this.get_nearby_ships(App.vars.boom_distance)
 
       for (let p of ships) {
         if (p.in_safe_zone) {
@@ -636,7 +659,7 @@ module.exports = (io, App) => {
         }
       }
 
-      let warps = App.get_nearby_warps(ship, App.vars.boom_distance)
+      let warps = ship.get_nearby_warps(App.vars.boom_distance)
 
       for (let w of warps) {
         w.health -= BOOM_ATTACK
@@ -799,29 +822,6 @@ module.exports = (io, App) => {
         return
       }
     }
-  }
-
-  App.get_nearby_ships = (target_ship, threshold) => {
-    let target = {
-      x: target_ship.x,
-      y: target_ship.y,
-      size: target_ship.width,
-    }
-
-    return App.ships.filter(ship => {
-      if (!ship.visible || (ship.id === target_ship.id)) {
-        return false
-      }
-
-      let other = {
-        x: ship.x,
-        y: ship.y,
-        size: ship.width,
-      }
-
-      let distance = App.calc_edge_distance(target, other)
-      return distance <= threshold
-    })
   }
 
   App.destroyed = (destroyed_ship, destroyer_ship, mode) => {
