@@ -7,7 +7,7 @@ const MID_LASER = 32
 const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
-const DURATION_1 = 1.2 * 1000
+const DURATION_1 = 3 * 1000
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {
@@ -47,7 +47,7 @@ module.exports = (io, App) => {
         height: SMALL_LASER,
       },
       triple: {
-    damage: 18,
+        lock: 400,
         damage: 12,
         speed: 4.2,
         max_distance: NORMAL_DISTANCE,
@@ -120,7 +120,7 @@ module.exports = (io, App) => {
         damage: 12,
         width: MID_LASER,
         height: MID_LASER * 3,
-        duration: DURATION_1 * 20,
+        duration: DURATION_1,
       },
     }
 
@@ -299,46 +299,6 @@ module.exports = (io, App) => {
   App.check_lasers = () => {
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
-        if (laser.type === `flame`) {
-          let owner = laser.ship
-
-          if (owner && owner.visible) {
-            let rad = App.to_radians(owner.rotation)
-            let dir_x = Math.sin(rad)
-            let dir_y = -Math.cos(rad)
-            let length = laser.height || 0
-            let start_x = owner.x
-            let start_y = owner.y
-
-            for (let target of App.ships) {
-              if (!target.visible || (target === owner)) {
-                continue
-              }
-
-              let dx = target.x - start_x
-              let dy = target.y - start_y
-              let proj = (dx * dir_x) + (dy * dir_y)
-
-              if (proj < 0 || proj > length) {
-                continue
-              }
-
-              let closest_x = start_x + dir_x * proj
-              let closest_y = start_y + dir_y * proj
-              let ddx = target.x - closest_x
-              let ddy = target.y - closest_y
-              let dist_sq = (ddx * ddx) + (ddy * ddy)
-              let radius = (target.width + (laser.width || 0)) / 4
-
-              if (dist_sq <= (radius * radius)) {
-                App.ship_hit(target, laser)
-              }
-            }
-          }
-
-          continue
-        }
-
         laser.update_box()
         laser.check_safe_zone()
 
@@ -351,9 +311,10 @@ module.exports = (io, App) => {
         }
 
         let ship_hit = App.check_ship_collision(laser)
+        let static = [`flame`, `mine`].includes(laser.type)
 
         if (ship_hit) {
-          if (laser.distance >= LASER_MIN_DISTANCE) {
+          if ((laser.distance >= LASER_MIN_DISTANCE) || static) {
             if (App.on_laser_hit(laser, ship_hit)) {
               [i, ii] = App.remove_laser(i, ii)
             }
@@ -888,7 +849,6 @@ module.exports = (io, App) => {
         ship.grow()
       }
       else if (laser.type === `flame`) {
-        // Continuous damage handled elsewhere; don't remove flame
         App.ship_hit(ship, laser)
         return false
       }
@@ -926,74 +886,5 @@ module.exports = (io, App) => {
 
   App.get_laser = (type) => {
     return App.Laser.types[type]
-  }
-
-  // Server-side ship collision detection.
-  // Returns the first ship hit (excluding laser owner) or false.
-  App.check_ship_collision = (laser) => {
-    // Skip owner
-    let owner = laser.ship
-
-    // Pre-calc forward geometry for flame lasers
-    let is_flame = (laser.type === `flame`)
-    let flame_start_x, flame_start_y, flame_dir_x, flame_dir_y, flame_len
-
-    if (is_flame) {
-      // Base at owner center
-      flame_start_x = owner.x
-      flame_start_y = owner.y
-      let rad = App.to_radians(owner.rotation)
-      flame_dir_x = Math.sin(rad)
-      flame_dir_y = -Math.cos(rad)
-      flame_len = laser.height || 0
-    }
-
-    for (let target of App.ships) {
-      if (!target.visible) {
-        continue
-      }
-
-      if (target === owner) {
-        continue
-      }
-
-      // Simple AABB for non-flame lasers: treat laser as point
-      if (!is_flame) {
-        let half_w = target.width / 2
-        let half_h = target.height / 2
-        let min_x = target.x - half_w
-        let max_x = target.x + half_w
-        let min_y = target.y - half_h
-        let max_y = target.y + half_h
-
-        if ((laser.x >= min_x) && (laser.x <= max_x) && (laser.y >= min_y) && (laser.y <= max_y)) {
-          return target
-        }
-      }
-      else {
-        // Flame: distance from ship center to segment along flame
-        let dx = target.x - flame_start_x
-        let dy = target.y - flame_start_y
-        let proj = (dx * flame_dir_x) + (dy * flame_dir_y)
-
-        if (proj < 0 || proj > flame_len) {
-          continue // Outside segment extents
-        }
-
-        // Closest point on segment
-        let closest_x = flame_start_x + flame_dir_x * proj
-        let closest_y = flame_start_y + flame_dir_y * proj
-        let dist_x = target.x - closest_x
-        let dist_y = target.y - closest_y
-        let dist_sq = (dist_x * dist_x) + (dist_y * dist_y)
-        let radius = (target.width + (laser.width || 0)) / 4 // approximate
-
-        if (dist_sq <= (radius * radius)) {
-          return target
-        }
-      }
-    }
-
-    return false
   }
 }
