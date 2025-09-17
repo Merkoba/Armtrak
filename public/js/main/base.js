@@ -49,7 +49,6 @@ App.init = async () => {
   App.setup_opacity()
   App.setup_selects()
   App.setup_chat()
-  App.setup_laser_picker()
   await App.setup_sheets()
   App.prepare_game()
 }

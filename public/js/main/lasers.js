@@ -266,59 +266,36 @@ App.laser_explosion = (data) => {
   App.show_explosion(data.laser.x, data.laser.y)
 }
 
-App.setup_laser_picker = () => {
-  App.msg_laser_picker = Msg.factory({
-    after_close: () => {
-      clearInterval(App.laser_picker_interval)
-    },
-  })
-
-  let t = DOM.el(`#laser_picker_template`)
-  App.msg_laser_picker.set(t.innerHTML)
-
-  DOM.ev(`#laser_picker_select`, `change`, (e) => {
-    let laser = e.target.value
-
-    if (laser) {
-      App.socket.emit(`pick_laser`, {laser})
-    }
-
-    App.msg_laser_picker.close()
-  })
-}
-
 App.pick_laser = () => {
-  App.msg_laser_picker.show()
-  let time = App.vars.laser_picker_time
+  let opts = [
+    ["double", "Double"],
+    ["triple", "Triple"],
+    ["quad", "Quad"],
+    ["big", "Big"],
+    ["ripple", "Ripple"],
+    ["bomb", "Bomb"],
+    ["mirror", "Mirror"],
+    ["freeze", "Freeze"],
+    ["confusion", "Confusion"],
+    ["flame", "Flame"],
+    ["mine", "Mine"],
+    ["triangle", "Triangle"],
+  ]
 
-  if (App.laser_picker_interval) {
-    clearInterval(App.laser_picker_interval)
-    App.laser_picker_interval = null
+  let items = []
+
+  for (let o of opts) {
+    items.push({
+      text: o[1],
+      value: o[0],
+      action: () => {
+        App.socket.emit(`pick_laser`, {laser: o[0]})
+      }
+    })
   }
 
-  let end_time = Date.now() + time
-  let last_shown = null
-
-  let update_countdown = () => {
-    let remaining_ms = end_time - Date.now()
-    if (remaining_ms < 0) {remaining_ms = 0}
-
-    let n = Math.ceil(remaining_ms / 1000)
-
-    if (n !== last_shown) {
-      last_shown = n
-      let title_el = DOM.el(`#laser_picker_title`)
-      let ns = App.padnum(n, 2)
-      if (title_el) {title_el.textContent = `Laser Picker: ${ns}`}
-    }
-
-    if (remaining_ms <= 0) {
-      clearInterval(App.laser_picker_interval)
-      App.laser_picker_interval = null
-      App.msg_laser_picker.close()
-    }
-  }
-
-  update_countdown()
-  App.laser_picker_interval = setInterval(update_countdown, 200)
+  App.show_context({
+    title: `👲🏻 Laser`,
+    items,
+  })
 }
