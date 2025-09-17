@@ -282,149 +282,158 @@ module.exports = (io, App) => {
         this.y = this.ship.y + dy * offset
       }
     }
+
+    do_move(i, ii) {
+      let now = Date.now()
+
+      if ((this.type !== `charge`) && (this.type !== this.ship.laser_type)) {
+        return App.remove_laser(i, ii)
+      }
+
+      if (this.static()) {
+        if ((now - this.date) >= this.duration) {
+          return App.remove_laser(i, ii)
+        }
+
+        if (this.type === `flame`) {
+          this.reposition_flame()
+        }
+        else if (this.type === `triangle`) {
+          if (this.ship && this.ship.visible) {
+            let ship = this.ship
+            let d_rad = App.to_radians(ship.rotation)
+            let f_x = Math.cos(d_rad)
+            let f_y = Math.sin(d_rad)
+            let s_x = -Math.sin(d_rad)
+            let s_y = Math.cos(d_rad)
+
+            let side = ship.width * TRIANGLE_SIDE_SCALE
+            let height = side * Math.sqrt(3) / 2
+            let top_dist = (2 / 3) * height
+            let base_dist = (1 / 3) * height
+            let half_base = side / 2
+
+            let x_top = ship.x + f_x * top_dist
+            let y_top = ship.y + f_y * top_dist
+            let x_base = ship.x - f_x * base_dist
+            let y_base = ship.y - f_y * base_dist
+            let x_bl = x_base + s_x * half_base
+            let y_bl = y_base + s_y * half_base
+            let x_br = x_base - s_x * half_base
+            let y_br = y_base - s_y * half_base
+
+            let edge_rotation = (dx, dy) => {
+              return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
+            }
+
+            if (!this.triangle_index) {
+              this.triangle_index = 1
+            }
+
+            if (this.triangle_index === 1) {
+              this.x = (x_top + x_bl) / 2
+              this.y = (y_top + y_bl) / 2
+              this.rotation = edge_rotation(x_bl - x_top, y_bl - y_top)
+            }
+            else if (this.triangle_index === 2) {
+              this.x = (x_bl + x_br) / 2
+              this.y = (y_bl + y_br) / 2
+              this.rotation = edge_rotation(x_br - x_bl, y_br - y_bl)
+            }
+            else if (this.triangle_index === 3) {
+              this.x = (x_br + x_top) / 2
+              this.y = (y_br + y_top) / 2
+              this.rotation = edge_rotation(x_top - x_br, y_top - y_br)
+            }
+          }
+        }
+
+        return [i, ii]
+      }
+
+      if (this.distance < this.max_distance) {
+        let vx = this.vx
+        let vy = this.vy
+
+        // Check for either ripple type
+        if ([`ripple`].includes(this.type)) {
+          let speed = Math.sqrt((vx * vx) + (vy * vy))
+          let final_vx = vx
+          let final_vy = vy
+
+          if (speed > 0) {
+            // This part is the same: find the perpendicular "push" vector
+            let perp_vx = (-vy / speed) * this.ripple_amplitude
+            let perp_vy = (vx / speed) * this.ripple_amplitude
+            let half_cycle = this.ripple_cycle / 2
+
+            if (this.mode === 1) {
+              if (this.ripple_counter < half_cycle) {
+                final_vx = vx + perp_vx // Starts by adding
+                final_vy = vy + perp_vy
+              }
+              else {
+                final_vx = vx - perp_vx // Then subtracts
+                final_vy = vy - perp_vy
+              }
+            }
+            else if (this.mode === 2) {
+              if (this.ripple_counter < half_cycle) {
+                final_vx = vx - perp_vx // MIRRORED: Starts by subtracting
+                final_vy = vy - perp_vy
+              }
+              else {
+                final_vx = vx + perp_vx // Then adds
+                final_vy = vy + perp_vy
+              }
+            }
+          }
+
+          // Counter update is the same for both
+          this.ripple_counter = (this.ripple_counter + 1) % this.ripple_cycle
+
+          vx = final_vx
+          vy = final_vy
+        }
+
+        this.move([vx, vy])
+        this.distance += LASER_STEP
+
+        if (this.x <= 0) {
+          this.x = App.vars.bg_width
+        }
+        else if (this.x >= App.vars.bg_width) {
+          this.x = 0
+        }
+        else if (this.y <= 0) {
+          this.y = App.vars.bg_height
+        }
+        else if (this.y >= App.vars.bg_height) {
+          this.y = 0
+        }
+      }
+      else {
+        if (this.type === `bomb`) {
+          this.explode()
+        }
+
+        [i, ii] = App.remove_laser(i, ii)
+      }
+
+      return [i, ii]
+    }
   }
 
   App.Laser = Laser
 
-  App.move_lasers = () => {
-    let now = Date.now()
-
+  App.move_lasers = (only_this) => {
     for (let [i, laser_group] of App.lasers.entries()) {
+      if (only_this && laser_group !== only_this) {
+        continue
+      }
+
       for (let [ii, laser] of laser_group.entries()) {
-        if ((laser.type !== `charge`) && (laser.type !== laser.ship.laser_type)) {
-          [i, ii] = App.remove_laser(i, ii)
-          continue
-        }
-
-        if (laser.static()) {
-          if ((now - laser.date) >= laser.duration) {
-            [i, ii] = App.remove_laser(i, ii)
-          }
-
-          if (laser.type === `flame`) {
-            laser.reposition_flame()
-          }
-          else if (laser.type === `triangle`) {
-            if (laser.ship && laser.ship.visible) {
-              let ship = laser.ship
-              let d_rad = App.to_radians(ship.rotation)
-              let f_x = Math.cos(d_rad)
-              let f_y = Math.sin(d_rad)
-              let s_x = -Math.sin(d_rad)
-              let s_y = Math.cos(d_rad)
-
-              let side = ship.width * TRIANGLE_SIDE_SCALE
-              let height = side * Math.sqrt(3) / 2
-              let top_dist = (2 / 3) * height
-              let base_dist = (1 / 3) * height
-              let half_base = side / 2
-
-              let x_top = ship.x + f_x * top_dist
-              let y_top = ship.y + f_y * top_dist
-              let x_base = ship.x - f_x * base_dist
-              let y_base = ship.y - f_y * base_dist
-              let x_bl = x_base + s_x * half_base
-              let y_bl = y_base + s_y * half_base
-              let x_br = x_base - s_x * half_base
-              let y_br = y_base - s_y * half_base
-
-              let edge_rotation = (dx, dy) => {
-                return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
-              }
-
-              if (!laser.triangle_index) {
-                laser.triangle_index = 1
-              }
-
-              if (laser.triangle_index === 1) {
-                laser.x = (x_top + x_bl) / 2
-                laser.y = (y_top + y_bl) / 2
-                laser.rotation = edge_rotation(x_bl - x_top, y_bl - y_top)
-              }
-              else if (laser.triangle_index === 2) {
-                laser.x = (x_bl + x_br) / 2
-                laser.y = (y_bl + y_br) / 2
-                laser.rotation = edge_rotation(x_br - x_bl, y_br - y_bl)
-              }
-              else if (laser.triangle_index === 3) {
-                laser.x = (x_br + x_top) / 2
-                laser.y = (y_br + y_top) / 2
-                laser.rotation = edge_rotation(x_top - x_br, y_top - y_br)
-              }
-            }
-          }
-
-          continue
-        }
-
-        if (laser.distance < laser.max_distance) {
-          let vx = laser.vx
-          let vy = laser.vy
-
-          // Check for either ripple type
-          if ([`ripple`].includes(laser.type)) {
-            let speed = Math.sqrt((vx * vx) + (vy * vy))
-            let final_vx = vx
-            let final_vy = vy
-
-            if (speed > 0) {
-              // This part is the same: find the perpendicular "push" vector
-              let perp_vx = (-vy / speed) * laser.ripple_amplitude
-              let perp_vy = (vx / speed) * laser.ripple_amplitude
-              let half_cycle = laser.ripple_cycle / 2
-
-              if (laser.mode === 1) {
-                if (laser.ripple_counter < half_cycle) {
-                  final_vx = vx + perp_vx // Starts by adding
-                  final_vy = vy + perp_vy
-                }
-                else {
-                  final_vx = vx - perp_vx // Then subtracts
-                  final_vy = vy - perp_vy
-                }
-              }
-              else if (laser.mode === 2) {
-                if (laser.ripple_counter < half_cycle) {
-                  final_vx = vx - perp_vx // MIRRORED: Starts by subtracting
-                  final_vy = vy - perp_vy
-                }
-                else {
-                  final_vx = vx + perp_vx // Then adds
-                  final_vy = vy + perp_vy
-                }
-              }
-            }
-
-            // Counter update is the same for both
-            laser.ripple_counter = (laser.ripple_counter + 1) % laser.ripple_cycle
-
-            vx = final_vx
-            vy = final_vy
-          }
-
-          laser.move([vx, vy])
-          laser.distance += LASER_STEP
-
-          if (laser.x <= 0) {
-            laser.x = App.vars.bg_width
-          }
-          else if (laser.x >= App.vars.bg_width) {
-            laser.x = 0
-          }
-          else if (laser.y <= 0) {
-            laser.y = App.vars.bg_height
-          }
-          else if (laser.y >= App.vars.bg_height) {
-            laser.y = 0
-          }
-        }
-        else {
-          if (laser.type === `bomb`) {
-            laser.explode()
-          }
-
-          [i, ii] = App.remove_laser(i, ii)
-        }
+        [i, ii] = laser.do_move(i, ii)
       }
     }
   }
@@ -442,7 +451,7 @@ module.exports = (io, App) => {
             }
           }
 
-          continue
+          return [i, ii]
         }
 
         let ship_hit = App.check_ship_collision(laser)
@@ -525,6 +534,7 @@ module.exports = (io, App) => {
     let lock = lasers[0].laser_obj().lock
     ship.laser_lock = ship.last_fired + lock
     App.lasers.push(lasers)
+    App.move_lasers(lasers)
   }
 
   App.fire_laser = (ship, laser_type = ``) => {
@@ -818,7 +828,6 @@ module.exports = (io, App) => {
         y_1,
       )
 
-      laser.reposition_flame()
       lasers.push(laser)
     }
     else if (laser_type === `mine`) {
