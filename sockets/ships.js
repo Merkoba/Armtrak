@@ -723,6 +723,7 @@ module.exports = (io, App) => {
       this.stop_big()
       this.reset_arrows(true)
       this.get_speed_level()
+      this.update_box()
       this.change_laser_type(false, `single`)
     }
 
