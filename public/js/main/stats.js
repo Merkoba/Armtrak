@@ -73,7 +73,7 @@ App.get_hit_rate = (ship, pad = true) => {
   return hit_rate
 }
 
-App.show_ship_stats = () => {
+App.show_ship_stats = (uname) => {
   if (!App.ships.length) {
     return
   }
@@ -82,6 +82,12 @@ App.show_ship_stats = () => {
   c.innerHTML = ``
 
   for (let ship of App.ships) {
+    if (uname) {
+      if (ship.username !== uname) {
+        continue
+      }
+    }
+
     let item = DOM.create(`div`, `ship_stats_item`, `ship`)
     let icon
 

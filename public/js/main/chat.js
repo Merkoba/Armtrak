@@ -106,6 +106,10 @@ App.format_msg = (args = {}) => {
     let uc = DOM.create(`span`, `chat_username`)
     uc.textContent = args.uname
 
+    DOM.ev(uc, `click`, () => {
+      App.show_ship_stats(args.uname)
+    })
+
     let ship = App.get_ship_by_username(args.uname)
 
     if (ship !== App.ship) {
