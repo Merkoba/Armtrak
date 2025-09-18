@@ -253,19 +253,6 @@ module.exports = (io, App) => {
     socket.ak_ship.update_model()
   }
 
-  App.remove_laser = (i, ii) => {
-    let laser_group = App.lasers[i]
-    laser_group.splice(ii, 1)
-    ii -= 1
-
-    if (!laser_group.length) {
-      App.lasers.splice(i, 1)
-      i -= 1
-    }
-
-    return [i, ii]
-  }
-
   App.on_safe_zone_hit = (laser) => {
     if ((laser.type === `charge`) || [`bomb`].includes(laser.type)) {
       App.safe_zone_reflect(laser)

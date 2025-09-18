@@ -245,6 +245,12 @@ module.exports = (io, App) => {
       }
 
       if ([`bomb`, `mine`].includes(this.type)) {
+        if (this.type === `mine`) {
+          let now = Date.now()
+          if ((ship === this.ship) && ((now - this.date) < 1000)) {
+            return false // Don't explode and don't get removed
+          }
+        }
         this.explode()
       }
       else {
@@ -313,7 +319,7 @@ module.exports = (io, App) => {
     do_move(i, ii) {
       let now = Date.now()
 
-      if ((this.type !== `charge`) && (this.type !== this.ship.laser_type)) {
+      if (![`charge`, `mine`].includes(this.type) && (this.type !== this.ship.laser_type)) {
         return App.remove_laser(i, ii)
       }
 
@@ -1225,5 +1231,18 @@ module.exports = (io, App) => {
         ship.change_laser_type(true, data.laser)
       }
     }
+  }
+
+  App.remove_laser = (i, ii) => {
+    let laser_group = App.lasers[i]
+    laser_group.splice(ii, 1)
+    ii -= 1
+
+    if (!laser_group.length) {
+      App.lasers.splice(i, 1)
+      i -= 1
+    }
+
+    return [i, ii]
   }
 }

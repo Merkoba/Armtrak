@@ -817,10 +817,8 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       if (thing.ship && (thing.ship === ship)) {
         if (thing.source !== `zone`) {
-          console.log(thing.type, thing.date)
           if ([`mine`].includes(thing.type)) {
-            console.log((now - thing.date) < App.SECOND)
-            if ((now - thing.date) < App.SECOND) {
+            if ((now - thing.date) < SECOND) {
               continue
             }
           }
