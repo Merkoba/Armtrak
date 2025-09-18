@@ -19,7 +19,7 @@ App.activate_key_detection = () => {
   ]
 
   DOM.ev(document, `keydown`, (e) => {
-    if (!App.started || e.ctrlKey || e.altKey ||
+    if (!App.started || e.ctrlKey || e.altKey || NeedContext.open ||
       App.any_modal_open() || (e.key === `Control`)) {
       return
     }
@@ -28,10 +28,6 @@ App.activate_key_detection = () => {
 
     if (active) {
       if (active.tagName === `SELECT`) {
-        return
-      }
-
-      if (NeedContext.open && (active === NeedContext.filter)) {
         return
       }
     }
