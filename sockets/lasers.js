@@ -318,7 +318,7 @@ module.exports = (io, App) => {
         return App.remove_laser(i, ii)
       }
 
-        if (this.static()) {
+      if (this.static()) {
         if ((now - this.date) >= this.duration) {
           if (this.type === `triangle`) {
             // On end: small final push along original heading, then restore rotation and stop
@@ -336,7 +336,7 @@ module.exports = (io, App) => {
                 ship.triangle_finalize_done = true
               }
 
-              ship.rotation = (ship.triangle_origin_rot || ship.rotation)
+              ship.rotation = ship.triangle_origin_rot || ship.rotation
               ship.speed = 0
               ship.calc_velocities()
 
@@ -373,8 +373,8 @@ module.exports = (io, App) => {
               // Choose a comfortable radius and slower spin for smoother motion
               let base_r = Math.max(28, Math.min(44, (ship.width || 24) * 1.6))
               ship.triangle_radius = base_r
-                // Faster visual spin (deg/s)
-                ship.triangle_rot_spin = TRIANGLE_ROT_SPIN * 0.75
+              // Faster visual spin (deg/s)
+              ship.triangle_rot_spin = TRIANGLE_ROT_SPIN * 0.75
               // Angular speed (rad/s) for the orbit path (slower than before)
               ship.triangle_omega = 3.6
               // Start phase so initial point is forward of center along original heading
@@ -388,7 +388,7 @@ module.exports = (io, App) => {
               ship.triangle_end_x = ship.triangle_origin_x + fdx0 * ship.triangle_leap
               ship.triangle_end_y = ship.triangle_origin_y + fdy0 * ship.triangle_leap
               ship.triangle_last = now
-                ship.triangle_finalize_done = false
+              ship.triangle_finalize_done = false
             }
 
             if (now <= ship.triangle_until) {
@@ -400,7 +400,7 @@ module.exports = (io, App) => {
               let ms_left = ship.triangle_until - now
               let easing = 0
               if (ms_left <= (ship.triangle_ease_ms || TRIANGLE_EASE_MS)) {
-                let ease_ms = (ship.triangle_ease_ms || TRIANGLE_EASE_MS)
+                let ease_ms = ship.triangle_ease_ms || TRIANGLE_EASE_MS
                 let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
                 // cubic ease-out
                 easing = 1 - Math.pow(1 - t, 3)
@@ -432,6 +432,7 @@ module.exports = (io, App) => {
                 target_px = orbit_px + (ex - orbit_px) * easing
                 target_py = orbit_py + (ey - orbit_py) * easing
               }
+
               let mx = target_px - ship.x
               let my = target_py - ship.y
               ship.move([mx, my])
@@ -442,6 +443,7 @@ module.exports = (io, App) => {
               ship.triangle_until = 0
               ship.triangle_last = 0
             }
+
             let d_rad = App.to_radians(ship.rotation)
             let f_x = Math.cos(d_rad)
             let f_y = Math.sin(d_rad)
@@ -719,10 +721,11 @@ module.exports = (io, App) => {
 
     ship.last_fired = Date.now()
     let lock = lasers[0].laser_obj().lock
-      // For static triangle which moves the ship for its full duration, lock at least that long
-      if (lasers[0].type === `triangle`) {
-        lock = Math.max(lock || 0, lasers[0].duration || 0)
-      }
+    // For static triangle which moves the ship for its full duration, lock at least that long
+    if (lasers[0].type === `triangle`) {
+      lock = Math.max(lock || 0, lasers[0].duration || 0)
+    }
+
     ship.laser_lock = ship.last_fired + lock
     App.lasers.push(lasers)
     App.move_lasers(lasers)
