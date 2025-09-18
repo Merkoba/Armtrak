@@ -256,15 +256,21 @@ App.ship_moving = (ship) => {
   return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
 }
 
-App.move_ships = () => {
+App.move_ships = (delta) => {
+  if (!delta) {
+    return
+  }
+
+  let move_factor = delta / (1000 / GAME_FPS)
+
   for (let ship of App.ships) {
     if (!ship.visible) {
       continue
     }
 
     if (App.ship_moving(ship)) {
-      ship.x += ship.vx
-      ship.y += ship.vy
+      ship.container.x += (ship.vx * move_factor)
+      ship.container.y += (ship.vy * move_factor)
 
       if (App.my_thing(ship)) {
         App.update_camera()

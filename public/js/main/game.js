@@ -44,8 +44,8 @@ App.handle_tick = (e) => {
     }
 
     App.send_activity()
-    App.move_ships()
-    App.move_lasers()
+    App.move_ships(e.delta)
+    App.move_lasers(e.delta)
     App.update_stage()
 
     // Update stats roughly every second
