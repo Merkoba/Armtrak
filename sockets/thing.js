@@ -9,7 +9,7 @@ module.exports = (io, App) => {
 
       for (let key in this) {
         if (Object.prototype.hasOwnProperty.call(this, key) &&
-        typeof this[key] !== `function` && !exclude.includes(key)) {
+        (typeof this[key] !== `function`) && !exclude.includes(key)) {
           obj[key] = this[key]
         }
       }
