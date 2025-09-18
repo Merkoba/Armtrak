@@ -370,6 +370,10 @@ App.toggle_blur = (thing, enable, blur_x = 2, blur_y = 2, quality = 2) => {
   }
 }
 
+App.setup_context = () => {
+  NeedContext.init()
+}
+
 App.show_context = (args) => {
   NeedContext.show(args)
 }

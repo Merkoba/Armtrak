@@ -275,40 +275,51 @@ App.laser_explosion = (data) => {
 App.pick_laser = () => {
   App.reset_arrows()
   clearTimeout(App.context_timeout)
+  let c = DOM.el(`#laser_picker`)
 
-  let opts = [
-    [`double`, `Double`],
-    [`triple`, `Triple`],
-    [`quad`, `Quad`],
-    [`big`, `Big`],
-    [`ripple`, `Ripple`],
-    [`bomb`, `Bomb`],
-    [`mirror`, `Mirror`],
-    [`freeze`, `Freeze`],
-    [`confusion`, `Confusion`],
-    [`flame`, `Flame`],
-    [`mine`, `Mine`],
-    [`triangle`, `Triangle`],
-  ]
+  if (!App.pick_laser_created) {
+    let opts = [
+      [`double`, `Double`],
+      [`triple`, `Triple`],
+      [`quad`, `Quad`],
+      [`big`, `Big`],
+      [`ripple`, `Ripple`],
+      [`bomb`, `Bomb`],
+      [`mirror`, `Mirror`],
+      [`freeze`, `Freeze`],
+      [`confusion`, `Confusion`],
+      [`flame`, `Flame`],
+      [`mine`, `Mine`],
+      [`triangle`, `Triangle`],
+    ]
 
-  let items = []
+    for (let o of opts) {
+      let el = DOM.create(`div`)
+      el.textContent = `👲🏻 Pick ${o[1]}`
 
-  for (let o of opts) {
-    items.push({
-      text: o[1],
-      value: o[0],
-      action: () => {
+      DOM.ev(el, `click`, () => {
         App.socket.emit(`pick_laser`, {laser: o[0]})
-      },
-    })
+      })
+
+      c.append(el)
+    }
+
+    App.pick_laser_created = true
   }
 
-  App.show_context({
-    title: `👲🏻 Pick a Laser`,
-    items,
-  })
+  App.show_laser_picker()
 
   App.context_timeout = setTimeout(() => {
-    NeedContext.hide()
+    App.hide_laser_picker()
   }, App.vars.laser_picker_time)
+}
+
+App.show_laser_picker = () => {
+  DOM.show(`#laser_picker`)
+  DOM.hide(`#chat_main`)
+}
+
+App.hide_laser_picker = () => {
+  DOM.hide(`#laser_picker`)
+  DOM.show(`#chat_main`)
 }

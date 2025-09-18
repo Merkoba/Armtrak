@@ -20,12 +20,20 @@ App.activate_key_detection = () => {
 
   DOM.ev(document, `keydown`, (e) => {
     if (!App.started || e.ctrlKey || e.altKey ||
-      App.any_modal_open() || (e.key === `Control`) || NeedContext.open) {
+      App.any_modal_open() || (e.key === `Control`)) {
       return
     }
 
-    if (document.activeElement && (document.activeElement.tagName === `SELECT`)) {
-      return
+    let active = document.activeElement
+
+    if (active) {
+      if (active.tagName === `SELECT`) {
+        return
+      }
+
+      if (NeedContext.open && (active === NeedContext.filter)) {
+        return
+      }
     }
 
     let input = DOM.el(`#chat_input`)

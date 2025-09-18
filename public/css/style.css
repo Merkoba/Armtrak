@@ -515,13 +515,21 @@ iframe {
 	text-decoration: underline;
 }
 
-#laser_picker_select {
-	margin-top: 0.5rem;
-	font-size: 1rem;
+#laser_picker {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.5rem;
+	max-height: 100%;
+	overflow: auto;
 }
 
-#laser_picker_title {
-	font-size: 1.05rem;
-	text-align: center;
-	font-family: JB Mono;
+#laser_picker div {
+	color: white;
+	cursor: pointer;
+	display: inline;
+}
+
+#laser_picker div:hover {
+	text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
 }

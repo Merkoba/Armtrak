@@ -701,7 +701,7 @@ module.exports = (io, App) => {
         }
       }
 
-      let warps = this.get_nearby_warps(App.vars.boom_distance)
+      let warps = App.get_nearby_warps(App.vars.boom_distance)
 
       for (let w of warps) {
         w.health -= BOOM_ATTACK
