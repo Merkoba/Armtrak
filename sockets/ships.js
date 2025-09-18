@@ -213,7 +213,7 @@ module.exports = (io, App) => {
         this.check_safe_zone()
       }
 
-      let socket = App.get_socket_by_username(this.username)
+      let socket = this.get_socket()
 
       if (socket) {
         io.sockets.emit(`update`, {
@@ -320,6 +320,18 @@ module.exports = (io, App) => {
       this.burning = true
       this.burner = laser
       this.burning_date = Date.now()
+      let socket = this.get_socket()
+
+      if (socket) {
+        socket.emit(`update`, {
+          type: `burning`,
+          ship: this.to_obj(),
+        })
+      }
+    }
+
+    get_socket() {
+      return App.get_socket_by_username(this.username)
     }
 
     check_burning() {
@@ -423,12 +435,15 @@ module.exports = (io, App) => {
     }
 
     pick_laser() {
-      let socket = App.get_socket_by_username(this.username)
-      this.laser_picker_date = Date.now()
+      let socket = this.get_socket()
 
-      socket.emit(`update`, {
-        type: `pick_laser`,
-      })
+      if (socket) {
+        this.laser_picker_date = Date.now()
+
+        socket.emit(`update`, {
+          type: `pick_laser`,
+        })
+      }
     }
 
     change_laser_type(announce = true, type = ``) {
@@ -457,7 +472,7 @@ module.exports = (io, App) => {
 
     on_upgrade(what, announce = true) {
       this.upgrades += 1
-      let socket = App.get_socket_by_username(this.username)
+      let socket = this.get_socket()
 
       if (socket && announce) {
         socket.emit(`update`, {

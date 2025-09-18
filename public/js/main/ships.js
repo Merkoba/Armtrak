@@ -294,3 +294,12 @@ App.update_size = (ship, data) => {
   ship.width = data.width
   ship.height = data.height
 }
+
+App.ship_burning = () => {
+  let x = data.ship.x
+  let y = data.ship.y
+
+  App.nearby_sound(x, y, () => {
+    App.play_audio(`burning`)
+  })
+}

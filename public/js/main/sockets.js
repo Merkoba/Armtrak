@@ -112,6 +112,9 @@ App.start_socket = () => {
     else if (data.type === `pick_laser`) {
       App.pick_laser()
     }
+    else if (data.type === `burning`) {
+      App.ship_burning()
+    }
   })
 
   App.socket.on(`disconnect`, () => {
