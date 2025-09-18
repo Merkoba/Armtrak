@@ -953,7 +953,7 @@ module.exports = (io, App) => {
             ship.boom_charge += BOOM_INC
 
             if (ship.boom_charge >= App.vars.boom_charge) {
-              this.self_destruct()
+              ship.self_destruct()
             }
             else if (ship.boom_charge >= App.vars.boom_charging) {
               ship.boom_charging = true
