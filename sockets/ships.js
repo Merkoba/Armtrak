@@ -397,6 +397,7 @@ module.exports = (io, App) => {
       this.boost = 0
       this.boost_locked = true
       this.boost_lock_date = Date.now()
+      this.shift_press = false
     }
 
     check_boost_lock() {
