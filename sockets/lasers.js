@@ -130,7 +130,7 @@ module.exports = (io, App) => {
         height: BIG_LASER * 1.5,
         duration: DURATION_3,
       },
-      spore: {
+      spores: {
         lock: 500,
         damage: 10,
         speed: SPEED_2,
@@ -546,7 +546,7 @@ module.exports = (io, App) => {
         }
 
         // Apply chaotic movement for spore shards
-        if (this.type === `spore`) {
+        if (this.type === `spores`) {
           if (!this.berserk_until) {
             // Initialize 1s berserk window with random spin and drift
             this.berserk_until = this.date + BERSERK_MS
@@ -738,16 +738,20 @@ module.exports = (io, App) => {
   }
 
   App.fire_laser = (ship, laser_type = ``) => {
-    if (!laser_type) {
-      laser_type = ship.laser_type
-    }
-
     if (!ship.visible || ship.in_safe_zone) {
       return false
     }
 
     if (Date.now() < ship.laser_lock) {
       return false
+    }
+
+    if (ship.skull && (laser_type !== `charge`)) {
+      laser_type = `skull`
+    }
+
+    if (!laser_type) {
+      laser_type = ship.laser_type
     }
 
     let lasers = []
@@ -819,11 +823,11 @@ module.exports = (io, App) => {
       ))
     }
 
-    if (ship.skull && (laser_type !== `charge`)) {
-      ship.laser_type = `skull`
+    if (laser_type === `skull`) {
+      ship.laser_type = laser_type
 
       let laser = new App.Laser(
-        `skull`,
+        laser_type,
         source,
         ship,
         ship.rotation,
@@ -834,7 +838,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `skull`,
+        laser_type,
         source,
         ship,
         ship.rotation + 15,
@@ -845,7 +849,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `skull`,
+        laser_type,
         source,
         ship,
         ship.rotation - 15,
@@ -914,7 +918,7 @@ module.exports = (io, App) => {
     }
     else if (laser_type === `ripple`) {
       let laser = new App.Laser(
-        `ripple`,
+        laser_type,
         source,
         ship,
         ship.rotation,
@@ -925,7 +929,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `ripple`,
+        laser_type,
         source,
         ship,
         ship.rotation,
@@ -937,7 +941,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `ripple`,
+        laser_type,
         source,
         ship,
         ship.rotation,
@@ -949,7 +953,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
 
       laser = new App.Laser(
-        `ripple`,
+        laser_type,
         source,
         ship,
         ship.rotation,
@@ -1116,14 +1120,14 @@ module.exports = (io, App) => {
       l3.triangle_index = 3
       lasers.push(l3)
     }
-    else if (laser_type === `spore`) {
+    else if (laser_type === `spores`) {
       // Spawn three chaotic shards that autorotate and drift for ~1s
       let base_rot = ship.rotation
       let offsets = [-18, 0, 18]
       for (let k = 0; k < 3; k++) {
         let rot = base_rot + offsets[k]
         let l = new App.Laser(
-          `spore`,
+          laser_type,
           source,
           ship,
           rot,

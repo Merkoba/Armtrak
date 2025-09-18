@@ -113,7 +113,7 @@ class Laser {
       App.colorize(this, App.colors.gray)
       this.color = `gray`
     }
-    else if (this.type === `spore`) {
+    else if (this.type === `spores`) {
       App.colorize(this, App.colors.light_blue)
       this.color = `light_blue`
     }
@@ -303,6 +303,7 @@ App.pick_laser = () => {
       [`flame`, `Flame`],
       [`mine`, `Mine`],
       [`triangle`, `Triangle`],
+      [`spores`, `Spores`],
     ]
 
     for (let o of opts) {

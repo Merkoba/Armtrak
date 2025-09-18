@@ -533,6 +533,7 @@ iframe {
 	color: white;
 	cursor: pointer;
 	display: inline;
+	user-select: none;
 }
 
 #laser_picker div:hover {
