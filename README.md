@@ -134,6 +134,12 @@ Run the previous command.
 
 ---
 
+`picker` with a username argument.
+
+Enable the laser picker on a plaeyer.
+
+---
+
 ## Credits
 
 lolcat: 4get, tester, and suggestions.
