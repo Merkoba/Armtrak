@@ -114,19 +114,19 @@ module.exports = (io, App) => {
         height: BIG_LASER,
       },
       flame: {
-        damage: 0.2,
+        damage: 5,
         width: MID_LASER,
         height: MID_LASER * 4,
         duration: DURATION_1,
       },
-      mine: {
-        damage: 12,
+      triangle: {
+        damage: 5,
         width: MID_LASER,
         height: MID_LASER * 3,
         duration: DURATION_1,
       },
-      triangle: {
-        damage: 0.2,
+      mine: {
+        damage: 12,
         width: MID_LASER,
         height: MID_LASER * 3,
         duration: DURATION_1,
@@ -145,6 +145,7 @@ module.exports = (io, App) => {
       this.width = obj.width
       this.height = obj.height
       this.duration = obj.duration
+      this.damage = obj.damage
       this.source = source
       this.ship = ship
       this.username = ship.username
@@ -205,6 +206,10 @@ module.exports = (io, App) => {
 
     static() {
       return [`flame`, `mine`, `triangle`].includes(this.type)
+    }
+
+    burns() {
+      return [`flame`, `triangle`].includes(this.type)
     }
 
     on_hit(ship) {
@@ -459,7 +464,10 @@ module.exports = (io, App) => {
         let ship_hit = App.check_ship_collision(laser)
 
         if (ship_hit) {
-          if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
+          if (laser.burns()) {
+            ship_hit.burn(laser)
+          }
+          else if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
             if (laser.on_hit(ship_hit)) {
               [i, ii] = App.remove_laser(i, ii)
             }

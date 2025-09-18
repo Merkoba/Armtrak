@@ -25,6 +25,8 @@ const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.1
 const RESPAWN_TIME = 5 * SECOND
 const BOOST_LOCK_TIME = 5 * SECOND
+const BURNING_TIME = 1 * SECOND
+const BURN_LOCK = 200
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -92,6 +94,9 @@ module.exports = (io, App) => {
       this.big = false
       this.afk = false
       this.laser_picker_date = 0
+      this.burning = false
+      this.burning_date = 0
+      this.last_burn_date = 0
 
       this.coords(coords)
       this.calc_velocities()
@@ -307,6 +312,20 @@ module.exports = (io, App) => {
       }
     }
 
+    burn(laser) {
+      this.burning = true
+      this.burner = laser
+      this.burning_date = Date.now()
+    }
+
+    check_burning() {
+      if (this.burning) {
+        if ((Date.now() - this.burning_date) >= BURNING_TIME) {
+          this.burning = false
+        }
+      }
+    }
+
     grow() {
       this.big = true
       this.width = App.vars.ship_width * 2
@@ -479,6 +498,21 @@ module.exports = (io, App) => {
     }
 
     movetick() {
+      let now = Date.now()
+      this.check_burning()
+
+      if (this.burning) {
+        if ((now - this.last_burn_date) >= BURN_LOCK) {
+          this.last_burn_date = now
+          this.health -= this.burner.damage
+
+          if (this.health <= 0) {
+            App.destroyed(this, this.burner.ship, `laser`)
+            return true
+          }
+        }
+      }
+
       let warp = App.at_warp(this)
 
       if (warp) {
@@ -557,7 +591,7 @@ module.exports = (io, App) => {
     on_hit(laser) {
       if (this.visible) {
         this.health -= laser.get_dmg()
-        this.damage_date = Date.now()
+        this.damage_date = now
 
         if (this.health < 0) {
           this.health = 0
@@ -578,7 +612,6 @@ module.exports = (io, App) => {
       this.crashes = 0
       this.upgrades = 0
       this.max_health = MIN_MAX_HEALTH
-      this.health = this.max_health
       this.max_speed = App.vars.min_max_speed
       this.speed = 0
       this.booster = App.vars.max_booster
@@ -601,6 +634,7 @@ module.exports = (io, App) => {
         }
 
         this.reset_arrows(true)
+        this.health = this.max_health
         this.coords(App.get_random_coords())
         this.update_box()
         this.update_model()
@@ -685,7 +719,9 @@ module.exports = (io, App) => {
         continue
       }
 
-      ship.movetick()
+      if (ship.movetick()) {
+
+      }
 
       if (ship.up_arrow) {
         ship.increase_speed()
