@@ -34,7 +34,7 @@ class Laser {
       this.image = new createjs.Sprite(App.big_sheet)
       this.image.gotoAndStop(0)
     }
-    else if ([`mine`].includes(data.type)) {
+    else if ([`mines`].includes(data.type)) {
       this.image = new createjs.Sprite(App.mine_sheet)
       this.image.gotoAndStop(0)
     }
@@ -106,7 +106,7 @@ class Laser {
     else if (this.type === `flame`) {
       this.color = `original`
     }
-    else if (this.type === `mine`) {
+    else if (this.type === `mines`) {
       this.color = `original`
     }
     else if (this.type === `blade`) {
@@ -307,7 +307,7 @@ App.pick_laser = () => {
       [`freeze`, `Freeze`],
       [`confusion`, `Confusion`],
       [`flame`, `Flame`],
-      [`mine`, `Mine`],
+      [`mines`, `Mines`],
       [`blade`, `Blade`],
       [`spores`, `Spores`],
     ]

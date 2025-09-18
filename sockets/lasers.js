@@ -136,7 +136,7 @@ module.exports = (io, App) => {
         width: BIG_LASER * 1.2,
         height: BIG_LASER * 1.2,
       },
-      mine: {
+      mines: {
         lock: 600,
         damage: 100,
         width: MID_LASER,
@@ -222,7 +222,7 @@ module.exports = (io, App) => {
     }
 
     static() {
-      return [`flame`, `mine`, `blade`].includes(this.type)
+      return [`flame`, `mines`, `blade`].includes(this.type)
     }
 
     burns() {
@@ -242,8 +242,8 @@ module.exports = (io, App) => {
         return false
       }
 
-      if ([`bomb`, `mine`].includes(this.type)) {
-        if (this.type === `mine`) {
+      if ([`bomb`, `mines`].includes(this.type)) {
+        if (this.type === `mines`) {
           let now = Date.now()
           if ((ship === this.ship) && ((now - this.date) < 1000)) {
             return false // Don't explode and don't get removed
@@ -318,7 +318,7 @@ module.exports = (io, App) => {
     do_move(i, ii) {
       let now = Date.now()
 
-      if (![`charge`, `mine`].includes(this.type) && (this.type !== this.ship.laser_type)) {
+      if (![`charge`, `mines`].includes(this.type) && (this.type !== this.ship.laser_type)) {
         // If a blade is being culled early (e.g., player switched laser type), make sure to unlock controls
         if (this.type === `blade`) {
           let ship = this.ship
@@ -671,6 +671,10 @@ module.exports = (io, App) => {
   App.check_lasers = () => {
     for (let [i, laser_group] of App.lasers.entries()) {
       for (let [ii, laser] of laser_group.entries()) {
+        if (!laser) {
+          continue
+        }
+
         laser.update_box()
         laser.check_safe_zone()
 
@@ -682,6 +686,16 @@ module.exports = (io, App) => {
           }
 
           return [i, ii]
+        }
+
+        let [laser_hit, ih, iih] = App.check_laser_collision(laser)
+
+        if (laser_hit) {
+          if (laser_hit.type === `mines`) {
+            laser_hit.explode();
+            [i, ii] = App.remove_laser(i, ii)
+            App.remove_laser(ih, iih)
+          }
         }
 
         let ship_hit = App.check_ship_collision(laser)
@@ -1076,7 +1090,7 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
-    else if (laser_type === `mine`) {
+    else if (laser_type === `mines`) {
       let laser = new App.Laser(
         laser_type,
         source,
@@ -1289,5 +1303,26 @@ module.exports = (io, App) => {
     }
 
     return [i, ii]
+  }
+
+  App.check_laser_collision = (olaser) => {
+    for (let [i, lasers] of App.lasers.entries()) {
+      for (let [ii, laser] of lasers.entries()) {
+        if (laser === olaser) {
+          continue
+        }
+
+        if (
+          (olaser.box.x1 < laser.box.x2) &&
+          (olaser.box.x2 > laser.box.x1) &&
+          (olaser.box.y1 < laser.box.y2) &&
+          (olaser.box.y2 > laser.box.y1)
+        ) {
+          return [laser, i, ii]
+        }
+      }
+    }
+
+    return [null, null, null]
   }
 }

@@ -892,7 +892,7 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       if (thing.ship && (thing.ship === ship)) {
         if (thing.source !== `zone`) {
-          if ([`mine`].includes(thing.type)) {
+          if ([`mines`].includes(thing.type)) {
             if ((now - thing.date) < MINE_DELAY) {
               continue
             }
