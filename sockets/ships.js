@@ -529,6 +529,56 @@ module.exports = (io, App) => {
       return this.blade_controls_locked
     }
 
+    cancel_blade() {
+      if (!this.blading()) {
+        return
+      }
+
+      // Remove all blade lasers for this ship
+      for (let i = App.lasers.length - 1; i >= 0; i--) {
+        let laser_group = App.lasers[i]
+
+        for (let ii = laser_group.length - 1; ii >= 0; ii--) {
+          let laser = laser_group[ii]
+
+          if ((laser.ship === this) && (laser.type === `blade`)) {
+            laser_group.splice(ii, 1)
+          }
+        }
+
+        if (!laser_group.length) {
+          App.lasers.splice(i, 1)
+        }
+      }
+
+      // Restore original rotation if it was set
+      this.rotation = this.blade_origin_rot || this.rotation
+
+      // Clear all blade state
+      this.blade_until = 0
+      this.blade_last = 0
+      this.BLADE_rot_spin = 0
+      this.blade_origin_x = 0
+      this.blade_origin_y = 0
+      this.blade_origin_rot = 0
+      this.blade_end_x = 0
+      this.blade_end_y = 0
+      this.BLADE_leap = 0
+      this.BLADE_ease_ms = 0
+
+      // Unlock controls and restore speed
+      if (this.blade_controls_locked) {
+        this.blade_controls_locked = false
+
+        if (typeof this.blade_prev_speed === `number`) {
+          this.speed = this.blade_prev_speed
+        }
+
+        this.blade_prev_speed = null
+        this.calc_velocities()
+      }
+    }
+
     movetick() {
       let now = Date.now()
       this.check_burning()
@@ -548,6 +598,10 @@ module.exports = (io, App) => {
       let warp = App.at_warp(this)
 
       if (warp) {
+        if (this.blading()) {
+          this.cancel_blade()
+        }
+
         if (App.warp(this, warp)) {
           return
         }
