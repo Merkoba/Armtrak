@@ -113,7 +113,7 @@ App.start_socket = () => {
       App.pick_laser()
     }
     else if (data.type === `burning`) {
-      App.ship_burning()
+      App.ship_burning(data)
     }
   })
 

@@ -295,7 +295,7 @@ App.update_size = (ship, data) => {
   ship.height = data.height
 }
 
-App.ship_burning = () => {
+App.ship_burning = (data) => {
   let x = data.ship.x
   let y = data.ship.y
 
