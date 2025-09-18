@@ -125,6 +125,11 @@ App.on_destroyed = (data) => {
     icon = `🚛`
     msg = `SMASHED ${uu}`
   }
+  else if (data.mode === `warp`) {
+    icon = `📡`
+    msg = `ZAPPED ${uu}`
+    u = data.warp.name
+  }
 
   msg = `${icon} ${u} ${msg} ${kills}`
   App.chat_msg({msg})

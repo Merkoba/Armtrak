@@ -619,7 +619,7 @@ module.exports = (io, App) => {
           return
         }
 
-        App.destroyed(this, warp, `explosion`)
+        App.destroyed(this, warp, `warp`)
         return
       }
 
@@ -979,28 +979,29 @@ module.exports = (io, App) => {
     }
   }
 
-  App.destroyed = (destroyed_ship, destroyer_ship, mode) => {
+  App.destroyed = (destroyed_ship, destroyer, mode) => {
     if (!destroyed_ship.visible) {
       return
     }
 
-    let sudoku = destroyer_ship === destroyed_ship
+    let sudoku = ((mode === `warp`) || (destroyer === destroyed_ship))
 
     destroyed_ship.visible = false
     destroyed_ship.deaths += 1
     destroyed_ship.health = 0
-    destroyer_ship.kills += 1
+    destroyer.kills += 1
 
-    if (destroyer_ship.kills >= App.vars.skull_kills) {
-      destroyer_ship.skull = true
+    if (destroyer.kills >= App.vars.skull_kills) {
+      destroyer.skull = true
     }
 
     if (mode === `warp`) {
       io.sockets.emit(`update`, {
         type: `destroyed`,
         date: Date.now(),
-        destroyer_warp: destroyer_ship,
+        warp: destroyer,
         destroyed_ship: destroyed_ship.to_obj(),
+        destroyer_ship: {},
         mode,
       })
     }
@@ -1008,8 +1009,9 @@ module.exports = (io, App) => {
       io.sockets.emit(`update`, {
         type: `destroyed`,
         date: Date.now(),
-        destroyer_ship: destroyer_ship.to_obj(),
+        destroyer_ship: destroyer.to_obj(),
         destroyed_ship: destroyed_ship.to_obj(),
+        warp: {},
         mode,
       })
     }
@@ -1025,7 +1027,7 @@ module.exports = (io, App) => {
       }
 
       for (let n = 1; n <= num; n++) {
-        destroyer_ship.upgrade(num === 1)
+        destroyer.upgrade(num === 1)
       }
     }
 

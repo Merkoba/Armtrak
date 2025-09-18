@@ -32,7 +32,6 @@ App.update_warps = () => {
   let size = App.vars.warp_size
   let border_color_active = `#3939b8`
   let border_color_damaged = `#c45555`
-  let border_color_inactive = `#57576a`
   let border_width = 4
   let graphics = App.warp_markers.graphics
 
@@ -43,14 +42,13 @@ App.update_warps = () => {
   let half_size = size / 2
 
   for (let warp of App.warps) {
-    let damaged = warp.health <= 0
     let color
 
     if (warp.active) {
-      color = damaged ? border_color_damaged : border_color_active
+      color = border_color_active
     }
     else {
-      color = border_color_inactive
+      color = border_color_damaged
     }
 
     graphics.beginFill(`#c76060`)
@@ -59,7 +57,7 @@ App.update_warps = () => {
     let sprite = App.warp_sprites[warp.number - 1]
 
     if (warp.active) {
-      sprite.gotoAndPlay(damaged ? `cycle_damaged` : `cycle_normal`)
+      sprite.gotoAndPlay(warp.active ? `cycle_normal` : `cycle_damaged`)
     }
     else {
       sprite.gotoAndStop(3)
