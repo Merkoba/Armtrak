@@ -70,7 +70,7 @@ module.exports = (io, App) => {
         ship.increase_max_health()
       }
       else if (data.color === `green`) {
-        App.change_laser_type(ship)
+        ship.change_laser_type()
       }
       else if (data.color === `blue`) {
         ship.increase_max_speed()
