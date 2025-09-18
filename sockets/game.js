@@ -79,7 +79,7 @@ module.exports = (io, App) => {
       type: `game_update`,
       ships,
       lasers,
-      warps: App.warps,
+      warps: App.warp_objs(),
     })
   }
 

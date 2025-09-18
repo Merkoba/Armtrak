@@ -128,7 +128,6 @@ App.on_destroyed = (data) => {
   else if (data.mode === `warp`) {
     icon = `📡`
     msg = `ZAPPED ${uu}`
-    u = data.warp.name
   }
 
   msg = `${icon} ${u} ${msg} ${kills}`

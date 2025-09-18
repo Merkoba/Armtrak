@@ -25,6 +25,20 @@ module.exports = (io, App) => {
       this.coords()
     }
 
+    to_obj() {
+      let exclude = [`destroyer`]
+      let obj = {}
+
+      for (let key in this) {
+        if (Object.prototype.hasOwnProperty.call(this, key) &&
+        (typeof this[key] !== `function`) && !exclude.includes(key)) {
+          obj[key] = this[key]
+        }
+      }
+
+      return obj
+    }
+
     coords() {
       let [rx, ry] = App.get_far_coords(this, 500, 500)
       this.rx = rx
@@ -50,8 +64,8 @@ module.exports = (io, App) => {
       io.sockets.emit(`update`, {
         type: `warp_destroyed`,
         ship: ship.to_obj(),
-        warps: App.warps,
-        warp: this,
+        warps: App.warp_objs(),
+        warp: this.to_obj(),
       })
 
       if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
@@ -88,7 +102,7 @@ module.exports = (io, App) => {
 
       io.sockets.emit(`update`, {
         type: `warps_moved`,
-        warps: App.warps,
+        warps: App.warp_objs(),
       })
 
       setTimeout(() => {
@@ -160,7 +174,7 @@ module.exports = (io, App) => {
       io.sockets.emit(`update`, {
         type: `warp_hit`,
         ship: laser.ship.to_obj(),
-        warps: App.warps,
+        warps: App.warp_objs(),
         warp,
       })
     }
@@ -183,6 +197,16 @@ module.exports = (io, App) => {
       let distance = App.calc_edge_distance(target, other)
       return distance <= threshold
     })
+  }
+
+  App.warp_objs = () => {
+    let objs = []
+
+    for (let warp of App.warps) {
+      objs.push(warp.to_obj())
+    }
+
+    return objs
   }
 
   App.Warp = Warp
