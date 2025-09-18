@@ -102,11 +102,13 @@ App.format_msg = (args = {}) => {
 
     let ship = App.get_ship_by_username(args.uname)
 
-    if (ship && ship.visible) {
-      uc.classList.add(`visible`)
-    }
-    else {
-      uc.classList.add(`invisible`)
+    if (ship !== App.ship) {
+      if (ship && ship.visible) {
+        uc.classList.add(`visible`)
+      }
+      else {
+        uc.classList.add(`invisible`)
+      }
     }
 
     let colons = DOM.create(`div`, ``, `chat_username_colons`)
