@@ -734,7 +734,16 @@ module.exports = (io, App) => {
 
         this.reset_arrows(true)
         this.health = this.max_health
-        this.coords(App.get_random_coords())
+
+        for (let n = 1; n <= 1000; n++) {
+          this.coords(App.get_random_coords())
+          this.check_safe_zone()
+
+          if (!this.in_safe_zone) {
+            break
+          }
+        }
+
         this.update_box()
         this.update_model()
         this.visible = true
