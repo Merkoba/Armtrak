@@ -27,7 +27,7 @@ App.activate_key_detection = () => {
     }
 
     // Filter out control / meta / alt modified strokes
-    if (e.ctrlKey || e.metaKey || e.altKey) {
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.key === ` `)) {
       return false
     }
 
