@@ -95,9 +95,15 @@ App.format_msg = (args = {}) => {
     el.append(icon)
   }
 
+  // Create a content container that holds both username and message inline
+  let content_container = DOM.create(`div`)
+  content_container.style.display = `inline`
+  content_container.style.wordWrap = `break-word`
+  content_container.style.overflowWrap = `break-word`
+
   if (args.uname) {
-    let ucont = DOM.create(`div`, `chat_username_container`)
-    let uc = DOM.create(`div`, `chat_username`)
+    let ucont = DOM.create(`span`, `chat_username_container`)
+    let uc = DOM.create(`span`, `chat_username`)
     uc.textContent = args.uname
 
     let ship = App.get_ship_by_username(args.uname)
@@ -111,18 +117,20 @@ App.format_msg = (args = {}) => {
       }
     }
 
-    let colons = DOM.create(`div`, ``, `chat_username_colons`)
-    colons.textContent = `:`
+    let colons = DOM.create(`span`, ``, `chat_username_colons`)
+    colons.textContent = `: `
 
     ucont.append(uc)
     ucont.append(colons)
-    el.append(ucont)
+    content_container.append(ucont)
   }
 
-  let mc = DOM.create(`div`, `chat_message`)
+  let mc = DOM.create(`span`, `chat_message`)
   let s = App.chat_urlize(App.clean_string(args.msg))
   mc.innerHTML = s
-  el.append(mc)
+  content_container.append(mc)
+
+  el.append(content_container)
 
   let counter = DOM.create(`div`, `chat_counter`)
   counter.textContent = ``

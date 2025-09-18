@@ -170,20 +170,17 @@ body, html {
 
 .chat_icon {
 	padding-right: 0.5rem;
+	flex-shrink: 0;
 }
 
 .chat_username_container {
-	display: inline-flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: flex-start;
-	margin-right: 0.5rem;
-	gap: 3px;
+	display: inline;
 }
 
 .chat_username {
     font-weight: bold;
     white-space: nowrap;
+    display: inline;
 }
 
 .chat_username.visible {
@@ -196,6 +193,8 @@ body, html {
 
 .chat_message {
 	display: inline;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
 }
 
 .chat_counter {
