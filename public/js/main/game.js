@@ -1,6 +1,5 @@
 const UPDATE_GAME_FPS = 30
 const STATS_PANEL_DELAY = 1 * App.SECOND
-const GAME_FPS = 60
 
 App.prepare_game = () => {
   App.create_stage()
@@ -28,7 +27,7 @@ App.on_join = (data) => {
   App.update_name()
   App.start_safe_zone_loop()
 
-  createjs.Ticker.framerate = GAME_FPS
+  createjs.Ticker.framerate = App.vars.game_fps
   createjs.Ticker.on(`tick`, App.handle_tick)
 
   setTimeout(() => {
@@ -49,7 +48,7 @@ App.handle_tick = (e) => {
     App.update_stage()
 
     // Update stats roughly every second
-    if ((createjs.Ticker.getTicks() % GAME_FPS) === 0) {
+    if ((createjs.Ticker.getTicks() % App.vars.game_fps) === 0) {
       App.update_stats()
     }
   }

@@ -261,7 +261,7 @@ App.move_ships = (delta) => {
     return
   }
 
-  let move_factor = delta / (1000 / GAME_FPS)
+  let move_factor = delta / (1000 / App.vars.game_fps)
 
   for (let ship of App.ships) {
     if (!ship.visible) {
@@ -269,8 +269,8 @@ App.move_ships = (delta) => {
     }
 
     if (App.ship_moving(ship)) {
-      ship.container.x += (ship.vx * move_factor)
-      ship.container.y += (ship.vy * move_factor)
+      ship.container.x += ship.vx * move_factor
+      ship.container.y += ship.vy * move_factor
 
       if (App.my_thing(ship)) {
         App.update_camera()

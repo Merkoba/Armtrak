@@ -276,12 +276,12 @@ App.move_lasers = (delta) => {
     return
   }
 
-  let move_factor = delta / (1000 / GAME_FPS)
+  let move_factor = delta / (1000 / App.vars.game_fps)
 
   for (let laser of App.lasers) {
     if (App.laser_moving(laser)) {
-      laser.image.x += (laser.vx * move_factor)
-      laser.image.y += (laser.vy * move_factor)
+      laser.image.x += laser.vx * move_factor
+      laser.image.y += laser.vy * move_factor
     }
   }
 }

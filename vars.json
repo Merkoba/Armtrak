@@ -43,5 +43,6 @@
     "laser_picker_time": 12000,
     "laser_picker_chance": 4,
     "mine_width": 24,
-    "mine_height": 24
+    "mine_height": 24,
+    "game_fps": 60
 }
