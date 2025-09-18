@@ -355,17 +355,11 @@ module.exports = (io, App) => {
     }
 
     shielded() {
-      return (laser.type === `triangle`) && this.has_lasers()
+      return (this.laser_type === `triangle`) && this.has_lasers()
     }
 
     has_lasers() {
-      for (let laser of App.lasers) {
-        if (laser.ship === this) {
-          return true
-        }
-      }
-
-      return false
+      return App.lasers.some(laser_group => laser_group.some(laser => laser.ship === this))
     }
 
     go_afk() {
