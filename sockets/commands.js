@@ -115,5 +115,15 @@ module.exports = (io, App) => {
 
       socket.ak_ship.skull = true
     }
+    else if (split[0] === `picker`) {
+      let value = split.slice(1).join(` `).trim()
+      let socket = App.get_socket_by_username(value)
+
+      if (!socket) {
+        return
+      }
+
+      socket.ak_ship.pick_laser()
+    }
   }
 }
