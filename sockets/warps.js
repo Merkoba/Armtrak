@@ -120,7 +120,7 @@ module.exports = (io, App) => {
     return null
   }
 
-  App.warp = (ship, warp) => {
+  App.warp = (ship, warp, feedback = true) => {
     if (!warp.active) {
       return false
     }
@@ -130,14 +130,16 @@ module.exports = (io, App) => {
     ship.rotation = App.random_int(0, 359)
     ship.calc_velocities()
 
-    let socket = App.get_socket_by_username(ship.username)
+    if (feedback) {
+      let socket = App.get_socket_by_username(ship.username)
 
-    if (socket) {
-      socket.emit(`update`, {
-        type: `warp`,
-        x: ship.x,
-        y: ship.y,
-      })
+      if (socket) {
+        socket.emit(`update`, {
+          type: `warp`,
+          x: ship.x,
+          y: ship.y,
+        })
+      }
     }
 
     warp.warps += 1

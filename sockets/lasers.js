@@ -739,6 +739,9 @@ module.exports = (io, App) => {
               App.bounce_from_warp(warp, laser)
             }
           }
+          else if (laser.type === `spores`) {
+            App.warp(laser, warp, false)
+          }
           else {
             App.on_warp_hit(laser, warp)
 
