@@ -117,20 +117,20 @@ module.exports = (io, App) => {
         height: BIG_LASER,
       },
       flame: {
-        damage: 10,
+        damage: 7,
         width: MID_LASER,
         height: MID_LASER * 4,
         duration: 2.2 * SECOND,
       },
       blade: {
-        damage: 10,
+        damage: 7,
         width: BIG_LASER * 1.5,
         height: BIG_LASER * 1.5,
         duration: 1.25 * SECOND,
       },
       spores: {
         lock: 500,
-        damage: 10,
+        damage: 14,
         speed: SPEED_2,
         max_distance: MORE_DISTANCE,
         width: BIG_LASER * 1.2,
