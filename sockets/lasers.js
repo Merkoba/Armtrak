@@ -9,7 +9,7 @@ const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 2.2 * 1000
 const DURATION_2 = 5 * 1000
-const TRIANGLE_SIDE_SCALE = 3.6
+const TRIANGLE_SIDE_SCALE = 5
 const SPEED_1 = 4
 const SPEED_2 = 4
 
@@ -115,15 +115,15 @@ module.exports = (io, App) => {
         height: BIG_LASER,
       },
       flame: {
-        damage: 5,
+        damage: 10,
         width: MID_LASER,
         height: MID_LASER * 4,
         duration: DURATION_1,
       },
       triangle: {
-        damage: 5,
-        width: BIG_LASER * 1.2,
-        height: BIG_LASER * 1.2,
+        damage: 10,
+        width: BIG_LASER * 1.5,
+        height: BIG_LASER * 1.5,
         duration: DURATION_1,
       },
       mine: {
