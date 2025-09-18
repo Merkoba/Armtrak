@@ -63,7 +63,7 @@ module.exports = (io, App) => {
 
       let n = App.random_int(1, App.vars.laser_picker_chance)
 
-      if (n === 1) {
+      if ((n === 1) && !ship.skull) {
         ship.pick_laser()
       }
       else {
