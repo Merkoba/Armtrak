@@ -9,8 +9,11 @@ const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 2.2 * 1000
 const DURATION_2 = 5 * 1000
+const DURATION_3 = 1.25 * 1000
 const BERSERK_MS = 1 * 1000
 const TRIANGLE_SIDE_SCALE = 5
+const TRIANGLE_ROT_SPIN = 1080
+const TRIANGLE_DRIFT = 33
 const SPEED_1 = 4
 const SPEED_2 = 4
 
@@ -125,7 +128,7 @@ module.exports = (io, App) => {
         damage: 10,
         width: BIG_LASER * 1.5,
         height: BIG_LASER * 1.5,
-        duration: DURATION_1,
+        duration: DURATION_3,
       },
       spore: {
         lock: 500,
@@ -175,11 +178,11 @@ module.exports = (io, App) => {
       this.slowdown = 0
       this.mode = 1
       this.date = Date.now()
-  this.berserk_until = 0
-  this.spin_speed = 0
-  this.drift_vx = 0
-  this.drift_vy = 0
-  this.last_tick = this.date
+      this.berserk_until = 0
+      this.spin_speed = 0
+      this.drift_vx = 0
+      this.drift_vy = 0
+      this.last_tick = this.date
       this.calc_velocities()
       this.update_box()
 
@@ -220,8 +223,8 @@ module.exports = (io, App) => {
     }
 
     static() {
-  // triangle is static again; spore is the chaotic moving shard
-  return [`flame`, `mine`, `triangle`].includes(this.type)
+      // triangle is static again; spore is the chaotic moving shard
+      return [`flame`, `mine`, `triangle`].includes(this.type)
     }
 
     burns() {
@@ -314,8 +317,39 @@ module.exports = (io, App) => {
         return App.remove_laser(i, ii)
       }
 
-      if (this.static()) {
+        if (this.static()) {
         if ((now - this.date) >= this.duration) {
+          if (this.type === `triangle`) {
+            // On end: return to the original coords and rotation, then stop
+            let ship = this.ship
+            if (ship && ship.visible) {
+              let tx = ship.triangle_origin_x ?? ship.x
+              let ty = ship.triangle_origin_y ?? ship.y
+              let dx = tx - ship.x
+              let dy = ty - ship.y
+              ship.move([dx, dy])
+              ship.update_box()
+
+              ship.rotation = (ship.triangle_origin_rot || ship.rotation)
+              ship.speed = 0
+              ship.calc_velocities()
+
+              // Clear triangle state
+              ship.triangle_until = 0
+              ship.triangle_last = 0
+              ship.triangle_radius = 0
+              ship.triangle_phase = 0
+              ship.triangle_omega = 0
+              ship.triangle_forward_speed = 0
+              ship.triangle_rot_spin = 0
+              ship.triangle_center_x = 0
+              ship.triangle_center_y = 0
+                // Prevent clearing origin coords to avoid corner teleport
+                // ship.triangle_origin_x = 0
+                // ship.triangle_origin_y = 0
+            }
+          }
+
           return App.remove_laser(i, ii)
         }
 
@@ -325,21 +359,41 @@ module.exports = (io, App) => {
         else if (this.type === `triangle`) {
           if (this.ship && this.ship.visible) {
             let ship = this.ship
-            // During triangle duration, ship auto-rotates and moves forward a bit (berserk drive)
+            // During triangle duration, ship auto-rotates and orbits around the original coords (fixed center)
             if (!ship.triangle_until) {
               ship.triangle_until = this.date + this.duration
-              ship.triangle_spin = (App.chance(0.5) ? 1 : -1) * 360 // deg per second target
-              ship.triangle_speed = 4 // base forward speed
+              ship.triangle_origin_rot = ship.rotation
+              // Store original position as orbit center
+              ship.triangle_origin_x = ship.x
+              ship.triangle_origin_y = ship.y
+              // Choose a comfortable radius and slower spin for smoother motion
+              let base_r = Math.max(28, Math.min(44, (ship.width || 24) * 1.6))
+              ship.triangle_radius = base_r
+                // Faster visual spin (deg/s)
+                ship.triangle_rot_spin = TRIANGLE_ROT_SPIN * 0.75
+              // Angular speed (rad/s) for the orbit path (slower than before)
+              ship.triangle_omega = 3.6
+              // Start phase so initial point is forward of center along original heading
+              let f0 = App.to_radians(ship.triangle_origin_rot)
+              ship.triangle_phase = f0
               ship.triangle_last = now
+                ship.triangle_finalize_done = false
             }
 
             if (now <= ship.triangle_until) {
               let dt = Math.min(60, now - (ship.triangle_last || now))
               ship.triangle_last = now
-              ship.rotation = (ship.rotation + (ship.triangle_spin * (dt / 1000))) % 360
-              let dir = App.to_radians(ship.rotation)
-              let mx = Math.cos(dir) * ship.triangle_speed
-              let my = Math.sin(dir) * ship.triangle_speed
+              let dt_sec = dt / 1000
+
+              // Visual spin
+              ship.rotation = (ship.rotation + ship.triangle_rot_spin * dt_sec) % 360
+
+              // Update orbit phase and position around the fixed original point
+              ship.triangle_phase += ship.triangle_omega * dt_sec
+              let px = ship.triangle_origin_x + Math.cos(ship.triangle_phase) * ship.triangle_radius
+              let py = ship.triangle_origin_y + Math.sin(ship.triangle_phase) * ship.triangle_radius
+              let mx = px - ship.x
+              let my = py - ship.y
               ship.move([mx, my])
               ship.update_box()
             }
@@ -409,28 +463,28 @@ module.exports = (io, App) => {
           let final_vy = vy
 
           if (speed > 0) {
-            // This part is the same: find the perpendicular "push" vector
+            // Find the perpendicular push vector
             let perp_vx = (-vy / speed) * this.ripple_amplitude
             let perp_vy = (vx / speed) * this.ripple_amplitude
             let half_cycle = this.ripple_cycle / 2
 
             if (this.mode === 1) {
               if (this.ripple_counter < half_cycle) {
-                final_vx = vx + perp_vx // Starts by adding
+                final_vx = vx + perp_vx
                 final_vy = vy + perp_vy
               }
               else {
-                final_vx = vx - perp_vx // Then subtracts
+                final_vx = vx - perp_vx
                 final_vy = vy - perp_vy
               }
             }
             else if (this.mode === 2) {
               if (this.ripple_counter < half_cycle) {
-                final_vx = vx - perp_vx // MIRRORED: Starts by subtracting
+                final_vx = vx - perp_vx
                 final_vy = vy - perp_vy
               }
               else {
-                final_vx = vx + perp_vx // Then adds
+                final_vx = vx + perp_vx
                 final_vy = vy + perp_vy
               }
             }
