@@ -2,6 +2,7 @@ const SKULL_ICON = `💀`
 const LOW_HEALTH_ICON = `😰`
 const BOOM_ICON = `🤯`
 const CLOWN_ICON = `🤡`
+const BURN_ICON = `🔥`
 const MIN_VEL_SHIP = 0.01
 
 class Ship {
@@ -169,6 +170,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let skull = changed.includes(`skull`)
   let boost = changed.includes(`boost`)
   let confused = changed.includes(`confused`)
+  let burning = changed.includes(`burning`)
   let afk = changed.includes(`afk`)
   let boosted = boost || changed.includes(`booster`)
 
@@ -208,7 +210,7 @@ App.copy_ship = (src, ship = App.ship) => {
     App.chat_msg({icon: `💀`, msg: `${ship.username} is dangerous!`})
   }
 
-  if (boom || uname || skull || confused) {
+  if (boom || uname || skull || confused || burning) {
     App.update_label(ship)
   }
 
@@ -287,15 +289,20 @@ App.update_label = (ship) => {
     text = `${LOW_HEALTH_ICON} ${text}`
   }
 
-  if (ship.skull) {
-    text = `${SKULL_ICON} ${text}`
-  }
-  else if (ship.confused) {
+  if (ship.confused) {
     text = `${CLOWN_ICON} ${text}`
+  }
+
+  if (ship.burning) {
+    text = `${BURN_ICON} ${text}`
   }
 
   if (ship.boom_charging) {
     text = `${BOOM_ICON} ${text}`
+  }
+
+  if (ship.skull) {
+    text = `${SKULL_ICON} ${text}`
   }
 
   ship.label.text = text
