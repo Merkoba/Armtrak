@@ -8,15 +8,32 @@ App.activate_key_detection = () => {
     DOM.el(`#chat_input`).blur()
   })
 
-  let ignored_keys = [
-    `Shift`,
-    `ArrowUp`,
-    `ArrowDown`,
-    `ArrowLeft`,
-    `ArrowRight`,
-    `Enter`,
-    ` `,
-  ]
+  // Track IME / composition so we don't interfere with multi-stage input.
+  let composing = false
+  let input = DOM.el(`#chat_input`)
+
+  DOM.ev(input, `compositionstart`, () => {
+    composing = true
+  })
+
+  DOM.ev(input, `compositionend`, () => {
+    composing = false
+  })
+
+  // Helper to detect printable / typable keys (single char, no control modifiers)
+  App.is_typable_key = (e) => {
+    if (!e.key) {
+      return false
+    }
+
+    // Filter out control / meta / alt modified strokes
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      return false
+    }
+
+    // One visible character (length 1) OR space
+    return (e.key.length === 1)
+  }
 
   DOM.ev(document, `keydown`, (e) => {
     if (!App.started || e.ctrlKey || e.altKey || NeedContext.open ||
@@ -32,23 +49,30 @@ App.activate_key_detection = () => {
       }
     }
 
-    let input = DOM.el(`#chat_input`)
+  // Use existing input reference from above
     App.laser_fire_down = false
 
     let focused = input === document.activeElement
     let enabled = !focused
     App.unselect_text()
 
-    if ([`ArrowUp`, `ArrowDown`].includes(e.key)) {
-      if (focused) {
-        App.focus_canvas()
-        focused = false
-        enabled = true
-      }
-    }
+    // Allow caret navigation inside chat input with arrow keys; do not forcibly blur.
 
-    if (!ignored_keys.includes(e.key) && !focused) {
+    // If chat not focused and this is a printable key (and not composing), focus and inject it manually.
+    if (!focused && !composing && App.is_typable_key(e)) {
       input.focus()
+
+      // Some browsers won't deliver the character that triggered focus; inject it.
+      input.value += e.key
+      // Move caret to end explicitly.
+      try {
+        input.selectionStart = input.selectionEnd = input.value.length
+      }
+      catch (err) {}
+
+      // Prevent game handling of this first key so it doesn't trigger actions.
+      e.preventDefault()
+      return
     }
 
     if (e.key === `Tab`) {
@@ -97,6 +121,7 @@ App.activate_key_detection = () => {
       App.focus_canvas()
     }
     else if (e.key === ` `) {
+      // If chat focused, space should type a space naturally; only trigger game action when not focused.
       if (enabled) {
         App.start_laser_charge()
         App.laser_fire_down = true
