@@ -1,6 +1,6 @@
 const UPDATE_GAME_FPS = 30
-const UPDATE_STAGE_FPS = 33
 const STATS_PANEL_DELAY = 1 * App.SECOND
+const GAME_FPS = 60
 
 App.prepare_game = () => {
   App.create_stage()
@@ -25,12 +25,11 @@ App.on_join = (data) => {
   App.config.username = data.username
   App.save_config()
   App.show_intro()
-  App.do_game_update()
-  App.do_stats_update()
-  App.do_stage_update()
-  App.do_move_update()
   App.update_name()
   App.start_safe_zone_loop()
+
+  createjs.Ticker.framerate = GAME_FPS
+  createjs.Ticker.on(`tick`, App.handle_tick)
 
   setTimeout(() => {
     App.refresh_stage()
@@ -38,41 +37,22 @@ App.on_join = (data) => {
   }, 800)
 }
 
-App.do_game_update = () => {
-  if (!App.started) {
-    return
+App.handle_tick = (e) => {
+  if (!e.paused) {
+    if (!App.started) {
+      return
+    }
+
+    App.send_activity()
+    App.move_ships()
+    App.move_lasers()
+    App.update_stage()
+
+    // Update stats roughly every second
+    if ((createjs.Ticker.getTicks() % GAME_FPS) === 0) {
+      App.update_stats()
+    }
   }
-
-  App.send_activity()
-
-  setTimeout(() => {
-    App.do_game_update()
-  }, App.SECOND / UPDATE_GAME_FPS)
-}
-
-App.do_stats_update = () => {
-  App.update_stats()
-
-  setTimeout(() => {
-    App.do_stats_update()
-  }, STATS_PANEL_DELAY)
-}
-
-App.do_stage_update = () => {
-  App.update_stage()
-
-  setTimeout(() => {
-    App.do_stage_update()
-  }, App.SECOND / UPDATE_STAGE_FPS)
-}
-
-App.do_move_update = () => {
-  App.move_ships()
-  App.move_lasers()
-
-  setTimeout(() => {
-    App.do_move_update()
-  }, App.SECOND / App.vars.update_fps)
 }
 
 App.send_activity = () => {

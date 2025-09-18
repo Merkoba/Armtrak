@@ -1,25 +1,6 @@
 const STATS_DELAY = 2 * App.SECOND
 
 App.setup_stats = () => {
-  let frame_count = 0
-  let last_time = createjs.Ticker.getTime()
-
-  function handle_tick() {
-    frame_count += 1
-
-    let current_time = createjs.Ticker.getTime()
-    let time_elapsed = current_time - last_time
-
-    if (time_elapsed >= App.SECOND) {
-      App.fps = frame_count
-
-      frame_count = 0
-      last_time = current_time
-    }
-  }
-
-  createjs.Ticker.on(`tick`, handle_tick)
-  App.fps = 0
   let stats = DOM.el(`#ship_stats`)
 
   DOM.ev(stats, `mouseenter`, (e) => {
@@ -139,7 +120,7 @@ App.update_stats = () => {
     return
   }
 
-  let fps = App.padnum(parseInt(App.fps), 3)
+  let fps = App.padnum(parseInt(createjs.Ticker.getMeasuredFPS()), 3)
   let hit_rate = App.get_hit_rate(App.ship)
   let num_images = App.images.length
   let num_players = App.ships.length
