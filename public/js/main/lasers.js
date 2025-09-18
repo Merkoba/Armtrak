@@ -163,6 +163,9 @@ App.laser_sound = (data) => {
     else if (data.type === `skull`) {
       App.play_audio(`laser_skull`)
     }
+    else if (data.type === `confusion`) {
+      App.play_audio(`confusion`)
+    }
     else {
       App.play_audio(`laser`)
     }

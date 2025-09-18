@@ -85,4 +85,5 @@ App.on_warps_moved = (data) => {
 
 App.all_warps_destroyed = (data) => {
   App.chat_msg({icon: `📡`, msg: `${data.ship.username} destroyed ALL the warps!`})
+  App.play_audio(`announce`)
 }
