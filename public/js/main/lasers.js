@@ -299,6 +299,7 @@ App.pick_laser = () => {
 
       DOM.ev(el, `click`, () => {
         App.socket.emit(`pick_laser`, {laser: o[0]})
+        App.hide_laser_picker()
       })
 
       c.append(el)

@@ -40,5 +40,6 @@
     "zoom_step": 35,
     "reflection_chance": 66,
     "starseed": "1853854284",
-    "laser_picker_time": 12000
+    "laser_picker_time": 12000,
+    "laser_picker_chance": 1
 }
