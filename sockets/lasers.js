@@ -1,3 +1,4 @@
+const SECOND = 1000
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
 const LASER_MIN_DISTANCE = 8
@@ -6,10 +7,7 @@ const MID_LASER = 32
 const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
-const DURATION_1 = 2.2 * 1000
-const DURATION_2 = 10 * 1000
-const DURATION_3 = 1.25 * 1000
-const BERSERK_MS = 1 * 1000
+const BERSERK_MS = 1 * SECOND
 const TRIANGLE_SIDE_SCALE = 5
 const TRIANGLE_ROT_SPIN = 1080
 const TRIANGLE_EASE_MS = 320
@@ -122,13 +120,13 @@ module.exports = (io, App) => {
         damage: 10,
         width: MID_LASER,
         height: MID_LASER * 4,
-        duration: DURATION_1,
+        duration: 2.2 * SECOND,
       },
       triangle: {
         damage: 10,
         width: BIG_LASER * 1.5,
         height: BIG_LASER * 1.5,
-        duration: DURATION_3,
+        duration: 1.25 * SECOND,
       },
       spores: {
         lock: 500,
@@ -143,7 +141,7 @@ module.exports = (io, App) => {
         damage: 100,
         width: MID_LASER,
         height: MID_LASER,
-        duration: DURATION_2,
+        duration: 60 * SECOND,
       },
     }
 
