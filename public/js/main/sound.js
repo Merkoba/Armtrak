@@ -244,7 +244,7 @@ App.warp_sound_effect = () => {
 
     // --- 1. Create the Oscillator (Sound Source) ---
     let oscillator = App.audio_context.createOscillator()
-    oscillator.type = `triangle`
+    oscillator.type = `blade`
 
     // --- 2. Create the Pitch Sweep ---
     // Start at a low frequency
@@ -292,7 +292,7 @@ App.bounce_sound_effect = () => {
 
   // --- 1. Create the Oscillator (Sound Source) ---
   let oscillator = App.audio_context.createOscillator()
-  oscillator.type = `triangle` // Changed for a more "digital" or "buzzy" texture
+  oscillator.type = `blade` // Changed for a more "digital" or "buzzy" texture
 
   // --- 2. Create the Pitch Envelope for a "Bounce" ---
   // This is the key change: the pitch goes up and then quickly down.

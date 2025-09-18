@@ -8,10 +8,10 @@ const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const BERSERK_MS = 1 * SECOND
-const TRIANGLE_SIDE_SCALE = 5
-const TRIANGLE_ROT_SPIN = 1080
-const TRIANGLE_EASE_MS = 320
-const TRIANGLE_LEAP = 50
+const blade_SIDE_SCALE = 5
+const blade_ROT_SPIN = 1080
+const blade_EASE_MS = 320
+const blade_LEAP = 50
 const SPEED_1 = 4
 const SPEED_2 = 4
 
@@ -122,7 +122,7 @@ module.exports = (io, App) => {
         height: MID_LASER * 4,
         duration: 2.2 * SECOND,
       },
-      triangle: {
+      blade: {
         damage: 10,
         width: BIG_LASER * 1.5,
         height: BIG_LASER * 1.5,
@@ -222,11 +222,11 @@ module.exports = (io, App) => {
     }
 
     static() {
-      return [`flame`, `mine`, `triangle`].includes(this.type)
+      return [`flame`, `mine`, `blade`].includes(this.type)
     }
 
     burns() {
-      return [`flame`, `triangle`].includes(this.type)
+      return [`flame`, `blade`].includes(this.type)
     }
 
     on_hit(ship) {
@@ -324,37 +324,22 @@ module.exports = (io, App) => {
 
       if (this.static()) {
         if ((now - this.date) >= this.duration) {
-          if (this.type === `triangle`) {
-            // On end: small final push along original heading, then restore rotation and stop
+          if (this.type === `blade`) {
+            // On end: restore rotation and clear blade state
             let ship = this.ship
             if (ship && ship.visible) {
-              if (!ship.triangle_finalize_done) {
-                let orot = ship.triangle_origin_rot || ship.rotation
-                let r = App.to_radians(orot)
-                let fdx = Math.sin(r)
-                let fdy = -Math.cos(r)
-                let leap = ship.triangle_leap || TRIANGLE_LEAP || 20
-                ship.move([fdx * leap, fdy * leap])
-                ship.update_box()
+              ship.rotation = ship.blade_origin_rot || ship.rotation
 
-                ship.triangle_finalize_done = true
-              }
-
-              ship.rotation = ship.triangle_origin_rot || ship.rotation
-              ship.speed = 0
-              ship.calc_velocities()
-
-              // Clear triangle state
-              ship.triangle_until = 0
-              ship.triangle_last = 0
-              ship.triangle_radius = 0
-              ship.triangle_phase = 0
-              ship.triangle_omega = 0
-              ship.triangle_forward_speed = 0
-              ship.triangle_rot_spin = 0
-              ship.triangle_center_x = 0
-              ship.triangle_center_y = 0
-              // Keep origin coords intact; they’re harmless after finalize guard
+              // Clear blade state
+              ship.blade_until = 0
+              ship.blade_last = 0
+              ship.blade_rot_spin = 0
+              ship.blade_origin_x = 0
+              ship.blade_origin_y = 0
+              ship.blade_end_x = 0
+              ship.blade_end_y = 0
+              ship.blade_leap = 0
+              ship.blade_ease_ms = 0
             }
           }
 
@@ -364,57 +349,51 @@ module.exports = (io, App) => {
         if (this.type === `flame`) {
           this.reposition_flame()
         }
-        else if (this.type === `triangle`) {
+        else if (this.type === `blade`) {
           if (this.ship && this.ship.visible) {
             let ship = this.ship
-            // During triangle duration, ship auto-rotates and orbits around the original coords (fixed center)
-            if (!ship.triangle_until) {
-              ship.triangle_until = this.date + this.duration
-              ship.triangle_origin_rot = ship.rotation
-              // Store original position as orbit center
-              ship.triangle_origin_x = ship.x
-              ship.triangle_origin_y = ship.y
-              // Choose a comfortable radius and slower spin for smoother motion
-              let base_r = Math.max(28, Math.min(44, (ship.width || 24) * 1.6))
-              ship.triangle_radius = base_r
-              // Faster visual spin (deg/s)
-              ship.triangle_rot_spin = TRIANGLE_ROT_SPIN * 0.75
-              // Angular speed (rad/s) for the orbit path (slower than before)
-              ship.triangle_omega = 3.6
-              // Start phase so initial point is forward of center along original heading
-              let f0 = App.to_radians(ship.triangle_origin_rot)
-              ship.triangle_phase = f0
-              // Precompute end target: small leap forward along original heading
-              ship.triangle_leap = TRIANGLE_LEAP
-              ship.triangle_ease_ms = TRIANGLE_EASE_MS
+            // During blade duration, ship auto-rotates while leaping forward along original heading
+            if (!ship.blade_until) {
+              ship.blade_until = this.date + this.duration
+              ship.blade_origin_rot = ship.rotation
+              ship.blade_origin_x = ship.x
+              ship.blade_origin_y = ship.y
+
+              // Spin speed (deg/s)
+              ship.blade_rot_spin = blade_ROT_SPIN
+              ship.blade_ease_ms = blade_EASE_MS
+
+              // Precompute end target: leap forward along original heading
+              let f0 = App.to_radians(ship.blade_origin_rot)
               let fdx0 = Math.sin(f0)
               let fdy0 = -Math.cos(f0)
-              ship.triangle_end_x = ship.triangle_origin_x + fdx0 * ship.triangle_leap
-              ship.triangle_end_y = ship.triangle_origin_y + fdy0 * ship.triangle_leap
-              ship.triangle_last = now
-              ship.triangle_finalize_done = false
+              ship.blade_leap = blade_LEAP
+              ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
+              ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
+
+              ship.blade_last = now
             }
 
-            if (now <= ship.triangle_until) {
-              let dt = Math.min(60, now - (ship.triangle_last || now))
-              ship.triangle_last = now
+            if (now <= ship.blade_until) {
+              let dt = Math.min(60, now - (ship.blade_last || now))
+              ship.blade_last = now
               let dt_sec = dt / 1000
 
-              // Visual spin
-              let ms_left = ship.triangle_until - now
+              // Visual spin on axis, ease back to origin rotation near the end
+              let ms_left = ship.blade_until - now
               let easing = 0
-              if (ms_left <= (ship.triangle_ease_ms || TRIANGLE_EASE_MS)) {
-                let ease_ms = ship.triangle_ease_ms || TRIANGLE_EASE_MS
+              if (ms_left <= (ship.blade_ease_ms || blade_EASE_MS)) {
+                let ease_ms = ship.blade_ease_ms || blade_EASE_MS
                 let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
                 // cubic ease-out
                 easing = 1 - Math.pow(1 - t, 3)
               }
 
-              let spin_rate = ship.triangle_rot_spin * (1 - easing)
+              let spin_rate = ship.blade_rot_spin * (1 - easing)
               let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
               if (easing > 0) {
                 let a = spin_rot
-                let b = ship.triangle_origin_rot
+                let b = ship.blade_origin_rot
                 let diff = ((b - a + 540) % 360) - 180
                 ship.rotation = (a + diff * easing + 360) % 360
               }
@@ -422,20 +401,15 @@ module.exports = (io, App) => {
                 ship.rotation = spin_rot
               }
 
-              // Update orbit phase and position around the fixed original point
-              let omega_eff = ship.triangle_omega * (1 - easing)
-              ship.triangle_phase += omega_eff * dt_sec
-              let orbit_px = ship.triangle_origin_x + Math.cos(ship.triangle_phase) * ship.triangle_radius
-              let orbit_py = ship.triangle_origin_y + Math.sin(ship.triangle_phase) * ship.triangle_radius
-              let target_px = orbit_px
-              let target_py = orbit_py
-              if (easing > 0) {
-                // Lerp from orbit position to final end target as easing progresses
-                let ex = ship.triangle_end_x ?? orbit_px
-                let ey = ship.triangle_end_y ?? orbit_py
-                target_px = orbit_px + (ex - orbit_px) * easing
-                target_py = orbit_py + (ey - orbit_py) * easing
-              }
+              // Progress along the straight line from origin to end target
+              let total = this.duration || 1
+              let elapsed = Math.max(0, Math.min(total, now - this.date))
+              let p = total > 0 ? (elapsed / total) : 1
+              // Smooth ease-out for translation
+              let p_eased = 1 - Math.pow(1 - p, 3)
+
+              let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p_eased
+              let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p_eased
 
               let mx = target_px - ship.x
               let my = target_py - ship.y
@@ -444,8 +418,8 @@ module.exports = (io, App) => {
             }
             else {
               // clear flags once finished
-              ship.triangle_until = 0
-              ship.triangle_last = 0
+              ship.blade_until = 0
+              ship.blade_last = 0
             }
 
             let d_rad = App.to_radians(ship.rotation)
@@ -454,7 +428,7 @@ module.exports = (io, App) => {
             let s_x = -Math.sin(d_rad)
             let s_y = Math.cos(d_rad)
 
-            let side = ship.width * TRIANGLE_SIDE_SCALE
+            let side = ship.width * blade_SIDE_SCALE
             let height = side * Math.sqrt(3) / 2
             let top_dist = (2 / 3) * height
             let base_dist = (1 / 3) * height
@@ -473,21 +447,21 @@ module.exports = (io, App) => {
               return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
             }
 
-            if (!this.triangle_index) {
-              this.triangle_index = 1
+            if (!this.blade_index) {
+              this.blade_index = 1
             }
 
-            if (this.triangle_index === 1) {
+            if (this.blade_index === 1) {
               this.x = (x_top + x_bl) / 2
               this.y = (y_top + y_bl) / 2
               this.rotation = edge_rotation(x_bl - x_top, y_bl - y_top)
             }
-            else if (this.triangle_index === 2) {
+            else if (this.blade_index === 2) {
               this.x = (x_bl + x_br) / 2
               this.y = (y_bl + y_br) / 2
               this.rotation = edge_rotation(x_br - x_bl, y_br - y_bl)
             }
-            else if (this.triangle_index === 3) {
+            else if (this.blade_index === 3) {
               this.x = (x_br + x_top) / 2
               this.y = (y_br + y_top) / 2
               this.rotation = edge_rotation(x_top - x_br, y_top - y_br)
@@ -686,7 +660,7 @@ module.exports = (io, App) => {
           continue
         }
 
-        let has_static = ship.has_lasers() && [`flame`, `triangle`].includes(ship.laser_type)
+        let has_static = ship.has_lasers() && [`flame`, `blade`].includes(ship.laser_type)
 
         if (ship.charge_blocked || ship.charge_unloaded || has_static) {
           ship.laser_charge = 0
@@ -725,8 +699,8 @@ module.exports = (io, App) => {
 
     ship.last_fired = Date.now()
     let lock = lasers[0].laser_obj().lock
-    // For static triangle which moves the ship for its full duration, lock at least that long
-    if (lasers[0].type === `triangle`) {
+    // For static blade which moves the ship for its full duration, lock at least that long
+    if (lasers[0].type === `blade`) {
       lock = Math.max(lock || 0, lasers[0].duration || 0)
     }
 
@@ -1046,15 +1020,15 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
     }
-    else if (laser_type === `triangle`) {
-      // Build an equilateral triangle outline around the ship (static, follows ship each tick)
+    else if (laser_type === `blade`) {
+      // Build an equilateral blade outline around the ship (static, follows ship each tick)
       let d_rad = App.to_radians(ship.rotation)
       let f_x = Math.cos(d_rad)
       let f_y = Math.sin(d_rad)
       let s_x = -Math.sin(d_rad)
       let s_y = Math.cos(d_rad)
 
-      let side = ship.width * TRIANGLE_SIDE_SCALE
+      let side = ship.width * blade_SIDE_SCALE
       let height = side * Math.sqrt(3) / 2
       let top_dist = (2 / 3) * height
       let base_dist = (1 / 3) * height
@@ -1093,7 +1067,7 @@ module.exports = (io, App) => {
         e1_mx,
         e1_my,
       )
-      l1.triangle_index = 1
+      l1.blade_index = 1
       lasers.push(l1)
 
       let l2 = new App.Laser(
@@ -1104,7 +1078,7 @@ module.exports = (io, App) => {
         e2_mx,
         e2_my,
       )
-      l2.triangle_index = 2
+      l2.blade_index = 2
       lasers.push(l2)
 
       let l3 = new App.Laser(
@@ -1115,7 +1089,7 @@ module.exports = (io, App) => {
         e3_mx,
         e3_my,
       )
-      l3.triangle_index = 3
+      l3.blade_index = 3
       lasers.push(l3)
     }
     else if (laser_type === `spores`) {

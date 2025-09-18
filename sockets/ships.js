@@ -367,7 +367,7 @@ module.exports = (io, App) => {
     }
 
     shielded() {
-      return (this.laser_type === `triangle`) && this.has_lasers()
+      return (this.laser_type === `blade`) && this.has_lasers()
     }
 
     has_lasers() {
@@ -823,7 +823,7 @@ module.exports = (io, App) => {
               continue
             }
           }
-          else if ([`flame`, `triangle`].includes(thing.type)) {
+          else if ([`flame`, `blade`].includes(thing.type)) {
             continue
           }
           else if (thing.hits <= 0) {

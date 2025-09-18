@@ -109,7 +109,7 @@ class Laser {
     else if (this.type === `mine`) {
       this.color = `original`
     }
-    else if (this.type === `triangle`) {
+    else if (this.type === `blade`) {
       App.colorize(this, App.colors.gray)
       this.color = `gray`
     }
@@ -164,7 +164,7 @@ App.laser_sound = (data) => {
     else if (data.type === `flame`) {
       App.play_audio(`laser_flame`)
     }
-    else if (data.type === `triangle`) {
+    else if (data.type === `blade`) {
       App.play_audio(`laser_flame`)
     }
     else if (data.type === `skull`) {
@@ -192,7 +192,7 @@ App.remove_laser = (id) => {
 }
 
 App.on_laser_hit = (data) => {
-  if ([`flame`, `triangle`].includes(data.laser.type)) {
+  if ([`flame`, `blade`].includes(data.laser.type)) {
     return
   }
 
@@ -308,7 +308,7 @@ App.pick_laser = () => {
       [`confusion`, `Confusion`],
       [`flame`, `Flame`],
       [`mine`, `Mine`],
-      [`triangle`, `Triangle`],
+      [`blade`, `Blade`],
       [`spores`, `Spores`],
     ]
 
