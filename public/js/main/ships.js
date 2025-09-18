@@ -168,7 +168,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let uname = changed.includes(`username`)
   let skull = changed.includes(`skull`)
   let boost = changed.includes(`boost`)
-  let laser = changed.includes(`laser_type`)
+  let confused = changed.includes(`confused`)
   let afk = changed.includes(`afk`)
   let boosted = boost || changed.includes(`booster`)
 
@@ -208,7 +208,7 @@ App.copy_ship = (src, ship = App.ship) => {
     App.chat_msg({icon: `💀`, msg: `${ship.username} is dangerous!`})
   }
 
-  if (boom || uname || skull || laser) {
+  if (boom || uname || skull || confused) {
     App.update_label(ship)
   }
 
@@ -284,7 +284,7 @@ App.update_label = (ship) => {
   if (ship.skull) {
     text = `${SKULL_ICON} ${text}`
   }
-  else if (ship.laser_type === `confusion`) {
+  else if (ship.confused) {
     text = `${CLOWN_ICON} ${text}`
   }
 
