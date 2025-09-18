@@ -189,9 +189,11 @@ App.remove_laser = (id) => {
 }
 
 App.on_laser_hit = (data) => {
-  if (![`flame`, `triangle`].includes(data.laser.type)) {
-    App.remove_laser(data.laser.id)
+  if ([`flame`, `triangle`].includes(data.laser.type)) {
+    return
   }
+
+  App.remove_laser(data.laser.id)
 
   App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
     App.play_audio(`hit`)

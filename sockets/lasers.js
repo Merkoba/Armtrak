@@ -8,12 +8,13 @@ const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 2.2 * 1000
-const DURATION_2 = 5 * 1000
+const DURATION_2 = 10 * 1000
 const DURATION_3 = 1.25 * 1000
 const BERSERK_MS = 1 * 1000
 const TRIANGLE_SIDE_SCALE = 5
 const TRIANGLE_ROT_SPIN = 1080
-const TRIANGLE_DRIFT = 33
+const TRIANGLE_EASE_MS = 320
+const TRIANGLE_LEAP = 50
 const SPEED_1 = 4
 const SPEED_2 = 4
 
@@ -72,7 +73,7 @@ module.exports = (io, App) => {
       },
       big: {
         lock: 500,
-        damage: 25,
+        damage: 20,
         speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
         width: BIG_LASER,
@@ -320,15 +321,20 @@ module.exports = (io, App) => {
         if (this.static()) {
         if ((now - this.date) >= this.duration) {
           if (this.type === `triangle`) {
-            // On end: return to the original coords and rotation, then stop
+            // On end: small final push along original heading, then restore rotation and stop
             let ship = this.ship
             if (ship && ship.visible) {
-              let tx = ship.triangle_origin_x ?? ship.x
-              let ty = ship.triangle_origin_y ?? ship.y
-              let dx = tx - ship.x
-              let dy = ty - ship.y
-              ship.move([dx, dy])
-              ship.update_box()
+              if (!ship.triangle_finalize_done) {
+                let orot = ship.triangle_origin_rot || ship.rotation
+                let r = App.to_radians(orot)
+                let fdx = Math.sin(r)
+                let fdy = -Math.cos(r)
+                let leap = ship.triangle_leap || TRIANGLE_LEAP || 20
+                ship.move([fdx * leap, fdy * leap])
+                ship.update_box()
+
+                ship.triangle_finalize_done = true
+              }
 
               ship.rotation = (ship.triangle_origin_rot || ship.rotation)
               ship.speed = 0
@@ -344,9 +350,7 @@ module.exports = (io, App) => {
               ship.triangle_rot_spin = 0
               ship.triangle_center_x = 0
               ship.triangle_center_y = 0
-                // Prevent clearing origin coords to avoid corner teleport
-                // ship.triangle_origin_x = 0
-                // ship.triangle_origin_y = 0
+              // Keep origin coords intact; they’re harmless after finalize guard
             }
           }
 
@@ -376,6 +380,13 @@ module.exports = (io, App) => {
               // Start phase so initial point is forward of center along original heading
               let f0 = App.to_radians(ship.triangle_origin_rot)
               ship.triangle_phase = f0
+              // Precompute end target: small leap forward along original heading
+              ship.triangle_leap = TRIANGLE_LEAP
+              ship.triangle_ease_ms = TRIANGLE_EASE_MS
+              let fdx0 = Math.sin(f0)
+              let fdy0 = -Math.cos(f0)
+              ship.triangle_end_x = ship.triangle_origin_x + fdx0 * ship.triangle_leap
+              ship.triangle_end_y = ship.triangle_origin_y + fdy0 * ship.triangle_leap
               ship.triangle_last = now
                 ship.triangle_finalize_done = false
             }
@@ -386,14 +397,43 @@ module.exports = (io, App) => {
               let dt_sec = dt / 1000
 
               // Visual spin
-              ship.rotation = (ship.rotation + ship.triangle_rot_spin * dt_sec) % 360
+              let ms_left = ship.triangle_until - now
+              let easing = 0
+              if (ms_left <= (ship.triangle_ease_ms || TRIANGLE_EASE_MS)) {
+                let ease_ms = (ship.triangle_ease_ms || TRIANGLE_EASE_MS)
+                let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
+                // cubic ease-out
+                easing = 1 - Math.pow(1 - t, 3)
+              }
+
+              let spin_rate = ship.triangle_rot_spin * (1 - easing)
+              let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
+              if (easing > 0) {
+                let a = spin_rot
+                let b = ship.triangle_origin_rot
+                let diff = ((b - a + 540) % 360) - 180
+                ship.rotation = (a + diff * easing + 360) % 360
+              }
+              else {
+                ship.rotation = spin_rot
+              }
 
               // Update orbit phase and position around the fixed original point
-              ship.triangle_phase += ship.triangle_omega * dt_sec
-              let px = ship.triangle_origin_x + Math.cos(ship.triangle_phase) * ship.triangle_radius
-              let py = ship.triangle_origin_y + Math.sin(ship.triangle_phase) * ship.triangle_radius
-              let mx = px - ship.x
-              let my = py - ship.y
+              let omega_eff = ship.triangle_omega * (1 - easing)
+              ship.triangle_phase += omega_eff * dt_sec
+              let orbit_px = ship.triangle_origin_x + Math.cos(ship.triangle_phase) * ship.triangle_radius
+              let orbit_py = ship.triangle_origin_y + Math.sin(ship.triangle_phase) * ship.triangle_radius
+              let target_px = orbit_px
+              let target_py = orbit_py
+              if (easing > 0) {
+                // Lerp from orbit position to final end target as easing progresses
+                let ex = ship.triangle_end_x ?? orbit_px
+                let ey = ship.triangle_end_y ?? orbit_py
+                target_px = orbit_px + (ex - orbit_px) * easing
+                target_py = orbit_py + (ey - orbit_py) * easing
+              }
+              let mx = target_px - ship.x
+              let my = target_py - ship.y
               ship.move([mx, my])
               ship.update_box()
             }
