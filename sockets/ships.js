@@ -591,7 +591,7 @@ module.exports = (io, App) => {
     on_hit(laser) {
       if (this.visible) {
         this.health -= laser.get_dmg()
-        this.damage_date = now
+        this.damage_date = Date.now()
 
         if (this.health < 0) {
           this.health = 0
@@ -720,7 +720,7 @@ module.exports = (io, App) => {
       }
 
       if (ship.movetick()) {
-
+        continue
       }
 
       if (ship.up_arrow) {
