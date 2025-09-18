@@ -351,6 +351,7 @@ module.exports = (io, App) => {
               if (typeof ship.blade_prev_speed === `number`) {
                 ship.speed = ship.blade_prev_speed
               }
+
               ship.blade_prev_speed = null
               ship.calc_velocities()
             }
@@ -385,6 +386,7 @@ module.exports = (io, App) => {
                 if (typeof ship.blade_prev_speed === `number`) {
                   ship.speed = ship.blade_prev_speed
                 }
+
                 ship.blade_prev_speed = null
                 ship.calc_velocities()
               }
@@ -458,7 +460,7 @@ module.exports = (io, App) => {
               // Progress along the straight line from origin to end target
               let total = this.duration || 1
               let elapsed = Math.max(0, Math.min(total, now - this.date))
-              let p = total > 0 ? (elapsed / total) : 1
+              let p = total > 0 ? elapsed / total : 1
               // Linear movement - no easing to prevent deceleration
 
               let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
@@ -496,6 +498,7 @@ module.exports = (io, App) => {
                   ship.vy = blade_dy * 0.5
                   ship.speed = 0.5
                 }
+
                 ship.blade_prev_speed = null
               }
             }
