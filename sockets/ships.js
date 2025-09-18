@@ -984,7 +984,7 @@ module.exports = (io, App) => {
       return
     }
 
-    let sudoku = ((mode === `warp`) || (destroyer === destroyed_ship))
+    let sudoku = (mode === `warp`) || (destroyer === destroyed_ship)
 
     destroyed_ship.visible = false
     destroyed_ship.deaths += 1
