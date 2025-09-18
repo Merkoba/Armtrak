@@ -738,8 +738,9 @@ module.exports = (io, App) => {
         for (let n = 1; n <= 1000; n++) {
           this.coords(App.get_random_coords())
           this.check_safe_zone()
+          let warp = App.at_warp(this)
 
-          if (!this.in_safe_zone) {
+          if (!this.in_safe_zone && !warp) {
             break
           }
         }
