@@ -148,6 +148,8 @@ module.exports = (io, App) => {
     static num_types = Object.keys(Laser.types).length
 
     constructor(type, source, ship, rotation, x, y) {
+      let obj = App.get_laser(type)
+
       let width = obj.width
       let height = obj.height
 
@@ -157,7 +159,6 @@ module.exports = (io, App) => {
       }
 
       super()
-      let obj = App.get_laser(type)
       this.id = Laser.id
       this.type = type
       this.speed = obj.speed
