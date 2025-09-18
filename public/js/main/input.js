@@ -69,7 +69,7 @@ App.activate_key_detection = () => {
         input.selectionStart = input.selectionEnd = input.value.length
       }
       catch (err) {
-        //
+        // linter food
       }
 
       // Prevent game handling of this first key so it doesn't trigger actions.
