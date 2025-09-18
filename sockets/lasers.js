@@ -14,6 +14,7 @@ const BLADE_EASE_MS = 320
 const BLADE_LEAP = 160
 const SPEED_1 = 4
 const SPEED_2 = 4
+const RIPPLE_MIN_SEPARATION = 0.2
 
 module.exports = (io, App) => {
   class Laser extends App.Thing {
@@ -180,8 +181,8 @@ module.exports = (io, App) => {
       this.vy = 0
       this.changed = true
       this.ripple_counter = 0
-      this.ripple_amplitude = 0.9
-      this.ripple_cycle = 48
+      this.ripple_amplitude = 1.2
+      this.ripple_cycle = 33
       this.hits = 0
       this.slowdown = 0
       this.mode = 1
@@ -565,24 +566,29 @@ module.exports = (io, App) => {
             let perp_vy = (vx / speed) * this.ripple_amplitude
             let half_cycle = this.ripple_cycle / 2
 
+            // Add minimum separation offset to prevent lasers from getting too close
+            let min_separation = this.ripple_amplitude * RIPPLE_MIN_SEPARATION
+            let separation_offset_vx = (-vy / speed) * min_separation
+            let separation_offset_vy = (vx / speed) * min_separation
+
             if (this.mode === 1) {
               if (this.ripple_counter < half_cycle) {
-                final_vx = vx + perp_vx
-                final_vy = vy + perp_vy
+                final_vx = vx + perp_vx + separation_offset_vx
+                final_vy = vy + perp_vy + separation_offset_vy
               }
               else {
-                final_vx = vx - perp_vx
-                final_vy = vy - perp_vy
+                final_vx = vx - perp_vx + separation_offset_vx
+                final_vy = vy - perp_vy + separation_offset_vy
               }
             }
             else if (this.mode === 2) {
               if (this.ripple_counter < half_cycle) {
-                final_vx = vx - perp_vx
-                final_vy = vy - perp_vy
+                final_vx = vx - perp_vx - separation_offset_vx
+                final_vy = vy - perp_vy - separation_offset_vy
               }
               else {
-                final_vx = vx + perp_vx
-                final_vy = vy + perp_vy
+                final_vx = vx + perp_vx - separation_offset_vx
+                final_vy = vy + perp_vy - separation_offset_vy
               }
             }
           }
@@ -980,13 +986,16 @@ module.exports = (io, App) => {
       ))
     }
     else if (laser_type === `ripple`) {
+      // Spawn ripple lasers at the ship center so they start closed and
+      // expand outward. Keep the same modes and movetimes to preserve
+      // the ripple behavior.
       let laser = new App.Laser(
         laser_type,
         source,
         ship,
         ship.rotation,
-        x_2,
-        y_2,
+        x_1,
+        y_1,
       )
 
       lasers.push(laser)
@@ -996,8 +1005,8 @@ module.exports = (io, App) => {
         source,
         ship,
         ship.rotation,
-        x_3,
-        y_3,
+        x_1,
+        y_1,
       )
 
       laser.mode = 2
@@ -1008,8 +1017,8 @@ module.exports = (io, App) => {
         source,
         ship,
         ship.rotation,
-        x_2,
-        y_2,
+        x_1,
+        y_1,
       )
 
       laser.movetimes(6)
@@ -1020,8 +1029,8 @@ module.exports = (io, App) => {
         source,
         ship,
         ship.rotation,
-        x_3,
-        y_3,
+        x_1,
+        y_1,
       )
 
       laser.mode = 2
