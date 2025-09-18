@@ -113,5 +113,11 @@ module.exports = (io, App) => {
         App.pick_laser(socket, data)
       }
     })
+
+    socket.on(`self_destruct`, (data) => {
+      if (socket.ak_ship) {
+        socket.ak_ship.start_self_destruct()
+      }
+    })
   })
 }

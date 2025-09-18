@@ -56,7 +56,6 @@ module.exports = (io, App) => {
       this.shift_press = false
       this.boost_locked = false
       this.boost_lock_date = 0
-      this.boom_press = false
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
       this.max_speed = App.vars.min_max_speed
@@ -99,6 +98,7 @@ module.exports = (io, App) => {
       this.burning = false
       this.burning_date = 0
       this.last_burn_date = 0
+      this.about_to_explode = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -278,7 +278,6 @@ module.exports = (io, App) => {
       if (full) {
         this.charge_press = false
         this.shift_press = false
-        this.boom_press = false
       }
     }
 
@@ -720,6 +719,7 @@ module.exports = (io, App) => {
       this.boom_charging = false
       this.skull = false
       this.confused = false
+      this.about_to_explode = false
       this.stop_freeze()
       this.stop_big()
       this.reset_arrows(true)
@@ -754,8 +754,12 @@ module.exports = (io, App) => {
       }, RESPAWN_TIME)
     }
 
+    start_self_destruct() {
+      this.about_to_explode = true
+    }
+
     self_destruct() {
-      if (!this.visible) {
+      if (!this.visible || !this.about_to_explode) {
         return
       }
 
@@ -1080,7 +1084,7 @@ module.exports = (io, App) => {
           continue
         }
 
-        if (ship.boom_press) {
+        if (ship.about_to_explode) {
           if (ship.health <= App.vars.low_health) {
             ship.boom_charge += BOOM_INC
 
@@ -1117,7 +1121,6 @@ module.exports = (io, App) => {
     ship.right_arrow = data.right_arrow
     ship.charge_press = data.charge_press
     ship.shift_press = data.shift_press
-    ship.boom_press = data.boom_press
 
     if (ship.charge_blocked) {
       if (!ship.charge_press) {

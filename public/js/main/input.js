@@ -1,6 +1,6 @@
 const CHARGE_PRESS_DELAY = 225
 const LASER_CHARGE_DEB_DELAY = 200
-const BOOM_CHARGE_DEB_DELAY = 200
+const SELF_DESTRUCT_DELAY = 250
 const CURSOR_DELAY = 1.2 * App.SECOND
 
 App.activate_key_detection = () => {
@@ -84,8 +84,7 @@ App.activate_key_detection = () => {
 
     if (e.key === `Enter`) {
       if (enabled) {
-        App.boom_press = true
-        App.start_boom_charge()
+        App.start_self_destruct()
       }
       else {
         App.send_to_chat()
@@ -151,7 +150,6 @@ App.activate_key_detection = () => {
     }
 
     if (e.key === `Enter`) {
-      App.boom_press = false
       App.stop_boom_sound()
     }
     else if (e.key === `ArrowUp`) {
@@ -193,14 +191,14 @@ App.activate_key_detection = () => {
     App.play_audio(`charge`)
   }, LASER_CHARGE_DEB_DELAY)
 
-  App.boom_charge_debouncer = App.create_debouncer(() => {
+  App.self_destruct_debouncer = App.create_debouncer(() => {
     if (App.ship.health > App.vars.low_health) {
-      App.cancel_boom_charge()
+      App.cancel_self_destruct()
       return
     }
 
-    App.start_boom_sound()
-  }, BOOM_CHARGE_DEB_DELAY)
+    App.start_self_destruct()
+  }, SELF_DESTRUCT_DELAY)
 }
 
 App.start_laser_charge = () => {
@@ -228,25 +226,25 @@ App.cancel_laser_charge = () => {
   App.stop_charge_sound()
 }
 
-App.start_boom_charge = () => {
-  if (!App.boom_charge_debouncer) {
+App.start_self_destruct = () => {
+  if (!App.self_destruct_debouncer) {
     return
   }
 
   if (App.ship.in_safe_zone || !App.ship.visible) {
-    App.cancel_boom_charge()
+    App.cancel_self_destruct()
     return
   }
 
-  App.boom_charge_debouncer.call()
+  App.self_destruct_debouncer.call()
 }
 
-App.cancel_boom_charge = () => {
-  if (!App.boom_charge_debouncer) {
+App.cancel_self_destruct = () => {
+  if (!App.self_destruct_debouncer) {
     return
   }
 
-  App.boom_charge_debouncer.cancel()
+  App.self_destruct_debouncer.cancel()
 }
 
 App.setup_clicks = () => {
@@ -403,7 +401,6 @@ App.reset_arrows = () => {
   App.down_arrow = false
   App.charge_press = false
   App.shift_press = false
-  App.boom_press = false
   App.activity = true
 }
 

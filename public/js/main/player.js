@@ -130,3 +130,11 @@ App.check_afk_cmd = (msg) => {
 
   return false
 }
+
+App.start_self_destruct = () => {
+  App.socket.emit(`update`, {
+    type: `self_destruct`,
+  })
+
+  App.start_boom_sound()
+}
