@@ -32,7 +32,7 @@ App.activate_key_detection = () => {
     }
 
     // One visible character (length 1) OR space
-    return (e.key.length === 1)
+    return e.key.length === 1
   }
 
   DOM.ev(document, `keydown`, (e) => {
@@ -49,7 +49,7 @@ App.activate_key_detection = () => {
       }
     }
 
-  // Use existing input reference from above
+    // Use existing input reference from above
     App.laser_fire_down = false
 
     let focused = input === document.activeElement
@@ -68,7 +68,9 @@ App.activate_key_detection = () => {
       try {
         input.selectionStart = input.selectionEnd = input.value.length
       }
-      catch (err) {}
+      catch (err) {
+        // localghost
+      }
 
       // Prevent game handling of this first key so it doesn't trigger actions.
       e.preventDefault()
