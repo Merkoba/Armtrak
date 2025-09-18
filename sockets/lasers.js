@@ -244,6 +244,10 @@ module.exports = (io, App) => {
         this.hits += 1
       }
 
+      if (this.burns()) {
+        return false
+      }
+
       let can_reflect = (ship.boost || ship.shielded()) && !this.static() &&
       App.chance(App.vars.reflection_chance)
 
