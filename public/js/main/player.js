@@ -141,10 +141,6 @@ App.start_self_destruct = () => {
   }
 
   App.ship.about_to_explode = true
-
-  App.socket.emit(`update`, {
-    type: `self_destruct`,
-  })
-
+  App.socket.emit(`self_destruct`, {})
   App.start_boom_sound()
 }
