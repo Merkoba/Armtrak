@@ -9,6 +9,7 @@ const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 2.2 * 1000
 const DURATION_2 = 5 * 1000
+const BERSERK_MS = 1 * 1000
 const TRIANGLE_SIDE_SCALE = 5
 const SPEED_1 = 4
 const SPEED_2 = 4
@@ -126,6 +127,14 @@ module.exports = (io, App) => {
         height: BIG_LASER * 1.5,
         duration: DURATION_1,
       },
+      spore: {
+        lock: 500,
+        damage: 10,
+        speed: SPEED_2,
+        max_distance: MORE_DISTANCE,
+        width: BIG_LASER * 1.2,
+        height: BIG_LASER * 1.2,
+      },
       mine: {
         damage: 20,
         width: MID_LASER,
@@ -166,6 +175,11 @@ module.exports = (io, App) => {
       this.slowdown = 0
       this.mode = 1
       this.date = Date.now()
+  this.berserk_until = 0
+  this.spin_speed = 0
+  this.drift_vx = 0
+  this.drift_vy = 0
+  this.last_tick = this.date
       this.calc_velocities()
       this.update_box()
 
@@ -206,7 +220,8 @@ module.exports = (io, App) => {
     }
 
     static() {
-      return [`flame`, `mine`, `triangle`].includes(this.type)
+  // triangle is static again; spore is the chaotic moving shard
+  return [`flame`, `mine`, `triangle`].includes(this.type)
     }
 
     burns() {
@@ -310,6 +325,29 @@ module.exports = (io, App) => {
         else if (this.type === `triangle`) {
           if (this.ship && this.ship.visible) {
             let ship = this.ship
+            // During triangle duration, ship auto-rotates and moves forward a bit (berserk drive)
+            if (!ship.triangle_until) {
+              ship.triangle_until = this.date + this.duration
+              ship.triangle_spin = (App.chance(0.5) ? 1 : -1) * 360 // deg per second target
+              ship.triangle_speed = 4 // base forward speed
+              ship.triangle_last = now
+            }
+
+            if (now <= ship.triangle_until) {
+              let dt = Math.min(60, now - (ship.triangle_last || now))
+              ship.triangle_last = now
+              ship.rotation = (ship.rotation + (ship.triangle_spin * (dt / 1000))) % 360
+              let dir = App.to_radians(ship.rotation)
+              let mx = Math.cos(dir) * ship.triangle_speed
+              let my = Math.sin(dir) * ship.triangle_speed
+              ship.move([mx, my])
+              ship.update_box()
+            }
+            else {
+              // clear flags once finished
+              ship.triangle_until = 0
+              ship.triangle_last = 0
+            }
             let d_rad = App.to_radians(ship.rotation)
             let f_x = Math.cos(d_rad)
             let f_y = Math.sin(d_rad)
@@ -403,6 +441,47 @@ module.exports = (io, App) => {
 
           vx = final_vx
           vy = final_vy
+        }
+
+        // Apply chaotic movement for spore shards
+        if (this.type === `spore`) {
+          if (!this.berserk_until) {
+            // Initialize 1s berserk window with random spin and drift
+            this.berserk_until = this.date + BERSERK_MS
+            this.spin_speed = ((240 + Math.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
+            let drift_speed = 1.2 + Math.random() * (2.2 - 1.2) // additive drift per tick base
+            let drift_angle = Math.random() * 360
+            let dr = App.to_radians(drift_angle)
+            this.drift_vx = Math.sin(dr) * drift_speed
+            this.drift_vy = -Math.cos(dr) * drift_speed
+          }
+
+          // Autorotate around its point
+          let dt = Math.min(60, now - (this.last_tick || now)) // ms
+          this.last_tick = now
+          this.rotation = (this.rotation + (this.spin_speed * (dt / 1000))) % 360
+
+          // Random walk drift changes a bit each tick
+          let jitter = 0.35
+          this.drift_vx += (Math.random() * 2 - 1) * jitter
+          this.drift_vy += (Math.random() * 2 - 1) * jitter
+
+          // Slightly clamp drift magnitude
+          let dv = Math.hypot(this.drift_vx, this.drift_vy)
+          if (dv > 3.2) {
+            this.drift_vx *= 3.2 / dv
+            this.drift_vy *= 3.2 / dv
+          }
+
+          // Mix base velocity with drift
+          vx = vx + this.drift_vx
+          vy = vy + this.drift_vy
+
+          // After berserk window, gradually damp the drift
+          if (now > this.berserk_until) {
+            this.drift_vx *= 0.90
+            this.drift_vy *= 0.90
+          }
         }
 
         this.move([vx, vy])
@@ -546,6 +625,10 @@ module.exports = (io, App) => {
 
     ship.last_fired = Date.now()
     let lock = lasers[0].laser_obj().lock
+      // For static triangle which moves the ship for its full duration, lock at least that long
+      if (lasers[0].type === `triangle`) {
+        lock = Math.max(lock || 0, lasers[0].duration || 0)
+      }
     ship.laser_lock = ship.last_fired + lock
     App.lasers.push(lasers)
     App.move_lasers(lasers)
@@ -929,6 +1012,25 @@ module.exports = (io, App) => {
       )
       l3.triangle_index = 3
       lasers.push(l3)
+    }
+    else if (laser_type === `spore`) {
+      // Spawn three chaotic shards that autorotate and drift for ~1s
+      let base_rot = ship.rotation
+      let offsets = [-18, 0, 18]
+      for (let k = 0; k < 3; k++) {
+        let rot = base_rot + offsets[k]
+        let l = new App.Laser(
+          `spore`,
+          source,
+          ship,
+          rot,
+          x_1,
+          y_1,
+        )
+        // Seed slightly different initial progression so they separate visually
+        l.movetimes(k * 2)
+        lasers.push(l)
+      }
     }
 
     App.send_lasers(ship, lasers)

@@ -292,6 +292,7 @@ App.colors = {
   brown: [0.6, 0.4, 0.2],
   gray: [0.6, 0.6, 0.6],
   black: [0.2, 0.2, 0.2],
+  light_blue: [0.5, 0.7, 1],
 }
 
 App.colorize = (thing, rgb_color) => {
