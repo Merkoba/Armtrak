@@ -107,7 +107,7 @@ module.exports = (io, App) => {
         height: BIG_LASER,
       },
       confusion: {
-        lock: 400,
+        lock: 300,
         damage: 12,
         speed: SPEED_1,
         max_distance: NORMAL_DISTANCE,
