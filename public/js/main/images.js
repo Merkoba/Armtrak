@@ -184,15 +184,14 @@ App.clear_images = () => {
   App.refresh_stage()
 }
 
-App.image_is_visible = (image) => {
+App.image_is_visible = (image, cull_box) => {
   let a = image.box
-  let b = App.camera_box
 
   return !(
-    (a.x > (b.x + b.width)) ||
-    ((a.x + a.width) < b.x) ||
-    (a.y > (b.y + b.height)) ||
-    ((a.y + a.height) < b.y)
+    (a.x > (cull_box.x + cull_box.width)) ||
+    ((a.x + a.width) < cull_box.x) ||
+    (a.y > (cull_box.y + cull_box.height)) ||
+    ((a.y + a.height) < cull_box.y)
   )
 }
 
@@ -201,8 +200,17 @@ App.cull_images = () => {
     return
   }
 
+  let b = App.camera_box
+
+  let cull_box = {
+    width: b.width * 2,
+    height: b.height * 2,
+    x: b.x - (b.width / 2),
+    y: b.y - (b.height / 2),
+  }
+
   for (let image of App.images) {
-    image.visible = App.image_is_visible(image)
+    image.visible = App.image_is_visible(image, cull_box)
   }
 }
 
