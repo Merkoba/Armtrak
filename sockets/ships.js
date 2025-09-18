@@ -27,6 +27,7 @@ const RESPAWN_TIME = 5 * SECOND
 const BOOST_LOCK_TIME = 5 * SECOND
 const BURNING_TIME = 1 * SECOND
 const BURN_LOCK = 200
+const MINE_DELAY = 2 * SECOND
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -818,7 +819,7 @@ module.exports = (io, App) => {
       if (thing.ship && (thing.ship === ship)) {
         if (thing.source !== `zone`) {
           if ([`mine`].includes(thing.type)) {
-            if ((now - thing.date) < SECOND) {
+            if ((now - thing.date) < MINE_DELAY) {
               continue
             }
           }
