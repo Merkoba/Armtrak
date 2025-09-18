@@ -57,10 +57,10 @@ App.update_warps = () => {
     let sprite = App.warp_sprites[warp.number - 1]
 
     if (warp.active) {
-      sprite.gotoAndPlay(warp.active ? `cycle_normal` : `cycle_damaged`)
+      sprite.gotoAndPlay(`cycle_normal`)
     }
     else {
-      sprite.gotoAndStop(3)
+      sprite.gotoAndPlay(`cycle_damaged`)
     }
 
     let x = warp.x

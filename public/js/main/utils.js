@@ -296,7 +296,7 @@ App.colors = {
 }
 
 App.colorize = (thing, rgb_color) => {
-  let sprite = thing.image
+  let sprite = thing.image || thing
 
   // Simple check to avoid re-rendering if the exact same color object is passed
   if (sprite._rgb_color === rgb_color) {
