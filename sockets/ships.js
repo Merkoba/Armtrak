@@ -619,7 +619,7 @@ module.exports = (io, App) => {
           return
         }
 
-        this.bounce(warp)
+        App.destroyed(this, warp, `explosion`)
         return
       }
 
