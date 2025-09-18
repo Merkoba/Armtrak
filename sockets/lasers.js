@@ -8,6 +8,7 @@ const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const DURATION_1 = 2.2 * 1000
+const DURATION_2 = 5 * 1000
 const TRIANGLE_SIDE_SCALE = 2.6
 const SPEED_1 = 4
 const SPEED_2 = 4
@@ -129,7 +130,7 @@ module.exports = (io, App) => {
         damage: 20,
         width: MID_LASER,
         height: MID_LASER * 3,
-        duration: DURATION_1,
+        duration: DURATION_2,
       },
     }
 
@@ -217,7 +218,8 @@ module.exports = (io, App) => {
         this.hits += 1
       }
 
-      let can_reflect = ship.boost && !this.static() && App.chance(App.vars.reflection_chance)
+      let can_reflect = (ship.boost || ship.shielded()) && !this.static() &&
+      App.chance(App.vars.reflection_chance)
 
       if (can_reflect) {
         ship.reflect_laser(this)

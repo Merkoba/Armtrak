@@ -349,6 +349,20 @@ module.exports = (io, App) => {
       this.update_box()
     }
 
+    shielded() {
+      return (laser.type === `triangle`) && this.has_lasers()
+    }
+
+    has_lasers() {
+      for (let laser of App.lasers) {
+        if (laser.ship === this) {
+          return true
+        }
+      }
+
+      return false
+    }
+
     go_afk() {
       this.afk = true
       this.visible = false
