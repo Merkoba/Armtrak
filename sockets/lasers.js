@@ -251,6 +251,7 @@ module.exports = (io, App) => {
             return false // Don't explode and don't get removed
           }
         }
+
         this.explode()
       }
       else {
