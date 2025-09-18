@@ -35,6 +35,9 @@ App.activate_key_detection = () => {
     return e.key.length === 1
   }
 
+  // Track Enter key hold state
+  let enter_hold_timeout = null
+
   DOM.ev(document, `keydown`, (e) => {
     if (!App.started || e.ctrlKey || e.altKey || NeedContext.open ||
       App.any_modal_open() || (e.key === `Control`)) {
@@ -84,7 +87,10 @@ App.activate_key_detection = () => {
 
     if (e.key === `Enter`) {
       if (enabled) {
-        App.start_self_destruct()
+        // Start tracking Enter hold for self-destruct
+        enter_hold_timeout = setTimeout(() => {
+          App.start_self_destruct()
+        }, SELF_DESTRUCT_DELAY)
       }
       else {
         App.send_to_chat()
@@ -150,7 +156,11 @@ App.activate_key_detection = () => {
     }
 
     if (e.key === `Enter`) {
-      App.stop_boom_sound()
+      // Cancel Enter hold timeout if released early
+      if (enter_hold_timeout) {
+        clearTimeout(enter_hold_timeout)
+        enter_hold_timeout = null
+      }
     }
     else if (e.key === `ArrowUp`) {
       App.up_arrow = false
@@ -190,15 +200,6 @@ App.activate_key_detection = () => {
     App.activity = true
     App.play_audio(`charge`)
   }, LASER_CHARGE_DEB_DELAY)
-
-  App.self_destruct_debouncer = App.create_debouncer(() => {
-    if (App.ship.health > App.vars.low_health) {
-      App.cancel_self_destruct()
-      return
-    }
-
-    App.start_self_destruct()
-  }, SELF_DESTRUCT_DELAY)
 }
 
 App.start_laser_charge = () => {
@@ -224,27 +225,6 @@ App.cancel_laser_charge = () => {
   App.charge_press_date = 0
   App.charge_press = false
   App.stop_charge_sound()
-}
-
-App.start_self_destruct = () => {
-  if (!App.self_destruct_debouncer) {
-    return
-  }
-
-  if (App.ship.in_safe_zone || !App.ship.visible) {
-    App.cancel_self_destruct()
-    return
-  }
-
-  App.self_destruct_debouncer.call()
-}
-
-App.cancel_self_destruct = () => {
-  if (!App.self_destruct_debouncer) {
-    return
-  }
-
-  App.self_destruct_debouncer.cancel()
 }
 
 App.setup_clicks = () => {

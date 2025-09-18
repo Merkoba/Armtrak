@@ -755,7 +755,9 @@ module.exports = (io, App) => {
     }
 
     start_self_destruct() {
-      this.about_to_explode = true
+      if (this.health <= App.vars.low_health) {
+        this.about_to_explode = true
+      }
     }
 
     self_destruct() {
@@ -993,13 +995,24 @@ module.exports = (io, App) => {
       destroyer_ship.skull = true
     }
 
-    io.sockets.emit(`update`, {
-      type: `destroyed`,
-      date: Date.now(),
-      destroyer_ship: destroyer_ship.to_obj(),
-      destroyed_ship: destroyed_ship.to_obj(),
-      mode,
-    })
+    if (mode === `warp`) {
+      io.sockets.emit(`update`, {
+        type: `destroyed`,
+        date: Date.now(),
+        destroyer_warp: destroyer_ship,
+        destroyed_ship: destroyed_ship.to_obj(),
+        mode,
+      })
+    }
+    else {
+      io.sockets.emit(`update`, {
+        type: `destroyed`,
+        date: Date.now(),
+        destroyer_ship: destroyer_ship.to_obj(),
+        destroyed_ship: destroyed_ship.to_obj(),
+        mode,
+      })
+    }
 
     if (!sudoku) {
       let num
@@ -1085,15 +1098,13 @@ module.exports = (io, App) => {
         }
 
         if (ship.about_to_explode) {
-          if (ship.health <= App.vars.low_health) {
-            ship.boom_charge += BOOM_INC
+          ship.boom_charge += BOOM_INC
 
-            if (ship.boom_charge >= App.vars.boom_charge) {
-              ship.self_destruct()
-            }
-            else if (ship.boom_charge >= App.vars.boom_charging) {
-              ship.boom_charging = true
-            }
+          if (ship.boom_charge >= App.vars.boom_charge) {
+            ship.self_destruct()
+          }
+          else if (ship.boom_charge >= App.vars.boom_charging) {
+            ship.boom_charging = true
           }
         }
         else if (ship.boom_charge > 0) {

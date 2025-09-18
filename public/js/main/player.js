@@ -132,6 +132,16 @@ App.check_afk_cmd = (msg) => {
 }
 
 App.start_self_destruct = () => {
+  if (App.ship.health > App.vars.low_health) {
+    return
+  }
+
+  if (App.ship.about_to_explode) {
+    return
+  }
+
+  App.ship.about_to_explode = true
+
   App.socket.emit(`update`, {
     type: `self_destruct`,
   })
