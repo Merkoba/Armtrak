@@ -126,7 +126,7 @@ module.exports = (io, App) => {
         duration: DURATION_1,
       },
       mine: {
-        damage: 12,
+        damage: 20,
         width: MID_LASER,
         height: MID_LASER * 3,
         duration: DURATION_1,
@@ -246,7 +246,7 @@ module.exports = (io, App) => {
           laser: this.to_obj(),
         })
 
-        if (this.static()) {
+        if (this.burns()) {
           return false
         }
       }
