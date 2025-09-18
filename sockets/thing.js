@@ -4,11 +4,12 @@ const HITBOX_NUM = 6
 module.exports = (io, App) => {
   class Thing {
     to_obj() {
-      let exclude = [`box`, `last_change`, `ship`]
+      let exclude = [`box`, `last_change`, `ship`, `burner`]
       let obj = {}
 
       for (let key in this) {
-        if (Object.prototype.hasOwnProperty.call(this, key) && !exclude.includes(key)) {
+        if (Object.prototype.hasOwnProperty.call(this, key) &&
+        typeof this[key] !== `function` && !exclude.includes(key)) {
           obj[key] = this[key]
         }
       }

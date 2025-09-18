@@ -313,13 +313,12 @@ module.exports = (io, App) => {
     }
 
     burn(laser) {
-      this.burning = true
-
-      this.burner = {
-        ship: laser.ship,
-        damage: laser.damage,
+      if (laser.ship === this) {
+        return
       }
 
+      this.burning = true
+      this.burner = laser
       this.burning_date = Date.now()
     }
 
