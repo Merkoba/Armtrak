@@ -34,6 +34,10 @@ class Laser {
       this.image = new createjs.Sprite(App.big_sheet)
       this.image.gotoAndStop(0)
     }
+    else if ([`mine`].includes(data.type)) {
+      this.image = new createjs.Sprite(App.mine_sheet)
+      this.image.gotoAndStop(0)
+    }
     else {
       this.image = new createjs.Sprite(App.laser_sheet)
       this.image.gotoAndStop(0)
@@ -103,8 +107,7 @@ class Laser {
       this.color = `original`
     }
     else if (this.type === `mine`) {
-      App.colorize(this, App.colors.orange)
-      this.color = `orange`
+      this.color = `original`
     }
     else if (this.type === `triangle`) {
       App.colorize(this, App.colors.gray)

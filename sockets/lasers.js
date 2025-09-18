@@ -1,6 +1,5 @@
 const LASER_CHARGE_THR = 50
 const LASER_STEP = 1
-const LASER_BOMB_ATTACK = 100
 const LASER_MIN_DISTANCE = 8
 const SMALL_LASER = 28
 const MID_LASER = 32
@@ -89,7 +88,7 @@ module.exports = (io, App) => {
       },
       bomb: {
         lock: 600,
-        damage: 12,
+        damage: 100,
         speed: SPEED_1,
         max_distance: 80,
         width: BIG_LASER,
@@ -140,9 +139,10 @@ module.exports = (io, App) => {
         height: BIG_LASER * 1.2,
       },
       mine: {
-        damage: 20,
+        lock: 600,
+        damage: 100,
         width: MID_LASER,
-        height: MID_LASER * 3,
+        height: MID_LASER,
         duration: DURATION_2,
       },
     }
@@ -224,7 +224,6 @@ module.exports = (io, App) => {
     }
 
     static() {
-      // triangle is static again; spore is the chaotic moving shard
       return [`flame`, `mine`, `triangle`].includes(this.type)
     }
 
@@ -245,7 +244,7 @@ module.exports = (io, App) => {
         return false
       }
 
-      if (this.type === `bomb`) {
+      if ([`bomb`, `mine`].includes(this.type)) {
         this.explode()
       }
       else {
@@ -279,7 +278,7 @@ module.exports = (io, App) => {
       let ships = this.get_nearby_ships(App.vars.boom_distance)
 
       for (let ship of ships) {
-        ship.health -= LASER_BOMB_ATTACK
+        ship.health -= this.get_dmg()
 
         if (ship.health <= 0) {
           App.destroyed(ship, this.ship, `explosion`)

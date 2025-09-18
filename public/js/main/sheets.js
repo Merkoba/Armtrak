@@ -63,6 +63,19 @@ App.setup_sheets = async () => {
       },
     },
     {
+      key: `mine_sheet`,
+      options: {
+        images: [`/img/mines/sheet.png`],
+        frames: {
+          width: App.vars.mine_width,
+          height: App.vars.mine_height,
+          regX: App.vars.mine_width / 2,
+          regY: App.vars.mine_height / 2,
+          count: 1,
+        },
+      },
+    },
+    {
       key: `warp_sheet`,
       options: {
         images: [`/img/warps/sheet.png`],

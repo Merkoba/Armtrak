@@ -817,7 +817,14 @@ module.exports = (io, App) => {
     for (let ship of App.ships) {
       if (thing.ship && (thing.ship === ship)) {
         if (thing.source !== `zone`) {
-          if ([`flame`, `triangle`].includes(thing.type)) {
+          console.log(thing.type, thing.date)
+          if ([`mine`].includes(thing.type)) {
+            console.log((now - thing.date) < App.SECOND)
+            if ((now - thing.date) < App.SECOND) {
+              continue
+            }
+          }
+          else if ([`flame`, `triangle`].includes(thing.type)) {
             continue
           }
           else if (thing.hits <= 0) {
