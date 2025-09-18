@@ -525,6 +525,10 @@ module.exports = (io, App) => {
       this.calc_velocities()
     }
 
+    blading() {
+      return this.blade_controls_locked
+    }
+
     movetick() {
       let now = Date.now()
       this.check_burning()
@@ -752,9 +756,17 @@ module.exports = (io, App) => {
       }
 
       if (ship.up_arrow) {
+        if (ship.blading()) {
+          return
+        }
+
         ship.increase_speed()
       }
       else {
+        if (ship.blading()) {
+          return
+        }
+
         ship.decrease_speed()
       }
 
@@ -762,6 +774,10 @@ module.exports = (io, App) => {
         // Rest in this line of code
       }
       else if (ship.left_arrow) {
+        if (ship.blading()) {
+          return
+        }
+
         if (ship.confused) {
           ship.turn_right()
         }
@@ -770,6 +786,10 @@ module.exports = (io, App) => {
         }
       }
       else if (ship.right_arrow) {
+        if (ship.blading()) {
+          return
+        }
+
         if (ship.confused) {
           ship.turn_left()
         }

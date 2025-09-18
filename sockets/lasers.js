@@ -8,10 +8,10 @@ const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const BERSERK_MS = 1 * SECOND
-const blade_SIDE_SCALE = 5
-const blade_ROT_SPIN = 1080
-const blade_EASE_MS = 320
-const blade_LEAP = 50
+const BLADE_SIDE_SCALE = 4.4
+const BLADE_ROT_SPIN = 1080
+const BLADE_EASE_MS = 320
+const BLADE_LEAP = 50
 const SPEED_1 = 4
 const SPEED_2 = 4
 
@@ -319,6 +319,34 @@ module.exports = (io, App) => {
       let now = Date.now()
 
       if (![`charge`, `mine`].includes(this.type) && (this.type !== this.ship.laser_type)) {
+        // If a blade is being culled early (e.g., player switched laser type), make sure to unlock controls
+        if (this.type === `blade`) {
+          let ship = this.ship
+          if (ship && ship.visible) {
+            // restore orientation to origin if set
+            ship.rotation = ship.blade_origin_rot || ship.rotation
+
+            ship.blade_until = 0
+            ship.blade_last = 0
+            ship.BLADE_rot_spin = 0
+            ship.blade_origin_x = 0
+            ship.blade_origin_y = 0
+            ship.blade_end_x = 0
+            ship.blade_end_y = 0
+            ship.BLADE_leap = 0
+            ship.BLADE_ease_ms = 0
+
+            if (ship.blade_controls_locked) {
+              ship.blade_controls_locked = false
+              if (typeof ship.blade_prev_speed === `number`) {
+                ship.speed = ship.blade_prev_speed
+              }
+              ship.blade_prev_speed = null
+              ship.calc_velocities()
+            }
+          }
+        }
+
         return App.remove_laser(i, ii)
       }
 
@@ -333,13 +361,23 @@ module.exports = (io, App) => {
               // Clear blade state
               ship.blade_until = 0
               ship.blade_last = 0
-              ship.blade_rot_spin = 0
+              ship.BLADE_rot_spin = 0
               ship.blade_origin_x = 0
               ship.blade_origin_y = 0
               ship.blade_end_x = 0
               ship.blade_end_y = 0
-              ship.blade_leap = 0
-              ship.blade_ease_ms = 0
+              ship.BLADE_leap = 0
+              ship.BLADE_ease_ms = 0
+
+              // Unlock controls and restore speed exactly once across the trio
+              if (ship.blade_controls_locked) {
+                ship.blade_controls_locked = false
+                if (typeof ship.blade_prev_speed === `number`) {
+                  ship.speed = ship.blade_prev_speed
+                }
+                ship.blade_prev_speed = null
+                ship.calc_velocities()
+              }
             }
           }
 
@@ -360,18 +398,24 @@ module.exports = (io, App) => {
               ship.blade_origin_y = ship.y
 
               // Spin speed (deg/s)
-              ship.blade_rot_spin = blade_ROT_SPIN
-              ship.blade_ease_ms = blade_EASE_MS
+              ship.BLADE_rot_spin = BLADE_ROT_SPIN
+              ship.BLADE_ease_ms = BLADE_EASE_MS
 
               // Precompute end target: leap forward along original heading
               let f0 = App.to_radians(ship.blade_origin_rot)
               let fdx0 = Math.sin(f0)
               let fdy0 = -Math.cos(f0)
-              ship.blade_leap = blade_LEAP
-              ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
-              ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
+              ship.BLADE_leap = BLADE_LEAP
+              ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.BLADE_leap
+              ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.BLADE_leap
 
               ship.blade_last = now
+
+              // Lock player arrow controls during blade and zero normal speed
+              ship.blade_controls_locked = true
+              ship.blade_prev_speed = ship.speed
+              ship.speed = 0
+              ship.calc_velocities()
             }
 
             if (now <= ship.blade_until) {
@@ -382,14 +426,14 @@ module.exports = (io, App) => {
               // Visual spin on axis, ease back to origin rotation near the end
               let ms_left = ship.blade_until - now
               let easing = 0
-              if (ms_left <= (ship.blade_ease_ms || blade_EASE_MS)) {
-                let ease_ms = ship.blade_ease_ms || blade_EASE_MS
+              if (ms_left <= (ship.BLADE_ease_ms || BLADE_EASE_MS)) {
+                let ease_ms = ship.BLADE_ease_ms || BLADE_EASE_MS
                 let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
                 // cubic ease-out
                 easing = 1 - Math.pow(1 - t, 3)
               }
 
-              let spin_rate = ship.blade_rot_spin * (1 - easing)
+              let spin_rate = ship.BLADE_rot_spin * (1 - easing)
               let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
               if (easing > 0) {
                 let a = spin_rot
@@ -417,9 +461,18 @@ module.exports = (io, App) => {
               ship.update_box()
             }
             else {
-              // clear flags once finished
+              // clear flags once finished and unlock controls
               ship.blade_until = 0
               ship.blade_last = 0
+
+              if (ship.blade_controls_locked) {
+                ship.blade_controls_locked = false
+                if (typeof ship.blade_prev_speed === `number`) {
+                  ship.speed = ship.blade_prev_speed
+                }
+                ship.blade_prev_speed = null
+                ship.calc_velocities()
+              }
             }
 
             let d_rad = App.to_radians(ship.rotation)
@@ -428,7 +481,7 @@ module.exports = (io, App) => {
             let s_x = -Math.sin(d_rad)
             let s_y = Math.cos(d_rad)
 
-            let side = ship.width * blade_SIDE_SCALE
+            let side = ship.width * BLADE_SIDE_SCALE
             let height = side * Math.sqrt(3) / 2
             let top_dist = (2 / 3) * height
             let base_dist = (1 / 3) * height
@@ -1028,7 +1081,7 @@ module.exports = (io, App) => {
       let s_x = -Math.sin(d_rad)
       let s_y = Math.cos(d_rad)
 
-      let side = ship.width * blade_SIDE_SCALE
+      let side = ship.width * BLADE_SIDE_SCALE
       let height = side * Math.sqrt(3) / 2
       let top_dist = (2 / 3) * height
       let base_dist = (1 / 3) * height
