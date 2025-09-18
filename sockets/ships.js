@@ -28,6 +28,7 @@ const BOOST_LOCK_TIME = 5 * SECOND
 const BURNING_TIME = 1 * SECOND
 const BURN_LOCK = 200
 const MINE_DELAY = 2 * SECOND
+const BURN_AVOID_CHANCE = 80
 
 module.exports = (io, App) => {
   class Ship extends App.Thing {
@@ -316,6 +317,14 @@ module.exports = (io, App) => {
     burn(laser) {
       if (laser.ship === this) {
         return
+      }
+
+      if (this.boost) {
+        let n = App.random_int(1, 100)
+
+        if (n <= BURN_AVOID_CHANCE) {
+          return
+        }
       }
 
       this.burning = true
