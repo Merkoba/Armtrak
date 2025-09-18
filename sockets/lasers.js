@@ -11,7 +11,7 @@ const BERSERK_MS = 1 * SECOND
 const BLADE_SIDE_SCALE = 4.4
 const BLADE_ROT_SPIN = 1080
 const BLADE_EASE_MS = 320
-const BLADE_LEAP = 50
+const BLADE_LEAP = 160
 const SPEED_1 = 4
 const SPEED_2 = 4
 
@@ -449,11 +449,10 @@ module.exports = (io, App) => {
               let total = this.duration || 1
               let elapsed = Math.max(0, Math.min(total, now - this.date))
               let p = total > 0 ? (elapsed / total) : 1
-              // Smooth ease-out for translation
-              let p_eased = 1 - Math.pow(1 - p, 3)
+              // Linear movement - no easing to prevent deceleration
 
-              let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p_eased
-              let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p_eased
+              let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
+              let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
 
               let mx = target_px - ship.x
               let my = target_py - ship.y
@@ -467,11 +466,27 @@ module.exports = (io, App) => {
 
               if (ship.blade_controls_locked) {
                 ship.blade_controls_locked = false
+
+                // Calculate momentum from blade movement direction to create natural transition
+                let f0 = App.to_radians(ship.blade_origin_rot)
+                let blade_dx = Math.sin(f0)
+                let blade_dy = -Math.cos(f0)
+
+                // Restore the speed and immediately apply it in the blade direction
+                // This prevents any pause by maintaining the movement
                 if (typeof ship.blade_prev_speed === `number`) {
                   ship.speed = ship.blade_prev_speed
+                  // Apply the speed directly as velocity in the blade direction
+                  ship.vx = blade_dx * ship.speed
+                  ship.vy = blade_dy * ship.speed
+                }
+                else {
+                  // Fallback: continue with some momentum even if no previous speed
+                  ship.vx = blade_dx * 0.5
+                  ship.vy = blade_dy * 0.5
+                  ship.speed = 0.5
                 }
                 ship.blade_prev_speed = null
-                ship.calc_velocities()
               }
             }
 
