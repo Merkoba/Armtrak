@@ -399,6 +399,10 @@ module.exports = (io, App) => {
     }
 
     upgrade(include_laser = true) {
+      if (this.invisible) {
+        return
+      }
+
       let nums = []
 
       if (include_laser && !this.skull) {
