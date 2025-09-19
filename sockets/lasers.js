@@ -368,33 +368,33 @@ module.exports = (io, App) => {
       if (this.static()) {
         if ((now - this.date) >= this.duration) {
           if (this.type === `blade`) {
-            // On end: restore rotation and clear blade state
-            let ship = this.ship
-            if (ship && ship.visible) {
-              ship.rotation = ship.blade_origin_rot || ship.rotation
+              // Only the first (master) blade laser performs cleanup to avoid triple execution
+              if (this.blade_index === 1) {
+                let ship = this.ship
+                if (ship && ship.visible) {
+                  ship.rotation = ship.blade_origin_rot || ship.rotation
 
-              // Clear blade state
-              ship.blade_until = 0
-              ship.blade_last = 0
-              ship.BLADE_rot_spin = 0
-              ship.blade_origin_x = 0
-              ship.blade_origin_y = 0
-              ship.blade_end_x = 0
-              ship.blade_end_y = 0
-              ship.BLADE_leap = 0
-              ship.BLADE_ease_ms = 0
+                  ship.blade_until = 0
+                  ship.blade_last = 0
+                  ship.BLADE_rot_spin = 0
+                  ship.blade_origin_x = 0
+                  ship.blade_origin_y = 0
+                  ship.blade_end_x = 0
+                  ship.blade_end_y = 0
+                  ship.BLADE_leap = 0
+                  ship.BLADE_ease_ms = 0
 
-              // Unlock controls and restore speed exactly once across the trio
-              if (ship.blade_controls_locked) {
-                ship.blade_controls_locked = false
-                if (typeof ship.blade_prev_speed === `number`) {
-                  ship.speed = ship.blade_prev_speed
+                  if (ship.blade_controls_locked) {
+                    ship.blade_controls_locked = false
+                    if (typeof ship.blade_prev_speed === `number`) {
+                      ship.speed = ship.blade_prev_speed
+                    }
+
+                    ship.blade_prev_speed = null
+                    ship.calc_velocities()
+                  }
                 }
-
-                ship.blade_prev_speed = null
-                ship.calc_velocities()
               }
-            }
           }
 
           return App.remove_laser(i, ii)
@@ -406,104 +406,93 @@ module.exports = (io, App) => {
         else if (this.type === `blade`) {
           if (this.ship && this.ship.visible) {
             let ship = this.ship
-            // During blade duration, ship auto-rotates while leaping forward along original heading
-            if (!ship.blade_until) {
-              ship.blade_until = this.date + this.duration
-              ship.blade_origin_rot = ship.rotation
-              ship.blade_origin_x = ship.x
-              ship.blade_origin_y = ship.y
+            let is_master = this.blade_index === 1
+            // Only one (master) blade laser performs movement / rotation updates each tick.
+            if (is_master) {
+              // During blade duration, ship auto-rotates while leaping forward along original heading
+              if (!ship.blade_until) {
+                ship.blade_until = this.date + this.duration
+                ship.blade_origin_rot = ship.rotation
+                ship.blade_origin_x = ship.x
+                ship.blade_origin_y = ship.y
 
-              // Spin speed (deg/s)
-              ship.BLADE_rot_spin = BLADE_ROT_SPIN
-              ship.BLADE_ease_ms = BLADE_EASE_MS
+                ship.BLADE_rot_spin = BLADE_ROT_SPIN
+                ship.BLADE_ease_ms = BLADE_EASE_MS
 
-              // Precompute end target: leap forward along original heading
-              let f0 = App.to_radians(ship.blade_origin_rot)
-              let fdx0 = Math.sin(f0)
-              let fdy0 = -Math.cos(f0)
-              ship.BLADE_leap = BLADE_LEAP
-              ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.BLADE_leap
-              ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.BLADE_leap
-
-              ship.blade_last = now
-
-              // Lock player arrow controls during blade and zero normal speed
-              ship.blade_controls_locked = true
-              ship.blade_prev_speed = ship.speed
-              ship.speed = 0
-              ship.calc_velocities()
-            }
-
-            if (now <= ship.blade_until) {
-              let dt = Math.min(60, now - (ship.blade_last || now))
-              ship.blade_last = now
-              let dt_sec = dt / 1000
-
-              // Visual spin on axis, ease back to origin rotation near the end
-              let ms_left = ship.blade_until - now
-              let easing = 0
-              if (ms_left <= (ship.BLADE_ease_ms || BLADE_EASE_MS)) {
-                let ease_ms = ship.BLADE_ease_ms || BLADE_EASE_MS
-                let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
-                // cubic ease-out
-                easing = 1 - Math.pow(1 - t, 3)
-              }
-
-              let spin_rate = ship.BLADE_rot_spin * (1 - easing)
-              let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
-              if (easing > 0) {
-                let a = spin_rot
-                let b = ship.blade_origin_rot
-                let diff = ((b - a + 540) % 360) - 180
-                ship.rotation = (a + diff * easing + 360) % 360
-              }
-              else {
-                ship.rotation = spin_rot
-              }
-
-              // Progress along the straight line from origin to end target
-              let total = this.duration || 1
-              let elapsed = Math.max(0, Math.min(total, now - this.date))
-              let p = total > 0 ? elapsed / total : 1
-              // Linear movement - no easing to prevent deceleration
-
-              let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
-              let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
-
-              let mx = target_px - ship.x
-              let my = target_py - ship.y
-              ship.move([mx, my])
-              ship.update_box()
-            }
-            else {
-              // clear flags once finished and unlock controls
-              ship.blade_until = 0
-              ship.blade_last = 0
-
-              if (ship.blade_controls_locked) {
-                ship.blade_controls_locked = false
-
-                // Calculate momentum from blade movement direction to create natural transition
                 let f0 = App.to_radians(ship.blade_origin_rot)
-                let blade_dx = Math.sin(f0)
-                let blade_dy = -Math.cos(f0)
+                let fdx0 = Math.sin(f0)
+                let fdy0 = -Math.cos(f0)
+                ship.BLADE_leap = BLADE_LEAP
+                ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.BLADE_leap
+                ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.BLADE_leap
 
-                // Restore the speed and immediately apply it in the blade direction
-                // This prevents any pause by maintaining the movement
-                if (typeof ship.blade_prev_speed === `number`) {
-                  ship.speed = ship.blade_prev_speed
-                  // Apply the speed directly as velocity in the blade direction
-                  ship.vx = blade_dx * ship.speed
-                  ship.vy = blade_dy * ship.speed
+                ship.blade_last = now
+
+                ship.blade_controls_locked = true
+                ship.blade_prev_speed = ship.speed
+                ship.speed = 0
+                ship.calc_velocities()
+              }
+
+              if (now <= ship.blade_until) {
+                let dt = Math.min(60, now - (ship.blade_last || now))
+                ship.blade_last = now
+                let dt_sec = dt / 1000
+
+                let ms_left = ship.blade_until - now
+                let easing = 0
+                if (ms_left <= (ship.BLADE_ease_ms || BLADE_EASE_MS)) {
+                  let ease_ms = ship.BLADE_ease_ms || BLADE_EASE_MS
+                  let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
+                  easing = 1 - Math.pow(1 - t, 3)
+                }
+
+                let spin_rate = ship.BLADE_rot_spin * (1 - easing)
+                let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
+                if (easing > 0) {
+                  let a = spin_rot
+                  let b = ship.blade_origin_rot
+                  let diff = ((b - a + 540) % 360) - 180
+                  ship.rotation = (a + diff * easing + 360) % 360
                 }
                 else {
-                  // Fallback: continue with some momentum even if no previous speed
-                  ship.vx = blade_dx * 0.5
-                  ship.vy = blade_dy * 0.5
-                  ship.speed = 0.5
+                  ship.rotation = spin_rot
                 }
 
-                ship.blade_prev_speed = null
+                let total = this.duration || 1
+                let elapsed = Math.max(0, Math.min(total, now - this.date))
+                let p = total > 0 ? elapsed / total : 1
+                let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
+                let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
+                let mx = target_px - ship.x
+                let my = target_py - ship.y
+                ship.move([mx, my])
+                ship.update_box()
+              }
+              else {
+                ship.blade_until = 0
+                ship.blade_last = 0
+
+                if (ship.blade_controls_locked) {
+                  ship.blade_controls_locked = false
+
+                  let f0 = App.to_radians(ship.blade_origin_rot)
+                  let blade_dx = Math.sin(f0)
+                  let blade_dy = -Math.cos(f0)
+
+                  if (typeof ship.blade_prev_speed === `number`) {
+                    ship.speed = ship.blade_prev_speed
+                    ship.vx = blade_dx * ship.speed
+                    ship.vy = blade_dy * ship.speed
+                  }
+                  else {
+                    ship.vx = blade_dx * 0.5
+                    ship.vy = blade_dy * 0.5
+                    ship.speed = 0.5
+                  }
+
+                  ship.blade_prev_speed = null
+                }
               }
             }
 

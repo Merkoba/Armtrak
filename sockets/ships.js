@@ -848,14 +848,15 @@ module.exports = (io, App) => {
 
       if (ship.up_arrow) {
         if (ship.blading()) {
-          return
+          // Skip only this ship while blading; don't abort processing of other ships
+          continue
         }
 
         ship.increase_speed()
       }
       else {
         if (ship.blading()) {
-          return
+          continue
         }
 
         ship.decrease_speed()
@@ -866,7 +867,7 @@ module.exports = (io, App) => {
       }
       else if (ship.left_arrow) {
         if (ship.blading()) {
-          return
+          continue
         }
 
         if (ship.confused) {
@@ -878,7 +879,7 @@ module.exports = (io, App) => {
       }
       else if (ship.right_arrow) {
         if (ship.blading()) {
-          return
+          continue
         }
 
         if (ship.confused) {
