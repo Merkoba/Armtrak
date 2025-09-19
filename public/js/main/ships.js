@@ -22,6 +22,13 @@ class Ship {
     this.image = null
     this.upgrades = 0
     this.updated = false
+
+    // interpolation / latency compensation fields
+    this.snap_prev = null
+    this.snap_next = null
+    this.snap_buffer_ms = 110
+    this.last_server_time = 0
+    this.correction = null
   }
 
   update_size() {
@@ -158,9 +165,20 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (ship.container) {
-    ship.container.x = src.x
-    ship.container.y = src.y
+    // always keep visibility in sync
     ship.container.visible = src.visible
+
+    // for the local player's ship keep direct authoritative position (prediction layer can adjust later)
+    if (ship === App.ship) {
+      ship.container.x = src.x
+      ship.container.y = src.y
+    }
+    else {
+      // queue snapshot for interpolation instead of snapping position
+      if (typeof src.x === `number` && typeof src.y === `number`) {
+        App.ingest_ship_snapshot(ship, {x: src.x, y: src.y, rotation: src.rotation, server_time_ms: src.server_time_ms, vx: src.vx, vy: src.vy})
+      }
+    }
   }
 
   let upgraded = changed.includes(`upgrades`) || changed.includes(`health`)
@@ -237,6 +255,92 @@ App.get_ship_by_id = (id) => {
   }
 }
 
+// ingest a position snapshot for interpolation
+App.ingest_ship_snapshot = (ship, data) => {
+  let now = performance.now()
+  let server_t = data.server_time_ms || now
+
+  if (!ship.snap_next) {
+    ship.snap_prev = {
+      x: data.x,
+      y: data.y,
+      rotation: data.rotation,
+      t: server_t - (1000 / App.vars.game_fps),
+    }
+    ship.snap_next = {
+      x: data.x,
+      y: data.y,
+      rotation: data.rotation,
+      t: server_t,
+    }
+  }
+  else {
+    ship.snap_prev = ship.snap_next
+    ship.snap_next = {
+      x: data.x,
+      y: data.y,
+      rotation: data.rotation,
+      t: server_t,
+    }
+  }
+
+  ship.last_server_time = server_t
+  if (typeof data.vx === `number`) {
+    ship.vx = data.vx
+  }
+  if (typeof data.vy === `number`) {
+    ship.vy = data.vy
+  }
+}
+
+// interpolate remote ships between snapshots, with limited extrapolation when late
+App.interpolate_ship = (ship, now) => {
+  if (!ship.snap_prev || !ship.snap_next) {
+    return
+  }
+
+  let buffer = ship.snap_buffer_ms
+  // we intentionally render a bit in the past to smooth jitter
+  let render_t = now - buffer
+
+  let p = ship.snap_prev
+  let n = ship.snap_next
+
+  // ensure ordering
+  if (n.t < p.t) {
+    return
+  }
+
+  // if we are before previous snapshot, just hold
+  if (render_t <= p.t) {
+    ship.container.x = p.x
+    ship.container.y = p.y
+    return
+  }
+
+  let span = n.t - p.t
+  if (span <= 0) {
+    return
+  }
+
+  let alpha = (render_t - p.t) / span
+
+  if (alpha <= 1) {
+    ship.container.x = p.x + (n.x - p.x) * alpha
+    ship.container.y = p.y + (n.y - p.y) * alpha
+  }
+  else {
+    // extrapolate a short distance using velocity if present
+    let late_alpha = alpha - 1
+    let max_late_ms = 250
+    let late_ms = Math.min((render_t - n.t), max_late_ms)
+    let vx = ship.vx || (n.x - p.x) / span
+    let vy = ship.vy || (n.y - p.y) / span
+    ship.container.x = n.x + vx * late_ms
+    ship.container.y = n.y + vy * late_ms
+  }
+}
+
 App.update_model = (ship) => {
   console.info(`Updating model: ${ship.model}`)
   ship.image.gotoAndStop(ship.model - 1)
@@ -263,19 +367,41 @@ App.move_ships = (delta) => {
     return
   }
 
+  // break up very large hitches to avoid tunneling
+  let max_step = 33 // ~30fps slices
+  let remaining = delta
+  while (remaining > 0) {
+    let step = remaining > max_step ? max_step : remaining
+    App._move_ships_inner(step)
+    remaining -= step
+  }
+}
+
+App._move_ships_inner = (delta) => {
   let move_factor = delta / (1000 / App.vars.game_fps)
+  let now = performance.now()
 
   for (let ship of App.ships) {
     if (!ship.visible) {
       continue
     }
 
-    if (App.ship_moving(ship)) {
-      ship.container.x += ship.vx * move_factor
-      ship.container.y += ship.vy * move_factor
-
-      if (App.my_thing(ship)) {
-        App.update_camera()
+    if (ship === App.ship) {
+      // local ship keeps simple velocity integration (prediction hook point)
+      if (App.ship_moving(ship)) {
+        ship.container.x += ship.vx * move_factor
+        ship.container.y += ship.vy * move_factor
+      }
+      App.update_camera()
+    }
+    else {
+      if (ship.snap_prev && ship.snap_next) {
+        App.interpolate_ship(ship, now)
+      }
+      else if (App.ship_moving(ship)) {
+        // fallback until first two snapshots arrive
+        ship.container.x += ship.vx * move_factor
+        ship.container.y += ship.vy * move_factor
       }
     }
   }
