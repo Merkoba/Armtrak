@@ -8,7 +8,7 @@ module.exports = (io, App) => {
         let ship = socket.ak_ship
 
         if (!ship) {
-          return
+          continue
         }
 
         if (ship && (ship.username === username)) {
