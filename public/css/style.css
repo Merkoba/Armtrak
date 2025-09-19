@@ -206,6 +206,7 @@ body, html {
 .chat_counter {
 	display: inline;
 	color: #b4eab4;
+	margin-left: 0.5rem;
 }
 
 a.chat:link, a.chat:visited, a.chat:hover {
