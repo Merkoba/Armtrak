@@ -19,12 +19,19 @@ module.exports = (io, App) => {
     }
   })
 
-  // Load all other files
+  // Most files
   fs.readdirSync(sockets_dir).forEach(file => {
     if ((file !== `main.js`) && file.endsWith(`.js`) && !priority.includes(file)) {
       require(path.join(sockets_dir, file))(io, App)
     }
   })
+
+  // Shared util file
+  let utils_path = path.join(__dirname, `../public/js/main/shared.js`)
+
+  if (fs.existsSync(utils_path)) {
+    require(utils_path)(io, App)
+  }
 
   App.init = () => {
     App.read_file(`images`, `json`, [])

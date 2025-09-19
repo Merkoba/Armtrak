@@ -1,3 +1,4 @@
+const tps = (t) => 1000 / t
 const UPDATE_GAME_FPS = 30
 const STATS_PANEL_DELAY = 1 * App.SECOND
 
@@ -10,6 +11,11 @@ App.prepare_game = () => {
 }
 
 App.on_join = (data) => {
+  if (App.joined) {
+    return
+  }
+
+  App.joined = true
   App.started = true
   App.youtube = data.youtube
   App.warps = data.warps
@@ -25,6 +31,7 @@ App.on_join = (data) => {
   App.save_config()
   App.show_intro()
   App.update_name()
+  App.start_game_loop()
   App.start_safe_zone_loop()
 
   createjs.Ticker.framerate = App.vars.game_fps
@@ -43,8 +50,6 @@ App.handle_tick = (e) => {
     }
 
     App.send_activity()
-    App.move_ships()
-    App.move_lasers()
     App.update_stage()
 
     // Update stats roughly every second
@@ -214,4 +219,20 @@ App.show_credits = () => {
 App.stopper = () => {
   App.stop_stuff()
   App.reset_arrows()
+}
+
+App.start_game_loop = () => {
+  let delay = tps(App.vars.simulation_delay)
+
+  let game_loop = () => {
+    App.update_simulation()
+    setTimeout(game_loop, delay)
+  }
+
+  game_loop()
+}
+
+App.update_simulation = () => {
+  App.move_ships()
+  App.move_lasers()
 }

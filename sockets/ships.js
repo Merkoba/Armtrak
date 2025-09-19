@@ -17,8 +17,6 @@ const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
 const BOOM_INC = 0.5
 const BOOM_ATTACK = 200
-const ROTATION_STEP = 2.8
-const ROTATION_STEP_MOVING = 3.3
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
 const MAX_MAX_SPEED = 1.8
@@ -126,19 +124,6 @@ module.exports = (io, App) => {
       }
 
       return new Proxy(this, handler)
-    }
-
-    to_obj(full = false) {
-      let obj = super.to_obj()
-
-      if (full) {
-        obj.increase_speed = this.increase_speed.toString()
-        obj.decrease_speed = this.decrease_speed.toString()
-        obj.turn_left = this.turn_left.toString()
-        obj.turn_right = this.turn_right.toString()
-      }
-
-      return obj
     }
 
     update_model() {
@@ -529,30 +514,24 @@ module.exports = (io, App) => {
       this.on_upgrade(`speed`)
     }
 
-    turn_left() {
-      if (this.speed) {
-        this.rotation -= ROTATION_STEP_MOVING
-      }
-      else {
-        this.rotation -= ROTATION_STEP
-      }
-
-      this.calc_velocities()
+    on_left_arrow() {
+      App.on_left_arrow(this)
     }
 
-    turn_right() {
-      if (this.speed) {
-        this.rotation += ROTATION_STEP_MOVING
-      }
-      else {
-        this.rotation += ROTATION_STEP
-      }
+    on_right_arrow() {
+      App.on_right_arrow(this)
+    }
 
-      this.calc_velocities()
+    turn_left(calc = true) {
+      App.turn_left(this, calc)
+    }
+
+    turn_right(calc = true) {
+      App.turn_right(this, calc)
     }
 
     blading() {
-      return this.blade_controls_locked
+      App.blading(this)
     }
 
     cancel_blade() {
@@ -879,28 +858,10 @@ module.exports = (io, App) => {
         // Rest in this line of code
       }
       else if (ship.left_arrow) {
-        if (ship.blading()) {
-          continue
-        }
-
-        if (ship.confused) {
-          ship.turn_right()
-        }
-        else {
-          ship.turn_left()
-        }
+        ship.on_left_arrow()
       }
       else if (ship.right_arrow) {
-        if (ship.blading()) {
-          continue
-        }
-
-        if (ship.confused) {
-          ship.turn_left()
-        }
-        else {
-          ship.turn_right()
-        }
+        ship.on_right_arrow()
       }
     }
   }

@@ -3,8 +3,8 @@
     "company": "Merkoba",
     "year": "2015",
     "version": "15.3",
-    "bg_height": 2600,
-    "bg_width": 2600,
+    "bg_height": 3000,
+    "bg_width": 3000,
     "ship_width": 24,
     "ship_height": 24,
     "laser_width": 24,
@@ -40,9 +40,13 @@
     "zoom_step": 35,
     "reflection_chance": 66,
     "starseed": "1853854284",
+    "num_stars": 3000,
     "laser_picker_time": 12000,
     "laser_picker_chance": 25,
     "mine_width": 24,
     "mine_height": 24,
-    "game_fps": 60
+    "game_fps": 60,
+    "simulation_delay": 60,
+    "rotation_step_moving": 3.3,
+    "rotation_step": 2.8
 }

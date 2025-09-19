@@ -31,9 +31,7 @@ module.exports = (io, App) => {
     }
 
     calc_velocities() {
-      let velocities = App.get_vector_velocities(this)
-      this.vx = velocities[0]
-      this.vy = velocities[1]
+      App.calc_velocities(this)
     }
 
     moving() {
@@ -69,15 +67,7 @@ module.exports = (io, App) => {
     }
 
     full_speed() {
-      if (!this.speed) {
-        return 0
-      }
-
-      if (this.slowdown) {
-        return (this.speed * this.slowdown) + this.boost
-      }
-
-      return this.speed + this.boost
+      App.full_speed(this)
     }
 
     get_nearby_ships(threshold) {

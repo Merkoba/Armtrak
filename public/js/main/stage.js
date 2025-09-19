@@ -3,7 +3,6 @@ const DRAG_LOCK = App.SECOND
 App.create_stage = () => {
   App.resize_stage()
   App.stage = new createjs.Stage(`canvas`)
-  let stars = 3000
   let star_field = new createjs.Shape()
   let star_small_radius_min = 1
   let star_small_radius_var = 2
@@ -33,7 +32,7 @@ App.create_stage = () => {
 
   App.seed_rng(App.vars.starseed)
 
-  for (let i = 0; i < stars; i++) {
+  for (let i = 0; i < App.vars.num_stars; i++) {
     let radius
     radius = star_small_radius_min + (App.randnum() * star_small_radius_var)
     let color, color_type = Math.round(App.randnum() * 2)

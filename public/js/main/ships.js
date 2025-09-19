@@ -11,6 +11,8 @@ const DISTANCE_THRESHOLD = 0.1
 class Ship {
   constructor(data) {
     this.id = data.id
+    this.x = data.x
+    this.y = data.y
     this.username = data.username
     this.speed = data.speed
     this.max_health = data.max_health
@@ -18,15 +20,13 @@ class Ship {
     this.max_speed = data.max_speed
     this.laser_type = data.laser_type
     this.model = data.model
+    this.kills = data.kills
     this.width = App.vars.ship_width
     this.height = App.vars.ship_height
-    this.kills = data.kills
     this.container = null
     this.image = null
     this.upgrades = 0
     this.updated = false
-    this.x = data.x
-    this.y = data.y
   }
 
   update_size() {
@@ -156,7 +156,18 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
-  let changed = App.copy_obj(src, ship, [])
+  let keys = Object.keys(src)
+  let fns = []
+
+  for (let key of keys) {
+    if (typeof src[key] === `string`) {
+      if (src[key].includes(`{`)) {
+        fns.push(key)
+      }
+    }
+  }
+
+  let changed = App.copy_obj(src, ship, [...fns])
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -265,6 +276,13 @@ App.move_ships = () => {
   for (let ship of App.ships) {
     if (!ship.visible) {
       continue
+    }
+
+    if (ship.left_arrow) {
+      App.on_left_arrow(ship)
+    }
+    else if (ship.right_arrow) {
+      App.on_right_arrow(ship)
     }
 
     let dx = ship.x - ship.container.x

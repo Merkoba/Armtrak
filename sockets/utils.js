@@ -127,10 +127,6 @@ module.exports = (io, App) => {
     return Math.floor(Math.random() * (args.max - args.min + 1) + args.min)
   }
 
-  App.to_radians = (degrees) => {
-    return degrees * (Math.PI / 180)
-  }
-
   App.get_socket_by_username = (username) => {
     for (let [id, socket] of io.sockets.sockets) {
       let ship = socket.ak_ship

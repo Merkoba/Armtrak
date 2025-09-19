@@ -1,6 +1,5 @@
 const SECOND = 1000
 const tps = (t) => 1000 / t
-const SIMULATION_DELAY = tps(60)
 const REGEN_DELAY = tps(1)
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
@@ -24,10 +23,11 @@ module.exports = (io, App) => {
 
   App.start_game_loop = () => {
     let network_delay = tps(App.vars.update_fps)
+    let simulation_delay = tps(App.vars.simulation_delay)
 
     let game_loop = () => {
       App.update_simulation()
-      setTimeout(game_loop, SIMULATION_DELAY)
+      setTimeout(game_loop, simulation_delay)
     }
 
     let network_loop = () => {
@@ -169,79 +169,6 @@ module.exports = (io, App) => {
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
-  }
-
-  App.get_vector_velocities = (thing) => {
-    let speed = thing.full_speed()
-    let direction = App.get_direction(thing)
-    let angle
-    let x, y
-
-    if (direction === 0) {
-      x = 0
-      y = -speed
-      return [x, y]
-    }
-
-    if (direction === 90) {
-      x = speed
-      y = 0
-      return [x, y]
-    }
-
-    if (direction === 180) {
-      x = 0
-      y = speed
-      return [x, y]
-    }
-
-    if (direction === 270) {
-      x = -speed
-      y = 0
-      return [x, y]
-    }
-
-    if ((direction > 0) && (direction < 90)) {
-      angle = App.to_radians(90 - direction)
-      x = Math.cos(angle) * speed
-      y = - Math.sin(angle) * speed
-      return [x, y]
-    }
-
-    if ((direction > 90) && (direction < 180)) {
-      angle = App.to_radians(direction - 90)
-      x = Math.cos(angle) * speed
-      y = Math.sin(angle) * speed
-      return [x, y]
-    }
-
-    if ((direction > 180) && (direction < 270)) {
-      angle = App.to_radians(270 - direction)
-      x = - Math.cos(angle) * speed
-      y = Math.sin(angle) * speed
-      return [x, y]
-    }
-
-    if ((direction > 270) && (direction < 360)) {
-      angle = App.to_radians(direction - 270)
-      x = - Math.cos(angle) * speed
-      y = - Math.sin(angle) * speed
-      return [x, y]
-    }
-  }
-
-  App.get_direction = (thing) => {
-    let direction = ((thing.rotation / 360) % 1) * 360
-
-    if (direction < 0) {
-      direction = 360 - Math.abs(direction)
-    }
-
-    if (direction >= 360) {
-      direction = 0
-    }
-
-    return direction
   }
 
   App.get_random_model = (model) => {
