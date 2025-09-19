@@ -271,17 +271,11 @@ App.laser_moving = (laser) => {
   return (Math.abs(laser.vx) >= MIN_VEL_LASER) && (Math.abs(laser.vy) >= MIN_VEL_LASER)
 }
 
-App.move_lasers = (delta) => {
-  if (!delta) {
-    return
-  }
-
-  let move_factor = delta / (1000 / App.vars.game_fps)
-
+App.move_lasers = () => {
   for (let laser of App.lasers) {
     if (App.laser_moving(laser)) {
-      laser.image.x += laser.vx * move_factor
-      laser.image.y += laser.vy * move_factor
+      laser.image.x += laser.vx
+      laser.image.y += laser.vy
     }
   }
 }
