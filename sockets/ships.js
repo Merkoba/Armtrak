@@ -4,8 +4,6 @@ const BASE_HEALTH = 100
 const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 25
 const INVUL_TIME = 5 * SECOND
-const SPEED_STEP = 0.05
-const SPEED_STEP_REDUCE = 0.038
 const SLOWDOWN = 0.6
 const SLOW_TIME = 5 * SECOND
 const CONFUSE_TIME = 5 * SECOND
@@ -228,43 +226,11 @@ module.exports = (io, App) => {
     }
 
     increase_speed() {
-      if (this.speed < this.max_speed) {
-        this.speed += this.max_speed * SPEED_STEP
-        this.calc_velocities()
-      }
+      App.increase_speed(this)
     }
 
     decrease_speed() {
-      let reverse = this.down_arrow
-      let og_speed = this.speed
-      let speed = og_speed
-
-      if (reverse) {
-        speed -= this.max_speed * SPEED_STEP_REDUCE
-
-        if (speed < -this.max_speed) {
-          speed = -this.max_speed
-        }
-      }
-      else if (speed < 0) {
-        speed += SPEED_STEP_REDUCE
-
-        if (speed > 0) {
-          speed = 0
-        }
-      }
-      else {
-        speed -= SPEED_STEP_REDUCE
-
-        if (speed < 0) {
-          speed = 0
-        }
-      }
-
-      if (speed !== og_speed) {
-        this.speed = speed
-        this.calc_velocities()
-      }
+      App.decrease_speed(this)
     }
 
     reset_arrows(full = false) {
@@ -838,21 +804,7 @@ module.exports = (io, App) => {
         continue
       }
 
-      if (ship.up_arrow) {
-        if (ship.blading()) {
-          // Skip only this ship while blading; don't abort processing of other ships
-          continue
-        }
-
-        ship.increase_speed()
-      }
-      else {
-        if (ship.blading()) {
-          continue
-        }
-
-        ship.decrease_speed()
-      }
+      App.ship_accel(ship)
 
       if (ship.left_arrow && ship.right_arrow) {
         // Rest in this line of code

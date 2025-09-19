@@ -1,3 +1,6 @@
+const SPEED_STEP = 0.05
+const SPEED_STEP_REDUCE = 0.038
+
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
     init_app_functions(App)
@@ -306,5 +309,64 @@ function init_app_functions(App) {
         args[key] = def[key]
       }
     }
+  }
+
+  App.increase_speed = (ship) => {
+    if (ship.speed < ship.max_speed) {
+      ship.speed += ship.max_speed * SPEED_STEP
+      App.calc_velocities(ship)
+    }
+  }
+
+  App.decrease_speed = (ship) => {
+    let reverse = ship.down_arrow
+    let og_speed = ship.speed
+    let speed = og_speed
+
+    if (reverse) {
+      speed -= ship.max_speed * SPEED_STEP_REDUCE
+
+      if (speed < -ship.max_speed) {
+        speed = -ship.max_speed
+      }
+    }
+    else if (speed < 0) {
+      speed += SPEED_STEP_REDUCE
+
+      if (speed > 0) {
+        speed = 0
+      }
+    }
+    else {
+      speed -= SPEED_STEP_REDUCE
+
+      if (speed < 0) {
+        speed = 0
+      }
+    }
+
+    if (speed !== og_speed) {
+      ship.speed = speed
+      App.calc_velocities(ship)
+    }
+  }
+
+  App.ship_accel = (ship) => {
+    if (ship.up_arrow) {
+      if (App.blading(ship)) {
+        return true
+      }
+
+      App.increase_speed(ship)
+    }
+    else {
+      if (App.blading(ship)) {
+        return true
+      }
+
+      App.decrease_speed(ship)
+    }
+
+    return false
   }
 }

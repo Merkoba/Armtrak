@@ -278,6 +278,8 @@ App.move_ships = () => {
       continue
     }
 
+    App.ship_accel(ship)
+
     if (ship.left_arrow) {
       App.on_left_arrow(ship)
     }
