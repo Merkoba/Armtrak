@@ -409,9 +409,6 @@ module.exports = (io, App) => {
             if (err) {
               console.error(`Failed to delete file ${file}:`, err)
             }
-            else {
-              console.info(`Deleted unused image: ${file}`)
-            }
           })
         }
       })

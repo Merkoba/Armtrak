@@ -129,7 +129,6 @@ async function process_image(name) {
 
   unlink_file(temp_path)
   let fname = path.basename(render_path)
-  console.info(`Image processed: ${fname}`)
   return fname
 }
 
