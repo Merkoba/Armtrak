@@ -1,7 +1,5 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
-const INTERPOLATION_FACTOR_LASER = 0.3
-const DISTANCE_THRESHOLD_LASER = 0.1
 
 class Laser {
   constructor(data) {
@@ -13,6 +11,8 @@ class Laser {
     this.width = data.width
     this.height = data.height
     this.type = data.type
+    this.vx = data.vx
+    this.vy = data.vy
     this.color_change = 0
     this.color_timeout = null
     this.color = ``
@@ -278,18 +278,8 @@ App.laser_moving = (laser) => {
 
 App.move_lasers = () => {
   for (let laser of App.lasers) {
-    let dx = laser.server_x - laser.image.x
-    let dy = laser.server_y - laser.image.y
-    let distance = Math.sqrt(dx * dx + dy * dy)
-
-    if (distance > DISTANCE_THRESHOLD_LASER) {
-      laser.image.x += dx * INTERPOLATION_FACTOR_LASER
-      laser.image.y += dy * INTERPOLATION_FACTOR_LASER
-    }
-    else {
-      laser.image.x = laser.server_x
-      laser.image.y = laser.server_y
-    }
+    laser.image.x += laser.vx
+    laser.image.y += laser.vy
   }
 }
 
