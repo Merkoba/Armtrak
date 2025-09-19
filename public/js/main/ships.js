@@ -25,8 +25,8 @@ class Ship {
     this.image = null
     this.upgrades = 0
     this.updated = false
-    this.server_x = data.x
-    this.server_y = data.y
+    this.x = data.x
+    this.y = data.y
   }
 
   update_size() {
@@ -163,8 +163,6 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (ship.container) {
-    ship.server_x = src.x
-    ship.server_y = src.y
     ship.container.visible = src.visible
   }
 
@@ -269,21 +267,21 @@ App.move_ships = () => {
       continue
     }
 
-    let dx = ship.server_x - ship.container.x
-    let dy = ship.server_y - ship.container.y
+    let dx = ship.x - ship.container.x
+    let dy = ship.y - ship.container.y
     let distance = Math.sqrt(dx * dx + dy * dy)
 
     if (distance > WRAP_THRESHOLD) {
-      ship.container.x = ship.server_x
-      ship.container.y = ship.server_y
+      ship.container.x = ship.x
+      ship.container.y = ship.y
     }
     else if (distance > DISTANCE_THRESHOLD) {
       ship.container.x += dx * INTERPOLATION_FACTOR
       ship.container.y += dy * INTERPOLATION_FACTOR
     }
     else {
-      ship.container.x = ship.server_x
-      ship.container.y = ship.server_y
+      ship.container.x = ship.x
+      ship.container.y = ship.y
     }
 
     if (App.my_thing(ship)) {

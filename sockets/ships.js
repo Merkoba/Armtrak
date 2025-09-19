@@ -128,6 +128,19 @@ module.exports = (io, App) => {
       return new Proxy(this, handler)
     }
 
+    to_obj(full = false) {
+      let obj = super.to_obj()
+
+      if (full) {
+        obj.increase_speed = this.increase_speed.toString()
+        obj.decrease_speed = this.decrease_speed.toString()
+        obj.turn_left = this.turn_left.toString()
+        obj.turn_right = this.turn_right.toString()
+      }
+
+      return obj
+    }
+
     update_model() {
       let mode = this.model_mode
       let model
