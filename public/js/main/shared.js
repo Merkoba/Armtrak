@@ -22,7 +22,7 @@ function init_app_functions(App) {
   }
 
   App.on_right_arrow = (ship) => {
-    if (ship.blading()) {
+    if (App.blading(ship)) {
       return
     }
 
@@ -45,7 +45,7 @@ function init_app_functions(App) {
     App.calc_velocities(ship)
   }
 
-  App.turn_right = (ship, calc) => {
+  App.turn_right = (ship) => {
     if (ship.speed) {
       ship.rotation += App.vars.rotation_step_moving
     }
@@ -53,9 +53,7 @@ function init_app_functions(App) {
       ship.rotation += App.vars.rotation_step
     }
 
-    if (calc) {
-      App.calc_velocities(ship)
-    }
+    App.calc_velocities(ship)
   }
 
   App.blading = (ship) => {
