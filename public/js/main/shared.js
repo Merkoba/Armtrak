@@ -1,4 +1,4 @@
-if (typeof module !== `undefined` && module.exports) {
+if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
     init_app_functions(App)
   }
