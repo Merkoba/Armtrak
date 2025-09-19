@@ -1,5 +1,6 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
+const LASER_THRESHOLD = 10
 
 class Laser {
   constructor(data) {
@@ -13,6 +14,8 @@ class Laser {
     this.type = data.type
     this.vx = data.vx
     this.vy = data.vy
+    this.x = data.x
+    this.y = data.y
     this.color_change = 0
     this.color_timeout = null
     this.color = ``
@@ -54,9 +57,6 @@ class Laser {
 
     this.updated = false
     this.colorize()
-
-    this.server_x = this.x
-    this.server_y = this.y
   }
 
   colorize() {
@@ -226,8 +226,8 @@ App.update_lasers = (data) => {
       }
 
       laser.updated = true
-      laser.server_x = laser_data.x
-      laser.server_y = laser_data.y
+      laser.x = laser_data.x
+      laser.y = laser_data.y
       laser.image.rotation = laser_data.rotation
       laser_ids.push(laser.id)
     }
@@ -278,8 +278,19 @@ App.laser_moving = (laser) => {
 
 App.move_lasers = () => {
   for (let laser of App.lasers) {
-    laser.image.x += laser.vx
-    laser.image.y += laser.vy
+    if (Math.abs(laser.x - laser.image.x) <= LASER_THRESHOLD) {
+      laser.image.x += laser.vx
+    }
+    else {
+      laser.image.x = laser.x
+    }
+
+    if (Math.abs(laser.y - laser.image.y) <= LASER_THRESHOLD) {
+      laser.image.y += laser.vy
+    }
+    else {
+      laser.image.y = laser.y
+    }
   }
 }
 
