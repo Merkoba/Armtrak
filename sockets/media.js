@@ -66,6 +66,10 @@ module.exports = (io, App) => {
 
       let ship = socket.ak_ship
 
+      if (!ship) {
+        return
+      }
+
       if (data.color === `red`) {
         ship.increase_max_health()
       }
@@ -90,6 +94,12 @@ module.exports = (io, App) => {
   }
 
   App.do_youtube_search = (socket, data) => {
+    let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
     if (App.media_level >= App.max_media_level) {
       return
     }
@@ -110,7 +120,7 @@ module.exports = (io, App) => {
             type: `youtube_result`,
             id: result.id,
             title: result.title,
-            username: socket.ak_ship.username,
+            username: ship.username,
             date: Date.now(),
           })
         }
@@ -132,7 +142,7 @@ module.exports = (io, App) => {
               type: `youtube_result`,
               id: video_id,
               title: result.title,
-              username: socket.ak_ship.username,
+              username: ship.username,
               date: Date.now(),
             })
           }
@@ -142,7 +152,7 @@ module.exports = (io, App) => {
               type: `youtube_result`,
               id: video_id,
               title: `YouTube Video`,
-              username: socket.ak_ship.username,
+              username: ship.username,
               date: Date.now(),
             })
           }
@@ -152,12 +162,18 @@ module.exports = (io, App) => {
     }
 
     App.perform_youtube_search(data.query, (result) => {
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
+      }
+
       if (result.success) {
         let obj = {
           type: `youtube_result`,
           id: result.id,
           title: result.title,
-          username: socket.ak_ship.username,
+          username: ship.username,
           date: Date.now(),
         }
 
@@ -170,6 +186,12 @@ module.exports = (io, App) => {
   }
 
   App.do_image_search = async (socket, data) => {
+    let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
     if (App.media_level >= App.max_media_level) {
       return
     }
@@ -192,7 +214,7 @@ module.exports = (io, App) => {
         data.title = data.title || `Image`
       }
 
-      data.username = socket.ak_ship.username
+      data.username = ship.username
       App.image_worker.postMessage({type: `download`, data})
       return
     }
@@ -202,7 +224,7 @@ module.exports = (io, App) => {
     if (ans) {
       data.url = ans.url
       data.title = ans.title
-      data.username = socket.ak_ship.username
+      data.username = ship.username
       App.image_worker.postMessage({type: `download`, data})
     }
     else {

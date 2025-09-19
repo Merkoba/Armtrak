@@ -1123,6 +1123,10 @@ module.exports = (io, App) => {
   App.ship_update = (socket, data) => {
     let ship = socket.ak_ship
 
+    if (!ship) {
+      return
+    }
+
     ship.up_arrow = data.up_arrow
     ship.down_arrow = data.down_arrow
     ship.left_arrow = data.left_arrow

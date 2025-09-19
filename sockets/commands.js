@@ -82,6 +82,11 @@ module.exports = (io, App) => {
       }
 
       let ship = socket.ak_ship
+
+      if (!ship) {
+        return
+      }
+
       ship.change_laser_type(true, type)
     }
     else if (split[0] === `instance`) {
@@ -113,7 +118,13 @@ module.exports = (io, App) => {
         return
       }
 
-      socket.ak_ship.skull = true
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
+      }
+
+      ship.skull = true
     }
     else if (split[0] === `picker`) {
       let value = split.slice(1).join(` `).trim()
@@ -123,7 +134,13 @@ module.exports = (io, App) => {
         return
       }
 
-      socket.ak_ship.pick_laser()
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
+      }
+
+      ship.pick_laser()
     }
   }
 }

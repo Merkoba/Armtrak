@@ -249,8 +249,14 @@ module.exports = (io, App) => {
   }
 
   App.model_change = (socket, data) => {
-    socket.ak_ship.model_mode = data.model
-    socket.ak_ship.update_model()
+    let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
+    ship.model_mode = data.model
+    ship.update_model()
   }
 
   App.on_safe_zone_hit = (laser) => {
@@ -361,6 +367,10 @@ module.exports = (io, App) => {
 
   App.go_afk = (socket) => {
     let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
 
     if (ship.health !== ship.max_health) {
       return

@@ -9,14 +9,18 @@ module.exports = (io, App) => {
     }
 
     socket.on(`disconnect`, () => {
-      if (socket.ak_ship) {
-        App.remove_ship(socket.ak_ship.username)
+      let ship = socket.ak_ship
 
-        io.sockets.emit(`update`, {
-          type: `disconnection`,
-          username: socket.ak_ship.username,
-        })
+      if (!ship) {
+        return
       }
+
+      App.remove_ship(ship.username)
+
+      io.sockets.emit(`update`, {
+        type: `disconnection`,
+        username: ship.username,
+      })
     })
 
     socket.on(`add_user`, (data) => {
@@ -28,25 +32,43 @@ module.exports = (io, App) => {
     })
 
     socket.on(`sendchat`, (data) => {
-      if (socket.ak_ship) {
-        App.on_chat_message(socket, data)
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
       }
+
+      App.on_chat_message(socket, data)
     })
 
     socket.on(`ship_update`, (data) => {
-      if (socket.ak_ship) {
-        App.ship_update(socket, data)
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
       }
+
+      App.ship_update(socket, data)
     })
 
     socket.on(`fire_laser`, (data) => {
-      if (socket.ak_ship) {
-        App.fire_laser(socket.ak_ship)
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
       }
+
+      App.fire_laser(ship)
     })
 
     socket.on(`image_url`, (data) => {
-      data.username = socket.ak_ship.username
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
+      }
+
+      data.username = ship.username
       App.image_worker.postMessage({type: `download`, data})
     })
 
@@ -115,9 +137,13 @@ module.exports = (io, App) => {
     })
 
     socket.on(`self_destruct`, (data) => {
-      if (socket.ak_ship) {
-        socket.ak_ship.start_self_destruct()
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        return
       }
+
+      ship.start_self_destruct()
     })
   })
 }

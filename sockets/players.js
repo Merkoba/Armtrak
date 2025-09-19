@@ -5,7 +5,13 @@ module.exports = (io, App) => {
 
     while (true) {
       for (let socket of io.sockets.sockets.values()) {
-        if (socket.ak_ship && (socket.ak_ship.username === username)) {
+        let ship = socket.ak_ship
+
+        if (!ship) {
+          return
+        }
+
+        if (ship && (ship.username === username)) {
           matched = true
           break
         }
@@ -52,16 +58,22 @@ module.exports = (io, App) => {
       return
     }
 
+    let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
     data.username = username
     App.create_ship(socket, data)
-    session.ak_id = socket.ak_ship.id
-    session.ak_username = socket.ak_ship.username
+    session.ak_id = ship.id
+    session.ak_username = ship.username
     session.save()
 
     socket.emit(`update`, {
       type: `on_join`,
-      username: socket.ak_ship.username,
-      ship: socket.ak_ship,
+      username: ship.username,
+      ship: ship,
       youtube: App.youtube,
       safe_zone_locked: App.safe_zone.locked,
       warps: App.warp_objs(),
@@ -69,7 +81,7 @@ module.exports = (io, App) => {
 
     socket.broadcast.emit(`update`, {
       type: `joined`,
-      username: socket.ak_ship.username,
+      username: ship.username,
     })
 
     if (App.images.length) {
@@ -84,15 +96,20 @@ module.exports = (io, App) => {
 
   App.change_name = (socket, data) => {
     let username = App.add_username(data.username)
+    let ship = socket.ak_ship
 
-    if (!username || (username === socket.ak_ship.username)) {
+    if (!ship) {
       return
     }
 
-    let old_username = socket.ak_ship.username
-    socket.ak_ship.username = username
+    if (!username || (username === ship.username)) {
+      return
+    }
+
+    let old_username = ship.username
+    ship.username = username
     let session = socket.request.session
-    session.ak_username = socket.ak_ship.username
+    session.ak_username = ship.username
     session.save()
 
     if (App.get_socket_by_username(username)) {

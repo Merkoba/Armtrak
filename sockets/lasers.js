@@ -1299,6 +1299,11 @@ module.exports = (io, App) => {
 
   App.pick_laser = (socket, data) => {
     let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
     let keys = Object.keys(Laser.types)
 
     if (keys.includes(data.laser)) {

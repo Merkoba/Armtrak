@@ -132,12 +132,18 @@ module.exports = (io, App) => {
   }
 
   App.get_socket_by_username = (username) => {
+    let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
     for (let [id, socket] of io.sockets.sockets) {
-      if (!socket.ak_ship) {
+      if (!ship) {
         continue
       }
 
-      if (socket.ak_ship.username === username) {
+      if (ship.username === username) {
         return socket
       }
     }
