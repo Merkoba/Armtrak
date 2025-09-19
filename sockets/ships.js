@@ -619,7 +619,13 @@ module.exports = (io, App) => {
           return
         }
 
-        App.destroyed(this, warp.destroyer, `warp`)
+        if (warp.deadly) {
+          App.destroyed(this, warp.destroyer, `warp`)
+        }
+        else {
+          this.bounce(warp)
+        }
+
         return
       }
 

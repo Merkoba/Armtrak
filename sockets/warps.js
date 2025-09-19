@@ -20,6 +20,7 @@ module.exports = (io, App) => {
       this.max_health = WARP_HEALTH
       this.active = true
       this.destroyer = null
+      this.deadly = false
       this.destroyed = 0
       this.warps = 0
       this.coords()
@@ -52,6 +53,7 @@ module.exports = (io, App) => {
       this.health = WARP_HEALTH
       this.active = true
       this.destroyer = null
+      this.deadly = false
       this.coords()
     }
 
@@ -60,6 +62,7 @@ module.exports = (io, App) => {
       this.active = false
       this.destroyed += 1
       this.destroyer = ship
+      this.deadly = [`confusion`].includes(ship.laser_type)
 
       io.sockets.emit(`update`, {
         type: `warp_destroyed`,

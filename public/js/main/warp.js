@@ -31,7 +31,8 @@ App.on_warp_update = (data) => {
 App.update_warps = () => {
   let size = App.vars.warp_size
   let border_color_active = `#3939b8`
-  let border_color_damaged = `#c45555`
+  let border_color_inactive = `#57576a`
+  let border_color_deadly = `#c45555`
   let border_width = 4
   let graphics = App.warp_markers.graphics
 
@@ -48,7 +49,12 @@ App.update_warps = () => {
       color = border_color_active
     }
     else {
-      color = border_color_damaged
+      if (warp.deadly) {
+        color = border_color_deadly
+      }
+      else {
+        color = border_color_inactive
+      }
     }
 
     graphics.beginFill(`#c76060`)
