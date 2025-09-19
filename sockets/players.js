@@ -39,6 +39,10 @@ module.exports = (io, App) => {
   }
 
   App.on_add_user = (socket, data) => {
+    if (socket.ak_ship) {
+      return
+    }
+
     let session = socket.request.session
     let username = App.clean_username(data.username)
 
