@@ -1,5 +1,7 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
+const INTERPOLATION_FACTOR_LASER = 0.3
+const DISTANCE_THRESHOLD_LASER = 0.1
 
 class Laser {
   constructor(data) {
@@ -15,8 +17,8 @@ class Laser {
     this.color_timeout = null
     this.color = ``
 
-    let angle_in_radians = this.rotation * (Math.PI / 180)
-    let offset_from_center = data.height * 2
+    let angle_in_radians = data.rotation * (Math.PI / 180)
+    let offset_from_center = data.height / 2
     this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
     this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
 
@@ -52,6 +54,9 @@ class Laser {
 
     this.updated = false
     this.colorize()
+
+    this.server_x = this.x
+    this.server_y = this.y
   }
 
   colorize() {
@@ -221,8 +226,8 @@ App.update_lasers = (data) => {
       }
 
       laser.updated = true
-      laser.image.x = laser_data.x
-      laser.image.y = laser_data.y
+      laser.server_x = laser_data.x
+      laser.server_y = laser_data.y
       laser.image.rotation = laser_data.rotation
       laser_ids.push(laser.id)
     }
@@ -273,9 +278,17 @@ App.laser_moving = (laser) => {
 
 App.move_lasers = () => {
   for (let laser of App.lasers) {
-    if (App.laser_moving(laser)) {
-      laser.image.x += laser.vx
-      laser.image.y += laser.vy
+    let dx = laser.server_x - laser.image.x
+    let dy = laser.server_y - laser.image.y
+    let distance = Math.sqrt(dx * dx + dy * dy)
+
+    if (distance > DISTANCE_THRESHOLD_LASER) {
+      laser.image.x += dx * INTERPOLATION_FACTOR_LASER
+      laser.image.y += dy * INTERPOLATION_FACTOR_LASER
+    }
+    else {
+      laser.image.x = laser.server_x
+      laser.image.y = laser.server_y
     }
   }
 }
