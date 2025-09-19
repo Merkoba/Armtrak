@@ -48,13 +48,11 @@ App.update_warps = () => {
     if (warp.active) {
       color = border_color_active
     }
+    else if (warp.deadly) {
+      color = border_color_deadly
+    }
     else {
-      if (warp.deadly) {
-        color = border_color_deadly
-      }
-      else {
-        color = border_color_inactive
-      }
+      color = border_color_inactive
     }
 
     graphics.beginFill(`#c76060`)
