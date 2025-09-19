@@ -173,6 +173,11 @@ body, html {
 	flex-shrink: 0;
 }
 
+.chat_content_container {
+	word-wrap: break-word;
+	overflow-wrap: break-word;
+}
+
 .chat_username_container {
 	display: inline;
 }
@@ -199,8 +204,6 @@ body, html {
 
 .chat_message {
 	display: inline;
-	word-wrap: break-word;
-	overflow-wrap: break-word;
 }
 
 .chat_counter {

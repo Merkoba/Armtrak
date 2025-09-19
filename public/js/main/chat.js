@@ -95,11 +95,8 @@ App.format_msg = (args = {}) => {
     el.append(icon)
   }
 
-  // Create a content container that holds both username and message inline
-  let content_container = DOM.create(`div`)
-  content_container.style.display = `inline`
-  content_container.style.wordWrap = `break-word`
-  content_container.style.overflowWrap = `break-word`
+  // Create a content container that holds both username and message
+  let content_container = DOM.create(`div`, `chat_content_container`)
 
   if (args.uname) {
     let ucont = DOM.create(`span`, `chat_username_container`)
