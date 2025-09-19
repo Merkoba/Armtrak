@@ -368,33 +368,33 @@ module.exports = (io, App) => {
       if (this.static()) {
         if ((now - this.date) >= this.duration) {
           if (this.type === `blade`) {
-              // Only the first (master) blade laser performs cleanup to avoid triple execution
-              if (this.blade_index === 1) {
-                let ship = this.ship
-                if (ship && ship.visible) {
-                  ship.rotation = ship.blade_origin_rot || ship.rotation
+            // Only the first (master) blade laser performs cleanup to avoid triple execution
+            if (this.blade_index === 1) {
+              let ship = this.ship
+              if (ship && ship.visible) {
+                ship.rotation = ship.blade_origin_rot || ship.rotation
 
-                  ship.blade_until = 0
-                  ship.blade_last = 0
-                  ship.BLADE_rot_spin = 0
-                  ship.blade_origin_x = 0
-                  ship.blade_origin_y = 0
-                  ship.blade_end_x = 0
-                  ship.blade_end_y = 0
-                  ship.BLADE_leap = 0
-                  ship.BLADE_ease_ms = 0
+                ship.blade_until = 0
+                ship.blade_last = 0
+                ship.BLADE_rot_spin = 0
+                ship.blade_origin_x = 0
+                ship.blade_origin_y = 0
+                ship.blade_end_x = 0
+                ship.blade_end_y = 0
+                ship.BLADE_leap = 0
+                ship.BLADE_ease_ms = 0
 
-                  if (ship.blade_controls_locked) {
-                    ship.blade_controls_locked = false
-                    if (typeof ship.blade_prev_speed === `number`) {
-                      ship.speed = ship.blade_prev_speed
-                    }
-
-                    ship.blade_prev_speed = null
-                    ship.calc_velocities()
+                if (ship.blade_controls_locked) {
+                  ship.blade_controls_locked = false
+                  if (typeof ship.blade_prev_speed === `number`) {
+                    ship.speed = ship.blade_prev_speed
                   }
+
+                  ship.blade_prev_speed = null
+                  ship.calc_velocities()
                 }
               }
+            }
           }
 
           return App.remove_laser(i, ii)
