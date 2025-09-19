@@ -4,6 +4,8 @@ const BOOM_ICON = `🤯`
 const CLOWN_ICON = `🤡`
 const BURN_ICON = `🔥`
 const MIN_VEL_SHIP = 0.01
+const INTERPOLATION_FACTOR = 0.25
+const DISTANCE_THRESHOLD = 0.1
 
 class Ship {
   constructor(data) {
@@ -22,6 +24,8 @@ class Ship {
     this.image = null
     this.upgrades = 0
     this.updated = false
+    this.server_x = data.x
+    this.server_y = data.y
   }
 
   update_size() {
@@ -158,8 +162,8 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (ship.container) {
-    ship.container.x = src.x
-    ship.container.y = src.y
+    ship.server_x = src.x
+    ship.server_y = src.y
     ship.container.visible = src.visible
   }
 
@@ -264,13 +268,21 @@ App.move_ships = () => {
       continue
     }
 
-    if (App.ship_moving(ship)) {
-      ship.container.x += ship.vx
-      ship.container.y += ship.vy
+    let dx = ship.server_x - ship.container.x
+    let dy = ship.server_y - ship.container.y
+    let distance = Math.sqrt(dx * dx + dy * dy)
 
-      if (App.my_thing(ship)) {
-        App.update_camera()
-      }
+    if (distance > DISTANCE_THRESHOLD) {
+      ship.container.x += dx * INTERPOLATION_FACTOR
+      ship.container.y += dy * INTERPOLATION_FACTOR
+    }
+    else {
+      ship.container.x = ship.server_x
+      ship.container.y = ship.server_y
+    }
+
+    if (App.my_thing(ship)) {
+      App.update_camera()
     }
   }
 }
