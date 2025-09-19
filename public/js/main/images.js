@@ -1,5 +1,6 @@
 const OVERLAP_DELAY = 500
 const OVERLAP_MIN = 0.15
+const CULL_BOX_MARGIN = 0.2
 
 class PlacedImage {
   static id = 1
@@ -203,10 +204,10 @@ App.cull_images = () => {
   let b = App.camera_box
 
   let cull_box = {
-    width: b.width * 2,
-    height: b.height * 2,
-    x: b.x - (b.width / 2),
-    y: b.y - (b.height / 2),
+    width: b.width * (1 + (CULL_BOX_MARGIN * 2)),
+    height: b.height * (1 + (CULL_BOX_MARGIN * 2)),
+    x: b.x - (b.width * CULL_BOX_MARGIN),
+    y: b.y - (b.height * CULL_BOX_MARGIN),
   }
 
   for (let image of App.images) {
