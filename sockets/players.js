@@ -73,7 +73,7 @@ module.exports = (io, App) => {
     socket.emit(`update`, {
       type: `on_join`,
       username: ship.username,
-      ship: ship,
+      ship,
       youtube: App.youtube,
       safe_zone_locked: App.safe_zone.locked,
       warps: App.warp_objs(),
