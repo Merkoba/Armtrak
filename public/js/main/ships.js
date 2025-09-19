@@ -173,11 +173,9 @@ App.copy_ship = (src, ship = App.ship) => {
       ship.container.x = src.x
       ship.container.y = src.y
     }
-    else {
-      // queue snapshot for interpolation instead of snapping position
-      if (typeof src.x === `number` && typeof src.y === `number`) {
-        App.ingest_ship_snapshot(ship, {x: src.x, y: src.y, rotation: src.rotation, server_time_ms: src.server_time_ms, vx: src.vx, vy: src.vy})
-      }
+    // queue snapshot for interpolation instead of snapping position
+    else if ((typeof src.x === `number`) && (typeof src.y === `number`)) {
+      App.ingest_ship_snapshot(ship, {x: src.x, y: src.y, rotation: src.rotation, server_time_ms: src.server_time_ms, vx: src.vx, vy: src.vy})
     }
   }
 
@@ -288,6 +286,7 @@ App.ingest_ship_snapshot = (ship, data) => {
   if (typeof data.vx === `number`) {
     ship.vx = data.vx
   }
+
   if (typeof data.vy === `number`) {
     ship.vy = data.vy
   }
@@ -333,7 +332,7 @@ App.interpolate_ship = (ship, now) => {
     // extrapolate a short distance using velocity if present
     let late_alpha = alpha - 1
     let max_late_ms = 250
-    let late_ms = Math.min((render_t - n.t), max_late_ms)
+    let late_ms = Math.min(render_t - n.t, max_late_ms)
     let vx = ship.vx || (n.x - p.x) / span
     let vy = ship.vy || (n.y - p.y) / span
     ship.container.x = n.x + vx * late_ms
@@ -392,17 +391,16 @@ App._move_ships_inner = (delta) => {
         ship.container.x += ship.vx * move_factor
         ship.container.y += ship.vy * move_factor
       }
+
       App.update_camera()
     }
-    else {
-      if (ship.snap_prev && ship.snap_next) {
-        App.interpolate_ship(ship, now)
-      }
-      else if (App.ship_moving(ship)) {
-        // fallback until first two snapshots arrive
-        ship.container.x += ship.vx * move_factor
-        ship.container.y += ship.vy * move_factor
-      }
+    else if (ship.snap_prev && ship.snap_next) {
+      App.interpolate_ship(ship, now)
+    }
+    else if (App.ship_moving(ship)) {
+      // fallback until first two snapshots arrive
+      ship.container.x += ship.vx * move_factor
+      ship.container.y += ship.vy * move_factor
     }
   }
 }
