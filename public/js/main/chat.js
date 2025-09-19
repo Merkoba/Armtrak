@@ -199,4 +199,14 @@ App.setup_chat = () => {
   DOM.ev(`#chat_input`, `focus`, () => {
     App.reset_arrows()
   })
+
+  App.default_placeholder()
+}
+
+App.set_placeholder = (text) => {
+  DOM.el(`#chat_input`).placeholder = text
+}
+
+App.default_placeholder = () => {
+  DOM.el(`#chat_input`).placeholder = `Message or command`
 }

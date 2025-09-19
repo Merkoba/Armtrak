@@ -115,11 +115,11 @@ App.toggle_afk = () => {
 }
 
 App.afk_on = () => {
-  App.chat_msg({msg: `💨 You went AFK`})
+  App.set_placeholder(`You are AFK`)
 }
 
 App.afk_off = () => {
-  App.chat_msg({msg: `💨 No longer AFK`})
+  App.default_placeholder()
 }
 
 App.check_afk_cmd = (msg) => {
