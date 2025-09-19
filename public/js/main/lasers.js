@@ -1,6 +1,6 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
-const LASER_THRESHOLD = 10
+const LASER_THRESHOLD = 100
 
 class Laser {
   constructor(data) {
