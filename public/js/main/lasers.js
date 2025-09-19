@@ -1,6 +1,6 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
-const LASER_THRESHOLD = 100
+const LASER_THRESHOLD = 80
 
 class Laser {
   constructor(data) {
@@ -278,18 +278,24 @@ App.laser_moving = (laser) => {
 
 App.move_lasers = () => {
   for (let laser of App.lasers) {
-    if (Math.abs(laser.x - laser.image.x) <= LASER_THRESHOLD) {
-      laser.image.x += laser.vx
-    }
-    else {
+    if ([`blade`, `spores`].includes(laser.type)) {
       laser.image.x = laser.x
-    }
-
-    if (Math.abs(laser.y - laser.image.y) <= LASER_THRESHOLD) {
-      laser.image.y += laser.vy
+      laser.image.y = laser.y
     }
     else {
-      laser.image.y = laser.y
+      if (Math.abs(laser.x - laser.image.x) <= LASER_THRESHOLD) {
+        laser.image.x += laser.vx
+      }
+      else {
+        laser.image.x = laser.x
+      }
+
+      if (Math.abs(laser.y - laser.image.y) <= LASER_THRESHOLD) {
+        laser.image.y += laser.vy
+      }
+      else {
+        laser.image.y = laser.y
+      }
     }
   }
 }

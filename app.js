@@ -23,7 +23,8 @@ class MapStore extends session.Store {
 
   get(sid, callback) {
     try {
-      const session = this.sessions.get(sid)
+      let session = this.sessions.get(sid)
+
       if (!session) {
         return callback()
       }
@@ -44,6 +45,7 @@ class MapStore extends session.Store {
   set(sid, session, callback) {
     try {
       const expires = Date.now() + (this.ttl * 1000)
+
       this.sessions.set(sid, {
         data: session,
         expires,
