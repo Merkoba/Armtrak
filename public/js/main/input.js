@@ -101,6 +101,9 @@ App.activate_key_detection = () => {
       if (enabled) {
         App.up_arrow = true
       }
+      else {
+        App.focus_canvas()
+      }
     }
     else if (e.key === `ArrowLeft`) {
       if (App.msg_image_viewer.is_open()) {
@@ -113,6 +116,9 @@ App.activate_key_detection = () => {
     else if (e.key === `ArrowDown`) {
       if (enabled) {
         App.down_arrow = true
+      }
+      else {
+        App.focus_canvas()
       }
     }
     else if (e.key === `ArrowRight`) {
