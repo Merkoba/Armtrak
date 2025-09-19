@@ -7,10 +7,6 @@ module.exports = (io, App) => {
       for (let socket of io.sockets.sockets.values()) {
         let ship = socket.ak_ship
 
-        if (!ship) {
-          continue
-        }
-
         if (ship && (ship.username === username)) {
           matched = true
           break
@@ -58,14 +54,14 @@ module.exports = (io, App) => {
       return
     }
 
+    data.username = username
+    App.create_ship(socket, data)
     let ship = socket.ak_ship
 
     if (!ship) {
       return
     }
 
-    data.username = username
-    App.create_ship(socket, data)
     session.ak_id = ship.id
     session.ak_username = ship.username
     session.save()
