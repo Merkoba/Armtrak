@@ -116,10 +116,12 @@ App.toggle_afk = () => {
 
 App.afk_on = () => {
   App.set_placeholder(`You are AFK`)
+  DOM.el(`#afk_button`).classList.add(`active`)
 }
 
 App.afk_off = () => {
   App.default_placeholder()
+  DOM.el(`#afk_button`).classList.remove(`active`)
 }
 
 App.check_afk_cmd = (msg) => {

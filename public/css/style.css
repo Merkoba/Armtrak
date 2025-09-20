@@ -540,3 +540,7 @@ iframe {
 #laser_picker div:hover {
 	text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
 }
+
+#afk_button.active {
+	outline: 1px solid rgb(173, 188, 230);
+}
