@@ -8,17 +8,7 @@ App.activate_key_detection = () => {
     DOM.el(`#chat_input`).blur()
   })
 
-  // Track IME / composition so we don't interfere with multi-stage input.
-  let composing = false
   let input = DOM.el(`#chat_input`)
-
-  DOM.ev(input, `compositionstart`, () => {
-    composing = true
-  })
-
-  DOM.ev(input, `compositionend`, () => {
-    composing = false
-  })
 
   // Helper to detect printable / typable keys (single char, no control modifiers)
   App.is_typable_key = (e) => {
@@ -61,8 +51,8 @@ App.activate_key_detection = () => {
 
     // Allow caret navigation inside chat input with arrow keys; do not forcibly blur.
 
-    // If chat not focused and this is a printable key (and not composing), focus and inject it manually.
-    if (!focused && !composing && App.is_typable_key(e)) {
+    // If chat not focused and this is a printable key, focus and inject it manually.
+    if (!focused && App.is_typable_key(e)) {
       input.focus()
 
       // Some browsers won't deliver the character that triggered focus; inject it.
