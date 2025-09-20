@@ -231,23 +231,23 @@ function laser_funcs (App, io) {
     }
 
     create_image() {
-      let angle_in_radians = data.rotation * (Math.PI / 180)
-      let offset_from_center = data.height / 2
-      this.image_x = data.x - (offset_from_center * Math.sin(angle_in_radians))
-      this.image_y = data.y + (offset_from_center * Math.cos(angle_in_radians))
+      let angle_in_radians = this.rotation * (Math.PI / 180)
+      let offset_from_center = this.height / 2
+      this.image_x = this.x - (offset_from_center * Math.sin(angle_in_radians))
+      this.image_y = this.y + (offset_from_center * Math.cos(angle_in_radians))
 
-      if ([`charge`, `skull`].includes(data.type)) {
+      if ([`charge`, `skull`].includes(this.type)) {
         this.image = new createjs.Sprite(App.charge_sheet)
         this.image.gotoAndStop(1)
       }
-      else if ([`big`].includes(data.type)) {
-        width /= 2
-        height /= 2
+      else if ([`big`].includes(this.type)) {
+        this.width /= 2
+        this.height /= 2
 
         this.image = new createjs.Sprite(App.big_sheet)
         this.image.gotoAndStop(0)
       }
-      else if ([`mines`].includes(data.type)) {
+      else if ([`mines`].includes(this.type)) {
         this.image = new createjs.Sprite(App.mine_sheet)
         this.image.gotoAndStop(0)
       }
@@ -260,8 +260,8 @@ function laser_funcs (App, io) {
       this.image.y = this.image_y
       this.image.rotation = this.rotation
 
-      this.image.scaleX = width / this.image.getBounds().width
-      this.image.scaleY = height / this.image.getBounds().height
+      this.image.scaleX = this.width / this.image.getBounds().width
+      this.image.scaleY = this.height / this.image.getBounds().height
 
       this.updated = false
       this.colorize()
