@@ -1,5 +1,4 @@
-const SECOND = 1000
-const MINUTE = 60 * SECOND
+const MINUTE = 60 * 1000
 const WARP_DELAY = 5 * MINUTE
 const WARP_HEALTH = 300
 

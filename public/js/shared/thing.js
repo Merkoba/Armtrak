@@ -3,14 +3,14 @@ const HITBOX_NUM = 6
 
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
-    init_app_functions(App, io)
+    thing_funcs(App, io)
   }
 }
 else {
-  init_app_functions(App)
+  thing_funcs(App)
 }
 
-function init_app_functions (App, io) {
+function thing_funcs (App, io) {
   class Thing {
     to_obj() {
       let exclude = [`box`, `last_change`, `ship`, `burner`]
@@ -125,7 +125,7 @@ function init_app_functions (App, io) {
     }
 
     calc_velocities() {
-      let velocities = App.get_vector_velocities(this)
+      let velocities = this.get_vector_velocities()
       this.vx = velocities[0]
       this.vy = velocities[1]
     }

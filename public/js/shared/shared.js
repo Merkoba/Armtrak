@@ -1,13 +1,13 @@
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
-    init_app_functions(App)
+    shared_funcs(App)
   }
 }
 else {
-  init_app_functions(App)
+  shared_funcs(App)
 }
 
-function init_app_functions(App) {
+function shared_funcs(App) {
   App.to_radians = (degrees) => {
     return degrees * (Math.PI / 180)
   }

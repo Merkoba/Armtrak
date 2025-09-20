@@ -230,15 +230,15 @@ module.exports = (App) => {
     `const App = {}`,
   ]
 
-  function bundle_content(dir) {
+  function bundle_content(dir, priority_file = `base.js`) {
     let files = fs.readdirSync(dir)
 
-    // Move base.js to the front of the array to ensure it's loaded first
-    let base_file_index = files.indexOf(`base.js`)
+    // Move priority_file to the front of the array to ensure it's loaded first
+    let index = files.indexOf(priority_file)
 
-    if (base_file_index > -1) {
-      files.splice(base_file_index, 1)
-      files.unshift(`base.js`)
+    if (index > -1) {
+      files.splice(index, 1)
+      files.unshift(priority_file)
     }
 
     for (let file of files) {
@@ -255,7 +255,7 @@ module.exports = (App) => {
     let shared_dir = path.join(__dirname, `public`, `js`, `shared`)
 
     bundle_content(main_dir)
-    bundle_content(shared_dir)
+    bundle_content(shared_dir, `thing.js`)
 
     contents.push(`App.vars = ${JSON.stringify(App.vars, null, 2)}`)
 

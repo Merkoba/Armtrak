@@ -17,14 +17,14 @@ const RIPPLE_MIN_SEPARATION = 0.2
 
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
-    init_app_functions(App, io)
+    laser_funcs(App, io)
   }
 }
 else {
-  init_app_functions(App)
+  laser_funcs(App)
 }
 
-function init_app_functions (App, io) {
+function laser_funcs (App, io) {
   class Laser extends App.Thing {
     static id = 1
     static group = 1

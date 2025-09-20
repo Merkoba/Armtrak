@@ -1,9 +1,7 @@
-const SECOND = 1000
-const tps = (t) => 1000 / t
-const REGEN_DELAY = tps(1)
+const REGEN_DELAY = 1000
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
-const REGEN_COOLDOWN = 2 * SECOND
+const REGEN_COOLDOWN = 2 * 1000
 const REGEN_KILLS_LIMIT = 5
 const SAFE_ZONE_LOCK = 250
 
@@ -22,8 +20,8 @@ module.exports = (io, App) => {
   }
 
   App.start_game_loop = () => {
-    let network_delay = tps(App.vars.update_fps)
-    let fps = tps(App.vars.game_fps)
+    let network_delay = 1000 / App.vars.update_fps
+    let fps = 1000 / App.vars.game_fps
 
     let game_loop = () => {
       App.update_simulation()

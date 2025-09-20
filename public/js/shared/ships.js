@@ -1,15 +1,13 @@
-const tps = (t) => 1000 / t
-const SECOND = 1000
 const BASE_HEALTH = 100
 const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 25
-const INVUL_TIME = 5 * SECOND
+const INVUL_TIME = 5 * 1000
 const SLOWDOWN = 0.6
-const SLOW_TIME = 5 * SECOND
-const CONFUSE_TIME = 5 * SECOND
-const BIG_TIME = 12 * SECOND
-const BOOST_DELAY = tps(2)
-const BOOM_DELAY = tps(2)
+const SLOW_TIME = 5 * 1000
+const CONFUSE_TIME = 5 * 1000
+const BIG_TIME = 12 * 1000
+const BOOST_DELAY = 1000 / 2
+const BOOM_DELAY = 1000 / 2
 const BOOST_INC = 0.7
 const BOOSTER_DEC = 7
 const BOOSTER_INC = 5
@@ -19,25 +17,25 @@ const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
 const MAX_MAX_SPEED = 1.8
 const SPEED_UPGRADE_STEP = 0.1
-const RESPAWN_TIME = 5 * SECOND
-const BOOST_LOCK_TIME = 5 * SECOND
-const BURNING_TIME = 1 * SECOND
+const RESPAWN_TIME = 5 * 1000
+const BOOST_LOCK_TIME = 5 * 1000
+const BURNING_TIME = 1 * 1000
 const BURN_LOCK = 200
-const MINE_DELAY = 2 * SECOND
+const MINE_DELAY = 2 * 1000
 const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
-    init_app_functions(App, io)
+    ship_funcs(App, io)
   }
 }
 else {
-  init_app_functions(App)
+  ship_funcs(App)
 }
 
-function init_app_functions (App, io) {
+function ship_funcs (App, io) {
   class Ship extends App.Thing {
     static id = 1
 
@@ -868,7 +866,7 @@ function init_app_functions (App, io) {
         laser.rotation = App.random_int(0, 90)
       }
 
-      let velocities = App.get_vector_velocities(laser)
+      let velocities = laser.get_vector_velocities()
       laser.vx = velocities[0]
       laser.vy = velocities[1]
 
