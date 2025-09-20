@@ -175,11 +175,17 @@ App.show_pick_laser = () => {
 }
 
 App.show_laser_picker = () => {
-  DOM.show(`#laser_picker`)
-  DOM.hide(`#chat_main`)
+  if (!App.laser_pick_on) {
+    DOM.show(`#laser_picker`)
+    DOM.hide(`#chat_area`)
+    App.laser_pick_on = true
+  }
 }
 
 App.hide_laser_picker = () => {
-  DOM.hide(`#laser_picker`)
-  DOM.show(`#chat_main`)
+  if (App.laser_pick_on) {
+    DOM.hide(`#laser_picker`)
+    DOM.show(`#chat_area`)
+    App.laser_pick_on = false
+  }
 }

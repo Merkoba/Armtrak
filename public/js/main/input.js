@@ -132,6 +132,7 @@ App.activate_key_detection = () => {
     else if (e.key === `Escape`) {
       App.clear_chat_input()
       App.focus_canvas()
+      App.hide_laser_picker()
     }
     else if (e.key === ` `) {
       // If chat focused, space should type a space naturally; only trigger game action when not focused.
