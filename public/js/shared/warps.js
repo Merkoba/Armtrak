@@ -35,7 +35,6 @@ function warp_funcs (App, io) {
       this.destroyed = 0
       this.warps = 0
       this.coords()
-      this.update_box()
     }
 
     to_obj() {
@@ -67,7 +66,6 @@ function warp_funcs (App, io) {
       this.destroyer = null
       this.deadly = false
       this.coords()
-      this.update_box()
     }
 
     on_destroy(ship) {
@@ -128,16 +126,18 @@ function warp_funcs (App, io) {
   }
 
   App.at_warp = (thing) => {
+    let warp_size = App.vars.warp_size
+    let half_size = warp_size / 2
+
     for (let warp of App.warps) {
-      if (!warp.active) {
-        continue
-      }
+      let x_min = warp.x - half_size
+      let x_max = warp.x + half_size
+      let y_min = warp.y - half_size
+      let y_max = warp.y + half_size
 
       if (
-        (thing.box.x1 < warp.box.x2) &&
-        (thing.box.x2 > warp.box.x1) &&
-        (thing.box.y1 < warp.box.y2) &&
-        (thing.box.y2 > warp.box.y1)
+        (thing.x >= x_min) && (thing.x <= x_max) &&
+        (thing.y >= y_min) && (thing.y <= y_max)
       ) {
         return warp
       }

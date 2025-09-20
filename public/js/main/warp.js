@@ -27,7 +27,9 @@ App.refresh_warps = (warps) => {
   App.warps = []
 
   for (let warp of warps) {
-    App.warps.push(new App.Warp(warp.number))
+    let w = new App.Warp(warp.number)
+    App.copy_obj(warp, w)
+    App.warps.push(w)
   }
 
   App.update_warps()
