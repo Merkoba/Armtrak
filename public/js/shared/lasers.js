@@ -464,6 +464,12 @@ function laser_funcs (App, io) {
       }
     }
 
+    update_image() {
+      this.image.x = this.x
+      this.image.y = this.y
+      this.image.rotation = this.rotation
+    }
+
     reposition_flame() {
       if (this.type !== `flame`) {
         return
