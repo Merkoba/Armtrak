@@ -159,7 +159,7 @@ function laser_funcs (App, io) {
 
     static num_types = Object.keys(Laser.types).length
 
-    constructor(type, source, ship, rotation, x, y) {
+    constructor(type, source, ship, rotation, x, y, proxy = true) {
       let obj = App.get_laser(type)
 
       let width = obj.width
@@ -213,23 +213,27 @@ function laser_funcs (App, io) {
 
       Laser.id += 1
 
-      let handler = {
-        set: (target, property, value) => {
-          if (target[property] === value) {
+      if (proxy) {
+        let handler = {
+          set: (target, property, value) => {
+            if (target[property] === value) {
+              return true
+            }
+
+            target[property] = value
+
+            if (property !== `changed`) {
+              target.changed = true
+            }
+
             return true
-          }
+          },
+        }
 
-          target[property] = value
-
-          if (property !== `changed`) {
-            target.changed = true
-          }
-
-          return true
-        },
+        return new Proxy(this, handler)
       }
 
-      return new Proxy(this, handler)
+      return this
     }
 
     create_image() {

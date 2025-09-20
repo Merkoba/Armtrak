@@ -66,7 +66,7 @@ App.lasers_fired = (data) => {
 
 App.create_laser = (data) => {
   let ship = App.get_ship_by_id(data.ship_id)
-  laser = new App.Laser(data.type, data.source, ship, data.rotation, data.x, data.y)
+  laser = new App.Laser(data.type, data.source, ship, data.rotation, data.x, data.y, false)
   laser.create_image()
   App.lasers.push(laser)
   return laser

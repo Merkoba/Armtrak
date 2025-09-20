@@ -46,7 +46,13 @@ App.get_or_create_ship = (data) => {
   let ship = App.get_ship_by_id(data.id)
 
   if (!ship) {
-    ship = App.create_ship_obj(data)
+    ship = new App.Ship(data.username, data.model_mode, false)
+    ship.create_container()
+    App.ships.push(ship)
+
+    if (App.my_thing(ship)) {
+      App.ship = ship
+    }
   }
 
   return ship
@@ -62,32 +68,6 @@ App.remove_ship_obj = (uname) => {
   }
 
   App.update_minimap()
-}
-
-App.create_ship_obj = (data) => {
-  let ship = new App.Ship(data)
-  ship.container = new createjs.Container()
-
-  ship.image = new createjs.Sprite(App.ship_sheet)
-  ship.image.gotoAndStop(data.model - 1)
-  ship.container.addChild(ship.image)
-
-  ship.label = App.create_label(ship.username)
-  ship.container.addChild(ship.label)
-
-  ship.width = App.vars.ship_width
-  ship.height = App.vars.ship_height
-
-  ship.label.x = 0
-  ship.label.y = ship.height / 2 + 5
-
-  ship.container.x = data.x
-  ship.container.y = data.y
-
-  ship.update_size()
-  App.add_to_stage(ship.container, `ship`)
-  App.ships.push(ship)
-  return ship
 }
 
 App.check_ship_collision = (laser) => {
@@ -204,22 +184,6 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   return changed
-}
-
-App.get_ship_by_username = (uname) => {
-  for (let ship of App.ships) {
-    if (ship.username === uname) {
-      return ship
-    }
-  }
-}
-
-App.get_ship_by_id = (id) => {
-  for (let ship of App.ships) {
-    if (ship.id === id) {
-      return ship
-    }
-  }
 }
 
 App.update_model = (ship) => {

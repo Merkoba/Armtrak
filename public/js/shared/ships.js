@@ -41,7 +41,7 @@ function ship_funcs (App, io) {
   class Ship extends App.Thing {
     static id = 1
 
-    constructor(username, model_mode) {
+    constructor(username, model_mode, proxy = true) {
       super()
       let coords = App.get_random_coords()
       let now = Date.now()
@@ -117,23 +117,27 @@ function ship_funcs (App, io) {
 
       Ship.id += 1
 
-      let handler = {
-        set: (target, property, value) => {
-          if (target[property] === value) {
+      if (proxy) {
+        let handler = {
+          set: (target, property, value) => {
+            if (target[property] === value) {
+              return true
+            }
+
+            target[property] = value
+
+            if (property !== `changed`) {
+              target.changed = true
+            }
+
             return true
-          }
+          },
+        }
 
-          target[property] = value
-
-          if (property !== `changed`) {
-            target.changed = true
-          }
-
-          return true
-        },
+        return new Proxy(this, handler)
       }
 
-      return new Proxy(this, handler)
+      return this
     }
 
     update_model() {
@@ -1178,6 +1182,22 @@ function ship_funcs (App, io) {
     if (ship.charge_unloaded) {
       if (!ship.charge_press) {
         ship.charge_unloaded = false
+      }
+    }
+  }
+
+  App.get_ship_by_username = (uname) => {
+    for (let ship of App.ships) {
+      if (ship.username === uname) {
+        return ship
+      }
+    }
+  }
+
+  App.get_ship_by_id = (id) => {
+    for (let ship of App.ships) {
+      if (ship.id === id) {
+        return ship
       }
     }
   }

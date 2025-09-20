@@ -21,7 +21,6 @@ App.on_join = (data) => {
   App.warps = data.warps
   App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()
-  App.ship = App.create_ship_obj(data.ship)
   App.update_warps()
   App.update_minimap()
   App.setup_minimap_drag()
