@@ -1,5 +1,6 @@
 App.ship = {}
 App.ls_config = `config_v1`
+App.is_client = true
 
 App.SECOND = 1000
 App.left_arrow = false

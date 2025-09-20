@@ -146,6 +146,10 @@ function warp_funcs (App, io) {
   }
 
   App.warp = (ship, warp, feedback = true) => {
+    if (App.is_client) {
+      return false
+    }
+
     if (!warp.active) {
       return false
     }
