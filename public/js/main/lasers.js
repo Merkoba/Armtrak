@@ -20,6 +20,7 @@ class Laser {
     this.color_timeout = null
     this.color = ``
 
+    this.ship = App.get_ship_by_id(data.ship_id)
     let angle_in_radians = data.rotation * (Math.PI / 180)
     let offset_from_center = data.height / 2
     this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
@@ -225,8 +226,6 @@ App.update_lasers = (data) => {
     }
 
     laser.updated = true
-    laser.x = laser_data.x
-    laser.y = laser_data.y
     laser.image.rotation = laser_data.rotation
     laser_ids.push(laser.id)
   }
@@ -276,25 +275,10 @@ App.laser_moving = (laser) => {
 
 App.move_lasers = () => {
   for (let laser of App.lasers) {
-    if ([`blade`, `spores`].includes(laser.type)) {
-      laser.image.x = laser.x
-      laser.image.y = laser.y
-    }
-    else {
-      if (Math.abs(laser.x - laser.image.x) <= LASER_THRESHOLD) {
-        laser.image.x += laser.vx
-      }
-      else {
-        laser.image.x = laser.x
-      }
-
-      if (Math.abs(laser.y - laser.image.y) <= LASER_THRESHOLD) {
-        laser.image.y += laser.vy
-      }
-      else {
-        laser.image.y = laser.y
-      }
-    }
+    App.move_laser(laser)
+    laser.image.x = laser.x
+    laser.image.y = laser.y
+    laser.image.rotation = laser.rotation
   }
 }
 

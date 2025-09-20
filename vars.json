@@ -46,7 +46,6 @@
     "mine_width": 24,
     "mine_height": 24,
     "game_fps": 60,
-    "simulation_delay": 60,
     "rotation_step_moving": 3.3,
     "rotation_step": 2.8
 }

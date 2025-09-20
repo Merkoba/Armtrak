@@ -165,6 +165,7 @@ module.exports = (io, App) => {
       this.damage = obj.damage
       this.source = source
       this.ship = ship
+      this.ship_id = ship.id
       this.username = ship.username
       this.boost = 0
       this.rotation = rotation
@@ -227,7 +228,7 @@ module.exports = (io, App) => {
     }
 
     static() {
-      return [`flame`, `mines`, `blade`].includes(this.type)
+      return App.is_static(this)
     }
 
     burns() {

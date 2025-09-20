@@ -412,10 +412,10 @@ function init_app_functions(App) {
         }
       }
 
-      return App.remove_laser(laser)
+      return App.remove_laser(laser, 1)
     }
 
-    if (laser.static()) {
+    if (App.is_static(laser)) {
       if ((now - laser.date) >= laser.duration) {
         if (laser.type === `blade`) {
           // Only the first (master) blade laser performs cleanup to avoid triple execution
@@ -449,7 +449,7 @@ function init_app_functions(App) {
           }
         }
 
-        return App.remove_laser(laser)
+        return App.remove_laser(laser, 2)
       }
 
       if (laser.type === `flame`) {
@@ -711,11 +711,15 @@ function init_app_functions(App) {
         laser.explode()
       }
 
-      App.remove_laser(laser)
+      App.remove_laser(laser, 3)
     }
   }
 
-  App.remove_laser = (laser) => {
+  App.remove_laser = (laser, num) => {
     App.lasers = App.lasers.filter(x => x !== laser)
+  }
+
+  App.is_static = (laser) => {
+    return [`flame`, `mines`, `blade`].includes(laser.type)
   }
 }

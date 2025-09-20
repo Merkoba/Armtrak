@@ -222,7 +222,7 @@ App.stopper = () => {
 }
 
 App.start_game_loop = () => {
-  let delay = tps(App.vars.simulation_delay)
+  let delay = tps(App.vars.game_fps)
 
   let game_loop = () => {
     App.update_simulation()

@@ -23,11 +23,11 @@ module.exports = (io, App) => {
 
   App.start_game_loop = () => {
     let network_delay = tps(App.vars.update_fps)
-    let simulation_delay = tps(App.vars.simulation_delay)
+    let fps = tps(App.vars.game_fps)
 
     let game_loop = () => {
       App.update_simulation()
-      setTimeout(game_loop, simulation_delay)
+      setTimeout(game_loop, fps)
     }
 
     let network_loop = () => {
