@@ -993,12 +993,7 @@ function ship_funcs (App, io) {
   }
 
   App.remove_ship = (uname) => {
-    for (let [i, ship] of App.ships.entries()) {
-      if (ship.username === uname) {
-        App.ships.splice(i, 1)
-        return
-      }
-    }
+    App.ships = App.ships.filter(ship => ship.username !== uname)
   }
 
   App.destroyed = (destroyed_ship, destroyer, mode) => {

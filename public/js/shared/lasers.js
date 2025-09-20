@@ -380,6 +380,11 @@ function laser_funcs (App, io) {
     }
 
     remove() {
+      if (this.image) {
+        this.cleanup()
+        App.remove_from_stage(this.image, `laser`)
+      }
+
       App.lasers = App.lasers.filter(x => x !== this)
     }
 

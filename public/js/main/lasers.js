@@ -29,7 +29,7 @@ App.laser_sound = (data) => {
   })
 }
 
-App.remove_laser = (id) => {
+App.remove_laser_client = (id) => {
   App.lasers = App.lasers.filter((laser) => {
     if (laser.id === id) {
       laser.cleanup()
@@ -46,7 +46,7 @@ App.on_laser_hit = (data) => {
     return
   }
 
-  App.remove_laser(data.laser.id)
+  App.remove_laser_client(data.laser.id)
 
   App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
     App.play_audio(`hit`)
@@ -73,16 +73,6 @@ App.update_lasers = (data) => {
     App.copy_laser(laser_data, laser)
     laser_ids.push(laser.id)
   }
-
-  App.lasers = App.lasers.filter(laser => {
-    if (!laser_ids.includes(laser.id)) {
-      laser.cleanup()
-      App.remove_from_stage(laser.image, `laser`)
-      return false
-    }
-
-    return true
-  })
 
   if (fired_charge) {
     App.stop_audio(`charge`)
