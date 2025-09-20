@@ -21,45 +21,6 @@ class Laser {
     this.color_change = 0
     this.color_timeout = null
     this.color = ``
-
-    this.ship = App.get_ship_by_id(data.ship_id)
-    let angle_in_radians = data.rotation * (Math.PI / 180)
-    let offset_from_center = data.height / 2
-    this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
-    this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
-
-    let width = this.width
-    let height = this.height
-
-    if ([`charge`, `skull`].includes(data.type)) {
-      this.image = new createjs.Sprite(App.charge_sheet)
-      this.image.gotoAndStop(1)
-    }
-    else if ([`big`].includes(data.type)) {
-      width /= 2
-      height /= 2
-
-      this.image = new createjs.Sprite(App.big_sheet)
-      this.image.gotoAndStop(0)
-    }
-    else if ([`mines`].includes(data.type)) {
-      this.image = new createjs.Sprite(App.mine_sheet)
-      this.image.gotoAndStop(0)
-    }
-    else {
-      this.image = new createjs.Sprite(App.laser_sheet)
-      this.image.gotoAndStop(0)
-    }
-
-    this.image.x = this.x
-    this.image.y = this.y
-    this.image.rotation = this.rotation
-
-    this.image.scaleX = width / this.image.getBounds().width
-    this.image.scaleY = height / this.image.getBounds().height
-
-    this.updated = false
-    this.colorize()
   }
 
   colorize() {

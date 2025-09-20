@@ -8,34 +8,6 @@ const INTERPOLATION_FACTOR = 0.25
 const WRAP_THRESHOLD = 200
 const DISTANCE_THRESHOLD = 0.1
 
-class Ship {
-  constructor(data) {
-    this.id = data.id
-    this.x = data.x
-    this.y = data.y
-    this.username = data.username
-    this.speed = data.speed
-    this.max_health = data.max_health
-    this.health = data.health
-    this.max_speed = data.max_speed
-    this.laser_type = data.laser_type
-    this.model = data.model
-    this.kills = data.kills
-    this.width = App.vars.ship_width
-    this.height = App.vars.ship_height
-    this.container = null
-    this.image = null
-    this.upgrades = 0
-    this.updated = false
-  }
-
-  update_size() {
-    this.image.scaleX = this.width / this.image.getBounds().width
-    this.image.scaleY = this.height / this.image.getBounds().height
-    this.label.y = this.height / 2 + 5
-  }
-}
-
 App.update_ships = (data) => {
   let some_changed = false
 
@@ -75,13 +47,13 @@ App.get_or_create_ship = (data) => {
   let ship = App.get_ship_by_id(data.id)
 
   if (!ship) {
-    ship = App.create_ship(data)
+    ship = App.create_ship_obj(data)
   }
 
   return ship
 }
 
-App.remove_ship = (uname) => {
+App.remove_ship_obj = (uname) => {
   for (let [i, ship] of App.ships.entries()) {
     if (ship.username === uname) {
       App.remove_from_stage(ship.container, `ship`)
@@ -93,7 +65,7 @@ App.remove_ship = (uname) => {
   App.update_minimap()
 }
 
-App.create_ship = (data) => {
+App.create_ship_obj = (data) => {
   let ship = new Ship(data)
   ship.container = new createjs.Container()
 
@@ -272,7 +244,7 @@ App.ship_moving = (ship) => {
   return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
 }
 
-App.move_ships = () => {
+App.move_ships_client = () => {
   for (let ship of App.ships) {
     if (!ship.visible) {
       continue

@@ -104,6 +104,7 @@ function ship_funcs (App, io) {
       this.burning_date = 0
       this.last_burn_date = 0
       this.about_to_explode = false
+      this.updated = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -249,6 +250,12 @@ function ship_funcs (App, io) {
       }
     }
 
+    update_size() {
+      this.image.scaleX = this.width / this.image.getBounds().width
+      this.image.scaleY = this.height / this.image.getBounds().height
+      this.label.y = this.height / 2 + 5
+    }
+
     get_speed_level() {
       this.speed_level = this.max_speed / App.vars.min_max_speed
     }
@@ -256,7 +263,7 @@ function ship_funcs (App, io) {
     increase_speed() {
       if (this.speed < this.max_speed) {
         this.speed += this.max_speed * SPEED_STEP
-        App.calc_velocities(this)
+        this.calc_velocities()
       }
     }
 
@@ -289,7 +296,7 @@ function ship_funcs (App, io) {
 
       if (speed !== og_speed) {
         this.speed = speed
-        App.calc_velocities(ship)
+        this.calc_velocities()
       }
     }
 
@@ -574,7 +581,7 @@ function ship_funcs (App, io) {
         this.rotation -= App.vars.rotation_step
       }
 
-      App.calc_velocities(this)
+      this.calc_velocities()
     }
 
     turn_right() {
@@ -585,7 +592,7 @@ function ship_funcs (App, io) {
         this.rotation += App.vars.rotation_step
       }
 
-      App.calc_velocities(this)
+      this.calc_velocities()
     }
 
     blading() {
