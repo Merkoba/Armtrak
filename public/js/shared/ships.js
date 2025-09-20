@@ -25,8 +25,19 @@ const BURNING_TIME = 1 * SECOND
 const BURN_LOCK = 200
 const MINE_DELAY = 2 * SECOND
 const BURN_AVOID_CHANCE = 80
+const SPEED_STEP = 0.05
+const SPEED_STEP_REDUCE = 0.038
 
-module.exports = (io, App) => {
+if ((typeof module !== `undefined`) && module.exports) {
+  module.exports = (io, App) => {
+    init_app_functions(App, io)
+  }
+}
+else {
+  init_app_functions(App)
+}
+
+function init_app_functions (App, io) {
   class Ship extends App.Thing {
     static id = 1
 
@@ -138,6 +149,25 @@ module.exports = (io, App) => {
       this.model = model
     }
 
+    accel() {
+      if (this.up_arrow) {
+        if (this.blading()) {
+          return true
+        }
+
+        this.increase_speed()
+      }
+      else {
+        if (this.blading()) {
+          return true
+        }
+
+        this.decrease_speed()
+      }
+
+      return false
+    }
+
     set_model_mode(model_mode) {
       if (!model_mode) {
         this.model_mode = `random`
@@ -226,11 +256,43 @@ module.exports = (io, App) => {
     }
 
     increase_speed() {
-      App.increase_speed(this)
+      if (this.speed < this.max_speed) {
+        this.speed += this.max_speed * SPEED_STEP
+        App.calc_velocities(this)
+      }
     }
 
     decrease_speed() {
-      App.decrease_speed(this)
+      let reverse = this.down_arrow
+      let og_speed = this.speed
+      let speed = og_speed
+
+      if (reverse) {
+        speed -= this.max_speed * SPEED_STEP_REDUCE
+
+        if (speed < -this.max_speed) {
+          speed = -this.max_speed
+        }
+      }
+      else if (speed < 0) {
+        speed += SPEED_STEP_REDUCE
+
+        if (speed > 0) {
+          speed = 0
+        }
+      }
+      else {
+        speed -= SPEED_STEP_REDUCE
+
+        if (speed < 0) {
+          speed = 0
+        }
+      }
+
+      if (speed !== og_speed) {
+        this.speed = speed
+        App.calc_velocities(ship)
+      }
     }
 
     reset_arrows(full = false) {
@@ -343,7 +405,7 @@ module.exports = (io, App) => {
     }
 
     has_lasers() {
-      return App.lasers.some(laser_group => laser_group.some(laser => laser.ship === this))
+      return App.lasers.some(laser => laser.ship === this)
     }
 
     go_afk() {
@@ -481,23 +543,55 @@ module.exports = (io, App) => {
     }
 
     on_left_arrow() {
-      App.on_left_arrow(this)
+      if (this.blading()) {
+        return
+      }
+
+      if (this.confused) {
+        this.turn_right()
+      }
+      else {
+        this.turn_left()
+      }
     }
 
     on_right_arrow() {
-      App.on_right_arrow(this)
+      if (this.blading()) {
+        return
+      }
+
+      if (this.confused) {
+        this.turn_left()
+      }
+      else {
+        this.turn_right()
+      }
     }
 
-    turn_left(calc = true) {
-      App.turn_left(this, calc)
+    turn_left() {
+      if (this.speed) {
+        this.rotation -= App.vars.rotation_step_moving
+      }
+      else {
+        this.rotation -= App.vars.rotation_step
+      }
+
+      App.calc_velocities(this)
     }
 
-    turn_right(calc = true) {
-      App.turn_right(this, calc)
+    turn_right() {
+      if (this.speed) {
+        this.rotation += App.vars.rotation_step_moving
+      }
+      else {
+        this.rotation += App.vars.rotation_step
+      }
+
+      App.calc_velocities(this)
     }
 
     blading() {
-      App.blading(this)
+      return this.blade_controls_locked
     }
 
     cancel_blade() {
@@ -506,19 +600,9 @@ module.exports = (io, App) => {
       }
 
       // Remove all blade lasers for this ship
-      for (let i = App.lasers.length - 1; i >= 0; i--) {
-        let laser_group = App.lasers[i]
-
-        for (let ii = laser_group.length - 1; ii >= 0; ii--) {
-          let laser = laser_group[ii]
-
-          if ((laser.ship === this) && (laser.type === `blade`)) {
-            laser_group.splice(ii, 1)
-          }
-        }
-
-        if (!laser_group.length) {
-          App.lasers.splice(i, 1)
+      for (let laser of App.lasers) {
+        if (laser.type === `blade`) {
+          App.remove_laser(laser)
         }
       }
 

@@ -47,5 +47,6 @@
     "mine_height": 24,
     "game_fps": 60,
     "rotation_step_moving": 3.3,
-    "rotation_step": 2.8
+    "rotation_step": 2.8,
+    "blade_side_scale": 4.4
 }
