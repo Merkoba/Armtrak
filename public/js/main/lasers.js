@@ -111,7 +111,6 @@ App.laser_moving = (laser) => {
 
 App.move_lasers_client = () => {
   for (let laser of App.lasers) {
-    laser.do_move()
     laser.update_image()
   }
 }

@@ -239,15 +239,6 @@ App.move_ships_client = () => {
       continue
     }
 
-    ship.accel()
-
-    if (ship.left_arrow) {
-      ship.on_left_arrow()
-    }
-    else if (ship.right_arrow) {
-      ship.on_right_arrow()
-    }
-
     let dx = ship.x - ship.container.x
     let dy = ship.y - ship.container.y
     let distance = Math.sqrt(dx * dx + dy * dy)

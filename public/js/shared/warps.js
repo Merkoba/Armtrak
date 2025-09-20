@@ -2,7 +2,16 @@ const MINUTE = 60 * 1000
 const WARP_DELAY = 5 * MINUTE
 const WARP_HEALTH = 300
 
-module.exports = (io, App) => {
+if ((typeof module !== `undefined`) && module.exports) {
+  module.exports = (io, App) => {
+    warp_funcs(App, io)
+  }
+}
+else {
+  warp_funcs(App)
+}
+
+function warp_funcs (App, io) {
   class Warp {
     constructor(n) {
       this.name = `Warp ${n}`
