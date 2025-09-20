@@ -1,6 +1,6 @@
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
-    shared_funcs(App)
+    shared_funcs(App, io)
   }
 }
 else {
