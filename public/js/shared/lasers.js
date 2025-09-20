@@ -142,7 +142,7 @@ function laser_funcs (App, io) {
         lock: 500,
         damage: 14,
         speed: SPEED_2,
-        max_distance: MORE_DISTANCE,
+        max_distance: NORMAL_DISTANCE,
         width: BIG_LASER * 1.2,
         height: BIG_LASER * 1.2,
       },
