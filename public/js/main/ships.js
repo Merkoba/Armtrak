@@ -21,7 +21,6 @@ App.update_ships = (data) => {
 
       if (App.my_thing(ship)) {
         if ([`x`, `y`].some(k => changed.includes(k))) {
-          App.update_camera()
           App.cull_images()
         }
       }
@@ -250,6 +249,9 @@ App.ship_movement = () => {
       continue
     }
 
+    let ox = ship.container.x
+    let oy = ship.container.y
+
     ship.accel()
 
     if (ship.left_arrow) {
@@ -276,7 +278,9 @@ App.ship_movement = () => {
       ship.container.y = ship.y
     }
 
-    if (App.my_thing(ship)) {
+    let movement = (ship.container.x !== ox) || (ship.container.y !== oy)
+
+    if (movement && App.my_thing(ship)) {
       App.update_camera()
     }
   }
