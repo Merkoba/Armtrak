@@ -528,14 +528,14 @@ module.exports = (io, App) => {
       // Clear all blade state
       this.blade_until = 0
       this.blade_last = 0
-      this.BLADE_rot_spin = 0
+      this.blade_rot_spin = 0
       this.blade_origin_x = 0
       this.blade_origin_y = 0
       this.blade_origin_rot = 0
       this.blade_end_x = 0
       this.blade_end_y = 0
-      this.BLADE_leap = 0
-      this.BLADE_ease_ms = 0
+      this.blade_leap = 0
+      this.blade_ease_ms = 0
 
       // Unlock controls and restore speed
       if (this.blade_controls_locked) {

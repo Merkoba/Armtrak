@@ -62,17 +62,11 @@ module.exports = (io, App) => {
 
     let lasers = []
 
-    for (let laser_group of App.lasers) {
-      let group = []
-
-      for (let laser of laser_group) {
-        if (laser.changed || force) {
-          group.push(laser.to_obj())
-          laser.changed = false
-        }
+    for (let laser of App.lasers) {
+      if (laser.changed || force) {
+        laser.changed = false
+        lasers.push(laser.to_obj())
       }
-
-      lasers.push(group)
     }
 
     io.sockets.emit(`update`, {

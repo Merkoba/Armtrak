@@ -213,24 +213,22 @@ App.update_lasers = (data) => {
   let origins = []
   let fired_charge = false
 
-  for (let [i, laser_group] of data.lasers.entries()) {
-    for (let laser_data of laser_group) {
-      let laser = App.get_or_create_laser(laser_data)
+  for (let laser_data of data.lasers) {
+    let laser = App.get_or_create_laser(laser_data)
 
-      if (!laser.updated && !origins.some(origin => origin.group === i)) {
-        origins.push({group: i, laser})
-      }
-
-      if ((laser.type === `charge`) && !laser.updated) {
-        fired_charge = App.my_thing(laser)
-      }
-
-      laser.updated = true
-      laser.x = laser_data.x
-      laser.y = laser_data.y
-      laser.image.rotation = laser_data.rotation
-      laser_ids.push(laser.id)
+    if (!laser.updated && !origins.some(o => o.group === laser.group)) {
+      origins.push({group: laser.group, laser})
     }
+
+    if ((laser.type === `charge`) && !laser.updated) {
+      fired_charge = App.my_thing(laser)
+    }
+
+    laser.updated = true
+    laser.x = laser_data.x
+    laser.y = laser_data.y
+    laser.image.rotation = laser_data.rotation
+    laser_ids.push(laser.id)
   }
 
   App.lasers = App.lasers.filter(laser => {
