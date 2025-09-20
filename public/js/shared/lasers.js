@@ -516,10 +516,10 @@ function laser_funcs (App, io) {
           }
         }
 
-        return laser.remove()
+        return this.remove()
       }
 
-      if (laser.static()) {
+      if (this.static()) {
         if ((now - this.date) >= this.duration) {
           if (this.type === `blade`) {
             // Only the first (master) blade laser performs cleanup to avoid triple execution
@@ -553,7 +553,7 @@ function laser_funcs (App, io) {
             }
           }
 
-          return laser.remove()
+          return this.remove()
         }
 
         if (this.type === `flame`) {
@@ -625,7 +625,7 @@ function laser_funcs (App, io) {
                 let mx = target_px - ship.x
                 let my = target_py - ship.y
 
-                App.move(ship, [mx, my])
+                ship.move([mx, my])
                 ship.update_box()
               }
               else {
@@ -794,7 +794,7 @@ function laser_funcs (App, io) {
           }
         }
 
-        App.move(laser, [vx, vy])
+        this.move([vx, vy])
         this.distance += LASER_STEP
 
         if (this.x <= 0) {
@@ -815,7 +815,7 @@ function laser_funcs (App, io) {
           this.explode()
         }
 
-        laser.remove()
+        this.remove()
       }
     }
   }
