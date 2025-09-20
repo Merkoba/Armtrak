@@ -226,9 +226,12 @@ module.exports = (App) => {
     })
   })
 
-  function bundle_main() {
-    let main_dir = path.join(__dirname, `public`, `js`, `main`)
-    let files = fs.readdirSync(main_dir)
+  let contents = [
+    `const App = {}`,
+  ]
+
+  function bundle_content(dir) {
+    let files = fs.readdirSync(dir)
 
     // Move base.js to the front of the array to ensure it's loaded first
     let base_file_index = files.indexOf(`base.js`)
@@ -238,21 +241,27 @@ module.exports = (App) => {
       files.unshift(`base.js`)
     }
 
-    let contents = [
-      `const App = {}`,
-    ]
-
     for (let file of files) {
       if (file.endsWith(`.js`)) {
-        let file_path = path.join(main_dir, file)
+        let file_path = path.join(dir, file)
         let content = fs.readFileSync(file_path, `utf8`)
         contents.push(content)
       }
     }
+  }
+
+  function bundle_main() {
+    let main_dir = path.join(__dirname, `public`, `js`, `main`)
+    let shared_dir = path.join(__dirname, `public`, `js`, `shared`)
+
+    bundle_content(main_dir)
+    bundle_content(shared_dir)
 
     contents.push(`App.vars = ${JSON.stringify(App.vars, null, 2)}`)
+
     let bundle = contents.join(`\n\n`)
     let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)
+
     fs.writeFileSync(bundle_path, bundle)
   }
 

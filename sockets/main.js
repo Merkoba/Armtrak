@@ -26,11 +26,28 @@ module.exports = (io, App) => {
     }
   })
 
-  // Shared util file
-  let utils_path = path.join(__dirname, `../public/js/main/shared.js`)
+  let shared_files = [
+    `thing.js`,
+  ]
 
-  if (fs.existsSync(utils_path)) {
-    require(utils_path)(io, App)
+  let shared_dir = path.join(__dirname, `../public/js/shared`)
+
+  if (fs.existsSync(shared_dir)) {
+    // Load priority shared files first
+    shared_files.forEach(file => {
+      let file_path = path.join(shared_dir, file)
+      if (fs.existsSync(file_path)) {
+        require(file_path)(io, App)
+      }
+    })
+
+    // Then the rest
+    fs.readdirSync(shared_dir).forEach(file => {
+      if (file.endsWith(`.js`) && !shared_files.includes(file)) {
+        let file_path = path.join(shared_dir, file)
+        require(file_path)(io, App)
+      }
+    })
   }
 
   App.init = () => {
