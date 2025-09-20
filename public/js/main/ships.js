@@ -128,18 +128,7 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
-  let keys = Object.keys(src)
-  let fns = []
-
-  for (let key of keys) {
-    if (typeof src[key] === `string`) {
-      if (src[key].includes(`{`)) {
-        fns.push(key)
-      }
-    }
-  }
-
-  let changed = App.copy_obj(src, ship, [...fns])
+  let changed = App.copy_obj(src, ship, [])
 
   if (ship.image) {
     ship.image.rotation = src.rotation

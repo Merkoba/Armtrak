@@ -70,7 +70,7 @@ App.update_lasers = (data) => {
     }
 
     laser.updated = true
-    laser.image.rotation = laser_data.rotation
+    App.copy_laser(laser_data, laser)
     laser_ids.push(laser.id)
   }
 
@@ -188,4 +188,8 @@ App.hide_laser_picker = () => {
     DOM.show(`#chat_area`)
     App.laser_pick_on = false
   }
+}
+
+App.copy_laser = (src, laser) => {
+  return App.copy_obj(src, laser, [])
 }

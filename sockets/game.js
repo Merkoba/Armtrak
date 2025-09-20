@@ -3,7 +3,6 @@ const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
 const REGEN_COOLDOWN = 2 * 1000
 const REGEN_KILLS_LIMIT = 5
-const SAFE_ZONE_LOCK = 250
 
 module.exports = (io, App) => {
   App.ships = []
@@ -155,101 +154,6 @@ module.exports = (io, App) => {
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
-  }
-
-  App.on_safe_zone_hit = (laser) => {
-    if ((laser.type === `charge`) || [`bomb`].includes(laser.type)) {
-      App.safe_zone_reflect(laser)
-      return false
-    }
-
-    if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
-      App.safe_zone.hit_date = Date.now()
-      App.safe_zone.locked = !App.safe_zone.locked
-
-      App.emit_all(`update`, {
-        type: `laser_hit_safe_zone`,
-        laser: laser.to_obj(),
-        locked: App.safe_zone.locked,
-      })
-    }
-
-    return true
-  }
-
-  App.get_safe_zone_coords = (num) => {
-    let coords = []
-    let {centerX, centerY, radius} = App.safe_zone
-    let angle_step = (2 * Math.PI) / num
-
-    for (let i = 0; i < num; i++) {
-      let current_angle = (i * angle_step) - (Math.PI / 2)
-      let x = centerX + radius * Math.cos(current_angle)
-      let y = centerY + radius * Math.sin(current_angle)
-      coords.push({x, y})
-    }
-
-    return coords
-  }
-
-  App.safe_zone_reflect = (laser) => {
-    App.safe_zone_bounce(laser)
-    laser.source = `zone`
-  }
-
-  App.safe_zone_bounce = (thing) => {
-    // Get the collision point and circle center
-    let collision_point = {x: thing.x, y: thing.y}
-    let center = {x: App.safe_zone.centerX, y: App.safe_zone.centerY}
-
-    // Calculate the normal vector at the collision point
-    let normal_x = collision_point.x - center.x
-    let normal_y = collision_point.y - center.y
-
-    // Normalize the normal vector
-    let normal_length = Math.sqrt((normal_x * normal_x) + (normal_y * normal_y))
-    normal_x /= normal_length
-    normal_y /= normal_length
-
-    // Get current velocity components
-    let vel_x = thing.vx
-    let vel_y = thing.vy
-
-    // Reflect velocity: v' = v - 2(v·n)n
-    let dot_product = (vel_x * normal_x) + (vel_y * normal_y)
-    let reflected_vx = vel_x - (2 * dot_product * normal_x)
-    let reflected_vy = vel_y - (2 * dot_product * normal_y)
-
-    // The reflection formula preserves speed, so re-normalization isn't strictly
-    // necessary, but it can correct for floating-point inaccuracies.
-    let speed = Math.sqrt((thing.vx * thing.vx) + (thing.vy * thing.vy))
-    let reflected_length = Math.sqrt((reflected_vx * reflected_vx) + (reflected_vy * reflected_vy))
-
-    // Directly assign the new velocities
-    thing.vx = (reflected_vx / reflected_length) * speed
-    thing.vy = (reflected_vy / reflected_length) * speed
-
-    // Convert velocity vector to a rotation in degrees
-    let new_rotation = (Math.atan2(thing.vy, thing.vx) * (180 / Math.PI)) + 90
-
-    // Normalize the angle to be between 0 and 360
-    thing.rotation = (new_rotation + 360) % 360
-
-    // Push thing outside the circle to prevent it from getting stuck
-    let vx = normal_x * App.vars.bounce_push
-    let vy = normal_y * App.vars.bounce_push
-    thing.move([vx, vy])
-    thing.check_safe_zone()
-  }
-
-  App.reflect_angle_horizontal = (heading) => {
-    let reflected = 360 - heading
-    return (reflected + 180) % 360
-  }
-
-  App.reflect_angle_vertical = (heading) => {
-    let reflected = 360 - heading
-    return reflected % 360
   }
 
   App.go_afk = (socket) => {
