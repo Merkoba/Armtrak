@@ -354,4 +354,20 @@ function shared_funcs(App, io) {
 
     return null
   }
+
+  App.setup_safe_zone = () => {
+    let height = App.vars.safe_zone_height + (App.vars.safe_zone_border * 2)
+
+    App.safe_zone = {}
+    App.safe_zone.width = height
+    App.safe_zone.height = height
+    App.safe_zone.x = (App.vars.bg_width / 2) - (height / 2)
+    App.safe_zone.y = (App.vars.bg_height / 2) - (height / 2)
+    App.safe_zone.radius = height / 2
+    App.safe_zone.centerX = App.vars.bg_width / 2
+    App.safe_zone.centerY = App.vars.bg_height / 2
+    App.safe_zone.radius_squared = Math.pow(height / 2, 2)
+    App.safe_zone.hit_date = Date.now()
+    App.safe_zone.locked = false
+  }
 }

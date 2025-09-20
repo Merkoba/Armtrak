@@ -19,6 +19,7 @@ App.on_join = (data) => {
   App.started = true
   App.youtube = data.youtube
   App.refresh_warps(data.warps)
+  App.setup_safe_zone()
   App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()
   App.update_warps()
