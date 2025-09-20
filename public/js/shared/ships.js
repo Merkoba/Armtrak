@@ -881,6 +881,29 @@ function ship_funcs (App, io) {
 
       laser.movetimes(amount)
     }
+
+    create_container() {
+      this.container = new createjs.Container()
+
+      this.image = new createjs.Sprite(App.ship_sheet)
+      this.image.gotoAndStop(this.model - 1)
+      this.container.addChild(this.image)
+
+      this.label = App.create_label(this.username)
+      this.container.addChild(this.label)
+
+      this.width = App.vars.ship_width
+      this.height = App.vars.ship_height
+
+      this.label.x = 0
+      this.label.y = this.height / 2 + 5
+
+      this.container.x = this.x
+      this.container.y = this.y
+
+      this.update_size()
+      App.add_to_stage(this.container, `ship`)
+    }
   }
 
   App.Ship = Ship

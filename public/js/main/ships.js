@@ -128,7 +128,18 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
-  let changed = App.copy_obj(src, ship, [])
+  let keys = Object.keys(src)
+  let fns = []
+
+  for (let key of keys) {
+    if (typeof src[key] === `string`) {
+      if (src[key].includes(`{`)) {
+        fns.push(key)
+      }
+    }
+  }
+
+  let changed = App.copy_obj(src, ship, [...fns])
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -233,10 +244,19 @@ App.ship_moving = (ship) => {
   return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
 }
 
-App.move_ships_client = () => {
+App.ship_movement = () => {
   for (let ship of App.ships) {
     if (!ship.visible) {
       continue
+    }
+
+    ship.accel()
+
+    if (ship.left_arrow) {
+      ship.on_left_arrow(ship)
+    }
+    else if (ship.right_arrow) {
+      ship.on_right_arrow(ship)
     }
 
     let dx = ship.x - ship.container.x

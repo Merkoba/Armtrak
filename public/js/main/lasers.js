@@ -68,19 +68,12 @@ App.create_laser = (data) => {
   let ship = App.get_ship_by_id(data.ship_id)
   laser = new App.Laser(data.type, data.source, ship, data.rotation, data.x, data.y)
   laser.create_image()
-  App.add_to_stage(laser.image, `laser`)
   App.lasers.push(laser)
   return laser
 }
 
 App.laser_moving = (laser) => {
   return (Math.abs(laser.vx) >= MIN_VEL_LASER) && (Math.abs(laser.vy) >= MIN_VEL_LASER)
-}
-
-App.move_lasers_client = () => {
-  for (let laser of App.lasers) {
-    laser.update_image()
-  }
 }
 
 App.laser_explosion = (data) => {

@@ -266,6 +266,7 @@ function laser_funcs (App, io) {
       this.image.scaleY = this.height / this.image.getBounds().height
 
       this.colorize()
+      App.add_to_stage(this.image, `laser`)
     }
 
     colorize() {
@@ -839,6 +840,10 @@ function laser_funcs (App, io) {
   App.move_lasers = () => {
     for (let laser of App.lasers) {
       laser.do_move()
+
+      if (laser.image) {
+        laser.update_image()
+      }
     }
   }
 
