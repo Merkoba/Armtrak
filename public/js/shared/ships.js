@@ -36,6 +36,8 @@ else {
 }
 
 function ship_funcs (App, io) {
+  App.ships = []
+
   class Ship extends App.Thing {
     static id = 1
 

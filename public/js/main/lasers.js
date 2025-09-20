@@ -29,49 +29,30 @@ App.laser_sound = (data) => {
   })
 }
 
-App.remove_laser_client = (id) => {
-  App.lasers = App.lasers.filter((laser) => {
-    if (laser.id === id) {
-      laser.cleanup()
-      App.remove_from_stage(laser.image, `laser`)
-      return false
-    }
-
-    return true
-  })
-}
-
 App.on_laser_hit = (data) => {
   if ([`flame`, `blade`].includes(data.laser.type)) {
     return
   }
-
-  App.remove_laser_client(data.laser.id)
 
   App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
     App.play_audio(`hit`)
   })
 }
 
-App.update_lasers = (data) => {
-  let laser_ids = []
+App.lasers_fired = (data) => {
   let origins = []
   let fired_charge = false
 
   for (let laser_data of data.lasers) {
-    let laser = App.get_or_create_laser(laser_data)
+    let laser = App.create_laser(laser_data)
 
-    if (!laser.updated && !origins.some(o => o.group === laser.group)) {
+    if (!origins.some(o => o.group === laser.group)) {
       origins.push({group: laser.group, laser})
     }
 
-    if ((laser.type === `charge`) && !laser.updated) {
+    if (laser.type === `charge`) {
       fired_charge = App.my_thing(laser)
     }
-
-    laser.updated = true
-    App.copy_laser(laser_data, laser)
-    laser_ids.push(laser.id)
   }
 
   if (fired_charge) {
@@ -83,26 +64,13 @@ App.update_lasers = (data) => {
   }
 }
 
-App.get_or_create_laser = (data) => {
-  let laser = App.get_laser_by_id(data.id)
-
-  if (!laser) {
-    let ship = App.get_ship_by_id(data.ship_id)
-    laser = new App.Laser(data.type, data.source, ship, data.rotation, data.x, data.y)
-    laser.create_image()
-    App.add_to_stage(laser.image, `laser`)
-    App.lasers.push(laser)
-  }
-
+App.create_laser = (data) => {
+  let ship = App.get_ship_by_id(data.ship_id)
+  laser = new App.Laser(data.type, data.source, ship, data.rotation, data.x, data.y)
+  laser.create_image()
+  App.add_to_stage(laser.image, `laser`)
+  App.lasers.push(laser)
   return laser
-}
-
-App.get_laser_by_id = (id) => {
-  for (let laser of App.lasers) {
-    if (laser.id === id) {
-      return laser
-    }
-  }
 }
 
 App.laser_moving = (laser) => {

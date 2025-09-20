@@ -5,9 +5,6 @@ const REGEN_COOLDOWN = 2 * 1000
 const REGEN_KILLS_LIMIT = 5
 
 module.exports = (io, App) => {
-  App.ships = []
-  App.lasers = []
-
   App.start_game = () => {
     App.setup_safe_zone()
     App.start_warps()
@@ -57,20 +54,10 @@ module.exports = (io, App) => {
       }
     }
 
-    let lasers = []
-
-    for (let laser of App.lasers) {
-      if (laser.changed || force) {
-        laser.changed = false
-        lasers.push(laser.to_obj())
-      }
-    }
-
     App.emit_all(`update`, {
       type: `game_update`,
-      ships,
-      lasers,
       warps: App.warp_objs(),
+      ships,
     })
   }
 

@@ -25,6 +25,8 @@ else {
 }
 
 function laser_funcs (App, io) {
+  App.lasers = []
+
   class Laser extends App.Thing {
     static id = 1
     static group = 1
@@ -263,7 +265,6 @@ function laser_funcs (App, io) {
       this.image.scaleX = this.width / this.image.getBounds().width
       this.image.scaleY = this.height / this.image.getBounds().height
 
-      this.updated = false
       this.colorize()
     }
 
@@ -963,6 +964,11 @@ function laser_funcs (App, io) {
     }
 
     ship.laser_lock = ship.last_fired + lock
+
+    App.emit_all(`update`, {
+      type: `lasers_fired`,
+      lasers: laser_objs,
+    })
   }
 
   App.fire_laser = (ship, laser_type = ``) => {
@@ -1459,6 +1465,14 @@ function laser_funcs (App, io) {
 
   App.get_laser = (type) => {
     return App.Laser.types[type]
+  }
+
+  App.get_laser_by_id = (id) => {
+    for (let laser of App.lasers) {
+      if (laser.id === id) {
+        return laser
+      }
+    }
   }
 
   App.pick_laser = (socket, data) => {
