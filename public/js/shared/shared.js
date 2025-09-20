@@ -309,4 +309,49 @@ function shared_funcs(App, io) {
     let reflected = 360 - heading
     return reflected % 360
   }
+
+  App.get_far_coords = (thing, min_distance, padding) => {
+    let x, y
+    let distance_squared
+
+    // We compare squared distances to avoid the expensive Math.sqrt() calculation inside the loop.
+    let min_distance_squared = min_distance * min_distance
+
+    do {
+      // 1. Generate a random candidate point within the padded boundaries.
+      // The range for the random number now respects the padding.
+      x = App.random_int(padding, App.vars.bg_width - padding)
+      y = App.random_int(padding, App.vars.bg_height - padding)
+
+      // 2. Calculate the squared distance from the thing to the new point.
+      let dx = x - thing.x
+      let dy = y - thing.y
+      distance_squared = dx * dx + dy * dy
+
+      // 3. If the point is too close, the loop will repeat and try again.
+    } while (distance_squared < min_distance_squared)
+
+    // 4. Return the coordinates once a suitable point is found.
+    return [x, y]
+  }
+
+  App.get_socket_by_username = (username) => {
+    if (!io) {
+      return
+    }
+
+    for (let [id, socket] of io.sockets.sockets) {
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        continue
+      }
+
+      if (ship.username === username) {
+        return socket
+      }
+    }
+
+    return null
+  }
 }

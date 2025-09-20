@@ -76,22 +76,6 @@ module.exports = (io, App) => {
     return s.replace(/\s+/g, ` `)
   }
 
-  App.get_socket_by_username = (username) => {
-    for (let [id, socket] of io.sockets.sockets) {
-      let ship = socket.ak_ship
-
-      if (!ship) {
-        continue
-      }
-
-      if (ship.username === username) {
-        return socket
-      }
-    }
-
-    return null
-  }
-
   App.get_random_color = () => {
     let color = `#`
 

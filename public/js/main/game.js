@@ -18,7 +18,7 @@ App.on_join = (data) => {
   App.joined = true
   App.started = true
   App.youtube = data.youtube
-  App.warps = data.warps
+  App.refresh_warps(data.warps)
   App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()
   App.update_warps()
@@ -84,7 +84,11 @@ App.on_disconnection = (data) => {
 
 App.on_game_update = (data) => {
   App.update_ships(data)
-  App.warps = data.warps
+
+  if (data.warps.length) {
+    App.refresh_warps(data.warps)
+  }
+
   App.refresh_stage()
 }
 
