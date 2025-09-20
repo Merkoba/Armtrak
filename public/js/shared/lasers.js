@@ -159,7 +159,13 @@ function laser_funcs (App, io) {
 
     static num_types = Object.keys(Laser.types).length
 
-    constructor(type, source, ship, rotation, x, y, proxy = true) {
+    constructor() {
+      super()
+      return this
+    }
+
+    static build(type, source, ship, rotation, x, y, proxy = true) {
+      let laser = new App.Laser()
       let obj = App.get_laser(type)
 
       let width = obj.width
@@ -170,47 +176,44 @@ function laser_funcs (App, io) {
         height *= 2
       }
 
-      super()
-      this.id = Laser.id
-      this.type = type
-      this.speed = obj.speed
-      this.max_distance = obj.max_distance
-      this.width = width
-      this.height = height
-      this.duration = obj.duration
-      this.damage = obj.damage
-      this.source = source
-      this.ship = ship
-      this.ship_id = ship.id
-      this.username = ship.username
-      this.boost = 0
-      this.rotation = rotation
-      this.x = x
-      this.y = y
-      this.distance = 0
-      this.in_safe_zone = false
-      this.vx = 0
-      this.vy = 0
-      this.changed = true
-      this.ripple_counter = 0
-      this.ripple_amplitude = 1.2
-      this.ripple_cycle = 33
-      this.hits = 0
-      this.slowdown = 0
-      this.mode = 1
-      this.date = Date.now()
-      this.berserk_until = 0
-      this.spin_speed = 0
-      this.drift_vx = 0
-      this.drift_vy = 0
-      this.last_tick = this.date
-      this.color_change = 0
-      this.color_timeout = null
-      this.color = ``
+      laser.id = Laser.id
+      laser.type = type
+      laser.speed = obj.speed
+      laser.max_distance = obj.max_distance
+      laser.width = width
+      laser.height = height
+      laser.duration = obj.duration
+      laser.damage = obj.damage
+      laser.source = source
+      laser.ship = ship
+      laser.ship_id = ship.id
+      laser.username = ship.username
+      laser.boost = 0
+      laser.rotation = rotation
+      laser.x = x
+      laser.y = y
+      laser.distance = 0
+      laser.in_safe_zone = false
+      laser.vx = 0
+      laser.vy = 0
+      laser.changed = true
+      laser.ripple_counter = 0
+      laser.ripple_amplitude = 1.2
+      laser.ripple_cycle = 33
+      laser.hits = 0
+      laser.slowdown = 0
+      laser.mode = 1
+      laser.date = Date.now()
+      laser.berserk_until = 0
+      laser.spin_speed = 0
+      laser.drift_vx = 0
+      laser.drift_vy = 0
+      laser.last_tick = laser.date
+      laser.color_change = 0
+      laser.color_timeout = null
+      laser.color = ``
 
-      this.calc_velocities()
-      this.update_box()
-
+      laser.prepare()
       Laser.id += 1
 
       if (proxy) {
@@ -230,10 +233,15 @@ function laser_funcs (App, io) {
           },
         }
 
-        return new Proxy(this, handler)
+        return new Proxy(laser, handler)
       }
 
-      return this
+      return laser
+    }
+
+    prepare() {
+      this.calc_velocities()
+      this.update_box()
     }
 
     create_image() {
@@ -535,7 +543,8 @@ function laser_funcs (App, io) {
           }
         }
 
-        return this.remove()
+        this.remove()
+        return
       }
 
       if (this.static()) {
@@ -572,7 +581,8 @@ function laser_funcs (App, io) {
             }
           }
 
-          return this.remove()
+          this.remove()
+          return
         }
 
         if (this.type === `flame`) {
@@ -1015,7 +1025,7 @@ function laser_funcs (App, io) {
     let y_3 = ship.y - y
 
     function triple(times) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1029,7 +1039,7 @@ function laser_funcs (App, io) {
     }
 
     function quad() {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1038,7 +1048,7 @@ function laser_funcs (App, io) {
         y_2,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1047,7 +1057,7 @@ function laser_funcs (App, io) {
         y_3,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1056,7 +1066,7 @@ function laser_funcs (App, io) {
         y_2,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1069,7 +1079,7 @@ function laser_funcs (App, io) {
     if (laser_type === `skull`) {
       ship.laser_type = laser_type
 
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1080,7 +1090,7 @@ function laser_funcs (App, io) {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1091,7 +1101,7 @@ function laser_funcs (App, io) {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1103,7 +1113,7 @@ function laser_funcs (App, io) {
       lasers.push(laser)
     }
     else if (laser_type === `charge`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1113,7 +1123,7 @@ function laser_funcs (App, io) {
       ))
     }
     else if (laser_type === `single`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1123,7 +1133,7 @@ function laser_funcs (App, io) {
       ))
     }
     else if (laser_type === `double`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1132,7 +1142,7 @@ function laser_funcs (App, io) {
         y_2,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1150,7 +1160,7 @@ function laser_funcs (App, io) {
       quad(4, 100)
     }
     else if (laser_type === `big`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1163,7 +1173,7 @@ function laser_funcs (App, io) {
       // Spawn ripple lasers at the ship center so they start closed and
       // expand outward. Keep the same modes and movetimes to preserve
       // the ripple behavior.
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1174,7 +1184,7 @@ function laser_funcs (App, io) {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1186,7 +1196,7 @@ function laser_funcs (App, io) {
       laser.mode = 2
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1198,7 +1208,7 @@ function laser_funcs (App, io) {
       laser.movetimes(6)
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1212,7 +1222,7 @@ function laser_funcs (App, io) {
       lasers.push(laser)
     }
     else if (laser_type === `bomb`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1224,7 +1234,7 @@ function laser_funcs (App, io) {
       lasers.push(laser)
     }
     else if (laser_type === `mirror`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1235,7 +1245,7 @@ function laser_funcs (App, io) {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1247,7 +1257,7 @@ function laser_funcs (App, io) {
       lasers.push(laser)
     }
     else if (laser_type === `freeze`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1259,7 +1269,7 @@ function laser_funcs (App, io) {
       lasers.push(laser)
     }
     else if (laser_type === `confusion`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1271,7 +1281,7 @@ function laser_funcs (App, io) {
       lasers.push(laser)
     }
     else if (laser_type === `flame`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1283,7 +1293,7 @@ function laser_funcs (App, io) {
       lasers.push(laser)
     }
     else if (laser_type === `mines`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1333,7 +1343,7 @@ function laser_funcs (App, io) {
       let e3_my = (y_br + y_top) / 2
       let e3_rot = edge_rotation(x_top - x_br, y_top - y_br)
 
-      let l1 = new App.Laser(
+      let l1 = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1344,7 +1354,7 @@ function laser_funcs (App, io) {
       l1.blade_index = 1
       lasers.push(l1)
 
-      let l2 = new App.Laser(
+      let l2 = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1355,7 +1365,7 @@ function laser_funcs (App, io) {
       l2.blade_index = 2
       lasers.push(l2)
 
-      let l3 = new App.Laser(
+      let l3 = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1373,7 +1383,7 @@ function laser_funcs (App, io) {
       for (let k = 0; k < 3; k++) {
         let rot = base_rot + offsets[k]
 
-        let l = new App.Laser(
+        let l = App.Laser.build(
           laser_type,
           source,
           ship,
