@@ -183,7 +183,7 @@ App.activate_key_detection = () => {
     else if (e.key === ` `) {
       if (App.laser_fire_down) {
         if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
-          App.fire_laser()
+          App.emit_fire_laser()
           App.laser_fire_down = false
         }
       }

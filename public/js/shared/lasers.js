@@ -519,7 +519,7 @@ function laser_funcs (App, io) {
         return laser.remove()
       }
 
-      if (App.is_static(laser)) {
+      if (laser.static()) {
         if ((now - this.date) >= this.duration) {
           if (this.type === `blade`) {
             // Only the first (master) blade laser performs cleanup to avoid triple execution
@@ -973,7 +973,7 @@ function laser_funcs (App, io) {
     ship.laser_charge = 0
 
     let source = `ship`
-    let d = App.get_direction(ship)
+    let d = ship.get_direction()
     d = App.to_radians(d)
 
     let x = (ship.width / 2 * 0.77) * Math.cos(d)

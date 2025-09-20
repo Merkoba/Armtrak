@@ -2,7 +2,7 @@ const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
 const LASER_THRESHOLD = 80
 
-App.fire_laser = () => {
+App.emit_fire_laser = () => {
   App.socket.emit(`fire_laser`)
 }
 
@@ -97,7 +97,8 @@ App.get_or_create_laser = (data) => {
   let laser = App.get_laser_by_id(data.id)
 
   if (!laser) {
-    laser = new App.Laser(data)
+    let ship = App.get_ship_by_id(data.ship_id)
+    laser = new App.Laser(data.type, data.source, ship, data.rotation, data.x, data.y)
     laser.create_image()
     App.add_to_stage(laser.image, `laser`)
     App.lasers.push(laser)
