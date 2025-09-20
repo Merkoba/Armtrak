@@ -56,7 +56,6 @@ App.change_safe_zone = () => {
 }
 
 App.on_laser_hit_safe_zone = (data) => {
-  App.remove_laser(data.laser.id)
   App.safe_zone_locked = data.locked
   App.update_safe_zone_color()
 }

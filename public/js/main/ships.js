@@ -19,10 +19,12 @@ App.update_ships = (data) => {
       ship.updated = true
       some_changed = true
 
-      if (App.my_thing(ship)) {
-        if ([`x`, `y`].some(k => changed.includes(k))) {
+      if ([`x`, `y`].some(k => changed.includes(k))) {
+        if (App.my_thing(ship)) {
           App.cull_images()
         }
+
+        ship.update_box()
       }
 
       if (changed.includes(`model`)) {
@@ -68,21 +70,6 @@ App.remove_ship_obj = (uname) => {
   }
 
   App.update_minimap()
-}
-
-App.check_ship_collision = (laser) => {
-  if (App.ship.container.visible) {
-    let x1 = App.ship.container.x - (App.ship.width / 4)
-    let x2 = App.ship.container.x + (App.ship.width / 4)
-    let y1 = App.ship.container.y - (App.ship.height / 4)
-    let y2 = App.ship.container.y + (App.ship.height / 4)
-
-    if (((laser.x >= x1) && (laser.x <= x2)) && ((laser.y >= y1) && (laser.y <= y2))) {
-      return true
-    }
-  }
-
-  return false
 }
 
 App.show_explosion = (x, y) => {

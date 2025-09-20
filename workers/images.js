@@ -25,7 +25,6 @@ if (parentPort) {
       if (data.data.name) {
         let render_path = path.join(RENDER_DIR, data.data.name)
         data.data.color = await get_predominant_rgb(render_path)
-        console.log(data.data.color)
       }
 
       parentPort.postMessage({type: `result`, data: data.data})

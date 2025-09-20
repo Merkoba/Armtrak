@@ -613,7 +613,7 @@ function ship_funcs (App, io) {
       // Remove all blade lasers for this ship
       for (let laser of App.lasers) {
         if (laser.type === `blade`) {
-          App.remove_laser(laser)
+          laser.remove()
         }
       }
 
@@ -1003,12 +1003,15 @@ function ship_funcs (App, io) {
         continue
       }
 
-      if (
-        (thing.box.x1 < ship.box.x2) &&
-        (thing.box.x2 > ship.box.x1) &&
-        (thing.box.y1 < ship.box.y2) &&
-        (thing.box.y2 > ship.box.y1)
-      ) {
+      if (thing.ship) {
+      }
+
+      let collision = (thing.box.x1 < ship.box.x2) &&
+      (thing.box.x2 > ship.box.x1) &&
+      (thing.box.y1 < ship.box.y2) &&
+      (thing.box.y2 > ship.box.y1)
+
+      if (collision) {
         return ship
       }
     }
