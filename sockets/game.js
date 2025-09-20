@@ -116,12 +116,6 @@ module.exports = (io, App) => {
     regen()
   }
 
-  App.get_random_coords = () => {
-    let x = App.random_int(10, App.vars.bg_width - 10)
-    let y = App.random_int(10, App.vars.bg_height - 10)
-    return [x, y]
-  }
-
   App.get_far_coords = (thing, min_distance, padding) => {
     let x, y
     let distance_squared
@@ -161,21 +155,6 @@ module.exports = (io, App) => {
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
-  }
-
-  App.get_random_model = (model) => {
-    return App.random_number({min: 1, max: App.vars.num_models, exclude: [model]})
-  }
-
-  App.model_change = (socket, data) => {
-    let ship = socket.ak_ship
-
-    if (!ship) {
-      return
-    }
-
-    ship.model_mode = data.model
-    ship.update_model()
   }
 
   App.on_safe_zone_hit = (laser) => {

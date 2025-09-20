@@ -267,6 +267,103 @@ function laser_funcs (App, io) {
       this.colorize()
     }
 
+    colorize() {
+      if (this.type === `single`) {
+        this.color = `original`
+      }
+      else if (this.type === `double`) {
+        this.color = `original`
+      }
+      else if (this.type === `triple`) {
+        App.colorize(this, App.colors.yellow)
+        this.color = `yellow`
+      }
+      else if (this.type === `quad`) {
+        App.colorize(this, App.colors.green)
+        this.color = `green`
+      }
+      else if (this.type === `big`) {
+        App.colorize(this, App.colors.red)
+        this.color = `red`
+      }
+      else if (this.type === `ripple`) {
+        App.colorize(this, App.colors.orange)
+        this.color = `orange`
+      }
+      else if (this.type === `bomb`) {
+        App.colorize(this, App.colors.magenta)
+        this.color = `magenta`
+      }
+      else if (this.type === `mirror`) {
+        App.colorize(this, App.colors.yellow)
+        this.color = `yellow`
+      }
+      else if (this.type === `confusion`) {
+        App.colorize(this, App.colors.red)
+        this.color = `red`
+        this.start_color_cycle()
+      }
+      else if (this.type === `freeze`) {
+        App.colorize(this, App.colors.cyan)
+        this.color = `cyan`
+        this.start_color_cycle()
+      }
+      else if (this.type === `charge`) {
+        App.colorize(this, App.colors.blue)
+        this.color = `blue`
+      }
+      else if (this.type === `skull`) {
+        App.colorize(this, App.colors.white)
+        this.color = `white`
+      }
+      else if (this.type === `flame`) {
+        this.color = `original`
+      }
+      else if (this.type === `mines`) {
+        this.color = `original`
+      }
+      else if (this.type === `blade`) {
+        App.colorize(this, App.colors.gray)
+        this.color = `gray`
+      }
+      else if (this.type === `spores`) {
+        App.colorize(this, App.colors.light_blue)
+        this.color = `light_blue`
+      }
+    }
+
+    start_color_cycle() {
+      if (this.type !== `confusion`) {return}
+
+      this.color_timeout = setTimeout(() => {
+        this.cycle_color()
+      }, COLOR_DELAY)
+    }
+
+    cycle_color() {
+      if (this.color === `red`) {
+        App.colorize(this, App.colors.green)
+        this.color = `green`
+      }
+      else if (this.color === `green`) {
+        App.colorize(this, App.colors.blue)
+        this.color = `blue`
+      }
+      else {
+        App.colorize(this, App.colors.red)
+        this.color = `red`
+      }
+
+      this.start_color_cycle()
+    }
+
+    cleanup() {
+      if (this.color_timeout) {
+        clearTimeout(this.color_timeout)
+        this.color_timeout = null
+      }
+    }
+
     laser_obj() {
       return Laser.types[this.type]
     }

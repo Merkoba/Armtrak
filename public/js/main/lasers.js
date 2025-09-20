@@ -2,125 +2,6 @@ const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
 const LASER_THRESHOLD = 80
 
-class Laser {
-  constructor(data) {
-    this.id = data.id
-    this.username = data.username
-    this.rotation = data.rotation
-    this.speed = data.speed
-    this.max_distance = data.max_distance
-    this.width = data.width
-    this.height = data.height
-    this.type = data.type
-    this.vx = data.vx
-    this.vy = data.vy
-    this.x = data.x
-    this.y = data.y
-    this.distance = data.distance
-    this.max_distance = data.max_distance
-    this.color_change = 0
-    this.color_timeout = null
-    this.color = ``
-  }
-
-  colorize() {
-    if (this.type === `single`) {
-      this.color = `original`
-    }
-    else if (this.type === `double`) {
-      this.color = `original`
-    }
-    else if (this.type === `triple`) {
-      App.colorize(this, App.colors.yellow)
-      this.color = `yellow`
-    }
-    else if (this.type === `quad`) {
-      App.colorize(this, App.colors.green)
-      this.color = `green`
-    }
-    else if (this.type === `big`) {
-      App.colorize(this, App.colors.red)
-      this.color = `red`
-    }
-    else if (this.type === `ripple`) {
-      App.colorize(this, App.colors.orange)
-      this.color = `orange`
-    }
-    else if (this.type === `bomb`) {
-      App.colorize(this, App.colors.magenta)
-      this.color = `magenta`
-    }
-    else if (this.type === `mirror`) {
-      App.colorize(this, App.colors.yellow)
-      this.color = `yellow`
-    }
-    else if (this.type === `confusion`) {
-      App.colorize(this, App.colors.red)
-      this.color = `red`
-      this.start_color_cycle()
-    }
-    else if (this.type === `freeze`) {
-      App.colorize(this, App.colors.cyan)
-      this.color = `cyan`
-      this.start_color_cycle()
-    }
-    else if (this.type === `charge`) {
-      App.colorize(this, App.colors.blue)
-      this.color = `blue`
-    }
-    else if (this.type === `skull`) {
-      App.colorize(this, App.colors.white)
-      this.color = `white`
-    }
-    else if (this.type === `flame`) {
-      this.color = `original`
-    }
-    else if (this.type === `mines`) {
-      this.color = `original`
-    }
-    else if (this.type === `blade`) {
-      App.colorize(this, App.colors.gray)
-      this.color = `gray`
-    }
-    else if (this.type === `spores`) {
-      App.colorize(this, App.colors.light_blue)
-      this.color = `light_blue`
-    }
-  }
-
-  start_color_cycle() {
-    if (this.type !== `confusion`) {return}
-
-    this.color_timeout = setTimeout(() => {
-      this.cycle_color()
-    }, COLOR_DELAY)
-  }
-
-  cycle_color() {
-    if (this.color === `red`) {
-      App.colorize(this, App.colors.green)
-      this.color = `green`
-    }
-    else if (this.color === `green`) {
-      App.colorize(this, App.colors.blue)
-      this.color = `blue`
-    }
-    else {
-      App.colorize(this, App.colors.red)
-      this.color = `red`
-    }
-
-    this.start_color_cycle()
-  }
-
-  cleanup() {
-    if (this.color_timeout) {
-      clearTimeout(this.color_timeout)
-      this.color_timeout = null
-    }
-  }
-}
-
 App.fire_laser = () => {
   App.socket.emit(`fire_laser`)
 }
@@ -216,7 +97,8 @@ App.get_or_create_laser = (data) => {
   let laser = App.get_laser_by_id(data.id)
 
   if (!laser) {
-    laser = new Laser(data)
+    laser = new App.Laser(data)
+    laser.create_image()
     App.add_to_stage(laser.image, `laser`)
     App.lasers.push(laser)
   }
@@ -236,7 +118,7 @@ App.laser_moving = (laser) => {
   return (Math.abs(laser.vx) >= MIN_VEL_LASER) && (Math.abs(laser.vy) >= MIN_VEL_LASER)
 }
 
-App.move_lasers = () => {
+App.move_lasers_client = () => {
   for (let laser of App.lasers) {
     App.move_laser(laser)
     laser.image.x = laser.x

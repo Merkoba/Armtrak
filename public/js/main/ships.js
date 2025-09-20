@@ -66,7 +66,7 @@ App.remove_ship_obj = (uname) => {
 }
 
 App.create_ship_obj = (data) => {
-  let ship = new Ship(data)
+  let ship = new App.Ship(data)
   ship.container = new createjs.Container()
 
   ship.image = new createjs.Sprite(App.ship_sheet)
