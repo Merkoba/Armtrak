@@ -67,7 +67,7 @@ module.exports = (io, App) => {
       }
     }
 
-    io.sockets.emit(`update`, {
+    App.emit_all(`update`, {
       type: `game_update`,
       ships,
       lasers,
@@ -167,7 +167,7 @@ module.exports = (io, App) => {
       App.safe_zone.hit_date = Date.now()
       App.safe_zone.locked = !App.safe_zone.locked
 
-      io.sockets.emit(`update`, {
+      App.emit_all(`update`, {
         type: `laser_hit_safe_zone`,
         laser: laser.to_obj(),
         locked: App.safe_zone.locked,
@@ -242,17 +242,6 @@ module.exports = (io, App) => {
     thing.check_safe_zone()
   }
 
-  App.calc_edge_distance = (obj1, obj2) => {
-    let dx = Math.abs(obj1.x - obj2.x)
-    let dy = Math.abs(obj1.y - obj2.y)
-    let combined_half_sizes = (obj1.size / 2) + (obj2.size / 2)
-    let gap_x = dx - combined_half_sizes
-    let gap_y = dy - combined_half_sizes
-    let distance_x = Math.max(0, gap_x)
-    let distance_y = Math.max(0, gap_y)
-    return Math.sqrt(distance_x * distance_x + distance_y * distance_y)
-  }
-
   App.reflect_angle_horizontal = (heading) => {
     let reflected = 360 - heading
     return (reflected + 180) % 360
@@ -277,14 +266,14 @@ module.exports = (io, App) => {
     if (ship.afk) {
       ship.come_back()
 
-      socket.emit(`update`, {
+      App.emit(socket, `update`, {
         type: `afk_off`,
       })
     }
     else {
       ship.go_afk()
 
-      socket.emit(`update`, {
+      App.emit(socket, `update`, {
         type: `afk_on`,
       })
     }

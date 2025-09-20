@@ -431,7 +431,7 @@ function laser_funcs (App, io) {
 
         ship.on_hit(this)
 
-        io.sockets.emit(`update`, {
+        App.emit_all(`update`, {
           type: `laser_hit`,
           ship_hit: ship.to_obj(),
           laser: this.to_obj(),
@@ -457,7 +457,7 @@ function laser_funcs (App, io) {
       }
 
       if (!ships.length) {
-        io.sockets.emit(`update`, {
+        App.emit_all(`update`, {
           type: `explosion`,
           laser: this.to_obj(),
         })

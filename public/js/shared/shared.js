@@ -7,7 +7,7 @@ else {
   shared_funcs(App)
 }
 
-function shared_funcs(App) {
+function shared_funcs(App, io) {
   App.to_radians = (degrees) => {
     return degrees * (Math.PI / 180)
   }
@@ -184,5 +184,32 @@ function shared_funcs(App) {
 
     ship.model_mode = data.model
     ship.update_model()
+  }
+
+  App.calc_edge_distance = (obj1, obj2) => {
+    let dx = Math.abs(obj1.x - obj2.x)
+    let dy = Math.abs(obj1.y - obj2.y)
+    let combined_half_sizes = (obj1.size / 2) + (obj2.size / 2)
+    let gap_x = dx - combined_half_sizes
+    let gap_y = dy - combined_half_sizes
+    let distance_x = Math.max(0, gap_x)
+    let distance_y = Math.max(0, gap_y)
+    return Math.sqrt(distance_x * distance_x + distance_y * distance_y)
+  }
+
+  App.emit = (socket, what, obj) => {
+    if (!socket) {
+      return
+    }
+
+    socket.emit(what, obj)
+  }
+
+  App.emit_all = (what, obj) => {
+    if (!io) {
+      return
+    }
+
+    io.sockets.emit(what, obj)
   }
 }

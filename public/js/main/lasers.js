@@ -130,7 +130,7 @@ App.laser_explosion = (data) => {
   App.show_explosion(data.laser.x, data.laser.y)
 }
 
-App.pick_laser = () => {
+App.show_pick_laser = () => {
   App.reset_arrows()
   clearTimeout(App.context_timeout)
   let c = DOM.el(`#laser_picker`)

@@ -243,7 +243,7 @@ function ship_funcs (App, io) {
       let socket = this.get_socket()
 
       if (socket) {
-        io.sockets.emit(`update`, {
+        App.emit_all(`update`, {
           type: `bounce`,
           ship: this.to_obj(),
         })
@@ -363,7 +363,7 @@ function ship_funcs (App, io) {
       let socket = this.get_socket()
 
       if (socket) {
-        socket.emit(`update`, {
+        App.emit(socket, `update`, {
           type: `burning`,
           ship: this.to_obj(),
         })
@@ -485,7 +485,7 @@ function ship_funcs (App, io) {
       if (socket) {
         this.laser_picker_date = Date.now()
 
-        socket.emit(`update`, {
+        App.emit(socket, `update`, {
           type: `pick_laser`,
         })
       }
@@ -520,7 +520,7 @@ function ship_funcs (App, io) {
       let socket = this.get_socket()
 
       if (socket && announce) {
-        socket.emit(`update`, {
+        App.emit(socket, `update`, {
           type: `upgrade`,
           ship: this.to_obj(),
           what,
@@ -824,7 +824,7 @@ function ship_funcs (App, io) {
       this.self_destructs += 1
       this.boom_charge = 0
 
-      io.sockets.emit(`update`, {
+      App.emit_all(`update`, {
         type: `self_destroy`,
         date: Date.now(),
         ship: this.to_obj(),
@@ -931,7 +931,7 @@ function ship_funcs (App, io) {
       target.crashes += 1
       target.crashes_total += 1
 
-      io.sockets.emit(`update`, {
+      App.emit_all(`update`, {
         type: `crash`,
         attacker: attacker.to_obj(),
         target: target.to_obj(),
@@ -1017,7 +1017,7 @@ function ship_funcs (App, io) {
       destroyer.skull = true
     }
 
-    io.sockets.emit(`update`, {
+    App.emit_all(`update`, {
       type: `destroyed`,
       date: Date.now(),
       destroyer_ship: destroyer.to_obj(),
