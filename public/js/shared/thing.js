@@ -163,7 +163,15 @@ function thing_funcs (App, io) {
     }
 
     full_speed() {
-      App.full_speed(this)
+      if (!this.speed) {
+        return 0
+      }
+
+      if (this.slowdown) {
+        return (this.speed * this.slowdown) + this.boost
+      }
+
+      return this.speed + this.boost
     }
 
     get_nearby_ships(threshold) {

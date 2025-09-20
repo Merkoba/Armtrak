@@ -378,7 +378,7 @@ function laser_funcs (App, io) {
           }
         }
 
-        return App.remove_laser(laser, 1)
+        return laser.remove()
       }
 
       if (App.is_static(laser)) {
@@ -415,7 +415,7 @@ function laser_funcs (App, io) {
             }
           }
 
-          return App.remove_laser(laser, 2)
+          return laser.remove()
         }
 
         if (this.type === `flame`) {
@@ -677,7 +677,7 @@ function laser_funcs (App, io) {
           this.explode()
         }
 
-        App.remove_laser(laser, 3)
+        laser.remove()
       }
     }
   }
@@ -698,7 +698,7 @@ function laser_funcs (App, io) {
       if (laser.in_safe_zone) {
         if (App.on_safe_zone_hit(laser)) {
           if (!laser.static()) {
-            App.remove_laser(laser)
+            laser.remove()
           }
         }
 
@@ -710,8 +710,8 @@ function laser_funcs (App, io) {
       if (laser_hit) {
         if (laser_hit.type === `mines`) {
           laser_hit.explode()
-          App.remove_laser(laser)
-          App.remove_laser(laser_hit)
+          laser.remove()
+          laser_hit.remove()
           continue
         }
       }
@@ -724,7 +724,7 @@ function laser_funcs (App, io) {
         }
         else if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
           if (laser.on_hit(ship_hit)) {
-            App.remove_laser(laser)
+            laser.remove()
           }
         }
 
@@ -746,7 +746,7 @@ function laser_funcs (App, io) {
           App.on_warp_hit(laser, warp)
 
           if (!laser.static()) {
-            App.remove_laser(laser)
+            laser.remove()
           }
         }
 

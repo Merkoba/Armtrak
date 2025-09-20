@@ -886,7 +886,7 @@ function ship_funcs (App, io) {
         continue
       }
 
-      App.ship_accel(ship)
+      ship.accel()
 
       if (ship.left_arrow && ship.right_arrow) {
         // Rest in this line of code
