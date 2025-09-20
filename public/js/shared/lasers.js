@@ -442,11 +442,12 @@ function laser_funcs (App, io) {
 
         ship.on_hit(this)
 
-        App.emit_all(`update`, {
-          type: `laser_hit`,
-          ship_hit: ship.to_obj(),
-          laser: this.to_obj(),
-        })
+        if (App.is_client) {
+          App.on_laser_hit({
+            ship_hit: ship.to_obj(),
+            laser: this.to_obj(),
+          })
+        }
 
         if (this.burns()) {
           return false
@@ -467,9 +468,8 @@ function laser_funcs (App, io) {
         }
       }
 
-      if (!ships.length) {
-        App.emit_all(`update`, {
-          type: `explosion`,
+      if (!ships.length && App.is_client) {
+        App.laser_explosion({
           laser: this.to_obj(),
         })
       }
