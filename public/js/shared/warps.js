@@ -177,6 +177,10 @@ function warp_funcs (App, io) {
   }
 
   App.on_warp_hit = (laser, warp) => {
+    if (App.is_client) {
+      return
+    }
+
     if (!warp.active) {
       return
     }
