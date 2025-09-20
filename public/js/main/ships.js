@@ -253,10 +253,10 @@ App.move_ships_client = () => {
     ship.accel()
 
     if (ship.left_arrow) {
-      App.on_left_arrow(ship)
+      ship.on_left_arrow()
     }
     else if (ship.right_arrow) {
-      App.on_right_arrow(ship)
+      ship.on_right_arrow()
     }
 
     let dx = ship.x - ship.container.x
