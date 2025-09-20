@@ -16,6 +16,8 @@ class Laser {
     this.vy = data.vy
     this.x = data.x
     this.y = data.y
+    this.distance = data.distance
+    this.max_distance = data.max_distance
     this.color_change = 0
     this.color_timeout = null
     this.color = ``

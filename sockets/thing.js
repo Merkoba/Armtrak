@@ -39,14 +39,7 @@ module.exports = (io, App) => {
     }
 
     move(vels) {
-      if (vels) {
-        this.x += vels[0]
-        this.y += vels[1]
-      }
-      else {
-        this.x += this.vx
-        this.y += this.vy
-      }
+      App.move(this, vels)
     }
 
     movetimes(num, vels) {

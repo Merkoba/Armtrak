@@ -521,7 +521,7 @@ function init_app_functions(App) {
               let mx = target_px - ship.x
               let my = target_py - ship.y
 
-              ship.move([mx, my])
+              App.move(ship, [mx, my])
               ship.update_box()
             }
             else {
@@ -690,7 +690,7 @@ function init_app_functions(App) {
         }
       }
 
-      laser.move([vx, vy])
+      App.move(laser, [vx, vy])
       laser.distance += LASER_STEP
 
       if (laser.x <= 0) {
@@ -721,5 +721,16 @@ function init_app_functions(App) {
 
   App.is_static = (laser) => {
     return [`flame`, `mines`, `blade`].includes(laser.type)
+  }
+
+  App.move = (thing, vels) => {
+    if (vels) {
+      thing.x += vels[0]
+      thing.y += vels[1]
+    }
+    else {
+      thing.x += thing.vx
+      thing.y += thing.vy
+    }
   }
 }
