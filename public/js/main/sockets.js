@@ -43,20 +43,8 @@ App.start_socket = () => {
     else if (data.type === `error`) {
       App.chat_msg({msg: data.message})
     }
-    else if (data.type === `destroyed`) {
-      App.on_destroyed(data)
-    }
-    else if (data.type === `self_destroy`) {
-      App.on_self_destroy(data)
-    }
     else if (data.type === `respawn`) {
       App.on_respawn(data)
-    }
-    else if (data.type === `bounce`) {
-      App.on_bounce(data)
-    }
-    else if (data.type === `upgrade`) {
-      App.on_upgrade(data)
     }
     else if (data.type === `add_image`) {
       App.add_image(data)
@@ -69,9 +57,6 @@ App.start_socket = () => {
     }
     else if (data.type === `kicked`) {
       App.on_kicked()
-    }
-    else if (data.type === `crash`) {
-      App.on_crash(data)
     }
     else if (data.type === `warp`) {
       App.on_warped(data)
@@ -96,12 +81,6 @@ App.start_socket = () => {
     }
     else if (data.type === `afk_off`) {
       App.afk_off()
-    }
-    else if (data.type === `pick_laser`) {
-      App.show_pick_laser()
-    }
-    else if (data.type === `burning`) {
-      App.ship_burning(data)
     }
     else if (data.type === `lasers_fired`) {
       App.lasers_fired(data)

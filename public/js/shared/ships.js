@@ -246,11 +246,8 @@ function ship_funcs (App, io) {
         this.check_safe_zone()
       }
 
-      let socket = this.get_socket()
-
-      if (socket) {
-        App.emit_all(`update`, {
-          type: `bounce`,
+      if (App.is_client) {
+        App.on_bounce({
           ship: this.to_obj(),
         })
       }
@@ -366,11 +363,9 @@ function ship_funcs (App, io) {
       this.burning = true
       this.burner = laser
       this.burning_date = Date.now()
-      let socket = this.get_socket()
 
-      if (socket) {
-        App.emit(socket, `update`, {
-          type: `burning`,
+      if (App.is_client) {
+        App.ship_burning({
           ship: this.to_obj(),
         })
       }
@@ -486,12 +481,10 @@ function ship_funcs (App, io) {
     }
 
     pick_laser() {
-      let socket = this.get_socket()
+      this.laser_picker_date = Date.now()
 
-      if (socket) {
-        this.laser_picker_date = Date.now()
-
-        App.emit(socket, `update`, {
+      if (App.is_client && (this === App.ship)) {
+        App.show_pick_laser({
           type: `pick_laser`,
         })
       }
@@ -523,10 +516,9 @@ function ship_funcs (App, io) {
 
     on_upgrade(what, announce = true) {
       this.upgrades += 1
-      let socket = this.get_socket()
 
-      if (socket && announce) {
-        App.emit(socket, `update`, {
+      if (App.is_client && announce && (this === App.ship)) {
+        App.on_upgrade({
           type: `upgrade`,
           ship: this.to_obj(),
           what,
@@ -830,11 +822,12 @@ function ship_funcs (App, io) {
       this.self_destructs += 1
       this.boom_charge = 0
 
-      App.emit_all(`update`, {
-        type: `self_destroy`,
-        date: Date.now(),
-        ship: this.to_obj(),
-      })
+      if (App.is_client) {
+        App.on_self_destroy({
+          date: Date.now(),
+          ship: this.to_obj(),
+        })
+      }
 
       let ships = this.get_nearby_ships(App.vars.boom_distance)
 
@@ -960,11 +953,12 @@ function ship_funcs (App, io) {
       target.crashes += 1
       target.crashes_total += 1
 
-      App.emit_all(`update`, {
-        type: `crash`,
-        attacker: attacker.to_obj(),
-        target: target.to_obj(),
-      })
+      if (App.is_client) {
+        App.on_crash({
+          attacker: attacker.to_obj(),
+          target: target.to_obj(),
+        })
+      }
     }
   }
 
@@ -1044,14 +1038,15 @@ function ship_funcs (App, io) {
       destroyer.skull = true
     }
 
-    App.emit_all(`update`, {
-      type: `destroyed`,
-      date: Date.now(),
-      destroyer_ship: destroyer.to_obj(),
-      destroyed_ship: destroyed_ship.to_obj(),
-      warp: {},
-      mode,
-    })
+    if (App.is_client) {
+      App.on_destroyed({
+        date: Date.now(),
+        destroyer_ship: destroyer.to_obj(),
+        destroyed_ship: destroyed_ship.to_obj(),
+        warp: {},
+        mode,
+      })
+    }
 
     if (!sudoku) {
       let num
