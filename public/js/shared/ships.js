@@ -639,6 +639,23 @@ function ship_funcs (App, io) {
       }
     }
 
+    update_container() {
+      if (this.container) {
+        let ox = this.container.x
+        let oy = this.container.y
+
+        this.container.x = this.x
+        this.container.y = this.y
+        this.image.rotation = this.rotation
+        let movement = (this.container.x !== ox) || (this.container.y !== oy)
+
+        if (movement && (this === App.ship)) {
+          console.log(this.x)
+          App.update_camera()
+        }
+      }
+    }
+
     movetick() {
       let now = Date.now()
       this.check_burning()
@@ -708,6 +725,7 @@ function ship_funcs (App, io) {
       }
 
       this.move([vx, vy])
+      this.update_container()
 
       let mh = App.vars.bg_height
       let mw = App.vars.bg_width

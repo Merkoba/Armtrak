@@ -236,7 +236,7 @@ App.start_game_loop = () => {
 }
 
 App.update_simulation = () => {
-  App.ship_movement()
+  App.move_ships()
   App.move_lasers()
   App.check_lasers()
 }

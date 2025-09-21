@@ -25,7 +25,7 @@
     "low_health": 30,
     "boom_charge": 2,
     "boom_charging": 0.25,
-    "update_fps": 20,
+    "network_fps": 1,
     "max_players": 100,
     "allowed_domains": ["https://armtrak.space"],
     "max_booster": 100,

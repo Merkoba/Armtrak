@@ -16,7 +16,7 @@ module.exports = (io, App) => {
   }
 
   App.start_game_loop = () => {
-    let network_delay = 1000 / App.vars.update_fps
+    let network_delay = 1000 / App.vars.network_fps
     let fps = 1000 / App.vars.game_fps
 
     let game_loop = () => {
