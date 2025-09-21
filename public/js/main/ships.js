@@ -95,6 +95,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let changed = App.copy_obj(src, ship, [
     `up_arrow`, `down_arrow`,
     `left_arrow`, `right_arrow`,
+    `charge_press`,
   ])
 
   if (ship.image) {
