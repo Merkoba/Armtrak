@@ -193,7 +193,7 @@ App.activate_key_detection = () => {
     }
 
     App.laser_fire_down = false
-    App.charge_press = true
+    App.ship.charge_press = true
     App.activity = true
     App.play_audio(`charge`)
   }, LASER_CHARGE_DEB_DELAY)
@@ -220,7 +220,7 @@ App.cancel_laser_charge = () => {
 
   App.laser_charge_debouncer.cancel()
   App.charge_press_date = 0
-  App.charge_press = false
+  App.ship.charge_press = false
   App.stop_charge_sound()
 }
 

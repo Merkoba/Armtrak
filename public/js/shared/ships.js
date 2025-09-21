@@ -644,8 +644,23 @@ function ship_funcs (App, io) {
         let ox = this.container.x
         let oy = this.container.y
 
-        this.container.x = this.x
-        this.container.y = this.y
+        let dx = this.x - this.container.x
+        let dy = this.y - this.container.y
+        let distance = Math.sqrt(dx * dx + dy * dy)
+
+        if (distance > WRAP_THRESHOLD) {
+          this.container.x = this.x
+          this.container.y = this.y
+        }
+        else if (distance > DISTANCE_THRESHOLD) {
+          this.container.x += dx * INTERPOLATION_FACTOR
+          this.container.y += dy * INTERPOLATION_FACTOR
+        }
+        else {
+          this.container.x = this.x
+          this.container.y = this.y
+        }
+
         this.image.rotation = this.rotation
         let movement = (this.container.x !== ox) || (this.container.y !== oy)
 

@@ -93,7 +93,7 @@ App.create_label = (username) => {
 
 App.copy_ship = (src, ship = App.ship) => {
   let changed = App.copy_obj(src, ship, [
-    `x`, `y`, `up_arrow`, `down_arrow`,
+    `up_arrow`, `down_arrow`,
     `left_arrow`, `right_arrow`,
   ])
 
@@ -182,49 +182,6 @@ App.on_bounce = (data) => {
 
 App.ship_moving = (ship) => {
   return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
-}
-
-App.ship_movement = () => {
-  for (let ship of App.ships) {
-    if (!ship.visible) {
-      continue
-    }
-
-    let ox = ship.container.x
-    let oy = ship.container.y
-
-    ship.accel()
-
-    if (ship.left_arrow) {
-      ship.on_left_arrow(ship)
-    }
-    else if (ship.right_arrow) {
-      ship.on_right_arrow(ship)
-    }
-
-    let dx = ship.x - ship.container.x
-    let dy = ship.y - ship.container.y
-    let distance = Math.sqrt(dx * dx + dy * dy)
-
-    if (distance > WRAP_THRESHOLD) {
-      ship.container.x = ship.x
-      ship.container.y = ship.y
-    }
-    else if (distance > DISTANCE_THRESHOLD) {
-      ship.container.x += dx * INTERPOLATION_FACTOR
-      ship.container.y += dy * INTERPOLATION_FACTOR
-    }
-    else {
-      ship.container.x = ship.x
-      ship.container.y = ship.y
-    }
-
-    let movement = (ship.container.x !== ox) || (ship.container.y !== oy)
-
-    if (movement && App.my_thing(ship)) {
-      App.update_camera()
-    }
-  }
 }
 
 App.update_label = (ship) => {

@@ -239,4 +239,5 @@ App.update_simulation = () => {
   App.move_ships()
   App.move_lasers()
   App.check_lasers()
+  App.check_laser_charges()
 }

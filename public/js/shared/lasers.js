@@ -957,7 +957,10 @@ function laser_funcs (App, io) {
           ship.laser_charge += 1
 
           if (ship.laser_charge >= LASER_CHARGE_THR) {
-            App.fire_laser(ship, `charge`)
+            if (!App.is_client) {
+              App.fire_laser(ship, `charge`)
+            }
+
             ship.charge_press = false
             ship.laser_charge = 0
             ship.charge_unloaded = true
