@@ -548,142 +548,113 @@ function laser_funcs (App, io) {
       }
 
       if (this.static()) {
-        if ((now - this.date) >= this.duration) {
-          if (this.type === `blade`) {
-            // Only the first (master) blade laser performs cleanup to avoid triple execution
-            if (this.blade_index === 1) {
-              let ship = this.ship
-
-              if (ship && ship.visible) {
-                ship.rotation = ship.blade_origin_rot || ship.rotation
-
-                ship.blade_until = 0
-                ship.blade_last = 0
-                ship.blade_rot_spin = 0
-                ship.blade_origin_x = 0
-                ship.blade_origin_y = 0
-                ship.blade_end_x = 0
-                ship.blade_end_y = 0
-                ship.blade_leap = 0
-                ship.blade_ease_ms = 0
-
-                if (ship.blade_controls_locked) {
-                  ship.blade_controls_locked = false
-
-                  if (typeof ship.blade_prev_speed === `number`) {
-                    ship.speed = ship.blade_prev_speed
-                  }
-
-                  ship.blade_prev_speed = null
-                  ship.calc_velocities()
-                }
-              }
-            }
-          }
-
-          this.remove()
-          return
-        }
-
         if (this.type === `flame`) {
           this.reposition_flame()
+          this.update_image()
         }
         else if (this.type === `blade`) {
           if (this.ship && this.ship.visible) {
             let ship = this.ship
             let is_master = this.blade_index === 1
-            // Only one (master) blade laser performs movement / rotation updates each tick.
-            if (is_master) {
-              // During blade duration, ship auto-rotates while leaping forward along original heading
-              if (!ship.blade_until) {
-                ship.blade_until = this.date + this.duration
-                ship.blade_origin_rot = ship.rotation
-                ship.blade_origin_x = ship.x
-                ship.blade_origin_y = ship.y
 
-                ship.blade_rot_spin = BLADE_ROT_SPIN
-                ship.blade_ease_ms = BLADE_EASE_MS
+            // This block is now server-only logic
+            if (!App.is_client) {
+              // Only one (master) blade laser performs movement / rotation updates each tick.
+              if (is_master) {
+                // During blade duration, ship auto-rotates while leaping forward along original heading
+                if (!ship.blade_until) {
+                  ship.blade_until = this.date + this.duration
+                  ship.blade_origin_rot = ship.rotation
+                  ship.blade_origin_x = ship.x
+                  ship.blade_origin_y = ship.y
 
-                let f0 = App.to_radians(ship.blade_origin_rot)
-                let fdx0 = Math.sin(f0)
-                let fdy0 = -Math.cos(f0)
-                ship.blade_leap = BLADE_LEAP
-                ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
-                ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
-
-                ship.blade_last = now
-
-                ship.blade_controls_locked = true
-                ship.blade_prev_speed = ship.speed
-                ship.speed = 0
-                ship.calc_velocities()
-              }
-
-              if (now <= ship.blade_until) {
-                let dt = Math.min(60, now - (ship.blade_last || now))
-                ship.blade_last = now
-                let dt_sec = dt / 1000
-
-                let ms_left = ship.blade_until - now
-                let easing = 0
-
-                if (ms_left <= (ship.blade_ease_ms || BLADE_EASE_MS)) {
-                  let ease_ms = ship.blade_ease_ms || BLADE_EASE_MS
-                  let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
-                  easing = 1 - Math.pow(1 - t, 3)
-                }
-
-                let spin_rate = ship.blade_rot_spin * (1 - easing)
-                let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
-
-                if (easing > 0) {
-                  let a = spin_rot
-                  let b = ship.blade_origin_rot
-                  let diff = ((b - a + 540) % 360) - 180
-                  ship.rotation = (a + diff * easing + 360) % 360
-                }
-                else {
-                  ship.rotation = spin_rot
-                }
-
-                let total = this.duration || 1
-                let elapsed = Math.max(0, Math.min(total, now - this.date))
-                let p = total > 0 ? elapsed / total : 1
-                let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
-                let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
-                let mx = target_px - ship.x
-                let my = target_py - ship.y
-
-                ship.move([mx, my])
-                ship.update_box()
-              }
-              else {
-                ship.blade_until = 0
-                ship.blade_last = 0
-
-                if (ship.blade_controls_locked) {
-                  ship.blade_controls_locked = false
+                  ship.blade_rot_spin = BLADE_ROT_SPIN
+                  ship.blade_ease_ms = BLADE_EASE_MS
 
                   let f0 = App.to_radians(ship.blade_origin_rot)
-                  let blade_dx = Math.sin(f0)
-                  let blade_dy = -Math.cos(f0)
+                  let fdx0 = Math.sin(f0)
+                  let fdy0 = -Math.cos(f0)
 
-                  if (typeof ship.blade_prev_speed === `number`) {
-                    ship.speed = ship.blade_prev_speed
-                    ship.vx = blade_dx * ship.speed
-                    ship.vy = blade_dy * ship.speed
+                  ship.blade_leap = BLADE_LEAP
+                  ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
+                  ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
+
+                  ship.blade_last = now
+
+                  ship.blade_controls_locked = true
+                  ship.blade_prev_speed = ship.speed
+                  ship.speed = 0
+
+                  ship.calc_velocities()
+                }
+
+                if (now <= ship.blade_until) {
+                  let dt = Math.min(60, now - (ship.blade_last || now))
+                  ship.blade_last = now
+                  let dt_sec = dt / 1000
+
+                  let ms_left = ship.blade_until - now
+                  let easing = 0
+
+                  if (ms_left <= (ship.blade_ease_ms || BLADE_EASE_MS)) {
+                    let ease_ms = ship.blade_ease_ms || BLADE_EASE_MS
+                    let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
+                    easing = 1 - Math.pow(1 - t, 3)
+                  }
+
+                  let spin_rate = ship.blade_rot_spin * (1 - easing)
+                  let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
+
+                  if (easing > 0) {
+                    let a = spin_rot
+                    let b = ship.blade_origin_rot
+                    let diff = ((b - a + 540) % 360) - 180
+                    ship.rotation = (a + diff * easing + 360) % 360
                   }
                   else {
-                    ship.vx = blade_dx * 0.5
-                    ship.vy = blade_dy * 0.5
-                    ship.speed = 0.5
+                    ship.rotation = spin_rot
                   }
 
-                  ship.blade_prev_speed = null
+                  let total = this.duration || 1
+                  let elapsed = Math.max(0, Math.min(total, now - this.date))
+                  let p = total > 0 ? elapsed / total : 1
+                  let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
+                  let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
+                  let mx = target_px - ship.x
+                  let my = target_py - ship.y
+
+                  ship.move([mx, my])
+                  ship.update_box()
+                }
+                else {
+                  ship.blade_until = 0
+                  ship.blade_last = 0
+
+                  if (ship.blade_controls_locked) {
+                    ship.blade_controls_locked = false
+
+                    let f0 = App.to_radians(ship.blade_origin_rot)
+                    let blade_dx = Math.sin(f0)
+                    let blade_dy = -Math.cos(f0)
+
+                    if (typeof ship.blade_prev_speed === `number`) {
+                      ship.speed = ship.blade_prev_speed
+                      ship.vx = blade_dx * ship.speed
+                      ship.vy = blade_dy * ship.speed
+                    }
+                    else {
+                      ship.vx = blade_dx * 0.5
+                      ship.vy = blade_dy * 0.5
+                      ship.speed = 0.5
+                    }
+
+                    ship.blade_prev_speed = null
+                  }
                 }
               }
             }
 
+            // This block runs on BOTH client and server to position the lasers
             let d_rad = App.to_radians(ship.rotation)
             let f_x = Math.cos(d_rad)
             let f_y = Math.sin(d_rad)
@@ -728,123 +699,164 @@ function laser_funcs (App, io) {
               this.y = (y_br + y_top) / 2
               this.rotation = edge_rotation(x_top - x_br, y_top - y_br)
             }
+
+            // Ensure the visual sprite is updated after calculations
+            this.update_image()
           }
         }
-      }
 
-      if (this.distance < this.max_distance) {
-        let vx = this.vx
-        let vy = this.vy
+        if ((now - this.date) >= this.duration) {
+          if (this.type === `blade`) {
+            // Only the first (master) blade laser performs cleanup to avoid triple execution
+            if (this.blade_index === 1) {
+              let ship = this.ship
 
-        // Check for either ripple type
-        if ([`ripple`].includes(this.type)) {
-          let speed = Math.sqrt((vx * vx) + (vy * vy))
-          let final_vx = vx
-          let final_vy = vy
+              if (ship && ship.visible) {
+                ship.rotation = ship.blade_origin_rot || ship.rotation
 
-          if (speed > 0) {
-            // Find the perpendicular push vector
-            let perp_vx = (-vy / speed) * this.ripple_amplitude
-            let perp_vy = (vx / speed) * this.ripple_amplitude
-            let half_cycle = this.ripple_cycle / 2
+                ship.blade_until = 0
+                ship.blade_last = 0
+                ship.blade_rot_spin = 0
+                ship.blade_origin_x = 0
+                ship.blade_origin_y = 0
+                ship.blade_end_x = 0
+                ship.blade_end_y = 0
+                ship.blade_leap = 0
+                ship.blade_ease_ms = 0
 
-            // Add minimum separation offset to prevent lasers from getting too close
-            let min_separation = this.ripple_amplitude * RIPPLE_MIN_SEPARATION
-            let separation_offset_vx = (-vy / speed) * min_separation
-            let separation_offset_vy = (vx / speed) * min_separation
+                if (ship.blade_controls_locked) {
+                  ship.blade_controls_locked = false
 
-            if (this.mode === 1) {
-              if (this.ripple_counter < half_cycle) {
-                final_vx = vx + perp_vx + separation_offset_vx
-                final_vy = vy + perp_vy + separation_offset_vy
-              }
-              else {
-                final_vx = vx - perp_vx + separation_offset_vx
-                final_vy = vy - perp_vy + separation_offset_vy
-              }
-            }
-            else if (this.mode === 2) {
-              if (this.ripple_counter < half_cycle) {
-                final_vx = vx - perp_vx - separation_offset_vx
-                final_vy = vy - perp_vy - separation_offset_vy
-              }
-              else {
-                final_vx = vx + perp_vx - separation_offset_vx
-                final_vy = vy + perp_vy - separation_offset_vy
+                  if (typeof ship.blade_prev_speed === `number`) {
+                    ship.speed = ship.blade_prev_speed
+                  }
+
+                  ship.blade_prev_speed = null
+                  ship.calc_velocities()
+                }
               }
             }
           }
 
-          // Counter update is the same for both
-          this.ripple_counter = (this.ripple_counter + 1) % this.ripple_cycle
-
-          vx = final_vx
-          vy = final_vy
-        }
-
-        // Apply chaotic movement for spore shards
-        if (this.type === `spores`) {
-          if (!this.berserk_until) {
-            // Initialize 1s berserk window with random spin and drift
-            this.berserk_until = this.date + BERSERK_MS
-            this.spin_speed = ((240 + Math.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
-            let drift_speed = 1.2 + Math.random() * (2.2 - 1.2) // additive drift per tick base
-            let drift_angle = Math.random() * 360
-            let dr = App.to_radians(drift_angle)
-            this.drift_vx = Math.sin(dr) * drift_speed
-            this.drift_vy = -Math.cos(dr) * drift_speed
-          }
-
-          // Autorotate around its point
-          let dt = Math.min(60, now - (this.last_tick || now)) // ms
-          this.last_tick = now
-          this.rotation = (this.rotation + (this.spin_speed * (dt / 1000))) % 360
-
-          // Random walk drift changes a bit each tick
-          let jitter = 0.35
-          this.drift_vx += (Math.random() * 2 - 1) * jitter
-          this.drift_vy += (Math.random() * 2 - 1) * jitter
-
-          // Slightly clamp drift magnitude
-          let dv = Math.hypot(this.drift_vx, this.drift_vy)
-          if (dv > 3.2) {
-            this.drift_vx *= 3.2 / dv
-            this.drift_vy *= 3.2 / dv
-          }
-
-          // Mix base velocity with drift
-          vx = vx + this.drift_vx
-          vy = vy + this.drift_vy
-
-          // After berserk window, gradually damp the drift
-          if (now > this.berserk_until) {
-            this.drift_vx *= 0.90
-            this.drift_vy *= 0.90
-          }
-        }
-
-        this.move([vx, vy])
-        this.distance += LASER_STEP
-
-        if (this.x <= 0) {
-          this.x = App.vars.bg_width
-        }
-        else if (this.x >= App.vars.bg_width) {
-          this.x = 0
-        }
-        else if (this.y <= 0) {
-          this.y = App.vars.bg_height
-        }
-        else if (this.y >= App.vars.bg_height) {
-          this.y = 0
+          this.remove()
+          return
         }
       }
-      else {
-        if (this.type === `bomb`) {
-          this.explode()
-        }
+      else { // This is the block for non-static lasers
+        if (this.distance < this.max_distance) {
+          let vx = this.vx
+          let vy = this.vy
 
-        this.remove()
+          // Check for either ripple type
+          if ([`ripple`].includes(this.type)) {
+            let speed = Math.sqrt((vx * vx) + (vy * vy))
+            let final_vx = vx
+            let final_vy = vy
+
+            if (speed > 0) {
+              // Find the perpendicular push vector
+              let perp_vx = (-vy / speed) * this.ripple_amplitude
+              let perp_vy = (vx / speed) * this.ripple_amplitude
+              let half_cycle = this.ripple_cycle / 2
+
+              // Add minimum separation offset to prevent lasers from getting too close
+              let min_separation = this.ripple_amplitude * RIPPLE_MIN_SEPARATION
+              let separation_offset_vx = (-vy / speed) * min_separation
+              let separation_offset_vy = (vx / speed) * min_separation
+
+              if (this.mode === 1) {
+                if (this.ripple_counter < half_cycle) {
+                  final_vx = vx + perp_vx + separation_offset_vx
+                  final_vy = vy + perp_vy + separation_offset_vy
+                }
+                else {
+                  final_vx = vx - perp_vx + separation_offset_vx
+                  final_vy = vy - perp_vy + separation_offset_vy
+                }
+              }
+              else if (this.mode === 2) {
+                if (this.ripple_counter < half_cycle) {
+                  final_vx = vx - perp_vx - separation_offset_vx
+                  final_vy = vy - perp_vy - separation_offset_vy
+                }
+                else {
+                  final_vx = vx + perp_vx - separation_offset_vx
+                  final_vy = vy + perp_vy - separation_offset_vy
+                }
+              }
+            }
+
+            // Counter update is the same for both
+            this.ripple_counter = (this.ripple_counter + 1) % this.ripple_cycle
+
+            vx = final_vx
+            vy = final_vy
+          }
+
+          // Apply chaotic movement for spore shards
+          if (this.type === `spores`) {
+            if (!this.berserk_until) {
+              // Initialize 1s berserk window with random spin and drift
+              this.berserk_until = this.date + BERSERK_MS
+              this.spin_speed = ((240 + Math.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
+              let drift_speed = 1.2 + Math.random() * (2.2 - 1.2) // additive drift per tick base
+              let drift_angle = Math.random() * 360
+              let dr = App.to_radians(drift_angle)
+              this.drift_vx = Math.sin(dr) * drift_speed
+              this.drift_vy = -Math.cos(dr) * drift_speed
+            }
+
+            // Autorotate around its point
+            let dt = Math.min(60, now - (this.last_tick || now)) // ms
+            this.last_tick = now
+            this.rotation = (this.rotation + (this.spin_speed * (dt / 1000))) % 360
+
+            // Random walk drift changes a bit each tick
+            let jitter = 0.35
+            this.drift_vx += (Math.random() * 2 - 1) * jitter
+            this.drift_vy += (Math.random() * 2 - 1) * jitter
+
+            // Slightly clamp drift magnitude
+            let dv = Math.hypot(this.drift_vx, this.drift_vy)
+            if (dv > 3.2) {
+              this.drift_vx *= 3.2 / dv
+              this.drift_vy *= 3.2 / dv
+            }
+
+            // Mix base velocity with drift
+            vx = vx + this.drift_vx
+            vy = vy + this.drift_vy
+
+            // After berserk window, gradually damp the drift
+            if (now > this.berserk_until) {
+              this.drift_vx *= 0.90
+              this.drift_vy *= 0.90
+            }
+          }
+
+          this.move([vx, vy])
+          this.distance += LASER_STEP
+
+          if (this.x <= 0) {
+            this.x = App.vars.bg_width
+          }
+          else if (this.x >= App.vars.bg_width) {
+            this.x = 0
+          }
+          else if (this.y <= 0) {
+            this.y = App.vars.bg_height
+          }
+          else if (this.y >= App.vars.bg_height) {
+            this.y = 0
+          }
+        }
+        else {
+          if (this.type === `bomb`) {
+            this.explode()
+          }
+
+          this.remove()
+        }
       }
     }
   }
@@ -854,10 +866,7 @@ function laser_funcs (App, io) {
   App.move_lasers = () => {
     for (let laser of App.lasers) {
       laser.do_move()
-
-      if (laser.image) {
-        laser.update_image()
-      }
+      laser.update_image()
     }
   }
 
@@ -1351,6 +1360,7 @@ function laser_funcs (App, io) {
         e1_mx,
         e1_my,
       )
+
       l1.blade_index = 1
       lasers.push(l1)
 
@@ -1362,6 +1372,7 @@ function laser_funcs (App, io) {
         e2_mx,
         e2_my,
       )
+
       l2.blade_index = 2
       lasers.push(l2)
 
@@ -1373,6 +1384,7 @@ function laser_funcs (App, io) {
         e3_mx,
         e3_my,
       )
+
       l3.blade_index = 3
       lasers.push(l3)
     }

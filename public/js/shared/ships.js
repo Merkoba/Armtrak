@@ -482,9 +482,10 @@ function ship_funcs (App, io) {
 
     pick_laser() {
       this.laser_picker_date = Date.now()
+      let socket = this.get_socket()
 
-      if (App.is_client && (this === App.ship)) {
-        App.show_pick_laser({
+      if (socket) {
+        App.emit(socket, `update`, {
           type: `pick_laser`,
         })
       }
@@ -516,9 +517,10 @@ function ship_funcs (App, io) {
 
     on_upgrade(what, announce = true) {
       this.upgrades += 1
+      let socket = this.get_socket()
 
-      if (App.is_client && announce && (this === App.ship)) {
-        App.on_upgrade({
+      if (socket && announce) {
+        App.emit(socket, `update`, {
           type: `upgrade`,
           ship: this.to_obj(),
           what,

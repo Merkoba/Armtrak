@@ -46,6 +46,9 @@ App.start_socket = () => {
     else if (data.type === `respawn`) {
       App.on_respawn(data)
     }
+    else if (data.type === `upgrade`) {
+      App.on_upgrade(data)
+    }
     else if (data.type === `add_image`) {
       App.add_image(data)
     }
@@ -81,6 +84,9 @@ App.start_socket = () => {
     }
     else if (data.type === `afk_off`) {
       App.afk_off()
+    }
+    else if (data.type === `pick_laser`) {
+      App.show_pick_laser()
     }
     else if (data.type === `lasers_fired`) {
       App.lasers_fired(data)
