@@ -13,27 +13,27 @@ App.update_ships = (data) => {
 
   for (let item of data.ships) {
     let ship = App.get_or_create_ship(item)
-    let changed = App.copy_ship(item, ship)
+    let [changed, all_changed] = App.copy_ship(item, ship)
 
     if (changed.length) {
       ship.updated = true
       some_changed = true
 
-      if ([`x`, `y`].some(k => changed.includes(k))) {
+      if ([`x`, `y`].some(k => all_changed.includes(k))) {
         if (App.my_thing(ship)) {
           App.cull_images()
         }
       }
 
-      if (changed.includes(`model`)) {
+      if (all_changed.includes(`model`)) {
         App.update_model(ship)
       }
 
-      if (changed.includes(`health`)) {
+      if (all_changed.includes(`health`)) {
         App.update_label(ship)
       }
 
-      if (changed.includes(`width`) || changed.includes(`height`)) {
+      if (all_changed.includes(`width`) || all_changed.includes(`height`)) {
         ship.update_size()
       }
     }
@@ -92,11 +92,20 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
-  let changed = App.copy_obj(src, ship, [
+  let ignore = [
     `up_arrow`, `down_arrow`,
     `left_arrow`, `right_arrow`,
-    `charge_press`,
-  ])
+    `shift_press`, `charge_press`,
+  ]
+
+  if (ship === App.ship) {
+    ignore.push(...[
+      `boost`,
+      `boosted`,
+    ])
+  }
+
+  let [changed, all_changed] = App.copy_obj(src, ship, ignore)
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -106,16 +115,16 @@ App.copy_ship = (src, ship = App.ship) => {
     ship.container.visible = src.visible
   }
 
-  let upgraded = changed.includes(`upgrades`) || changed.includes(`health`)
-  let presence = changed.includes(`visible`)
-  let boom = changed.includes(`boom_charging`)
-  let uname = changed.includes(`username`)
-  let skull = changed.includes(`skull`)
-  let boost = changed.includes(`boost`)
-  let confused = changed.includes(`confused`)
-  let burning = changed.includes(`burning`)
-  let afk = changed.includes(`afk`)
-  let boosted = boost || changed.includes(`booster`)
+  let upgraded = all_changed.includes(`upgrades`) || all_changed.includes(`health`)
+  let presence = all_changed.includes(`visible`)
+  let boom = all_changed.includes(`boom_charging`)
+  let uname = all_changed.includes(`username`)
+  let skull = all_changed.includes(`skull`)
+  let boost = all_changed.includes(`boost`)
+  let confused = all_changed.includes(`confused`)
+  let burning = all_changed.includes(`burning`)
+  let afk = all_changed.includes(`afk`)
+  let boosted = boost || all_changed.includes(`booster`)
 
   if (ship === App.ship) {
     if (upgraded || boosted || !App.hud_updated) {
@@ -131,7 +140,7 @@ App.copy_ship = (src, ship = App.ship) => {
       }
     }
 
-    if (changed.length && !ship.visible) {
+    if (all_changed.length && !ship.visible) {
       App.stop_stuff()
     }
 

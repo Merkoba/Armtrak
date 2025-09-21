@@ -140,12 +140,7 @@ App.on_destroyed = (data) => {
 
   msg = `${u} ${msg} ${kills}`
   App.chat_msg({icon, msg})
-
   let des = App.get_ship_by_id(d.id)
-  App.copy_ship(d, des)
-
-  let dey = App.get_ship_by_id(dd.id)
-  App.copy_ship(dd, dey)
 
   if (des) {
     App.update_label(des)

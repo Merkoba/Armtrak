@@ -29,8 +29,11 @@ App.padnum = (num, amount = 3) => {
 
 App.copy_obj = (from, to, exclude = []) => {
   let changed = []
+  let all_changed = []
 
   Object.keys(from).forEach(key => {
+    all_changed.push(key)
+
     if (exclude.includes(key)) {
       return
     }
@@ -41,7 +44,7 @@ App.copy_obj = (from, to, exclude = []) => {
     }
   })
 
-  return changed
+  return [changed, all_changed]
 }
 
 App.reload = () => {

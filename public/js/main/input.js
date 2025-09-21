@@ -133,7 +133,7 @@ App.activate_key_detection = () => {
     }
     else if (e.key === `Shift`) {
       if (enabled) {
-        App.shift_press = true
+        App.ship.shift_press = true
       }
     }
 
@@ -182,7 +182,7 @@ App.activate_key_detection = () => {
       App.cancel_laser_charge()
     }
     else if (e.key === `Shift`) {
-      App.shift_press = false
+      App.ship.shift_press = false
     }
   })
 
