@@ -75,18 +75,21 @@ function warp_funcs (App, io) {
       this.destroyer = ship
       this.deadly = [`confusion`].includes(ship.laser_type)
 
-      App.emit_all(`update`, {
-        type: `warp_destroyed`,
-        ship: ship.to_obj(),
-        warps: App.warp_objs(),
-        warp: this.to_obj(),
-      })
+      if (App.is_client) {
+        App.on_warp_destroyed({
+          type: `warp_destroyed`,
+          ship: ship.to_obj(),
+          warp: this.to_obj(),
+        })
+      }
 
       if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
-        App.emit_all(`update`, {
-          type: `all_warps_destroyed`,
-          ship: ship.to_obj(),
-        })
+        if (App.is_client) {
+          App.all_warps_destroyed({
+            type: `all_warps_destroyed`,
+            ship: ship.to_obj(),
+          })
+        }
       }
 
       let n = App.random_int(1, 100)

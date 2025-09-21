@@ -12,7 +12,6 @@ App.on_warp_hit_client = (data) => {
 }
 
 App.on_warp_destroyed = (data) => {
-  App.refresh_warps(data.warps)
   App.chat_msg({icon: `📡`, msg: `${data.warp.name} was DESTROYED by ${data.ship.username}`})
   App.update_warps()
 

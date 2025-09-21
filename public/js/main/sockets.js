@@ -76,12 +76,6 @@ App.start_socket = () => {
     else if (data.type === `warp`) {
       App.on_warped(data)
     }
-    else if (data.type === `warp_hit`) {
-      App.on_warp_hit(data)
-    }
-    else if (data.type === `warp_destroyed`) {
-      App.on_warp_destroyed(data)
-    }
     else if (data.type === `warp_update`) {
       App.on_warp_update(data)
     }
@@ -96,9 +90,6 @@ App.start_socket = () => {
     }
     else if (data.type === `name_change`) {
       App.name_change(data)
-    }
-    else if (data.type === `all_warps_destroyed`) {
-      App.all_warps_destroyed(data)
     }
     else if (data.type === `afk_on`) {
       App.afk_on()

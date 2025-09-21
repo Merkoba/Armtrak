@@ -905,6 +905,10 @@ function laser_funcs (App, io) {
       let warp = App.at_warp(laser)
 
       if (warp) {
+        console.log(55, warp.health)
+      }
+
+      if (warp) {
         if (warp.health === 0) {
           if (!laser.static()) {
             App.bounce_from_warp(warp, laser)
