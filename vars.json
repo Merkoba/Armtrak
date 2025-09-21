@@ -38,7 +38,7 @@
     "canvas_width": 500,
     "canvas_height": 375,
     "zoom_step": 35,
-    "reflection_chance": 66,
+    "reflection_chance": 50,
     "starseed": "1853854284",
     "num_stars": 3000,
     "laser_picker_time": 12000,

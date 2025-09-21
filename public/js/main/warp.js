@@ -3,9 +3,7 @@ App.on_warped = (data) => {
   App.chat_msg({icon: `🔮`, msg: `You warped to x: ${data.x}, y: ${data.y}`})
 }
 
-App.on_warp_hit = (data) => {
-  App.refresh_warps(data.warps)
-
+App.on_warp_hit_client = (data) => {
   App.nearby_sound(data.warp.x, data.warp.y, () => {
     App.play_audio(`hit`)
   })
@@ -24,12 +22,25 @@ App.on_warp_destroyed = (data) => {
 }
 
 App.refresh_warps = (warps) => {
-  App.warps = []
+  if (!warps || !warps.length) {
+    return
+  }
+
+  let empty = !App.warps.length
 
   for (let warp of warps) {
     let w = new App.Warp(warp.number)
-    App.copy_obj(warp, w)
-    App.warps.push(w)
+
+    if (empty) {
+      App.warps.push(w)
+    }
+    else {
+      for (let w of App.warps) {
+        if (warp.number === w.number) {
+          App.copy_obj(warp, w)
+        }
+      }
+    }
   }
 
   App.update_warps()

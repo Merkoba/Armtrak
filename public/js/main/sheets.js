@@ -102,7 +102,6 @@ App.setup_sheets = async () => {
     loaded.forEach((sheet, index) => {
       let key = sheets[index].key
       App[key] = sheet
-      console.info(` > ${key} assigned.`)
     })
   }
   catch (error) {

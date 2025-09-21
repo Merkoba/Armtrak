@@ -177,10 +177,6 @@ function warp_funcs (App, io) {
   }
 
   App.on_warp_hit = (laser, warp) => {
-    if (App.is_client) {
-      return
-    }
-
     if (!warp.active) {
       return
     }
@@ -188,11 +184,12 @@ function warp_funcs (App, io) {
     warp.health -= laser.get_dmg()
 
     if (warp.health <= 0) {
-      warp.on_destroy(laser.ship)
+      if (!App.is_client) {
+        warp.on_destroy(laser.ship)
+      }
     }
-    else {
-      App.emit_all(`update`, {
-        type: `warp_hit`,
+    else if (App.is_client) {
+      App.on_warp_hit_client({
         ship: laser.ship.to_obj(),
         warps: App.warp_objs(),
         warp,

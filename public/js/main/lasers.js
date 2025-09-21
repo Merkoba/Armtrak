@@ -68,6 +68,7 @@ App.create_laser = (data) => {
   let laser = new App.Laser()
   data.ship = App.get_ship_by_id(data.ship_id)
   App.copy_obj(data, laser)
+  laser.prepare()
   laser.create_image()
   App.lasers.push(laser)
   return laser
