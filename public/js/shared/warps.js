@@ -187,9 +187,7 @@ function warp_funcs (App, io) {
     warp.health -= laser.get_dmg()
 
     if (warp.health <= 0) {
-      if (!App.is_client) {
-        warp.on_destroy(laser.ship)
-      }
+      warp.on_destroy(laser.ship)
     }
     else if (App.is_client) {
       App.on_warp_hit_client({
