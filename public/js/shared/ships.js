@@ -650,7 +650,6 @@ function ship_funcs (App, io) {
         let movement = (this.container.x !== ox) || (this.container.y !== oy)
 
         if (movement && (this === App.ship)) {
-          console.log(this.x)
           App.update_camera()
         }
       }
@@ -701,9 +700,6 @@ function ship_funcs (App, io) {
         return
       }
 
-      let vx = this.vx
-      let vy = this.vy
-
       let outside = !this.in_safe_zone
 
       if (outside) {
@@ -724,7 +720,8 @@ function ship_funcs (App, io) {
         }
       }
 
-      this.move([vx, vy])
+      // Use the instance's current velocity directly
+      this.move([this.vx, this.vy])
       this.update_container()
 
       let mh = App.vars.bg_height
@@ -743,8 +740,7 @@ function ship_funcs (App, io) {
         this.y = 0
       }
 
-      this.vx = vx
-      this.vy = vy
+      // The problematic lines have been removed
       this.update_box()
       this.check_safe_zone()
 
@@ -929,20 +925,22 @@ function ship_funcs (App, io) {
         continue
       }
 
-      if (ship.movetick()) {
-        continue
-      }
-
+      // 1. First, update velocity from acceleration and turning
       ship.accel()
 
       if (ship.left_arrow && ship.right_arrow) {
-        // Rest in this line of code
+        // Rest
       }
       else if (ship.left_arrow) {
         ship.on_left_arrow()
       }
       else if (ship.right_arrow) {
         ship.on_right_arrow()
+      }
+
+      // 2. Then, run the movement and collision tick
+      if (ship.movetick()) {
+        continue
       }
     }
   }

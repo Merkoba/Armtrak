@@ -62,12 +62,12 @@ App.handle_tick = (e) => {
 App.send_activity = () => {
   if (App.activity) {
     App.socket.emit(`ship_update`, {
-      up_arrow: App.up_arrow,
-      down_arrow: App.down_arrow,
-      left_arrow: App.left_arrow,
-      right_arrow: App.right_arrow,
-      charge_press: App.charge_press,
-      shift_press: App.shift_press,
+      up_arrow: App.ship.up_arrow,
+      down_arrow: App.ship.down_arrow,
+      left_arrow: App.ship.left_arrow,
+      right_arrow: App.ship.right_arrow,
+      charge_press: App.ship.charge_press,
+      shift_press: App.ship.shift_press,
     })
 
     App.activity = false

@@ -23,8 +23,6 @@ App.update_ships = (data) => {
         if (App.my_thing(ship)) {
           App.cull_images()
         }
-
-        ship.update_box()
       }
 
       if (changed.includes(`model`)) {
@@ -94,18 +92,7 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
-  let keys = Object.keys(src)
-  let fns = []
-
-  for (let key of keys) {
-    if (typeof src[key] === `string`) {
-      if (src[key].includes(`{`)) {
-        fns.push(key)
-      }
-    }
-  }
-
-  let changed = App.copy_obj(src, ship, [...fns])
+  let changed = App.copy_obj(src, ship, [`x`, `y`])
 
   if (ship.image) {
     ship.image.rotation = src.rotation

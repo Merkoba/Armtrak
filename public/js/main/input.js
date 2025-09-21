@@ -89,7 +89,7 @@ App.activate_key_detection = () => {
     }
     else if (e.key === `ArrowUp`) {
       if (enabled) {
-        App.up_arrow = true
+        App.ship.up_arrow = true
       }
       else {
         App.focus_canvas()
@@ -100,12 +100,12 @@ App.activate_key_detection = () => {
         App.image_viewer_prev()
       }
       else if (enabled) {
-        App.left_arrow = true
+        App.ship.left_arrow = true
       }
     }
     else if (e.key === `ArrowDown`) {
       if (enabled) {
-        App.down_arrow = true
+        App.ship.down_arrow = true
       }
       else {
         App.focus_canvas()
@@ -116,7 +116,7 @@ App.activate_key_detection = () => {
         App.image_viewer_next()
       }
       else if (enabled) {
-        App.right_arrow = true
+        App.ship.right_arrow = true
       }
     }
     else if (e.key === `Escape`) {
@@ -160,16 +160,16 @@ App.activate_key_detection = () => {
       }
     }
     else if (e.key === `ArrowUp`) {
-      App.up_arrow = false
+      App.ship.up_arrow = false
     }
     else if (e.key === `ArrowLeft`) {
-      App.left_arrow = false
+      App.ship.left_arrow = false
     }
     else if (e.key === `ArrowDown`) {
-      App.down_arrow = false
+      App.ship.down_arrow = false
     }
     else if (e.key === `ArrowRight`) {
-      App.right_arrow = false
+      App.ship.right_arrow = false
     }
     else if (e.key === ` `) {
       if (App.laser_fire_down) {
@@ -371,16 +371,6 @@ App.scroll_to_bottom = () => {
   }, App.SECOND)
 }
 
-App.reset_arrows = () => {
-  App.left_arrow = false
-  App.right_arrow = false
-  App.up_arrow = false
-  App.down_arrow = false
-  App.charge_press = false
-  App.shift_press = false
-  App.activity = true
-}
-
 App.unselect_text = () => {
   if (window.getSelection) {
     let selection = window.getSelection()
@@ -566,4 +556,14 @@ App.get_opacity_name = () => {
   }
 
   return `100% img`
+}
+
+App.reset_arrows = () => {
+  App.ship.left_arrow = false
+  App.ship.right_arrow = false
+  App.ship.up_arrow = false
+  App.ship.down_arrow = false
+  App.ship.charge_press = false
+  App.ship.shift_press = false
+  App.activity = true
 }
