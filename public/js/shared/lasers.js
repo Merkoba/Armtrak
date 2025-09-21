@@ -27,7 +27,7 @@ else {
 function laser_funcs (App, io) {
   App.lasers = []
 
-  class Laser extends App.Thing {
+  App.Laser = class extends App.Thing {
     static id = 1
     static group = 1
 
@@ -157,7 +157,9 @@ function laser_funcs (App, io) {
       },
     }
 
-    static num_types = Object.keys(Laser.types).length
+    static get num_types() {
+      return Object.keys(this.types).length
+    }
 
     constructor() {
       super()
@@ -176,7 +178,7 @@ function laser_funcs (App, io) {
         height *= 2
       }
 
-      laser.id = Laser.id
+      laser.id = App.Laser.id
       laser.type = type
       laser.speed = obj.speed
       laser.max_distance = obj.max_distance
@@ -214,7 +216,7 @@ function laser_funcs (App, io) {
       laser.color = ``
 
       laser.prepare()
-      Laser.id += 1
+      App.Laser.id += 1
 
       if (proxy) {
         let handler = {
@@ -242,6 +244,10 @@ function laser_funcs (App, io) {
     prepare() {
       this.calc_velocities()
       this.update_box()
+
+      if ([`spores`].includes(this.type)) {
+        this.rng = new App.SeededRNG(this.date)
+      }
     }
 
     create_image() {
@@ -379,7 +385,7 @@ function laser_funcs (App, io) {
     }
 
     laser_obj() {
-      return Laser.types[this.type]
+      return this.constructor.types[this.type]
     }
 
     get_dmg() {
@@ -798,9 +804,9 @@ function laser_funcs (App, io) {
             if (!this.berserk_until) {
               // Initialize 1s berserk window with random spin and drift
               this.berserk_until = this.date + BERSERK_MS
-              this.spin_speed = ((240 + Math.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
-              let drift_speed = 1.2 + Math.random() * (2.2 - 1.2) // additive drift per tick base
-              let drift_angle = Math.random() * 360
+              this.spin_speed = ((240 + this.rng.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
+              let drift_speed = 1.2 + this.rng.random() * (2.2 - 1.2) // additive drift per tick base
+              let drift_angle = this.rng.random() * 360
               let dr = App.to_radians(drift_angle)
               this.drift_vx = Math.sin(dr) * drift_speed
               this.drift_vy = -Math.cos(dr) * drift_speed
@@ -813,8 +819,8 @@ function laser_funcs (App, io) {
 
             // Random walk drift changes a bit each tick
             let jitter = 0.35
-            this.drift_vx += (Math.random() * 2 - 1) * jitter
-            this.drift_vy += (Math.random() * 2 - 1) * jitter
+            this.drift_vx += (this.rng.random() * 2 - 1) * jitter
+            this.drift_vy += (this.rng.random() * 2 - 1) * jitter
 
             // Slightly clamp drift magnitude
             let dv = Math.hypot(this.drift_vx, this.drift_vy)
@@ -860,8 +866,6 @@ function laser_funcs (App, io) {
       }
     }
   }
-
-  App.Laser = Laser
 
   App.move_lasers = () => {
     for (let laser of App.lasers) {
@@ -977,12 +981,12 @@ function laser_funcs (App, io) {
       laser_objs.push(laser.to_obj())
       ship.lasers_fired += 1
       ship.lasers_fired_total += 1
-      laser.group = Laser.group
+      laser.group = App.Laser.group
       App.lasers.push(laser)
       laser.do_move()
     }
 
-    Laser.group += 1
+    App.Laser.group += 1
     ship.last_fired = Date.now()
     let lock = lasers[0].laser_obj().lock
 
@@ -1513,7 +1517,7 @@ function laser_funcs (App, io) {
       return
     }
 
-    let keys = Object.keys(Laser.types)
+    let keys = Object.keys(App.Laser.types)
 
     if (keys.includes(data.laser)) {
       if ((Date.now() - ship.laser_picker_date) <= App.vars.laser_picker_time) {

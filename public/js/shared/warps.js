@@ -14,7 +14,7 @@ else {
 function warp_funcs (App, io) {
   App.warps = []
 
-  class Warp extends App.Thing {
+  App.Warp = class extends App.Thing {
     constructor(n) {
       super()
       this.name = `Warp ${n}`
@@ -105,7 +105,7 @@ function warp_funcs (App, io) {
 
   App.start_warps = () => {
     for (let n = 1; n <= App.vars.num_warps; n++) {
-      App.warps.push(new Warp(n))
+      App.warps.push(new App.Warp(n))
     }
   }
 
@@ -226,6 +226,4 @@ function warp_funcs (App, io) {
 
     return objs
   }
-
-  App.Warp = Warp
 }

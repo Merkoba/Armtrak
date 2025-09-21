@@ -11,7 +11,7 @@ else {
 }
 
 function thing_funcs (App, io) {
-  class Thing {
+  App.Thing = class {
     to_obj() {
       let exclude = [`box`, `last_change`, `ship`, `burner`]
       let obj = {}
@@ -197,6 +197,4 @@ function thing_funcs (App, io) {
       })
     }
   }
-
-  App.Thing = Thing
 }

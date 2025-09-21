@@ -30,12 +30,12 @@ App.create_stage = () => {
     App.explosion_layer,
   )
 
-  App.seed_rng(App.vars.starseed)
+  let rng = new App.SeededRNG(App.vars.starseed)
 
   for (let i = 0; i < App.vars.num_stars; i++) {
     let radius
-    radius = star_small_radius_min + (App.randnum() * star_small_radius_var)
-    let color, color_type = Math.round(App.randnum() * 2)
+    radius = star_small_radius_min + (rng.random() * star_small_radius_var)
+    let color, color_type = Math.round(rng.random() * 2)
 
     switch (color_type) {
     case 0:
@@ -48,20 +48,17 @@ App.create_stage = () => {
 
     star_field.graphics.beginFill(color)
       .drawPolyStar(
-        App.randnum() * App.vars.bg_width,
-        App.randnum() * App.vars.bg_height,
+        rng.random() * App.vars.bg_width,
+        rng.random() * App.vars.bg_height,
         radius,
-        5 + Math.round(App.randnum() * 2), // number of sides
+        5 + Math.round(rng.random() * 2), // number of sides
         0.9, // pointyness
-        App.randnum() * 360, // rotation of the star
+        rng.random() * 360, // rotation of the star
       )
   }
 
-  App.clear_rng()
-
   App.warp_markers = new createjs.Shape()
   App.warp_layer_fill.addChild(App.warp_markers)
-
   App.warp_sprites = []
 
   for (let n = 1; n <= App.vars.num_warps; n++) {

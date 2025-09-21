@@ -10,6 +10,40 @@ else {
 }
 
 function shared_funcs(App, io) {
+  App.SeededRNG = class {
+    constructor(seed) {
+      if ((seed === undefined) || (seed === null)) {
+        throw new Error(`A seed must be provided.`)
+      }
+
+      this.state = this.hash_seed(String(seed))
+    }
+
+    // Private method to hash the initial seed
+    hash_seed(seed_str) {
+      let s = 2166136261
+
+      for (let i = 0; i < seed_str.length; i++) {
+        s ^= seed_str.charCodeAt(i)
+        s = Math.imul(s, 16777619)
+      }
+
+      return s >>> 0
+    }
+
+    // Returns the next random number in the sequence (a float between 0 and 1)
+    random() {
+      this.state = (this.state + 0x6D2B79F5) >>> 0
+
+      let t = this.state
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= Math.imul(t ^ (t >>> 7), t | 61)
+      t ^= (t >>> 14)
+
+      return (t >>> 0) / 4294967296
+    }
+  }
+
   App.to_radians = (degrees) => {
     return degrees * (Math.PI / 180)
   }
@@ -24,7 +58,6 @@ function shared_funcs(App, io) {
     }
 
     App.def_args(def_args, args)
-
     let rand_fn = args.rand || App.rand || Math.random
 
     if (args.exclude.length > 0) {
@@ -41,7 +74,6 @@ function shared_funcs(App, io) {
       }
 
       let random_index = Math.floor(rand_fn() * available.length)
-
       return available[random_index]
     }
 
@@ -50,51 +82,6 @@ function shared_funcs(App, io) {
 
   App.chance = (percentage) => {
     return App.random_int(1, 100) <= percentage
-  }
-
-  App.hash_seed = (seed) => {
-    if ((seed === undefined) || (seed === null)) {
-      App.error(`Invalid seed`)
-      return
-    }
-
-    let s = 2166136261
-    let str = String(seed)
-
-    for (let i = 0; i < str.length; i++) {
-      s ^= str.charCodeAt(i)
-      s = Math.imul(s, 16777619)
-    }
-
-    return s >>> 0
-  }
-
-  App.create_rng = (seed) => {
-    let state = App.hash_seed(seed) || 0
-
-    return () => {
-      state = (state + 0x6D2B79F5) >>> 0
-
-      let t = state
-      t = Math.imul(t ^ (t >>> 15), t | 1)
-      t ^= Math.imul(t ^ (t >>> 7), t | 61)
-      t ^= (t >>> 14)
-
-      return (t >>> 0) / 4294967296
-    }
-  }
-
-  App.seed_rng = (seed) => {
-    App.rand = App.create_rng(seed)
-  }
-
-  App.clear_rng = () => {
-    App.rand = undefined
-  }
-
-  App.randnum = () => {
-    let rand_fn = App.rand || Math.random
-    return rand_fn()
   }
 
   App.shuffle_array = (array) => {

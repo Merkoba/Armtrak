@@ -38,7 +38,7 @@ else {
 function ship_funcs (App, io) {
   App.ships = []
 
-  class Ship extends App.Thing {
+  App.Ship = class extends App.Thing {
     static id = 1
 
     constructor(username, model_mode, proxy = true) {
@@ -46,7 +46,7 @@ function ship_funcs (App, io) {
       let coords = App.get_random_coords()
       let now = Date.now()
 
-      this.id = Ship.id
+      this.id = App.Ship.id
       this.username = username
       this.speed = 0
       this.boost = 0
@@ -115,7 +115,7 @@ function ship_funcs (App, io) {
       this.set_model_mode(model_mode)
       this.update_model()
 
-      Ship.id += 1
+      App.Ship.id += 1
 
       if (proxy) {
         let handler = {
@@ -502,7 +502,7 @@ function ship_funcs (App, io) {
 
         let index = App.random_number({
           min: 0,
-          max: App.Laser.num_types - 1,
+          max: App.Laser.num_types() - 1,
           exclude,
         })
 
@@ -904,8 +904,6 @@ function ship_funcs (App, io) {
       App.add_to_stage(this.container, `ship`)
     }
   }
-
-  App.Ship = Ship
 
   App.move_ships = () => {
     for (let ship of App.ships) {
