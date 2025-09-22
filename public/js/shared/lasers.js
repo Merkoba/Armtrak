@@ -517,42 +517,6 @@ function laser_funcs (App, io) {
     do_move() {
       let now = Date.now()
 
-      if (![`charge`, `mines`].includes(this.type) && (this.type !== this.ship.laser_type)) {
-        // If a blade is being culled early (e.g., player switched laser type), make sure to unlock controls
-        if (this.type === `blade`) {
-          let ship = this.ship
-
-          if (ship && ship.visible) {
-            // restore orientation to origin if set
-            ship.rotation = ship.blade_origin_rot || ship.rotation
-
-            ship.blade_until = 0
-            ship.blade_last = 0
-            ship.blade_rot_spin = 0
-            ship.blade_origin_x = 0
-            ship.blade_origin_y = 0
-            ship.blade_end_x = 0
-            ship.blade_end_y = 0
-            ship.blade_leap = 0
-            ship.blade_ease_ms = 0
-
-            if (ship.blade_controls_locked) {
-              ship.blade_controls_locked = false
-
-              if (typeof ship.blade_prev_speed === `number`) {
-                ship.speed = ship.blade_prev_speed
-              }
-
-              ship.blade_prev_speed = null
-              ship.calc_velocities()
-            }
-          }
-        }
-
-        this.remove()
-        return
-      }
-
       if (this.static()) {
         if (this.type === `flame`) {
           this.reposition_flame()
@@ -563,99 +527,96 @@ function laser_funcs (App, io) {
             let ship = this.ship
             let is_master = this.blade_index === 1
 
-            // This block is now server-only logic
-            if (!App.is_client) {
-              // Only one (master) blade laser performs movement / rotation updates each tick.
-              if (is_master) {
-                // During blade duration, ship auto-rotates while leaping forward along original heading
-                if (!ship.blade_until) {
-                  ship.blade_until = this.date + this.duration
-                  ship.blade_origin_rot = ship.rotation
-                  ship.blade_origin_x = ship.x
-                  ship.blade_origin_y = ship.y
+            // Only one (master) blade laser performs movement / rotation updates each tick.
+            if (is_master) {
+              // During blade duration, ship auto-rotates while leaping forward along original heading
+              if (!ship.blade_until) {
+                ship.blade_until = this.date + this.duration
+                ship.blade_origin_rot = ship.rotation
+                ship.blade_origin_x = ship.x
+                ship.blade_origin_y = ship.y
 
-                  ship.blade_rot_spin = BLADE_ROT_SPIN
-                  ship.blade_ease_ms = BLADE_EASE_MS
+                ship.blade_rot_spin = BLADE_ROT_SPIN
+                ship.blade_ease_ms = BLADE_EASE_MS
 
-                  let f0 = App.to_radians(ship.blade_origin_rot)
-                  let fdx0 = Math.sin(f0)
-                  let fdy0 = -Math.cos(f0)
+                let f0 = App.to_radians(ship.blade_origin_rot)
+                let fdx0 = Math.sin(f0)
+                let fdy0 = -Math.cos(f0)
 
-                  ship.blade_leap = BLADE_LEAP
-                  ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
-                  ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
+                ship.blade_leap = BLADE_LEAP
+                ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
+                ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
 
-                  ship.blade_last = now
+                ship.blade_last = now
 
-                  ship.blade_controls_locked = true
-                  ship.blade_prev_speed = ship.speed
-                  ship.speed = 0
+                ship.blade_controls_locked = true
+                ship.blade_prev_speed = ship.speed
+                ship.speed = 0
 
-                  ship.calc_velocities()
+                ship.calc_velocities()
+              }
+
+              if (now <= ship.blade_until) {
+                let dt = Math.min(60, now - (ship.blade_last || now))
+                ship.blade_last = now
+                let dt_sec = dt / 1000
+
+                let ms_left = ship.blade_until - now
+                let easing = 0
+
+                if (ms_left <= (ship.blade_ease_ms || BLADE_EASE_MS)) {
+                  let ease_ms = ship.blade_ease_ms || BLADE_EASE_MS
+                  let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
+                  easing = 1 - Math.pow(1 - t, 3)
                 }
 
-                if (now <= ship.blade_until) {
-                  let dt = Math.min(60, now - (ship.blade_last || now))
-                  ship.blade_last = now
-                  let dt_sec = dt / 1000
+                let spin_rate = ship.blade_rot_spin * (1 - easing)
+                let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
 
-                  let ms_left = ship.blade_until - now
-                  let easing = 0
-
-                  if (ms_left <= (ship.blade_ease_ms || BLADE_EASE_MS)) {
-                    let ease_ms = ship.blade_ease_ms || BLADE_EASE_MS
-                    let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
-                    easing = 1 - Math.pow(1 - t, 3)
-                  }
-
-                  let spin_rate = ship.blade_rot_spin * (1 - easing)
-                  let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
-
-                  if (easing > 0) {
-                    let a = spin_rot
-                    let b = ship.blade_origin_rot
-                    let diff = ((b - a + 540) % 360) - 180
-                    ship.rotation = (a + diff * easing + 360) % 360
-                  }
-                  else {
-                    ship.rotation = spin_rot
-                  }
-
-                  let total = this.duration || 1
-                  let elapsed = Math.max(0, Math.min(total, now - this.date))
-                  let p = total > 0 ? elapsed / total : 1
-                  let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
-                  let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
-                  let mx = target_px - ship.x
-                  let my = target_py - ship.y
-
-                  ship.move([mx, my])
-                  ship.update_box()
+                if (easing > 0) {
+                  let a = spin_rot
+                  let b = ship.blade_origin_rot
+                  let diff = ((b - a + 540) % 360) - 180
+                  ship.rotation = (a + diff * easing + 360) % 360
                 }
                 else {
-                  ship.blade_until = 0
-                  ship.blade_last = 0
+                  ship.rotation = spin_rot
+                }
 
-                  if (ship.blade_controls_locked) {
-                    ship.blade_controls_locked = false
+                let total = this.duration || 1
+                let elapsed = Math.max(0, Math.min(total, now - this.date))
+                let p = total > 0 ? elapsed / total : 1
+                let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
+                let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
+                let mx = target_px - ship.x
+                let my = target_py - ship.y
 
-                    let f0 = App.to_radians(ship.blade_origin_rot)
-                    let blade_dx = Math.sin(f0)
-                    let blade_dy = -Math.cos(f0)
+                ship.move([mx, my])
+                ship.update_box()
+              }
+              else {
+                ship.blade_until = 0
+                ship.blade_last = 0
 
-                    if (typeof ship.blade_prev_speed === `number`) {
-                      ship.speed = ship.blade_prev_speed
-                      ship.vx = blade_dx * ship.speed
-                      ship.vy = blade_dy * ship.speed
-                    }
-                    else {
-                      ship.vx = blade_dx * 0.5
-                      ship.vy = blade_dy * 0.5
-                      ship.speed = 0.5
-                    }
+                if (ship.blade_controls_locked) {
+                  ship.blade_controls_locked = false
 
-                    ship.blade_prev_speed = null
+                  let f0 = App.to_radians(ship.blade_origin_rot)
+                  let blade_dx = Math.sin(f0)
+                  let blade_dy = -Math.cos(f0)
+
+                  if (typeof ship.blade_prev_speed === `number`) {
+                    ship.speed = ship.blade_prev_speed
+                    ship.vx = blade_dx * ship.speed
+                    ship.vy = blade_dy * ship.speed
                   }
+                  else {
+                    ship.vx = blade_dx * 0.5
+                    ship.vy = blade_dy * 0.5
+                    ship.speed = 0.5
+                  }
+
+                  ship.blade_prev_speed = null
                 }
               }
             }
@@ -824,6 +785,7 @@ function laser_funcs (App, io) {
 
             // Slightly clamp drift magnitude
             let dv = Math.hypot(this.drift_vx, this.drift_vy)
+
             if (dv > 3.2) {
               this.drift_vx *= 3.2 / dv
               this.drift_vy *= 3.2 / dv
