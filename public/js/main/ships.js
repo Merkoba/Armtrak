@@ -108,6 +108,9 @@ App.copy_ship = (src, ship = App.ship) => {
     ])
   }
 
+  ship.server_x = src.x
+  ship.server_y = src.y
+
   let [changed, all_changed] = App.copy_obj(src, ship, ignore, allow)
 
   if (ship.image) {

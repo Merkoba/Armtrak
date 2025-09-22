@@ -141,7 +141,3 @@ App.hide_laser_picker = () => {
     App.laser_pick_on = false
   }
 }
-
-App.copy_laser = (src, laser) => {
-  return App.copy_obj(src, laser, [])
-}

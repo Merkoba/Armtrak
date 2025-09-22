@@ -640,24 +640,27 @@ function ship_funcs (App, io) {
 
     update_container() {
       if (this.container) {
+        let x = this.server_x
+        let y = this.server_y
+
         let ox = this.container.x
         let oy = this.container.y
 
-        let dx = this.x - this.container.x
-        let dy = this.y - this.container.y
+        let dx = x - this.container.x
+        let dy = y - this.container.y
         let distance = Math.sqrt(dx * dx + dy * dy)
 
         if (distance > WRAP_THRESHOLD) {
-          this.container.x = this.x
-          this.container.y = this.y
+          this.container.x = x
+          this.container.y = y
         }
         else if (distance > DISTANCE_THRESHOLD) {
           this.container.x += dx * INTERPOLATION_FACTOR
           this.container.y += dy * INTERPOLATION_FACTOR
         }
         else {
-          this.container.x = this.x
-          this.container.y = this.y
+          this.container.x = x
+          this.container.y = y
         }
 
         this.image.rotation = this.rotation
