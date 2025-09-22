@@ -92,7 +92,10 @@ App.create_label = (username) => {
 
 App.copy_ship = (src, ship = App.ship) => {
   let ignore = []
-  let allow = []
+
+  let allow = [
+    `model`,
+  ]
 
   if (!App.my_thing(ship)) {
     allow.push(...[
@@ -106,7 +109,6 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   let [changed, all_changed] = App.copy_obj(src, ship, ignore, allow)
-  console.log(changed)
 
   if (ship.image) {
     ship.image.rotation = src.rotation

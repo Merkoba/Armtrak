@@ -40,7 +40,8 @@ App.copy_obj = (from, to, exclude = [], allow) => {
           return
         }
       }
-      else if (exclude.includes(key)) {
+
+      if (exclude.includes(key)) {
         return
       }
 
