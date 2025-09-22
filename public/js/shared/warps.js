@@ -150,10 +150,6 @@ function warp_funcs (App, io) {
   }
 
   App.warp = (ship, warp, feedback = true) => {
-    if (App.is_client) {
-      return false
-    }
-
     if (!warp.active) {
       return false
     }
@@ -163,16 +159,12 @@ function warp_funcs (App, io) {
     ship.rotation = App.random_int(0, 359)
     ship.calc_velocities()
 
-    if (feedback) {
-      let socket = App.get_socket_by_username(ship.username)
-
-      if (socket) {
-        App.emit(socket, `update`, {
-          type: `warp`,
-          x: ship.x,
-          y: ship.y,
-        })
-      }
+    if (feedback && App.is_client && App.my_thing(this)) {
+      App.on_warped({
+        type: `warp`,
+        x: ship.x,
+        y: ship.y,
+      })
     }
 
     warp.warps += 1
