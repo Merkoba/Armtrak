@@ -106,7 +106,6 @@ function ship_funcs (App, io) {
       this.burning_date = 0
       this.last_burn_date = 0
       this.about_to_explode = false
-      this.updated = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -664,7 +663,7 @@ function ship_funcs (App, io) {
         this.image.rotation = this.rotation
         let movement = (this.container.x !== ox) || (this.container.y !== oy)
 
-        if (movement && (this === App.ship)) {
+        if (movement && App.my_thing(this)) {
           App.update_camera()
         }
       }
@@ -1106,7 +1105,6 @@ function ship_funcs (App, io) {
         }
 
         ship.check_boost_lock()
-
         let og_boost = ship.boost
 
         if (ship.shift_press) {

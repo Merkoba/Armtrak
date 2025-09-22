@@ -96,14 +96,6 @@ App.on_upgrade = (data) => {
   App.chat_msg({icon: `👽`, msg: `${action} ${data.what}${after}`})
 }
 
-App.my_thing = (thing) => {
-  if (!App.ship) {
-    return false
-  }
-
-  return thing.username === App.ship.username
-}
-
 App.update_name = () => {
   DOM.el(`#name`).textContent = App.ship.username
 }

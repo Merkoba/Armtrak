@@ -15,8 +15,7 @@ App.update_ships = (data) => {
     let ship = App.get_or_create_ship(item)
     let [changed, all_changed] = App.copy_ship(item, ship)
 
-    if (all_changed.length) {
-      ship.updated = true
+    if (changed.length) {
       some_changed = true
 
       if ([`x`, `y`].some(k => all_changed.includes(k))) {
@@ -92,20 +91,21 @@ App.create_label = (username) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
-  let ignore = [
-    `up_arrow`, `down_arrow`,
-    `left_arrow`, `right_arrow`,
-    `shift_press`, `charge_press`,
-  ]
+  let ignore = []
+  let allow = []
 
-  if (ship === App.ship) {
-    ignore.push(...[
-      `boost`,
-      `boosted`,
+  if (App.my_thing(ship)) {
+    allow.push(...[
+      `up_arrow`,
+      `down_arrow`,
+      `left_arrow`,
+      `right_arrow`,
+      `charge_press`,
+      `shift_press`,
     ])
   }
 
-  let [changed, all_changed] = App.copy_obj(src, ship, ignore)
+  let [changed, all_changed] = App.copy_obj(src, ship, ignore, allow)
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -121,12 +121,12 @@ App.copy_ship = (src, ship = App.ship) => {
   let uname = all_changed.includes(`username`)
   let skull = all_changed.includes(`skull`)
   let boost = all_changed.includes(`boost`)
+  let boosted = boost || all_changed.includes(`booster`)
   let confused = all_changed.includes(`confused`)
   let burning = all_changed.includes(`burning`)
   let afk = all_changed.includes(`afk`)
-  let boosted = boost || all_changed.includes(`booster`)
 
-  if (ship === App.ship) {
+  if (App.my_thing(ship)) {
     if (upgraded || boosted || !App.hud_updated) {
       App.update_hud()
     }
@@ -170,7 +170,7 @@ App.copy_ship = (src, ship = App.ship) => {
     App.toggle_blur(ship, ship.boost > 0)
   }
 
-  return changed
+  return [changed, all_changed]
 }
 
 App.update_model = (ship) => {

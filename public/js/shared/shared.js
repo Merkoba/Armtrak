@@ -357,4 +357,12 @@ function shared_funcs(App, io) {
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
   }
+
+  App.my_thing = (thing) => {
+    if (!App.ship) {
+      return false
+    }
+
+    return thing.username === App.ship.username
+  }
 }
