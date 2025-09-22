@@ -94,7 +94,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let ignore = []
   let allow = []
 
-  if (App.my_thing(ship)) {
+  if (!App.my_thing(ship)) {
     allow.push(...[
       `up_arrow`,
       `down_arrow`,
@@ -106,6 +106,7 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   let [changed, all_changed] = App.copy_obj(src, ship, ignore, allow)
+  console.log(changed)
 
   if (ship.image) {
     ship.image.rotation = src.rotation

@@ -27,7 +27,7 @@ App.padnum = (num, amount = 3) => {
   return String(num).padStart(amount, `0`)
 }
 
-App.copy_obj = (from, to, exclude = [], allow = []) => {
+App.copy_obj = (from, to, exclude = [], allow) => {
   let changed = []
   let all_changed = []
 
@@ -35,7 +35,7 @@ App.copy_obj = (from, to, exclude = [], allow = []) => {
     if (to[key] !== from[key]) {
       all_changed.push(key)
 
-      if (allow.length) {
+      if (allow) {
         if (!allow.includes(key)) {
           return
         }
