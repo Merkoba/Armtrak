@@ -9,6 +9,7 @@ module.exports = (io, App) => {
     App.setup_safe_zone()
     App.start_warps()
     App.start_game_loop()
+    App.start_network_loop()
     App.start_regen_loop()
     App.start_boost_loop()
     App.start_warp_loop()
@@ -16,20 +17,34 @@ module.exports = (io, App) => {
   }
 
   App.start_game_loop = () => {
-    let network_delay = 1000 / App.vars.network_fps
-    let fps = 1000 / App.vars.game_fps
+    App.last_update_time_ns = process.hrtime.bigint()
+    App.tick_rate = 1000000000n / BigInt(App.vars.game_fps)
+    App.game_loop()
+  }
 
-    let game_loop = () => {
+  App.game_loop = () => {
+    let now_ns = process.hrtime.bigint()
+    let elapsed_ns = now_ns - App.last_update_time_ns
+
+    // Run the simulation update if enough time has passed
+    while (elapsed_ns >= App.tick_rate) {
       App.update_simulation()
-      setTimeout(game_loop, fps)
+      App.last_update_time_ns += App.tick_rate
+      elapsed_ns = now_ns - App.last_update_time_ns // Re-check elapsed time for the next iteration
     }
+
+    // Schedule the next check. setImmediate is often better than setTimeout(..., 0) for tight loops
+    setImmediate(App.game_loop)
+  }
+
+  App.start_network_loop = () => {
+    let network_delay = 1000 / App.vars.network_fps
 
     let network_loop = () => {
       App.emit_game_state()
       setTimeout(network_loop, network_delay)
     }
 
-    game_loop()
     network_loop()
   }
 

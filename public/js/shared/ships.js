@@ -25,9 +25,10 @@ const MINE_DELAY = 2 * 1000
 const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
-const COORD_THRESHOLD = 5
-const ROTATION_THRESHOLD = 5
-const DO_CORRECTIONS = false
+const DO_CORRECTIONS = true
+const LERP_FACTOR = 0.2
+const COORD_SYNC_THRESHOLD = 100
+const ROTATION_SYNC_THRESHOLD = 45
 
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
@@ -647,17 +648,44 @@ function ship_funcs (App, io) {
         let oy = this.container.y
 
         if (DO_CORRECTIONS) {
+          // --- Handle Position ---
           if (this.server_x !== undefined) {
-            if ((Math.abs(this.x, this.server_x) >= COORD_THRESHOLD) ||
-            (Math.abs(this.y, this.server_y) >= COORD_THRESHOLD)) {
+            let diff_x = this.server_x - this.x
+            let diff_y = this.server_y - this.y
+
+            // If the difference is huge (a warp/teleport), snap instantly.
+            if ((Math.abs(diff_x) > COORD_SYNC_THRESHOLD) || (Math.abs(diff_y) > COORD_SYNC_THRESHOLD)) {
               this.x = this.server_x
               this.y = this.server_y
             }
+            else {
+              // Otherwise, smoothly interpolate for minor corrections.
+              this.x += diff_x * LERP_FACTOR
+              this.y += diff_y * LERP_FACTOR
+            }
           }
 
+          // --- Handle Rotation ---
           if (this.server_rotation !== undefined) {
-            if (Math.abs(this.rotation, this.server_rotation) >= ROTATION_THRESHOLD) {
+            let diff = this.server_rotation - this.rotation
+
+            // Calculate the shortest path
+            if (diff > 180) {
+              diff -= 360
+            }
+            else {
+              if (diff < -180) {
+                diff += 360
+              }
+            }
+
+            // If the angular difference is huge, snap instantly.
+            if (Math.abs(diff) > ROTATION_SYNC_THRESHOLD) {
               this.rotation = this.server_rotation
+            }
+            else {
+              // Otherwise, smoothly interpolate.
+              this.rotation += diff * LERP_FACTOR
             }
           }
         }
