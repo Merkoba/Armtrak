@@ -12,8 +12,8 @@ App.update_ships = (data) => {
   let some_changed = false
 
   for (let item of data.ships) {
-    let ship = App.get_or_create_ship(item)
-    let [changed, all_changed] = App.copy_ship(item, ship)
+    let [ship, existed] = App.get_or_create_ship(item)
+    let [changed, all_changed] = App.copy_ship(item, ship, !existed)
 
     if (changed.length) {
       some_changed = true
@@ -43,8 +43,10 @@ App.update_ships = (data) => {
 
 App.get_or_create_ship = (data) => {
   let ship = App.get_ship_by_id(data.id)
+  let existed
 
   if (!ship) {
+    existed = false
     ship = new App.Ship(data.username, data.model_mode, false)
     ship.create_container()
     App.ships.push(ship)
@@ -53,8 +55,11 @@ App.get_or_create_ship = (data) => {
       App.ship = ship
     }
   }
+  else {
+    existed = true
+  }
 
-  return ship
+  return [ship, existed]
 }
 
 App.remove_ship_obj = (uname) => {
@@ -90,24 +95,29 @@ App.create_label = (username) => {
   return label
 }
 
-App.copy_ship = (src, ship = App.ship) => {
+App.copy_ship = (src, ship = App.ship, force = false) => {
   let ignore = []
+  let allow
 
-  let allow = [
-    `x`,
-    `y`,
-    `model`,
-  ]
+  if (!force) {
+    allow = []
 
-  if (!App.my_thing(ship)) {
     allow.push(...[
-      `up_arrow`,
-      `down_arrow`,
-      `left_arrow`,
-      `right_arrow`,
-      `charge_press`,
-      `shift_press`,
+      `x`,
+      `y`,
+      `model`,
     ])
+
+    if (!App.my_thing(ship)) {
+      allow.push(...[
+        `up_arrow`,
+        `down_arrow`,
+        `left_arrow`,
+        `right_arrow`,
+        `charge_press`,
+        `shift_press`,
+      ])
+    }
   }
 
   ship.server_x = src.x
