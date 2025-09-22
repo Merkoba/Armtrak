@@ -103,8 +103,6 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
     allow = []
 
     allow.push(...[
-      `x`,
-      `y`,
       `model`,
     ])
 
@@ -122,6 +120,7 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
 
   ship.server_x = src.x
   ship.server_y = src.y
+  ship.server_rotation = src.rotation
 
   let [changed, all_changed] = App.copy_obj(src, ship, ignore, allow)
 

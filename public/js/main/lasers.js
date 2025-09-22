@@ -1,6 +1,5 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
-const LASER_THRESHOLD = 80
 
 App.emit_fire_laser = () => {
   App.socket.emit(`fire_laser`)

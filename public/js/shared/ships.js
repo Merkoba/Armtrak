@@ -25,6 +25,8 @@ const MINE_DELAY = 2 * 1000
 const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
+const COORD_THRESHOLD = 5
+const ROTATION_THRESHOLD = 5
 
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
@@ -640,27 +642,24 @@ function ship_funcs (App, io) {
 
     update_container() {
       if (this.container) {
-        let x = this.get_x()
-        let y = this.get_y()
+        let ox = this.x
+        let oy = this.y
 
-        let ox = this.container.x
-        let oy = this.container.y
-
-        let dx = x - this.container.x
-        let dy = y - this.container.y
-        let distance = Math.sqrt(dx * dx + dy * dy)
-
-        if (distance > WRAP_THRESHOLD) {
-          this.container.x = x
-          this.container.y = y
+        if (this.server_x !== undefined) {
+          if ((Math.abs(this.x, this.server_x) >= COORD_THRESHOLD) ||
+          (Math.abs(this.y, this.server_y) >= COORD_THRESHOLD)) {
+            this.x = this.server_x
+            this.y = this.server_y
+          }
         }
-        else if (distance > DISTANCE_THRESHOLD) {
-          this.container.x += dx * INTERPOLATION_FACTOR
-          this.container.y += dy * INTERPOLATION_FACTOR
-        }
-        else {
-          this.container.x = x
-          this.container.y = y
+
+        this.container.x = this.x
+        this.container.y = this.y
+
+        if (this.server_rotation !== undefined) {
+          if (Math.abs(this.rotation, this.server_rotation) >= ROTATION_THRESHOLD) {
+            this.rotation = this.server_rotation
+          }
         }
 
         this.image.rotation = this.rotation
