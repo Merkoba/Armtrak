@@ -159,7 +159,7 @@ function warp_funcs (App, io) {
     ship.rotation = App.random_int(0, 359)
     ship.calc_velocities()
 
-    if (feedback && App.is_client && App.my_thing(this)) {
+    if (feedback && App.is_client && App.my_thing(ship)) {
       App.on_warped({
         type: `warp`,
         x: ship.x,

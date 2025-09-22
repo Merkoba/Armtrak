@@ -157,7 +157,7 @@ function laser_funcs (App, io) {
       },
     }
 
-    static get num_types() {
+    static num_types() {
       return Object.keys(this.types).length
     }
 
