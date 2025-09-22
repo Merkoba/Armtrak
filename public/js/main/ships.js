@@ -25,7 +25,7 @@ App.update_ships = (data) => {
       }
 
       if (all_changed.includes(`model`)) {
-        App.update_model_sprite(ship)
+        App.update_model(ship)
       }
 
       if (all_changed.includes(`health`)) {
@@ -183,14 +183,10 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
     App.update_label(ship)
   }
 
-  if (boost) {
-    App.toggle_blur(ship, ship.boost > 0)
-  }
-
   return [changed, all_changed]
 }
 
-App.update_model_sprite = (ship) => {
+App.update_model = (ship) => {
   ship.image.gotoAndStop(ship.model - 1)
 }
 

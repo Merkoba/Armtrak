@@ -141,15 +141,13 @@ App.toggle_blur = (thing, enable, blur_x = 2, blur_y = 2, quality = 2) => {
     sprite.uncache()
   }
   else {
-    // If it's not blurred, create a new filter
     let blur_filter = new createjs.BlurFilter(blur_x, blur_y, quality)
     sprite.filters = [blur_filter]
 
-    // Cache the sprite to make the filter visible
-    // It's important to get the bounds to define the cache area
     let bounds = sprite.getBounds()
 
-    if (bounds) {
+    // Add a check to ensure the bounds are valid and have dimensions
+    if (bounds && (bounds.width > 0) && (bounds.height > 0)) {
       sprite.cache(bounds.x, bounds.y, bounds.width, bounds.height)
     }
   }

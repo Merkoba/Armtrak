@@ -1148,6 +1148,10 @@ function ship_funcs (App, io) {
           }
           else {
             ship.boost = BOOST_INC
+
+            if (App.is_client) {
+              App.toggle_blur(ship, true)
+            }
           }
 
           ship.booster = booster
@@ -1158,6 +1162,10 @@ function ship_funcs (App, io) {
           }
 
           ship.boost = 0
+
+          if (App.is_client) {
+            App.toggle_blur(ship, false)
+          }
 
           if (ship.booster < App.vars.max_booster) {
             ship.booster += BOOSTER_INC
