@@ -41,6 +41,7 @@ App.on_join = (data) => {
   setTimeout(() => {
     App.refresh_stage()
     App.focus_canvas()
+    App.update_camera()
   }, 800)
 }
 
