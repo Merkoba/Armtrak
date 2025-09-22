@@ -35,7 +35,7 @@ App.copy_obj = (from, to, exclude = []) => {
     all_changed.push(key)
 
     if (exclude.includes(key)) {
-      return
+      return [changed, all_changed]
     }
 
     if (to[key] !== from[key]) {

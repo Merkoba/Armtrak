@@ -15,7 +15,7 @@ App.update_ships = (data) => {
     let ship = App.get_or_create_ship(item)
     let [changed, all_changed] = App.copy_ship(item, ship)
 
-    if (changed.length) {
+    if (all_changed.length) {
       ship.updated = true
       some_changed = true
 
