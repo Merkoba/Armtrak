@@ -640,8 +640,8 @@ function ship_funcs (App, io) {
 
     update_container() {
       if (this.container) {
-        let x = this.server_x
-        let y = this.server_y
+        let x = this.get_x()
+        let y = this.get_y()
 
         let ox = this.container.x
         let oy = this.container.y
@@ -712,10 +712,6 @@ function ship_funcs (App, io) {
       this.check_freeze()
       this.check_confuse()
       this.check_big()
-
-      if (!this.moving()) {
-        return
-      }
 
       let outside = !this.in_safe_zone
 

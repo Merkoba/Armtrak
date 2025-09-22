@@ -283,6 +283,7 @@ function shared_funcs(App, io) {
     // Push thing outside the circle to prevent it from getting stuck
     let vx = normal_x * App.vars.bounce_push
     let vy = normal_y * App.vars.bounce_push
+
     thing.move([vx, vy])
     thing.check_safe_zone()
   }

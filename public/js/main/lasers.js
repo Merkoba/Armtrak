@@ -74,10 +74,6 @@ App.create_laser = (data) => {
   return laser
 }
 
-App.laser_moving = (laser) => {
-  return (Math.abs(laser.vx) >= MIN_VEL_LASER) && (Math.abs(laser.vy) >= MIN_VEL_LASER)
-}
-
 App.laser_explosion = (data) => {
   App.show_explosion(data.laser.x, data.laser.y)
 }

@@ -130,10 +130,6 @@ function thing_funcs (App, io) {
       this.vy = velocities[1]
     }
 
-    moving() {
-      return (Math.abs(this.vx) >= MIN_VEL) || (Math.abs(this.vy) >= MIN_VEL)
-    }
-
     move(vels) {
       if (vels) {
         this.x += vels[0]
@@ -149,6 +145,22 @@ function thing_funcs (App, io) {
       for (let n = 1; n <= num; n++) {
         this.move(vels)
       }
+    }
+
+    get_x() {
+      if (App.is_client && (this.server_x !== undefined)) {
+        return this.server_x
+      }
+
+      return this.x
+    }
+
+    get_y() {
+      if (App.is_client && (this.server_y !== undefined)) {
+        return this.server_y
+      }
+
+      return this.y
     }
 
     check_safe_zone() {

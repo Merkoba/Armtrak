@@ -94,6 +94,8 @@ App.copy_ship = (src, ship = App.ship) => {
   let ignore = []
 
   let allow = [
+    `x`,
+    `y`,
     `model`,
   ]
 
@@ -180,7 +182,6 @@ App.copy_ship = (src, ship = App.ship) => {
 }
 
 App.update_model = (ship) => {
-  console.info(`Updating model: ${ship.model}`)
   ship.image.gotoAndStop(ship.model - 1)
 }
 
@@ -194,10 +195,6 @@ App.on_bounce = (data) => {
   App.nearby_sound(data.ship.x, data.ship.y, () => {
     App.bounce_sound_effect()
   })
-}
-
-App.ship_moving = (ship) => {
-  return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
 }
 
 App.update_label = (ship) => {
