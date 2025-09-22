@@ -42,7 +42,7 @@ App.on_join = (data) => {
     App.refresh_stage()
     App.focus_canvas()
     App.update_camera()
-  }, 800)
+  }, 500)
 }
 
 App.handle_tick = (e) => {

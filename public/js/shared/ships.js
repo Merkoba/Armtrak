@@ -27,6 +27,7 @@ const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 const COORD_THRESHOLD = 5
 const ROTATION_THRESHOLD = 5
+const DO_CORRECTIONS = false
 
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
@@ -642,26 +643,27 @@ function ship_funcs (App, io) {
 
     update_container() {
       if (this.container) {
-        let ox = this.x
-        let oy = this.y
+        let ox = this.container.x
+        let oy = this.container.y
 
-        if (this.server_x !== undefined) {
-          if ((Math.abs(this.x, this.server_x) >= COORD_THRESHOLD) ||
-          (Math.abs(this.y, this.server_y) >= COORD_THRESHOLD)) {
-            this.x = this.server_x
-            this.y = this.server_y
+        if (DO_CORRECTIONS) {
+          if (this.server_x !== undefined) {
+            if ((Math.abs(this.x, this.server_x) >= COORD_THRESHOLD) ||
+            (Math.abs(this.y, this.server_y) >= COORD_THRESHOLD)) {
+              this.x = this.server_x
+              this.y = this.server_y
+            }
+          }
+
+          if (this.server_rotation !== undefined) {
+            if (Math.abs(this.rotation, this.server_rotation) >= ROTATION_THRESHOLD) {
+              this.rotation = this.server_rotation
+            }
           }
         }
 
         this.container.x = this.x
         this.container.y = this.y
-
-        if (this.server_rotation !== undefined) {
-          if (Math.abs(this.rotation, this.server_rotation) >= ROTATION_THRESHOLD) {
-            this.rotation = this.server_rotation
-          }
-        }
-
         this.image.rotation = this.rotation
         let movement = (this.container.x !== ox) || (this.container.y !== oy)
 
@@ -671,7 +673,7 @@ function ship_funcs (App, io) {
       }
     }
 
-    movetick() {
+    do_move() {
       let now = Date.now()
       this.check_burning()
 
@@ -951,7 +953,7 @@ function ship_funcs (App, io) {
       }
 
       // 2. Then, run the movement and collision tick
-      if (ship.movetick()) {
+      if (ship.do_move()) {
         continue
       }
     }
