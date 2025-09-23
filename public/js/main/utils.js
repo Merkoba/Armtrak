@@ -19,30 +19,21 @@ App.padnum = (num, amount = 3) => {
   return String(num).padStart(amount, `0`)
 }
 
-App.copy_obj = (from, to, exclude = [], allow) => {
+App.copy_obj = (from, to, exclude = []) => {
   let changed = []
-  let all_changed = []
 
   Object.keys(from).forEach(key => {
+    if (exclude.includes(key)) {
+      return
+    }
+
     if (to[key] !== from[key]) {
-      all_changed.push(key)
-
-      if (allow) {
-        if (!allow.includes(key)) {
-          return
-        }
-      }
-
-      if (exclude.includes(key)) {
-        return
-      }
-
       to[key] = from[key]
       changed.push(key)
     }
   })
 
-  return [changed, all_changed]
+  return changed
 }
 
 App.reload = () => {
