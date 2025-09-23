@@ -281,32 +281,17 @@ App.move_lasers = (delta) => {
     // Static lasers (flame, blade) should snap to their server position, not interpolate.
     // Interpolation causes them to lag behind the ship they are attached to.
     let is_static = [`flame`, `blade`, `mines`].includes(laser.type)
+    laser.distance += 1
 
+    // This logic is for non-static, moving projectiles
     if (is_static) {
       laser.image.x = laser.x
       laser.image.y = laser.y
       laser.image.rotation = laser.rotation
-      continue // Skip the projectile logic for this laser
-    }
-    // --- END OF FIX ---
-
-    // This logic is for non-static, moving projectiles
-    if (laser.distance === 0) {
-      laser.image.x += laser.vx * delta
-      laser.image.y += laser.vy * delta
-      laser.image.rotation = laser.rotation
     }
     else {
-      // 1. Prediction: Move the visual image based on velocity and delta time
-      laser.image.x += laser.vx * delta
-      laser.image.y += laser.vy * delta
-
-      // 2. Correction: Smoothly interpolate toward the server's position
-      let dx = laser.x - laser.image.x
-      let dy = laser.y - laser.image.y
-
-      laser.image.x += dx * INTERPOLATION_FACTOR_LASER
-      laser.image.y += dy * INTERPOLATION_FACTOR_LASER
+      laser.image.x += laser.vx
+      laser.image.y += laser.vy
 
       // Interpolate rotation
       let rot_diff = laser.rotation - laser.image.rotation
@@ -320,8 +305,6 @@ App.move_lasers = (delta) => {
 
       laser.image.rotation += rot_diff * INTERPOLATION_FACTOR
     }
-
-    laser.distance += 1
   }
 }
 
