@@ -1,6 +1,7 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
 const LASER_THRESHOLD = 80
+const INTERPOLATION_FACTOR_LASER = 0.3
 
 class Laser {
   constructor(data) {
@@ -228,7 +229,7 @@ App.update_lasers = (data) => {
       laser.updated = true
       laser.x = laser_data.x
       laser.y = laser_data.y
-      laser.image.rotation = laser_data.rotation
+      laser.rotation = laser_data.rotation
       laser_ids.push(laser.id)
     }
   }
@@ -276,27 +277,25 @@ App.laser_moving = (laser) => {
   return (Math.abs(laser.vx) >= MIN_VEL_LASER) && (Math.abs(laser.vy) >= MIN_VEL_LASER)
 }
 
-App.move_lasers = () => {
+App.move_lasers = (delta) => {
   for (let laser of App.lasers) {
-    if ([`blade`, `spores`].includes(laser.type)) {
-      laser.image.x = laser.x
-      laser.image.y = laser.y
+    if (!laser.image) {
+      continue
     }
-    else {
-      if (Math.abs(laser.x - laser.image.x) <= LASER_THRESHOLD) {
-        laser.image.x += laser.vx
-      }
-      else {
-        laser.image.x = laser.x
-      }
 
-      if (Math.abs(laser.y - laser.image.y) <= LASER_THRESHOLD) {
-        laser.image.y += laser.vy
-      }
-      else {
-        laser.image.y = laser.y
-      }
-    }
+    // 1. Prediction: Move the visual image based on velocity and delta time
+    laser.image.x += laser.vx * delta
+    laser.image.y += laser.vy * delta
+
+    // 2. Correction: Smoothly interpolate toward the server's position
+    let dx = laser.x - laser.image.x
+    let dy = laser.y - laser.image.y
+
+    laser.image.x += dx * INTERPOLATION_FACTOR_LASER
+    laser.image.y += dy * INTERPOLATION_FACTOR_LASER
+
+    // Lasers don't turn, so we can set their rotation directly
+    laser.image.rotation = laser.rotation
   }
 }
 

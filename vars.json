@@ -25,7 +25,6 @@
     "low_health": 30,
     "boom_charge": 2,
     "boom_charging": 0.25,
-    "update_fps": 20,
     "max_players": 100,
     "allowed_domains": ["https://armtrak.space"],
     "max_booster": 100,
@@ -47,6 +46,7 @@
     "mine_height": 24,
     "game_fps": 60,
     "simulation_delay": 60,
+    "network_fps": 20,
     "rotation_step_moving": 3.3,
     "rotation_step": 2.8
 }
