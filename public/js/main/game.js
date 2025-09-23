@@ -31,7 +31,6 @@ App.on_join = (data) => {
   App.save_config()
   App.show_intro()
   App.update_name()
-  App.start_game_loop()
   App.start_safe_zone_loop()
 
   createjs.Ticker.framerate = App.vars.game_fps
@@ -49,8 +48,11 @@ App.handle_tick = (e) => {
       return
     }
 
+    let delta = e.delta / 1000
+
     App.send_activity()
     App.update_stage()
+    App.update_simulation(delta)
 
     // Update stats roughly every second
     if ((createjs.Ticker.getTicks() % App.vars.game_fps) === 0) {
@@ -221,18 +223,7 @@ App.stopper = () => {
   App.reset_arrows()
 }
 
-App.start_game_loop = () => {
-  let delay = tps(App.vars.simulation_delay)
-
-  let game_loop = () => {
-    App.update_simulation()
-    setTimeout(game_loop, delay)
-  }
-
-  game_loop()
-}
-
-App.update_simulation = () => {
-  App.move_ships()
-  App.move_lasers()
+App.update_simulation = (delta) => {
+  App.move_ships(delta)
+  App.move_lasers(delta)
 }

@@ -4,9 +4,9 @@ const BOOM_ICON = `🤯`
 const CLOWN_ICON = `🤡`
 const BURN_ICON = `🔥`
 const MIN_VEL_SHIP = 0.01
-const INTERPOLATION_FACTOR = 0.25
-const WRAP_THRESHOLD = 200
 const DISTANCE_THRESHOLD = 0.1
+const INTERPOLATION_FACTOR = 0.2
+const WRAP_THRESHOLD = 100
 
 class Ship {
   constructor(data) {
@@ -257,27 +257,55 @@ App.ship_moving = (ship) => {
   return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
 }
 
-App.move_ships = () => {
+App.move_ships = (delta) => {
   for (let ship of App.ships) {
-    if (!ship.visible) {
+    if ((!ship.visible) || (!ship.container)) {
       continue
     }
 
+    // 1. Prediction: Move the container based on velocity AND delta time
+    // This ensures movement is smooth and framerate independent.
+    ship.container.x += ship.vx * delta
+    ship.container.y += ship.vy * delta
+
+    // 2. Correction: Interpolate towards the authoritative server position (this part is unchanged)
     let dx = ship.x - ship.container.x
     let dy = ship.y - ship.container.y
-    let distance = Math.sqrt(dx * dx + dy * dy)
+    let distance = Math.sqrt((dx * dx) + (dy * dy))
 
     if (distance > WRAP_THRESHOLD) {
       ship.container.x = ship.x
       ship.container.y = ship.y
     }
-    else if (distance > DISTANCE_THRESHOLD) {
+    else {
       ship.container.x += dx * INTERPOLATION_FACTOR
       ship.container.y += dy * INTERPOLATION_FACTOR
     }
-    else {
-      ship.container.x = ship.x
-      ship.container.y = ship.y
+
+    // Interpolate rotation (unchanged)
+    let rot_diff = ship.rotation - ship.image.rotation
+    if (rot_diff > 180) {
+      rot_diff -= 360
+    }
+    else if (rot_diff < -180) {
+      rot_diff += 360
+    }
+    ship.image.rotation += rot_diff * INTERPOLATION_FACTOR
+
+    // 3. Handle screen wrapping for the container (unchanged)
+    let mh = App.vars.bg_height
+    let mw = App.vars.bg_width
+    if (ship.container.x >= mw) {
+      ship.container.x = 0
+    }
+    else if (ship.container.x <= 0) {
+      ship.container.x = mw
+    }
+    if (ship.container.y >= mh) {
+      ship.container.y = 0
+    }
+    else if (ship.container.y <= 0) {
+      ship.container.y = mh
     }
 
     if (App.my_thing(ship)) {
