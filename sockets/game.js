@@ -72,9 +72,9 @@ module.exports = (io, App) => {
     let warps = []
 
     for (let warp of App.warps) {
-      if (warp || force) {
+      if (warp.changed || force) {
         warps.push(warp.to_obj())
-        warps.changed = false
+        warp.changed = false
       }
     }
 

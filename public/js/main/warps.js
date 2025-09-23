@@ -28,12 +28,12 @@ App.on_warp_update = (data) => {
   App.update_warps()
 }
 
-App.refresh_warps = (warps) => {
+App.refresh_warps = (data) => {
   if (!App.warps) {
     return
   }
 
-  for (let warp of warps) {
+  for (let warp of data.warps) {
     for (let w of App.warps) {
       if (warp.number === w.number) {
         App.copy_obj(warp, w)
