@@ -225,6 +225,9 @@ App.update_lasers = (data) => {
     laser.x = laser_data.x
     laser.y = laser_data.y
     laser.rotation = laser_data.rotation
+    laser.image.x = laser.x
+    laser.image.y = laser.y
+    laser.image.rotation = laser.rotation
     laser_ids.push(laser.id)
   }
 

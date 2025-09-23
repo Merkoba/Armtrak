@@ -825,15 +825,14 @@ module.exports = (io, App) => {
     ship.laser_charge = 0
     let source = `ship`
 
-    // --- START OF FIX: Calculate spawn points at the nose of the ship ---
-
     // 1. Get ship's forward direction vector (assuming 0 degrees is UP)
     let forward_rad = App.to_radians(ship.rotation)
     let sin_fwd = Math.sin(forward_rad)
     let cos_fwd = Math.cos(forward_rad)
 
-    // 2. Calculate the position of the ship's nose
-    let nose_offset = ship.height / 2
+    // 2. Calculate the spawn position.
+    //    Multiply by a value less than 1.0 to move it back from the nose.
+    let nose_offset = (ship.height / 2) * 0.5 // <-- ADJUST THIS MULTIPLIER
     let nose_x = ship.x + nose_offset * sin_fwd
     let nose_y = ship.y - nose_offset * cos_fwd // Use minus because Y increases downwards
 
