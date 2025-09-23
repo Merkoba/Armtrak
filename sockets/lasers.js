@@ -344,10 +344,19 @@ module.exports = (io, App) => {
         let rad = App.to_radians(rot)
         let dx = Math.sin(rad)
         let dy = -Math.cos(rad)
-        let offset = (this.height || 0) / 2
+
+        // --- START OF FIX ---
+        // The old offset only moved the flame's center from the ship's center.
+        // The new offset moves the flame's center far enough so its base
+        // is aligned with the ship's nose.
+        let ship_to_nose_dist = this.ship.height / 2
+        let flame_base_to_center_dist = this.height / 2
+        let total_offset = ship_to_nose_dist + flame_base_to_center_dist
+        // --- END OF FIX ---
+
         this.rotation = rot
-        this.x = this.ship.x + dx * offset
-        this.y = this.ship.y + dy * offset
+        this.x = this.ship.x + dx * total_offset
+        this.y = this.ship.y + dy * total_offset
       }
     }
 
@@ -816,20 +825,37 @@ module.exports = (io, App) => {
 
     let lasers = []
     ship.laser_charge = 0
-
     let source = `ship`
-    let d = ship.get_direction()
-    d = App.to_radians(d)
 
-    let x = (ship.width / 2 * 0.77) * Math.cos(d)
-    let y = (ship.width / 2 * 0.77) * Math.sin(d)
+    // --- START OF FIX: Calculate spawn points at the nose of the ship ---
 
-    let x_1 = ship.x
-    let y_1 = ship.y
-    let x_2 = ship.x + x
-    let y_2 = ship.y + y
-    let x_3 = ship.x - x
-    let y_3 = ship.y - y
+    // 1. Get ship's forward direction vector (assuming 0 degrees is UP)
+    let forward_rad = App.to_radians(ship.rotation)
+    let sin_fwd = Math.sin(forward_rad)
+    let cos_fwd = Math.cos(forward_rad)
+
+    // 2. Calculate the position of the ship's nose
+    let nose_offset = ship.height / 2
+    let nose_x = ship.x + nose_offset * sin_fwd
+    let nose_y = ship.y - nose_offset * cos_fwd // Use minus because Y increases downwards
+
+    // 3. Get ship's "right" direction vector for side-mounted lasers
+    let side_offset = ship.width / 2 * 0.75 // A good distance for wing cannons
+    let right_rad = App.to_radians(ship.rotation + 90)
+    let sin_right = Math.sin(right_rad)
+    let cos_right = Math.cos(right_rad)
+
+    // 4. Define the final spawn coordinates
+    let x_1 = nose_x // Center of the nose
+    let y_1 = nose_y
+
+    let x_2 = nose_x + side_offset * sin_right // Right side of the nose
+    let y_2 = nose_y - side_offset * cos_right
+
+    let x_3 = nose_x - side_offset * sin_right // Left side of the nose
+    let y_3 = nose_y + side_offset * cos_right
+
+    // --- END OF FIX ---
 
     function triple(times) {
       let laser = App.Laser.build(
@@ -837,7 +863,7 @@ module.exports = (io, App) => {
         source,
         ship,
         ship.rotation,
-        x_1,
+        x_1, // Spawns from the nose now
         y_1,
       )
 
@@ -846,6 +872,7 @@ module.exports = (io, App) => {
     }
 
     function quad() {
+      // Spawn two from the side positions (now relative to the nose)
       lasers.push(App.Laser.build(
         laser_type,
         source,
@@ -864,6 +891,7 @@ module.exports = (io, App) => {
         y_3,
       ))
 
+      // Spawn two more angled slightly outwards
       lasers.push(App.Laser.build(
         laser_type,
         source,
@@ -977,9 +1005,6 @@ module.exports = (io, App) => {
       ))
     }
     else if (laser_type === `ripple`) {
-      // Spawn ripple lasers at the ship center so they start closed and
-      // expand outward. Keep the same modes and movetimes to preserve
-      // the ripple behavior.
       let laser = App.Laser.build(
         laser_type,
         source,
@@ -1112,14 +1137,13 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `blade`) {
-      // Build an equilateral blade outline around the ship (static, follows ship each tick)
       let d_rad = App.to_radians(ship.rotation)
       let f_x = Math.cos(d_rad)
       let f_y = Math.sin(d_rad)
       let s_x = -Math.sin(d_rad)
       let s_y = Math.cos(d_rad)
 
-      let side = ship.width * App.vars.blade_side_scale
+      let side = ship.width * BLADE_SIDE_SCALE
       let height = side * Math.sqrt(3) / 2
       let top_dist = (2 / 3) * height
       let base_dist = (1 / 3) * height
@@ -1187,7 +1211,6 @@ module.exports = (io, App) => {
       lasers.push(l3)
     }
     else if (laser_type === `spores`) {
-      // Spawn three chaotic shards that autorotate and drift for ~1s
       let base_rot = ship.rotation
       let offsets = [-18, 0, 18]
       for (let k = 0; k < 3; k++) {
@@ -1202,7 +1225,6 @@ module.exports = (io, App) => {
           y_1,
         )
 
-        // Seed slightly different initial progression so they separate visually
         l.movetimes(k * 2)
         lasers.push(l)
       }
