@@ -273,17 +273,20 @@ App.move_ships = (delta) => {
 
     // Interpolate rotation (unchanged)
     let rot_diff = ship.rotation - ship.image.rotation
+
     if (rot_diff > 180) {
       rot_diff -= 360
     }
     else if (rot_diff < -180) {
       rot_diff += 360
     }
+
     ship.image.rotation += rot_diff * INTERPOLATION_FACTOR
 
     // 3. Handle screen wrapping for the container (unchanged)
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
+
     if (ship.container.x >= mw) {
       ship.container.x = 0
     }

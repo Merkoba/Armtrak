@@ -20,6 +20,7 @@ class Laser {
     this.color_change = 0
     this.color_timeout = null
     this.color = ``
+    this.distance = 0
 
     let angle_in_radians = data.rotation * (Math.PI / 180)
     let offset_from_center = data.height / 2
@@ -281,19 +282,37 @@ App.move_lasers = (delta) => {
       continue
     }
 
-    // 1. Prediction: Move the visual image based on velocity and delta time
-    laser.image.x += laser.vx * delta
-    laser.image.y += laser.vy * delta
+    if (laser.distance === 0) {
+      laser.image.x += laser.vx * delta
+      laser.image.y += laser.vy * delta
+      laser.image.rotation = laser.rotation
+    }
+    else {
+      // 1. Prediction: Move the visual image based on velocity and delta time
+      laser.image.x += laser.vx * delta
+      laser.image.y += laser.vy * delta
 
-    // 2. Correction: Smoothly interpolate toward the server's position
-    let dx = laser.x - laser.image.x
-    let dy = laser.y - laser.image.y
+      // 2. Correction: Smoothly interpolate toward the server's position
+      let dx = laser.x - laser.image.x
+      let dy = laser.y - laser.image.y
 
-    laser.image.x += dx * INTERPOLATION_FACTOR_LASER
-    laser.image.y += dy * INTERPOLATION_FACTOR_LASER
+      laser.image.x += dx * INTERPOLATION_FACTOR_LASER
+      laser.image.y += dy * INTERPOLATION_FACTOR_LASER
 
-    // Lasers don't turn, so we can set their rotation directly
-    laser.image.rotation = laser.rotation
+      // Interpolate rotation (unchanged)
+      let rot_diff = laser.rotation - laser.image.rotation
+
+      if (rot_diff > 180) {
+        rot_diff -= 360
+      }
+      else if (rot_diff < -180) {
+        rot_diff += 360
+      }
+
+      laser.image.rotation += rot_diff * INTERPOLATION_FACTOR
+    }
+
+    laser.distance += 1
   }
 }
 

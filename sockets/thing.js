@@ -1,5 +1,5 @@
 const MIN_VEL = 0.01
-const HITBOX_NUM = 6
+const HITBOX_SCALE_FACTOR = 4
 
 if ((typeof module !== `undefined`) && module.exports) {
   module.exports = (io, App) => {
@@ -27,9 +27,8 @@ function thing_funcs (App, io) {
     }
 
     update_box() {
-      let num = HITBOX_NUM
-      let nw = this.width / num
-      let nh = this.height / num
+      let nw = this.width / HITBOX_SCALE_FACTOR
+      let nh = this.height / HITBOX_SCALE_FACTOR
 
       this.box = {
         x1: this.x - nw,

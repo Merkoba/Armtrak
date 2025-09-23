@@ -8,7 +8,6 @@ const BIG_LASER = 72
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const BERSERK_MS = 1 * SECOND
-const BLADE_SIDE_SCALE = 4.4
 const BLADE_ROT_SPIN = 1080
 const BLADE_EASE_MS = 320
 const BLADE_LEAP = 160
@@ -150,7 +149,13 @@ module.exports = (io, App) => {
       Object.keys(App.Laser.types).length
     }
 
-    constructor(type, source, ship, rotation, x, y) {
+    constructor() {
+      super()
+      return this
+    }
+
+    static build(type, source, ship, rotation, x, y) {
+      let laser = new App.Laser()
       let obj = App.get_laser(type)
 
       let width = obj.width
@@ -161,42 +166,44 @@ module.exports = (io, App) => {
         height *= 2
       }
 
-      super()
-      this.id = App.Laser.id
-      this.type = type
-      this.speed = obj.speed
-      this.max_distance = obj.max_distance
-      this.width = width
-      this.height = height
-      this.duration = obj.duration
-      this.damage = obj.damage
-      this.source = source
-      this.ship = ship
-      this.username = ship.username
-      this.boost = 0
-      this.rotation = rotation
-      this.x = x
-      this.y = y
-      this.distance = 0
-      this.in_safe_zone = false
-      this.vx = 0
-      this.vy = 0
-      this.changed = true
-      this.ripple_counter = 0
-      this.ripple_amplitude = 1.2
-      this.ripple_cycle = 33
-      this.hits = 0
-      this.slowdown = 0
-      this.mode = 1
-      this.date = Date.now()
-      this.berserk_until = 0
-      this.spin_speed = 0
-      this.drift_vx = 0
-      this.drift_vy = 0
-      this.last_tick = this.date
-      this.calc_velocities()
-      this.update_box()
+      laser.id = App.Laser.id
+      laser.type = type
+      laser.speed = obj.speed
+      laser.max_distance = obj.max_distance
+      laser.width = width
+      laser.height = height
+      laser.duration = obj.duration
+      laser.damage = obj.damage
+      laser.source = source
+      laser.ship = ship
+      laser.ship_id = ship.id
+      laser.username = ship.username
+      laser.boost = 0
+      laser.rotation = rotation
+      laser.x = x
+      laser.y = y
+      laser.distance = 0
+      laser.in_safe_zone = false
+      laser.vx = 0
+      laser.vy = 0
+      laser.changed = true
+      laser.ripple_counter = 0
+      laser.ripple_amplitude = 1.2
+      laser.ripple_cycle = 33
+      laser.hits = 0
+      laser.slowdown = 0
+      laser.mode = 1
+      laser.date = Date.now()
+      laser.berserk_until = 0
+      laser.spin_speed = 0
+      laser.drift_vx = 0
+      laser.drift_vy = 0
+      laser.last_tick = laser.date
+      laser.color_change = 0
+      laser.color_timeout = null
+      laser.color = ``
 
+      laser.prepare()
       App.Laser.id += 1
 
       let handler = {
@@ -215,7 +222,16 @@ module.exports = (io, App) => {
         },
       }
 
-      return new Proxy(this, handler)
+      return new Proxy(laser, handler)
+    }
+
+    prepare() {
+      this.calc_velocities()
+      this.update_box()
+
+      if ([`spores`].includes(this.type)) {
+        this.rng = new App.SeededRNG(this.date)
+      }
     }
 
     laser_obj() {
@@ -816,7 +832,7 @@ module.exports = (io, App) => {
     let y_3 = ship.y - y
 
     function triple(times) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -830,7 +846,7 @@ module.exports = (io, App) => {
     }
 
     function quad() {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -839,7 +855,7 @@ module.exports = (io, App) => {
         y_2,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -848,7 +864,7 @@ module.exports = (io, App) => {
         y_3,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -857,7 +873,7 @@ module.exports = (io, App) => {
         y_2,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -870,7 +886,7 @@ module.exports = (io, App) => {
     if (laser_type === `skull`) {
       ship.laser_type = laser_type
 
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -881,7 +897,7 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -892,7 +908,7 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -904,7 +920,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `charge`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -914,7 +930,7 @@ module.exports = (io, App) => {
       ))
     }
     else if (laser_type === `single`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -924,7 +940,7 @@ module.exports = (io, App) => {
       ))
     }
     else if (laser_type === `double`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -933,7 +949,7 @@ module.exports = (io, App) => {
         y_2,
       ))
 
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -951,7 +967,7 @@ module.exports = (io, App) => {
       quad(4, 100)
     }
     else if (laser_type === `big`) {
-      lasers.push(new App.Laser(
+      lasers.push(App.Laser.build(
         laser_type,
         source,
         ship,
@@ -964,7 +980,7 @@ module.exports = (io, App) => {
       // Spawn ripple lasers at the ship center so they start closed and
       // expand outward. Keep the same modes and movetimes to preserve
       // the ripple behavior.
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -975,7 +991,7 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -987,7 +1003,7 @@ module.exports = (io, App) => {
       laser.mode = 2
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -999,7 +1015,7 @@ module.exports = (io, App) => {
       laser.movetimes(6)
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1013,7 +1029,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `bomb`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1025,7 +1041,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `mirror`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1036,7 +1052,7 @@ module.exports = (io, App) => {
 
       lasers.push(laser)
 
-      laser = new App.Laser(
+      laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1048,7 +1064,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `freeze`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1060,7 +1076,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `confusion`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1072,7 +1088,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `flame`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1084,7 +1100,7 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `mines`) {
-      let laser = new App.Laser(
+      let laser = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1103,7 +1119,7 @@ module.exports = (io, App) => {
       let s_x = -Math.sin(d_rad)
       let s_y = Math.cos(d_rad)
 
-      let side = ship.width * BLADE_SIDE_SCALE
+      let side = ship.width * App.vars.blade_side_scale
       let height = side * Math.sqrt(3) / 2
       let top_dist = (2 / 3) * height
       let base_dist = (1 / 3) * height
@@ -1134,7 +1150,7 @@ module.exports = (io, App) => {
       let e3_my = (y_br + y_top) / 2
       let e3_rot = edge_rotation(x_top - x_br, y_top - y_br)
 
-      let l1 = new App.Laser(
+      let l1 = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1142,10 +1158,11 @@ module.exports = (io, App) => {
         e1_mx,
         e1_my,
       )
+
       l1.blade_index = 1
       lasers.push(l1)
 
-      let l2 = new App.Laser(
+      let l2 = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1153,10 +1170,11 @@ module.exports = (io, App) => {
         e2_mx,
         e2_my,
       )
+
       l2.blade_index = 2
       lasers.push(l2)
 
-      let l3 = new App.Laser(
+      let l3 = App.Laser.build(
         laser_type,
         source,
         ship,
@@ -1164,6 +1182,7 @@ module.exports = (io, App) => {
         e3_mx,
         e3_my,
       )
+
       l3.blade_index = 3
       lasers.push(l3)
     }
@@ -1173,7 +1192,8 @@ module.exports = (io, App) => {
       let offsets = [-18, 0, 18]
       for (let k = 0; k < 3; k++) {
         let rot = base_rot + offsets[k]
-        let l = new App.Laser(
+
+        let l = App.Laser.build(
           laser_type,
           source,
           ship,
@@ -1181,6 +1201,7 @@ module.exports = (io, App) => {
           x_1,
           y_1,
         )
+
         // Seed slightly different initial progression so they separate visually
         l.movetimes(k * 2)
         lasers.push(l)

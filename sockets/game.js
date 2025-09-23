@@ -1,5 +1,5 @@
-const SECOND = 1000
 const tps = (t) => 1000 / t
+const SECOND = 1000
 const REGEN_DELAY = tps(1)
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6

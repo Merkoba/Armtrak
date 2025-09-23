@@ -138,20 +138,32 @@ module.exports = (io, App) => {
     move()
   }
 
-  App.at_warp = (thing) => {
+App.at_warp = (thing) => {
+    // Ensure the thing has a bounding box before checking
+    if (!thing.box) {
+      return null
+    }
+
     let warp_size = App.vars.warp_size
     let half_size = warp_size / 2
 
     for (let warp of App.warps) {
-      let x_min = warp.x - half_size
-      let x_max = warp.x + half_size
-      let y_min = warp.y - half_size
-      let y_max = warp.y + half_size
+      let warp_box = {
+        x1: warp.x - half_size,
+        x2: warp.x + half_size,
+        y1: warp.y - half_size,
+        y2: warp.y + half_size,
+      }
 
-      if (
-        (thing.x >= x_min) && (thing.x <= x_max) &&
-        (thing.y >= y_min) && (thing.y <= y_max)
-      ) {
+      // Standard AABB overlap check
+      let collision = (
+        (thing.box.x1 < warp_box.x2) &&
+        (thing.box.x2 > warp_box.x1) &&
+        (thing.box.y1 < warp_box.y2) &&
+        (thing.box.y2 > warp_box.y1)
+      )
+
+      if (collision) {
         return warp
       }
     }
