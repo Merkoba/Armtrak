@@ -18,10 +18,10 @@ App.on_join = (data) => {
   App.joined = true
   App.started = true
   App.youtube = data.youtube
-  App.refresh_warps(data.warps)
-  App.setup_safe_zone()
+  App.warps = data.warps
   App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()
+  App.ship = App.create_ship(data.ship)
   App.update_warps()
   App.update_minimap()
   App.setup_minimap_drag()
@@ -32,7 +32,6 @@ App.on_join = (data) => {
   App.show_intro()
   App.update_name()
   App.start_game_loop()
-  App.start_boost_loop()
   App.start_safe_zone_loop()
 
   createjs.Ticker.framerate = App.vars.game_fps
@@ -41,8 +40,7 @@ App.on_join = (data) => {
   setTimeout(() => {
     App.refresh_stage()
     App.focus_canvas()
-    App.update_camera()
-  }, 500)
+  }, 800)
 }
 
 App.handle_tick = (e) => {
@@ -64,12 +62,12 @@ App.handle_tick = (e) => {
 App.send_activity = () => {
   if (App.activity) {
     App.socket.emit(`ship_update`, {
-      up_arrow: App.ship.up_arrow,
-      down_arrow: App.ship.down_arrow,
-      left_arrow: App.ship.left_arrow,
-      right_arrow: App.ship.right_arrow,
-      charge_press: App.ship.charge_press,
-      shift_press: App.ship.shift_press,
+      up_arrow: App.up_arrow,
+      down_arrow: App.down_arrow,
+      left_arrow: App.left_arrow,
+      right_arrow: App.right_arrow,
+      charge_press: App.charge_press,
+      shift_press: App.shift_press,
     })
 
     App.activity = false
@@ -82,16 +80,13 @@ App.on_player_join = (username) => {
 
 App.on_disconnection = (data) => {
   App.chat_msg({icon: `➡️`, msg: `${data.username} has left`})
-  App.remove_ship_obj(data.username)
+  App.remove_ship(data.username)
 }
 
 App.on_game_update = (data) => {
   App.update_ships(data)
-
-  if (data.warps.length) {
-    App.refresh_warps(data.warps)
-  }
-
+  App.update_lasers(data)
+  App.warps = data.warps
   App.refresh_stage()
 }
 
@@ -142,7 +137,12 @@ App.on_destroyed = (data) => {
 
   msg = `${u} ${msg} ${kills}`
   App.chat_msg({icon, msg})
+
   let des = App.get_ship_by_id(d.id)
+  App.copy_ship(d, des)
+
+  let dey = App.get_ship_by_id(dd.id)
+  App.copy_ship(dd, dey)
 
   if (des) {
     App.update_label(des)
@@ -222,7 +222,7 @@ App.stopper = () => {
 }
 
 App.start_game_loop = () => {
-  let delay = tps(App.vars.game_fps)
+  let delay = tps(App.vars.simulation_delay)
 
   let game_loop = () => {
     App.update_simulation()
@@ -235,6 +235,4 @@ App.start_game_loop = () => {
 App.update_simulation = () => {
   App.move_ships()
   App.move_lasers()
-  App.check_lasers()
-  App.check_laser_charges()
 }

@@ -81,7 +81,7 @@ module.exports = (io, App) => {
       }
 
       App.add_image(obj)
-      App.emit_all(`update`, obj)
+      io.sockets.emit(`update`, obj)
     }
   }
 
@@ -105,7 +105,7 @@ module.exports = (io, App) => {
     }
 
     function use_obj(obj) {
-      App.emit_all(`update`, obj)
+      io.sockets.emit(`update`, obj)
       App.write_file(`youtube`, JSON.stringify(obj), false)
       App.youtube = obj
     }
@@ -441,7 +441,7 @@ module.exports = (io, App) => {
     App.write_file(`images`, ``, false)
     App.images = []
 
-    App.emit_all(`update`, {
+    io.sockets.emit(`update`, {
       type: `clear_images`,
     })
 
@@ -460,13 +460,13 @@ module.exports = (io, App) => {
     App.write_file(`youtube`, ``, false)
     App.youtube = undefined
 
-    App.emit_all(`update`, {
+    io.sockets.emit(`update`, {
       type: `stop_youtube`,
     })
   }
 
   App.search_error = (socket) => {
-    App.emit(socket, `update`, {
+    socket.emit(`update`, {
       type: `search_error`,
     })
   }

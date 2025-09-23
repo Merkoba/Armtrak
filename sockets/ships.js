@@ -25,33 +25,17 @@ const MINE_DELAY = 2 * 1000
 const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
-const DO_CORRECTIONS = true
-const CORRECTION_LOCK = 500
-const LERP_FACTOR = 0.2
-const COORD_SYNC_THRESHOLD = 100
-const ROTATION_SYNC_THRESHOLD = 45
 
-if ((typeof module !== `undefined`) && module.exports) {
-  module.exports = (io, App) => {
-    ship_funcs(App, io)
-  }
-}
-else {
-  ship_funcs(App)
-}
-
-function ship_funcs (App, io) {
-  App.ships = []
-
-  App.Ship = class extends App.Thing {
+module.exports = (io, App) => {
+  class Ship extends App.Thing {
     static id = 1
 
-    constructor(username, model_mode, proxy = true) {
+    constructor(username, model_mode) {
       super()
       let coords = App.get_random_coords()
       let now = Date.now()
 
-      this.id = App.Ship.id
+      this.id = Ship.id
       this.username = username
       this.speed = 0
       this.boost = 0
@@ -111,8 +95,6 @@ function ship_funcs (App, io) {
       this.burning_date = 0
       this.last_burn_date = 0
       this.about_to_explode = false
-      this.last_crash = 0
-      this.last_correction = 0
 
       this.coords(coords)
       this.calc_velocities()
@@ -121,29 +103,25 @@ function ship_funcs (App, io) {
       this.set_model_mode(model_mode)
       this.update_model()
 
-      App.Ship.id += 1
+      Ship.id += 1
 
-      if (proxy) {
-        let handler = {
-          set: (target, property, value) => {
-            if (target[property] === value) {
-              return true
-            }
-
-            target[property] = value
-
-            if (property !== `changed`) {
-              target.changed = true
-            }
-
+      let handler = {
+        set: (target, property, value) => {
+          if (target[property] === value) {
             return true
-          },
-        }
+          }
 
-        return new Proxy(this, handler)
+          target[property] = value
+
+          if (property !== `changed`) {
+            target.changed = true
+          }
+
+          return true
+        },
       }
 
-      return this
+      return new Proxy(this, handler)
     }
 
     update_model() {
@@ -158,25 +136,6 @@ function ship_funcs (App, io) {
       }
 
       this.model = model
-    }
-
-    accel() {
-      if (this.up_arrow) {
-        if (this.blading()) {
-          return true
-        }
-
-        this.increase_speed()
-      }
-      else {
-        if (this.blading()) {
-          return true
-        }
-
-        this.decrease_speed()
-      }
-
-      return false
     }
 
     set_model_mode(model_mode) {
@@ -252,17 +211,14 @@ function ship_funcs (App, io) {
         this.check_safe_zone()
       }
 
-      if (App.is_client) {
-        App.on_bounce({
+      let socket = this.get_socket()
+
+      if (socket) {
+        io.sockets.emit(`update`, {
+          type: `bounce`,
           ship: this.to_obj(),
         })
       }
-    }
-
-    update_size() {
-      this.image.scaleX = this.width / this.image.getBounds().width
-      this.image.scaleY = this.height / this.image.getBounds().height
-      this.label.y = this.height / 2 + 5
     }
 
     get_speed_level() {
@@ -340,6 +296,25 @@ function ship_funcs (App, io) {
       this.calc_velocities()
     }
 
+    accel() {
+      if (this.up_arrow) {
+        if (this.blading()) {
+          return true
+        }
+
+        this.increase_speed()
+      }
+      else {
+        if (this.blading()) {
+          return true
+        }
+
+        this.decrease_speed()
+      }
+
+      return false
+    }
+
     confuse() {
       this.confused = true
       this.confuse_date = Date.now()
@@ -369,9 +344,11 @@ function ship_funcs (App, io) {
       this.burning = true
       this.burner = laser
       this.burning_date = Date.now()
+      let socket = this.get_socket()
 
-      if (App.is_client) {
-        App.ship_burning({
+      if (socket) {
+        socket.emit(`update`, {
+          type: `burning`,
           ship: this.to_obj(),
         })
       }
@@ -417,7 +394,7 @@ function ship_funcs (App, io) {
     }
 
     has_lasers() {
-      return App.lasers.some(laser => laser.ship === this)
+      return App.lasers.some(laser_group => laser_group.some(laser => laser.ship === this))
     }
 
     go_afk() {
@@ -487,11 +464,12 @@ function ship_funcs (App, io) {
     }
 
     pick_laser() {
-      this.laser_picker_date = Date.now()
       let socket = this.get_socket()
 
       if (socket) {
-        App.emit(socket, `update`, {
+        this.laser_picker_date = Date.now()
+
+        socket.emit(`update`, {
           type: `pick_laser`,
         })
       }
@@ -508,7 +486,7 @@ function ship_funcs (App, io) {
 
         let index = App.random_number({
           min: 0,
-          max: App.Laser.num_types() - 1,
+          max: App.Laser.num_types - 1,
           exclude,
         })
 
@@ -526,7 +504,7 @@ function ship_funcs (App, io) {
       let socket = this.get_socket()
 
       if (socket && announce) {
-        App.emit(socket, `update`, {
+        socket.emit(`update`, {
           type: `upgrade`,
           ship: this.to_obj(),
           what,
@@ -611,9 +589,19 @@ function ship_funcs (App, io) {
       }
 
       // Remove all blade lasers for this ship
-      for (let laser of App.lasers) {
-        if (laser.type === `blade`) {
-          laser.remove()
+      for (let i = App.lasers.length - 1; i >= 0; i--) {
+        let laser_group = App.lasers[i]
+
+        for (let ii = laser_group.length - 1; ii >= 0; ii--) {
+          let laser = laser_group[ii]
+
+          if ((laser.ship === this) && (laser.type === `blade`)) {
+            laser_group.splice(ii, 1)
+          }
+        }
+
+        if (!laser_group.length) {
+          App.lasers.splice(i, 1)
         }
       }
 
@@ -623,14 +611,14 @@ function ship_funcs (App, io) {
       // Clear all blade state
       this.blade_until = 0
       this.blade_last = 0
-      this.blade_rot_spin = 0
+      this.BLADE_rot_spin = 0
       this.blade_origin_x = 0
       this.blade_origin_y = 0
       this.blade_origin_rot = 0
       this.blade_end_x = 0
       this.blade_end_y = 0
-      this.blade_leap = 0
-      this.blade_ease_ms = 0
+      this.BLADE_leap = 0
+      this.BLADE_ease_ms = 0
 
       // Unlock controls and restore speed
       if (this.blade_controls_locked) {
@@ -645,70 +633,7 @@ function ship_funcs (App, io) {
       }
     }
 
-    update_image() {
-      if (this.container) {
-        let now = Date.now()
-        let ox = this.container.x
-        let oy = this.container.y
-
-        if (DO_CORRECTIONS) {
-          // --- Handle Position ---
-          if (this.server_x !== undefined) {
-            let diff_x = this.server_x - this.x
-            let diff_y = this.server_y - this.y
-            let correctable = ((now - this.last_correction) >= CORRECTION_LOCK) &&
-            ((now - this.last_crash) >= CORRECTION_LOCK)
-
-            // If the difference is huge (a warp/teleport), snap instantly.
-            if (correctable && (Math.abs(diff_x) > COORD_SYNC_THRESHOLD) || (Math.abs(diff_y) > COORD_SYNC_THRESHOLD)) {
-              this.x = this.server_x
-              this.y = this.server_y
-              this.last_correction = now
-            }
-            else {
-              // Otherwise, smoothly interpolate for minor corrections.
-              this.x += diff_x * LERP_FACTOR
-              this.y += diff_y * LERP_FACTOR
-            }
-          }
-
-          // --- Handle Rotation ---
-          if (this.server_rotation !== undefined) {
-            let diff = this.server_rotation - this.rotation
-
-            // Calculate the shortest path
-            if (diff > 180) {
-              diff -= 360
-            }
-            else {
-              if (diff < -180) {
-                diff += 360
-              }
-            }
-
-            // If the angular difference is huge, snap instantly.
-            if (Math.abs(diff) > ROTATION_SYNC_THRESHOLD) {
-              this.rotation = this.server_rotation
-            }
-            else {
-              // Otherwise, smoothly interpolate.
-              this.rotation += diff * LERP_FACTOR
-            }
-          }
-        }
-
-        this.container.x = this.x
-        this.container.y = this.y
-        this.image.rotation = this.rotation
-        let movement = (this.container.x !== ox) || (this.container.y !== oy)
-
-        if (movement && App.my_thing(this)) {
-          App.update_camera()
-        }
-      }
-    }
-
-    do_move() {
+    movetick() {
       let now = Date.now()
       this.check_burning()
 
@@ -749,10 +674,34 @@ function ship_funcs (App, io) {
       this.check_confuse()
       this.check_big()
 
+      if (!this.moving()) {
+        return
+      }
+
+      let vx = this.vx
+      let vy = this.vy
+
       let outside = !this.in_safe_zone
 
-      this.move([this.vx, this.vy])
-      this.update_image()
+      if (outside) {
+        let crash = App.check_ship_collision(this)
+
+        if (crash) {
+          let n = App.random_int(1, 5)
+
+          if (n === 1) {
+            App.ship_crash(this, crash)
+            this.bounce(crash)
+            return
+          }
+          else if (n === 3) {
+            this.bounce(crash)
+            return
+          }
+        }
+      }
+
+      this.move([vx, vy])
 
       let mh = App.vars.bg_height
       let mw = App.vars.bg_width
@@ -770,32 +719,17 @@ function ship_funcs (App, io) {
         this.y = 0
       }
 
+      this.vx = vx
+      this.vy = vy
       this.update_box()
       this.check_safe_zone()
 
-      if (outside && this.in_safe_zone) {
+      if (this.in_safe_zone && outside) {
         if (App.safe_zone.locked || (this.kills >= App.vars.skull_kills)) {
           this.bounce(App.safe_zone)
         }
         else {
           this.change_laser_type(true, `single`)
-        }
-      }
-      else if (!App.is_client && outside) {
-        let crash = App.check_ship_collision(this)
-
-        if (crash) {
-          let n = App.random_int(1, 5)
-
-          if (n === 1) {
-            if (!App.ship_crash(this, crash)) {
-              this.bounce(crash)
-            }
-          }
-          else if (n === 3) {
-            this.bounce(crash)
-            return
-          }
         }
       }
     }
@@ -884,12 +818,11 @@ function ship_funcs (App, io) {
       this.self_destructs += 1
       this.boom_charge = 0
 
-      if (App.is_client) {
-        App.on_self_destroy({
-          date: Date.now(),
-          ship: this.to_obj(),
-        })
-      }
+      io.sockets.emit(`update`, {
+        type: `self_destroy`,
+        date: Date.now(),
+        ship: this.to_obj(),
+      })
 
       let ships = this.get_nearby_ships(App.vars.boom_distance)
 
@@ -934,36 +867,15 @@ function ship_funcs (App, io) {
         laser.rotation = App.random_int(0, 90)
       }
 
-      let velocities = laser.get_vector_velocities()
+      let velocities = App.get_vector_velocities(laser)
       laser.vx = velocities[0]
       laser.vy = velocities[1]
 
       laser.movetimes(amount)
     }
-
-    create_container() {
-      this.container = new createjs.Container()
-
-      this.image = new createjs.Sprite(App.ship_sheet)
-      this.image.gotoAndStop(this.model - 1)
-      this.container.addChild(this.image)
-
-      this.label = App.create_label(this.username)
-      this.container.addChild(this.label)
-
-      this.width = App.vars.ship_width
-      this.height = App.vars.ship_height
-
-      this.label.x = 0
-      this.label.y = this.height / 2 + 5
-
-      this.container.x = this.x
-      this.container.y = this.y
-
-      this.update_size()
-      App.add_to_stage(this.container, `ship`)
-    }
   }
+
+  App.Ship = Ship
 
   App.move_ships = () => {
     for (let ship of App.ships) {
@@ -971,11 +883,14 @@ function ship_funcs (App, io) {
         continue
       }
 
-      // 1. First, update velocity from acceleration and turning
+      if (ship.movetick()) {
+        continue
+      }
+
       ship.accel()
 
       if (ship.left_arrow && ship.right_arrow) {
-        // Rest
+        // Rest in this line of code
       }
       else if (ship.left_arrow) {
         ship.on_left_arrow()
@@ -983,20 +898,12 @@ function ship_funcs (App, io) {
       else if (ship.right_arrow) {
         ship.on_right_arrow()
       }
-
-      // 2. Then, run the movement and collision tick
-      if (ship.do_move()) {
-        continue
-      }
     }
   }
 
   App.ship_crash = (attacker, target) => {
-    let destroyed = false
-
     if (target.visible) {
       let dmg = CRASH_DAMAGE + attacker.full_speed()
-      let now = Date.now()
 
       if (attacker.big) {
         dmg *= 2
@@ -1007,26 +914,23 @@ function ship_funcs (App, io) {
 
       if (target.health < 0) {
         target.health = 0
-        destroyed = true
       }
-
-      target.last_crash = now
 
       if (target.health <= 0) {
         App.destroyed(target, attacker, `crash`)
-        destroyed = true
       }
 
       attacker.crashes += 1
       attacker.crashes_total += 1
       target.crashes += 1
       target.crashes_total += 1
-    }
-    else {
-      destroyed = true
-    }
 
-    return destroyed
+      io.sockets.emit(`update`, {
+        type: `crash`,
+        attacker: attacker.to_obj(),
+        target: target.to_obj(),
+      })
+    }
   }
 
   App.check_ship_collision = (thing) => {
@@ -1064,15 +968,12 @@ function ship_funcs (App, io) {
         continue
       }
 
-      if (thing.ship) {
-      }
-
-      let collision = (thing.box.x1 < ship.box.x2) &&
-      (thing.box.x2 > ship.box.x1) &&
-      (thing.box.y1 < ship.box.y2) &&
-      (thing.box.y2 > ship.box.y1)
-
-      if (collision) {
+      if (
+        (thing.box.x1 < ship.box.x2) &&
+        (thing.box.x2 > ship.box.x1) &&
+        (thing.box.y1 < ship.box.y2) &&
+        (thing.box.y2 > ship.box.y1)
+      ) {
         return ship
       }
     }
@@ -1086,7 +987,12 @@ function ship_funcs (App, io) {
   }
 
   App.remove_ship = (uname) => {
-    App.ships = App.ships.filter(ship => ship.username !== uname)
+    for (let [i, ship] of App.ships.entries()) {
+      if (ship.username === uname) {
+        App.ships.splice(i, 1)
+        return
+      }
+    }
   }
 
   App.destroyed = (destroyed_ship, destroyer, mode) => {
@@ -1105,7 +1011,7 @@ function ship_funcs (App, io) {
       destroyer.skull = true
     }
 
-    App.emit_all(`update`, {
+    io.sockets.emit(`update`, {
       type: `destroyed`,
       date: Date.now(),
       destroyer_ship: destroyer.to_obj(),
@@ -1141,6 +1047,7 @@ function ship_funcs (App, io) {
         }
 
         ship.check_boost_lock()
+
         let og_boost = ship.boost
 
         if (ship.shift_press) {
@@ -1156,10 +1063,6 @@ function ship_funcs (App, io) {
           }
           else {
             ship.boost = BOOST_INC
-
-            if (App.is_client) {
-              App.toggle_blur(ship, true)
-            }
           }
 
           ship.booster = booster
@@ -1170,10 +1073,6 @@ function ship_funcs (App, io) {
           }
 
           ship.boost = 0
-
-          if (App.is_client) {
-            App.toggle_blur(ship, false)
-          }
 
           if (ship.booster < App.vars.max_booster) {
             ship.booster += BOOSTER_INC
@@ -1253,22 +1152,6 @@ function ship_funcs (App, io) {
     if (ship.charge_unloaded) {
       if (!ship.charge_press) {
         ship.charge_unloaded = false
-      }
-    }
-  }
-
-  App.get_ship_by_username = (uname) => {
-    for (let ship of App.ships) {
-      if (ship.username === uname) {
-        return ship
-      }
-    }
-  }
-
-  App.get_ship_by_id = (id) => {
-    for (let ship of App.ships) {
-      if (ship.id === id) {
-        return ship
       }
     }
   }

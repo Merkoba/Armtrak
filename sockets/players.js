@@ -31,7 +31,7 @@ module.exports = (io, App) => {
   }
 
   App.kick_socket = (socket) => {
-    App.emit(socket, `update`, {
+    socket.emit(`update`, {
       type: `kicked`,
     })
 
@@ -70,12 +70,11 @@ module.exports = (io, App) => {
     session.ak_username = ship.username
     session.save()
 
-    App.emit(socket, `update`, {
+    socket.emit(`update`, {
       type: `on_join`,
       username: ship.username,
       youtube: App.youtube,
       safe_zone_locked: App.safe_zone.locked,
-      game_seed: App.game_seed,
       warps: App.warp_objs(),
       ship,
     })
@@ -88,7 +87,7 @@ module.exports = (io, App) => {
     if (App.images.length) {
       for (let image of App.images) {
         image.silent = true
-        App.emit(socket, `update`, image)
+        socket.emit(`update`, image)
       }
     }
 
@@ -114,7 +113,7 @@ module.exports = (io, App) => {
     session.save()
 
     if (App.get_socket_by_username(username)) {
-      App.emit(socket, `update`, {
+      socket.emit(`update`, {
         type: `name_change`,
         old_username,
         username,

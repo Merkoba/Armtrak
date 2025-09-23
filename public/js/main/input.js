@@ -8,7 +8,17 @@ App.activate_key_detection = () => {
     DOM.el(`#chat_input`).blur()
   })
 
+  // Track IME / composition so we don't interfere with multi-stage input.
+  let composing = false
   let input = DOM.el(`#chat_input`)
+
+  DOM.ev(input, `compositionstart`, () => {
+    composing = true
+  })
+
+  DOM.ev(input, `compositionend`, () => {
+    composing = false
+  })
 
   // Helper to detect printable / typable keys (single char, no control modifiers)
   App.is_typable_key = (e) => {
@@ -51,8 +61,8 @@ App.activate_key_detection = () => {
 
     // Allow caret navigation inside chat input with arrow keys; do not forcibly blur.
 
-    // If chat not focused and this is a printable key, focus and inject it manually.
-    if (!focused && App.is_typable_key(e)) {
+    // If chat not focused and this is a printable key (and not composing), focus and inject it manually.
+    if (!focused && !composing && App.is_typable_key(e)) {
       input.focus()
 
       // Some browsers won't deliver the character that triggered focus; inject it.
@@ -89,7 +99,7 @@ App.activate_key_detection = () => {
     }
     else if (e.key === `ArrowUp`) {
       if (enabled) {
-        App.ship.up_arrow = true
+        App.up_arrow = true
       }
       else {
         App.focus_canvas()
@@ -100,12 +110,12 @@ App.activate_key_detection = () => {
         App.image_viewer_prev()
       }
       else if (enabled) {
-        App.ship.left_arrow = true
+        App.left_arrow = true
       }
     }
     else if (e.key === `ArrowDown`) {
       if (enabled) {
-        App.ship.down_arrow = true
+        App.down_arrow = true
       }
       else {
         App.focus_canvas()
@@ -116,13 +126,12 @@ App.activate_key_detection = () => {
         App.image_viewer_next()
       }
       else if (enabled) {
-        App.ship.right_arrow = true
+        App.right_arrow = true
       }
     }
     else if (e.key === `Escape`) {
       App.clear_chat_input()
       App.focus_canvas()
-      App.hide_laser_picker()
     }
     else if (e.key === ` `) {
       // If chat focused, space should type a space naturally; only trigger game action when not focused.
@@ -133,7 +142,7 @@ App.activate_key_detection = () => {
     }
     else if (e.key === `Shift`) {
       if (enabled) {
-        App.ship.shift_press = true
+        App.shift_press = true
       }
     }
 
@@ -160,21 +169,21 @@ App.activate_key_detection = () => {
       }
     }
     else if (e.key === `ArrowUp`) {
-      App.ship.up_arrow = false
+      App.up_arrow = false
     }
     else if (e.key === `ArrowLeft`) {
-      App.ship.left_arrow = false
+      App.left_arrow = false
     }
     else if (e.key === `ArrowDown`) {
-      App.ship.down_arrow = false
+      App.down_arrow = false
     }
     else if (e.key === `ArrowRight`) {
-      App.ship.right_arrow = false
+      App.right_arrow = false
     }
     else if (e.key === ` `) {
       if (App.laser_fire_down) {
         if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
-          App.emit_fire_laser()
+          App.fire_laser()
           App.laser_fire_down = false
         }
       }
@@ -182,7 +191,7 @@ App.activate_key_detection = () => {
       App.cancel_laser_charge()
     }
     else if (e.key === `Shift`) {
-      App.ship.shift_press = false
+      App.shift_press = false
     }
   })
 
@@ -193,7 +202,7 @@ App.activate_key_detection = () => {
     }
 
     App.laser_fire_down = false
-    App.ship.charge_press = true
+    App.charge_press = true
     App.activity = true
     App.play_audio(`charge`)
   }, LASER_CHARGE_DEB_DELAY)
@@ -220,7 +229,7 @@ App.cancel_laser_charge = () => {
 
   App.laser_charge_debouncer.cancel()
   App.charge_press_date = 0
-  App.ship.charge_press = false
+  App.charge_press = false
   App.stop_charge_sound()
 }
 
@@ -369,6 +378,16 @@ App.scroll_to_bottom = () => {
       })
     }
   }, App.SECOND)
+}
+
+App.reset_arrows = () => {
+  App.left_arrow = false
+  App.right_arrow = false
+  App.up_arrow = false
+  App.down_arrow = false
+  App.charge_press = false
+  App.shift_press = false
+  App.activity = true
 }
 
 App.unselect_text = () => {
@@ -556,14 +575,4 @@ App.get_opacity_name = () => {
   }
 
   return `100% img`
-}
-
-App.reset_arrows = () => {
-  App.ship.left_arrow = false
-  App.ship.right_arrow = false
-  App.ship.up_arrow = false
-  App.ship.down_arrow = false
-  App.ship.charge_press = false
-  App.ship.shift_press = false
-  App.activity = true
 }

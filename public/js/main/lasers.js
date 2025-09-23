@@ -1,7 +1,163 @@
 const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
+const LASER_THRESHOLD = 80
 
-App.emit_fire_laser = () => {
+class Laser {
+  constructor(data) {
+    this.id = data.id
+    this.username = data.username
+    this.rotation = data.rotation
+    this.speed = data.speed
+    this.max_distance = data.max_distance
+    this.width = data.width
+    this.height = data.height
+    this.type = data.type
+    this.vx = data.vx
+    this.vy = data.vy
+    this.x = data.x
+    this.y = data.y
+    this.color_change = 0
+    this.color_timeout = null
+    this.color = ``
+
+    let angle_in_radians = data.rotation * (Math.PI / 180)
+    let offset_from_center = data.height / 2
+    this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
+    this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
+
+    let width = this.width
+    let height = this.height
+
+    if ([`charge`, `skull`].includes(data.type)) {
+      this.image = new createjs.Sprite(App.charge_sheet)
+      this.image.gotoAndStop(1)
+    }
+    else if ([`big`].includes(data.type)) {
+      width /= 2
+      height /= 2
+
+      this.image = new createjs.Sprite(App.big_sheet)
+      this.image.gotoAndStop(0)
+    }
+    else if ([`mines`].includes(data.type)) {
+      this.image = new createjs.Sprite(App.mine_sheet)
+      this.image.gotoAndStop(0)
+    }
+    else {
+      this.image = new createjs.Sprite(App.laser_sheet)
+      this.image.gotoAndStop(0)
+    }
+
+    this.image.x = this.x
+    this.image.y = this.y
+    this.image.rotation = this.rotation
+
+    this.image.scaleX = width / this.image.getBounds().width
+    this.image.scaleY = height / this.image.getBounds().height
+
+    this.updated = false
+    this.colorize()
+  }
+
+  colorize() {
+    if (this.type === `single`) {
+      this.color = `original`
+    }
+    else if (this.type === `double`) {
+      this.color = `original`
+    }
+    else if (this.type === `triple`) {
+      App.colorize(this, App.colors.yellow)
+      this.color = `yellow`
+    }
+    else if (this.type === `quad`) {
+      App.colorize(this, App.colors.green)
+      this.color = `green`
+    }
+    else if (this.type === `big`) {
+      App.colorize(this, App.colors.red)
+      this.color = `red`
+    }
+    else if (this.type === `ripple`) {
+      App.colorize(this, App.colors.orange)
+      this.color = `orange`
+    }
+    else if (this.type === `bomb`) {
+      App.colorize(this, App.colors.magenta)
+      this.color = `magenta`
+    }
+    else if (this.type === `mirror`) {
+      App.colorize(this, App.colors.yellow)
+      this.color = `yellow`
+    }
+    else if (this.type === `confusion`) {
+      App.colorize(this, App.colors.red)
+      this.color = `red`
+      this.start_color_cycle()
+    }
+    else if (this.type === `freeze`) {
+      App.colorize(this, App.colors.cyan)
+      this.color = `cyan`
+      this.start_color_cycle()
+    }
+    else if (this.type === `charge`) {
+      App.colorize(this, App.colors.blue)
+      this.color = `blue`
+    }
+    else if (this.type === `skull`) {
+      App.colorize(this, App.colors.white)
+      this.color = `white`
+    }
+    else if (this.type === `flame`) {
+      this.color = `original`
+    }
+    else if (this.type === `mines`) {
+      this.color = `original`
+    }
+    else if (this.type === `blade`) {
+      App.colorize(this, App.colors.gray)
+      this.color = `gray`
+    }
+    else if (this.type === `spores`) {
+      App.colorize(this, App.colors.light_blue)
+      this.color = `light_blue`
+    }
+  }
+
+  start_color_cycle() {
+    if (this.type !== `confusion`) {return}
+
+    this.color_timeout = setTimeout(() => {
+      this.cycle_color()
+    }, COLOR_DELAY)
+  }
+
+  cycle_color() {
+    if (this.color === `red`) {
+      App.colorize(this, App.colors.green)
+      this.color = `green`
+    }
+    else if (this.color === `green`) {
+      App.colorize(this, App.colors.blue)
+      this.color = `blue`
+    }
+    else {
+      App.colorize(this, App.colors.red)
+      this.color = `red`
+    }
+
+    this.start_color_cycle()
+  }
+
+  cleanup() {
+    if (this.color_timeout) {
+      clearTimeout(this.color_timeout)
+      this.color_timeout = null
+    }
+  }
+}
+
+App.fire_laser = () => {
   App.socket.emit(`fire_laser`)
 }
 
@@ -28,31 +184,64 @@ App.laser_sound = (data) => {
   })
 }
 
+App.remove_laser = (id) => {
+  App.lasers = App.lasers.filter((laser) => {
+    if (laser.id === id) {
+      laser.cleanup()
+      App.remove_from_stage(laser.image, `laser`)
+      return false
+    }
+
+    return true
+  })
+}
+
 App.on_laser_hit = (data) => {
   if ([`flame`, `blade`].includes(data.laser.type)) {
     return
   }
+
+  App.remove_laser(data.laser.id)
 
   App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
     App.play_audio(`hit`)
   })
 }
 
-App.lasers_fired = (data) => {
+App.update_lasers = (data) => {
+  let laser_ids = []
   let origins = []
   let fired_charge = false
 
-  for (let laser_data of data.lasers) {
-    let laser = App.create_laser(laser_data)
+  for (let [i, laser_group] of data.lasers.entries()) {
+    for (let laser_data of laser_group) {
+      let laser = App.get_or_create_laser(laser_data)
 
-    if (!origins.some(o => o.group === laser.group)) {
-      origins.push({group: laser.group, laser})
-    }
+      if (!laser.updated && !origins.some(origin => origin.group === i)) {
+        origins.push({group: i, laser})
+      }
 
-    if (laser.type === `charge`) {
-      fired_charge = App.my_thing(laser)
+      if ((laser.type === `charge`) && !laser.updated) {
+        fired_charge = App.my_thing(laser)
+      }
+
+      laser.updated = true
+      laser.x = laser_data.x
+      laser.y = laser_data.y
+      laser.image.rotation = laser_data.rotation
+      laser_ids.push(laser.id)
     }
   }
+
+  App.lasers = App.lasers.filter(laser => {
+    if (!laser_ids.includes(laser.id)) {
+      laser.cleanup()
+      App.remove_from_stage(laser.image, `laser`)
+      return false
+    }
+
+    return true
+  })
 
   if (fired_charge) {
     App.stop_audio(`charge`)
@@ -63,21 +252,59 @@ App.lasers_fired = (data) => {
   }
 }
 
-App.create_laser = (data) => {
-  let laser = new App.Laser()
-  data.ship = App.get_ship_by_id(data.ship_id)
-  App.copy_obj(data, laser)
-  laser.prepare()
-  laser.create_image()
-  App.lasers.push(laser)
+App.get_or_create_laser = (data) => {
+  let laser = App.get_laser_by_id(data.id)
+
+  if (!laser) {
+    laser = new Laser(data)
+    App.add_to_stage(laser.image, `laser`)
+    App.lasers.push(laser)
+  }
+
   return laser
+}
+
+App.get_laser_by_id = (id) => {
+  for (let laser of App.lasers) {
+    if (laser.id === id) {
+      return laser
+    }
+  }
+}
+
+App.laser_moving = (laser) => {
+  return (Math.abs(laser.vx) >= MIN_VEL_LASER) && (Math.abs(laser.vy) >= MIN_VEL_LASER)
+}
+
+App.move_lasers = () => {
+  for (let laser of App.lasers) {
+    if ([`blade`, `spores`].includes(laser.type)) {
+      laser.image.x = laser.x
+      laser.image.y = laser.y
+    }
+    else {
+      if (Math.abs(laser.x - laser.image.x) <= LASER_THRESHOLD) {
+        laser.image.x += laser.vx
+      }
+      else {
+        laser.image.x = laser.x
+      }
+
+      if (Math.abs(laser.y - laser.image.y) <= LASER_THRESHOLD) {
+        laser.image.y += laser.vy
+      }
+      else {
+        laser.image.y = laser.y
+      }
+    }
+  }
 }
 
 App.laser_explosion = (data) => {
   App.show_explosion(data.laser.x, data.laser.y)
 }
 
-App.show_pick_laser = () => {
+App.pick_laser = () => {
   App.reset_arrows()
   clearTimeout(App.context_timeout)
   let c = DOM.el(`#laser_picker`)
@@ -122,17 +349,11 @@ App.show_pick_laser = () => {
 }
 
 App.show_laser_picker = () => {
-  if (!App.laser_pick_on) {
-    DOM.show(`#laser_picker`)
-    DOM.hide(`#chat_area`)
-    App.laser_pick_on = true
-  }
+  DOM.show(`#laser_picker`)
+  DOM.hide(`#chat_main`)
 }
 
 App.hide_laser_picker = () => {
-  if (App.laser_pick_on) {
-    DOM.hide(`#laser_picker`)
-    DOM.show(`#chat_area`)
-    App.laser_pick_on = false
-  }
+  DOM.hide(`#laser_picker`)
+  DOM.show(`#chat_main`)
 }

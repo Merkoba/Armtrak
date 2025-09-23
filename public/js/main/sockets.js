@@ -43,8 +43,17 @@ App.start_socket = () => {
     else if (data.type === `error`) {
       App.chat_msg({msg: data.message})
     }
+    else if (data.type === `destroyed`) {
+      App.on_destroyed(data)
+    }
+    else if (data.type === `self_destroy`) {
+      App.on_self_destroy(data)
+    }
     else if (data.type === `respawn`) {
       App.on_respawn(data)
+    }
+    else if (data.type === `bounce`) {
+      App.on_bounce(data)
     }
     else if (data.type === `upgrade`) {
       App.on_upgrade(data)
@@ -61,6 +70,18 @@ App.start_socket = () => {
     else if (data.type === `kicked`) {
       App.on_kicked()
     }
+    else if (data.type === `crash`) {
+      App.on_crash(data)
+    }
+    else if (data.type === `warp`) {
+      App.on_warped(data)
+    }
+    else if (data.type === `warp_hit`) {
+      App.on_warp_hit(data)
+    }
+    else if (data.type === `warp_destroyed`) {
+      App.on_warp_destroyed(data)
+    }
     else if (data.type === `warp_update`) {
       App.on_warp_update(data)
     }
@@ -76,6 +97,12 @@ App.start_socket = () => {
     else if (data.type === `name_change`) {
       App.name_change(data)
     }
+    else if (data.type === `explosion`) {
+      App.laser_explosion(data)
+    }
+    else if (data.type === `all_warps_destroyed`) {
+      App.all_warps_destroyed(data)
+    }
     else if (data.type === `afk_on`) {
       App.afk_on()
     }
@@ -83,13 +110,10 @@ App.start_socket = () => {
       App.afk_off()
     }
     else if (data.type === `pick_laser`) {
-      App.show_pick_laser()
+      App.pick_laser()
     }
-    else if (data.type === `lasers_fired`) {
-      App.lasers_fired(data)
-    }
-    else if (data.type === `destroyed`) {
-      App.on_destroyed(data)
+    else if (data.type === `burning`) {
+      App.ship_burning(data)
     }
   })
 

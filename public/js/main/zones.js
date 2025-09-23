@@ -26,20 +26,20 @@ App.show_safe_zone = () => {
   App.add_to_stage(App.safe_zone_border, `zone`)
 
   // 4. Create the image
-  App.safe_zone.bitmap = new createjs.Bitmap(`img/zones/safe_zone_1.png`)
+  App.safe_zone = new createjs.Bitmap(`img/zones/safe_zone_1.png`)
 
-  App.safe_zone.bitmap.image.onload = () => {
-    let scaleX = image_width / App.safe_zone.bitmap.image.width
-    let scaleY = image_height / App.safe_zone.bitmap.image.height
+  App.safe_zone.image.onload = () => {
+    let scaleX = image_width / App.safe_zone.image.width
+    let scaleY = image_height / App.safe_zone.image.height
 
-    App.safe_zone.bitmap.scaleX = scaleX
-    App.safe_zone.bitmap.scaleY = scaleY
+    App.safe_zone.scaleX = scaleX
+    App.safe_zone.scaleY = scaleY
 
     // 5. Calculate the image's top-left corner to center it on the stage
     // (center point) - (half the image dimension) = top-left coordinate
-    App.safe_zone.bitmap.x = stage_centerX - (image_width / 2)
-    App.safe_zone.bitmap.y = stage_centerY - (image_height / 2)
-    App.add_to_stage(App.safe_zone.bitmap, `zone`)
+    App.safe_zone.x = stage_centerX - (image_width / 2)
+    App.safe_zone.y = stage_centerY - (image_height / 2)
+    App.add_to_stage(App.safe_zone, `zone`)
   }
 }
 
@@ -51,11 +51,12 @@ App.change_safe_zone = () => {
   }
 
   App.safe_zone_num = num
-  App.safe_zone.bitmap.image.src = `img/zones/safe_zone_${num}.png`
+  App.safe_zone.image.src = `img/zones/safe_zone_${num}.png`
   App.stage.update()
 }
 
 App.on_laser_hit_safe_zone = (data) => {
+  App.remove_laser(data.laser.id)
   App.safe_zone_locked = data.locked
   App.update_safe_zone_color()
 }

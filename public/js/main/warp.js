@@ -3,7 +3,9 @@ App.on_warped = (data) => {
   App.chat_msg({icon: `🔮`, msg: `You warped to x: ${data.x}, y: ${data.y}`})
 }
 
-App.on_warp_hit_client = (data) => {
+App.on_warp_hit = (data) => {
+  App.warps = data.warps
+
   App.nearby_sound(data.warp.x, data.warp.y, () => {
     App.play_audio(`hit`)
   })
@@ -12,6 +14,7 @@ App.on_warp_hit_client = (data) => {
 }
 
 App.on_warp_destroyed = (data) => {
+  App.warps = data.warps
   App.chat_msg({icon: `📡`, msg: `${data.warp.name} was DESTROYED by ${data.ship.username}`})
   App.update_warps()
 
@@ -20,33 +23,9 @@ App.on_warp_destroyed = (data) => {
   })
 }
 
-App.refresh_warps = (warps) => {
-  if (!warps || !warps.length) {
-    return
-  }
-
-  let empty = !App.warps.length
-
-  for (let warp of warps) {
-    let w = new App.Warp(warp.number)
-
-    if (empty) {
-      App.warps.push(w)
-    }
-    else {
-      for (let w of App.warps) {
-        if (warp.number === w.number) {
-          App.copy_obj(warp, w)
-        }
-      }
-    }
-  }
-
-  App.update_warps()
-}
-
 App.on_warp_update = (data) => {
-  App.refresh_warps()
+  App.warps = data.warps
+  App.update_warps()
 }
 
 App.update_warps = () => {
@@ -102,7 +81,7 @@ App.update_warps = () => {
 }
 
 App.on_warps_moved = (data) => {
-  App.refresh_warps(data.warps)
+  App.warps = data.warps
   App.update_warps()
 }
 

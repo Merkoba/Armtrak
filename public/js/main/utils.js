@@ -1,11 +1,3 @@
-App.space_word = (word) => {
-  if (!word) {
-    return ``
-  }
-
-  return Array.from(word).join(` `)
-}
-
 App.clean_username = (s) => {
   if (!s) {
     return ``

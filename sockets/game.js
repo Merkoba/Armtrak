@@ -1,15 +1,20 @@
-const REGEN_DELAY = 1000
+const SECOND = 1000
+const tps = (t) => 1000 / t
+const REGEN_DELAY = tps(1)
 const REGEN_STEP = 3
 const REGEN_STEP_EXTRA = 6
-const REGEN_COOLDOWN = 2 * 1000
+const REGEN_COOLDOWN = 2 * SECOND
 const REGEN_KILLS_LIMIT = 5
+const SAFE_ZONE_LOCK = 250
 
 module.exports = (io, App) => {
+  App.ships = []
+  App.lasers = []
+
   App.start_game = () => {
     App.setup_safe_zone()
     App.start_warps()
     App.start_game_loop()
-    App.start_network_loop()
     App.start_regen_loop()
     App.start_boost_loop()
     App.start_warp_loop()
@@ -17,34 +22,20 @@ module.exports = (io, App) => {
   }
 
   App.start_game_loop = () => {
-    App.last_update_time_ns = process.hrtime.bigint()
-    App.tick_rate = 1000000000n / BigInt(App.vars.game_fps)
-    App.game_loop()
-  }
+    let network_delay = tps(App.vars.update_fps)
+    let simulation_delay = tps(App.vars.simulation_delay)
 
-  App.game_loop = () => {
-    let now_ns = process.hrtime.bigint()
-    let elapsed_ns = now_ns - App.last_update_time_ns
-
-    // Run the simulation update if enough time has passed
-    while (elapsed_ns >= App.tick_rate) {
+    let game_loop = () => {
       App.update_simulation()
-      App.last_update_time_ns += App.tick_rate
-      elapsed_ns = now_ns - App.last_update_time_ns // Re-check elapsed time for the next iteration
+      setTimeout(game_loop, simulation_delay)
     }
-
-    // Schedule the next check. setImmediate is often better than setTimeout(..., 0) for tight loops
-    setImmediate(App.game_loop)
-  }
-
-  App.start_network_loop = () => {
-    let network_delay = 1000 / App.vars.network_fps
 
     let network_loop = () => {
       App.emit_game_state()
       setTimeout(network_loop, network_delay)
     }
 
+    game_loop()
     network_loop()
   }
 
@@ -69,16 +60,26 @@ module.exports = (io, App) => {
       }
     }
 
-    let warps = []
+    let lasers = []
 
-    if (force) {
-      warps = App.warp_objs()
+    for (let laser_group of App.lasers) {
+      let group = []
+
+      for (let laser of laser_group) {
+        if (laser.changed || force) {
+          group.push(laser.to_obj())
+          laser.changed = false
+        }
+      }
+
+      lasers.push(group)
     }
 
-    App.emit_all(`update`, {
+    io.sockets.emit(`update`, {
       type: `game_update`,
-      warps,
       ships,
+      lasers,
+      warps: App.warp_objs(),
     })
   }
 
@@ -123,6 +124,174 @@ module.exports = (io, App) => {
     regen()
   }
 
+  App.get_random_coords = () => {
+    let x = App.random_int(10, App.vars.bg_width - 10)
+    let y = App.random_int(10, App.vars.bg_height - 10)
+    return [x, y]
+  }
+
+  App.get_far_coords = (thing, min_distance, padding) => {
+    let x, y
+    let distance_squared
+
+    // We compare squared distances to avoid the expensive Math.sqrt() calculation inside the loop.
+    let min_distance_squared = min_distance * min_distance
+
+    do {
+      // 1. Generate a random candidate point within the padded boundaries.
+      // The range for the random number now respects the padding.
+      x = App.random_int(padding, App.vars.bg_width - padding)
+      y = App.random_int(padding, App.vars.bg_height - padding)
+
+      // 2. Calculate the squared distance from the thing to the new point.
+      let dx = x - thing.x
+      let dy = y - thing.y
+      distance_squared = dx * dx + dy * dy
+
+      // 3. If the point is too close, the loop will repeat and try again.
+    } while (distance_squared < min_distance_squared)
+
+    // 4. Return the coordinates once a suitable point is found.
+    return [x, y]
+  }
+
+  App.setup_safe_zone = () => {
+    let height = App.vars.safe_zone_height + (App.vars.safe_zone_border * 2)
+
+    App.safe_zone = {}
+    App.safe_zone.width = height
+    App.safe_zone.height = height
+    App.safe_zone.x = (App.vars.bg_width / 2) - (height / 2)
+    App.safe_zone.y = (App.vars.bg_height / 2) - (height / 2)
+    App.safe_zone.radius = height / 2
+    App.safe_zone.centerX = App.vars.bg_width / 2
+    App.safe_zone.centerY = App.vars.bg_height / 2
+    App.safe_zone.radius_squared = Math.pow(height / 2, 2)
+    App.safe_zone.hit_date = Date.now()
+    App.safe_zone.locked = false
+  }
+
+  App.get_random_model = (model) => {
+    return App.random_number({min: 1, max: App.vars.num_models, exclude: [model]})
+  }
+
+  App.model_change = (socket, data) => {
+    let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
+    ship.model_mode = data.model
+    ship.update_model()
+  }
+
+  App.on_safe_zone_hit = (laser) => {
+    if ((laser.type === `charge`) || [`bomb`].includes(laser.type)) {
+      App.safe_zone_reflect(laser)
+      return false
+    }
+
+    if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
+      App.safe_zone.hit_date = Date.now()
+      App.safe_zone.locked = !App.safe_zone.locked
+
+      io.sockets.emit(`update`, {
+        type: `laser_hit_safe_zone`,
+        laser: laser.to_obj(),
+        locked: App.safe_zone.locked,
+      })
+    }
+
+    return true
+  }
+
+  App.get_safe_zone_coords = (num) => {
+    let coords = []
+    let {centerX, centerY, radius} = App.safe_zone
+    let angle_step = (2 * Math.PI) / num
+
+    for (let i = 0; i < num; i++) {
+      let current_angle = (i * angle_step) - (Math.PI / 2)
+      let x = centerX + radius * Math.cos(current_angle)
+      let y = centerY + radius * Math.sin(current_angle)
+      coords.push({x, y})
+    }
+
+    return coords
+  }
+
+  App.safe_zone_reflect = (laser) => {
+    App.safe_zone_bounce(laser)
+    laser.source = `zone`
+  }
+
+  App.safe_zone_bounce = (thing) => {
+    // Get the collision point and circle center
+    let collision_point = {x: thing.x, y: thing.y}
+    let center = {x: App.safe_zone.centerX, y: App.safe_zone.centerY}
+
+    // Calculate the normal vector at the collision point
+    let normal_x = collision_point.x - center.x
+    let normal_y = collision_point.y - center.y
+
+    // Normalize the normal vector
+    let normal_length = Math.sqrt((normal_x * normal_x) + (normal_y * normal_y))
+    normal_x /= normal_length
+    normal_y /= normal_length
+
+    // Get current velocity components
+    let vel_x = thing.vx
+    let vel_y = thing.vy
+
+    // Reflect velocity: v' = v - 2(v·n)n
+    let dot_product = (vel_x * normal_x) + (vel_y * normal_y)
+    let reflected_vx = vel_x - (2 * dot_product * normal_x)
+    let reflected_vy = vel_y - (2 * dot_product * normal_y)
+
+    // The reflection formula preserves speed, so re-normalization isn't strictly
+    // necessary, but it can correct for floating-point inaccuracies.
+    let speed = Math.sqrt((thing.vx * thing.vx) + (thing.vy * thing.vy))
+    let reflected_length = Math.sqrt((reflected_vx * reflected_vx) + (reflected_vy * reflected_vy))
+
+    // Directly assign the new velocities
+    thing.vx = (reflected_vx / reflected_length) * speed
+    thing.vy = (reflected_vy / reflected_length) * speed
+
+    // Convert velocity vector to a rotation in degrees
+    let new_rotation = (Math.atan2(thing.vy, thing.vx) * (180 / Math.PI)) + 90
+
+    // Normalize the angle to be between 0 and 360
+    thing.rotation = (new_rotation + 360) % 360
+
+    // Push thing outside the circle to prevent it from getting stuck
+    let vx = normal_x * App.vars.bounce_push
+    let vy = normal_y * App.vars.bounce_push
+    thing.move([vx, vy])
+    thing.check_safe_zone()
+  }
+
+  App.calc_edge_distance = (obj1, obj2) => {
+    let dx = Math.abs(obj1.x - obj2.x)
+    let dy = Math.abs(obj1.y - obj2.y)
+    let combined_half_sizes = (obj1.size / 2) + (obj2.size / 2)
+    let gap_x = dx - combined_half_sizes
+    let gap_y = dy - combined_half_sizes
+    let distance_x = Math.max(0, gap_x)
+    let distance_y = Math.max(0, gap_y)
+    return Math.sqrt(distance_x * distance_x + distance_y * distance_y)
+  }
+
+  App.reflect_angle_horizontal = (heading) => {
+    let reflected = 360 - heading
+    return (reflected + 180) % 360
+  }
+
+  App.reflect_angle_vertical = (heading) => {
+    let reflected = 360 - heading
+    return reflected % 360
+  }
+
   App.go_afk = (socket) => {
     let ship = socket.ak_ship
 
@@ -137,16 +306,61 @@ module.exports = (io, App) => {
     if (ship.afk) {
       ship.come_back()
 
-      App.emit(socket, `update`, {
+      socket.emit(`update`, {
         type: `afk_off`,
       })
     }
     else {
       ship.go_afk()
 
-      App.emit(socket, `update`, {
+      socket.emit(`update`, {
         type: `afk_on`,
       })
     }
+  }
+
+  App.get_far_coords = (thing, min_distance, padding) => {
+    let x, y
+    let distance_squared
+
+    // We compare squared distances to avoid the expensive Math.sqrt() calculation inside the loop.
+    let min_distance_squared = min_distance * min_distance
+
+    do {
+      // 1. Generate a random candidate point within the padded boundaries.
+      // The range for the random number now respects the padding.
+      x = App.random_int(padding, App.vars.bg_width - padding)
+      y = App.random_int(padding, App.vars.bg_height - padding)
+
+      // 2. Calculate the squared distance from the thing to the new point.
+      let dx = x - thing.x
+      let dy = y - thing.y
+      distance_squared = dx * dx + dy * dy
+
+      // 3. If the point is too close, the loop will repeat and try again.
+    } while (distance_squared < min_distance_squared)
+
+    // 4. Return the coordinates once a suitable point is found.
+    return [x, y]
+  }
+
+  App.get_socket_by_username = (username) => {
+    if (!io) {
+      return
+    }
+
+    for (let [id, socket] of io.sockets.sockets) {
+      let ship = socket.ak_ship
+
+      if (!ship) {
+        continue
+      }
+
+      if (ship.username === username) {
+        return socket
+      }
+    }
+
+    return null
   }
 }

@@ -197,10 +197,6 @@ App.image_is_visible = (image, cull_box) => {
 }
 
 App.cull_images = () => {
-  if (!App.camera_box) {
-    return
-  }
-
   if (App.config.opacity === 0) {
     return
   }

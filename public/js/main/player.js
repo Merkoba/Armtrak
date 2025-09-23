@@ -53,6 +53,7 @@ App.update_hud = () => {
 }
 
 App.on_respawn = (data) => {
+  App.copy_ship(data.ship, App.ship)
   let coords_1 = App.ship.container.x - App.stage.canvas.width / 2
   let coords_2 = App.ship.container.y - App.stage.canvas.height / 2
   App.move_stage(coords_1, coords_2)
@@ -94,6 +95,7 @@ App.on_upgrade = (data) => {
   }
 
   App.chat_msg({icon: `👽`, msg: `${action} ${data.what}${after}`})
+  App.copy_ship(data.ship)
 }
 
 App.update_name = () => {

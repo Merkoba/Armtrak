@@ -1,14 +1,15 @@
 App.ship = {}
 App.ls_config = `config_v1`
-App.is_client = true
 
 App.SECOND = 1000
-App.ship.up_arrow = false
-App.ship.down_arrow = false
-App.ship.left_arrow = false
-App.ship.right_arrow = false
-App.ship.charge_press = false
+App.left_arrow = false
+App.right_arrow = false
+App.up_arrow = false
+App.down_arrow = false
+App.charge_press = false
 App.shift_press = false
+App.lasers = []
+App.enemy_lasers = []
 App.last_fired = Date.now()
 App.ships = []
 App.images = []

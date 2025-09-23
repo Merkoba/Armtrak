@@ -186,6 +186,10 @@ function thing_funcs (App, io) {
       return this.speed + this.boost
     }
 
+    moving() {
+      return (Math.abs(this.vx) >= MIN_VEL) || (Math.abs(this.vy) >= MIN_VEL)
+    }
+
     get_nearby_ships(threshold) {
       let target = {
         x: this.x,

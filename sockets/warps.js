@@ -1,22 +1,11 @@
-const MINUTE = 60 * 1000
+const SECOND = 1000
+const MINUTE = 60 * SECOND
 const WARP_DELAY = 5 * MINUTE
 const WARP_HEALTH = 300
 
-if ((typeof module !== `undefined`) && module.exports) {
-  module.exports = (io, App) => {
-    warp_funcs(App, io)
-  }
-}
-else {
-  warp_funcs(App)
-}
-
-function warp_funcs (App, io) {
-  App.warps = []
-
-  App.Warp = class extends App.Thing {
+module.exports = (io, App) => {
+  class Warp {
     constructor(n) {
-      super()
       this.name = `Warp ${n}`
       this.number = n
 
@@ -75,21 +64,18 @@ function warp_funcs (App, io) {
       this.destroyer = ship
       this.deadly = [`confusion`].includes(ship.laser_type)
 
-      if (App.is_client) {
-        App.on_warp_destroyed({
-          type: `warp_destroyed`,
-          ship: ship.to_obj(),
-          warp: this.to_obj(),
-        })
-      }
+      io.sockets.emit(`update`, {
+        type: `warp_destroyed`,
+        ship: ship.to_obj(),
+        warps: App.warp_objs(),
+        warp: this.to_obj(),
+      })
 
       if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
-        if (App.is_client) {
-          App.all_warps_destroyed({
-            type: `all_warps_destroyed`,
-            ship: ship.to_obj(),
-          })
-        }
+        io.sockets.emit(`update`, {
+          type: `all_warps_destroyed`,
+          ship: ship.to_obj(),
+        })
       }
 
       let n = App.random_int(1, 100)
@@ -104,8 +90,10 @@ function warp_funcs (App, io) {
   }
 
   App.start_warps = () => {
+    App.warps = []
+
     for (let n = 1; n <= App.vars.num_warps; n++) {
-      App.warps.push(new App.Warp(n))
+      App.warps.push(new Warp(n))
     }
   }
 
@@ -115,7 +103,7 @@ function warp_funcs (App, io) {
         warp.reset()
       }
 
-      App.emit_all(`update`, {
+      io.sockets.emit(`update`, {
         type: `warps_moved`,
         warps: App.warp_objs(),
       })
@@ -159,12 +147,16 @@ function warp_funcs (App, io) {
     ship.rotation = App.random_int(0, 359)
     ship.calc_velocities()
 
-    if (feedback && App.is_client && App.my_thing(ship)) {
-      App.on_warped({
-        type: `warp`,
-        x: ship.x,
-        y: ship.y,
-      })
+    if (feedback) {
+      let socket = App.get_socket_by_username(ship.username)
+
+      if (socket) {
+        socket.emit(`update`, {
+          type: `warp`,
+          x: ship.x,
+          y: ship.y,
+        })
+      }
     }
 
     warp.warps += 1
@@ -181,8 +173,9 @@ function warp_funcs (App, io) {
     if (warp.health <= 0) {
       warp.on_destroy(laser.ship)
     }
-    else if (App.is_client) {
-      App.on_warp_hit_client({
+    else {
+      io.sockets.emit(`update`, {
+        type: `warp_hit`,
         ship: laser.ship.to_obj(),
         warps: App.warp_objs(),
         warp,
@@ -218,4 +211,6 @@ function warp_funcs (App, io) {
 
     return objs
   }
+
+  App.Warp = Warp
 }

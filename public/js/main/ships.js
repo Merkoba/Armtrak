@@ -8,31 +8,61 @@ const INTERPOLATION_FACTOR = 0.25
 const WRAP_THRESHOLD = 200
 const DISTANCE_THRESHOLD = 0.1
 
+class Ship {
+  constructor(data) {
+    this.id = data.id
+    this.x = data.x
+    this.y = data.y
+    this.username = data.username
+    this.speed = data.speed
+    this.max_health = data.max_health
+    this.health = data.health
+    this.max_speed = data.max_speed
+    this.laser_type = data.laser_type
+    this.model = data.model
+    this.kills = data.kills
+    this.width = App.vars.ship_width
+    this.height = App.vars.ship_height
+    this.container = null
+    this.image = null
+    this.upgrades = 0
+    this.updated = false
+  }
+
+  update_size() {
+    this.image.scaleX = this.width / this.image.getBounds().width
+    this.image.scaleY = this.height / this.image.getBounds().height
+    this.label.y = this.height / 2 + 5
+  }
+}
+
 App.update_ships = (data) => {
   let some_changed = false
 
   for (let item of data.ships) {
-    let [ship, existed] = App.get_or_create_ship(item)
-    let [changed, all_changed] = App.copy_ship(item, ship, !existed)
+    let ship = App.get_or_create_ship(item)
+    let changed = App.copy_ship(item, ship)
 
     if (changed.length) {
+      ship.updated = true
       some_changed = true
 
-      if ([`x`, `y`].some(k => all_changed.includes(k))) {
-        if (App.my_thing(ship)) {
+      if (App.my_thing(ship)) {
+        if ([`x`, `y`].some(k => changed.includes(k))) {
+          App.update_camera()
           App.cull_images()
         }
       }
 
-      if (all_changed.includes(`model`)) {
+      if (changed.includes(`model`)) {
         App.update_model(ship)
       }
 
-      if (all_changed.includes(`health`)) {
+      if (changed.includes(`health`)) {
         App.update_label(ship)
       }
 
-      if (all_changed.includes(`width`) || all_changed.includes(`height`)) {
+      if (changed.includes(`width`) || changed.includes(`height`)) {
         ship.update_size()
       }
     }
@@ -43,26 +73,15 @@ App.update_ships = (data) => {
 
 App.get_or_create_ship = (data) => {
   let ship = App.get_ship_by_id(data.id)
-  let existed
 
   if (!ship) {
-    existed = false
-    ship = new App.Ship(data.username, data.model_mode, false)
-    ship.create_container()
-    App.ships.push(ship)
-
-    if (App.my_thing(ship)) {
-      App.ship = ship
-    }
-  }
-  else {
-    existed = true
+    ship = App.create_ship(data)
   }
 
-  return [ship, existed]
+  return ship
 }
 
-App.remove_ship_obj = (uname) => {
+App.remove_ship = (uname) => {
   for (let [i, ship] of App.ships.entries()) {
     if (ship.username === uname) {
       App.remove_from_stage(ship.container, `ship`)
@@ -72,6 +91,32 @@ App.remove_ship_obj = (uname) => {
   }
 
   App.update_minimap()
+}
+
+App.create_ship = (data) => {
+  let ship = new Ship(data)
+  ship.container = new createjs.Container()
+
+  ship.image = new createjs.Sprite(App.ship_sheet)
+  ship.image.gotoAndStop(data.model - 1)
+  ship.container.addChild(ship.image)
+
+  ship.label = App.create_label(ship.username)
+  ship.container.addChild(ship.label)
+
+  ship.width = App.vars.ship_width
+  ship.height = App.vars.ship_height
+
+  ship.label.x = 0
+  ship.label.y = ship.height / 2 + 5
+
+  ship.container.x = data.x
+  ship.container.y = data.y
+
+  ship.update_size()
+  App.add_to_stage(ship.container, `ship`)
+  App.ships.push(ship)
+  return ship
 }
 
 App.show_explosion = (x, y) => {
@@ -95,34 +140,19 @@ App.create_label = (username) => {
   return label
 }
 
-App.copy_ship = (src, ship = App.ship, force = false) => {
-  let ignore = []
-  let allow
+App.copy_ship = (src, ship = App.ship) => {
+  let keys = Object.keys(src)
+  let fns = []
 
-  if (!force) {
-    allow = []
-
-    allow.push(...[
-      `model`,
-    ])
-
-    if (!App.my_thing(ship)) {
-      allow.push(...[
-        `up_arrow`,
-        `down_arrow`,
-        `left_arrow`,
-        `right_arrow`,
-        `charge_press`,
-        `shift_press`,
-      ])
+  for (let key of keys) {
+    if (typeof src[key] === `string`) {
+      if (src[key].includes(`{`)) {
+        fns.push(key)
+      }
     }
   }
 
-  ship.server_x = src.x
-  ship.server_y = src.y
-  ship.server_rotation = src.rotation
-
-  let [changed, all_changed] = App.copy_obj(src, ship, ignore, allow)
+  let changed = App.copy_obj(src, ship, [...fns])
 
   if (ship.image) {
     ship.image.rotation = src.rotation
@@ -132,19 +162,18 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
     ship.container.visible = src.visible
   }
 
-  let upgraded = all_changed.includes(`upgrades`) || all_changed.includes(`health`)
-  let presence = all_changed.includes(`visible`)
-  let boom = all_changed.includes(`boom_charging`)
-  let uname = all_changed.includes(`username`)
-  let skull = all_changed.includes(`skull`)
-  let boost = all_changed.includes(`boost`)
-  let boosted = boost || all_changed.includes(`booster`)
-  let confused = all_changed.includes(`confused`)
-  let burning = all_changed.includes(`burning`)
-  let health = all_changed.includes(`health`)
-  let afk = all_changed.includes(`afk`)
+  let upgraded = changed.includes(`upgrades`) || changed.includes(`health`)
+  let presence = changed.includes(`visible`)
+  let boom = changed.includes(`boom_charging`)
+  let uname = changed.includes(`username`)
+  let skull = changed.includes(`skull`)
+  let boost = changed.includes(`boost`)
+  let confused = changed.includes(`confused`)
+  let burning = changed.includes(`burning`)
+  let afk = changed.includes(`afk`)
+  let boosted = boost || changed.includes(`booster`)
 
-  if (App.my_thing(ship)) {
+  if (ship === App.ship) {
     if (upgraded || boosted || !App.hud_updated) {
       App.update_hud()
     }
@@ -158,7 +187,7 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
       }
     }
 
-    if (all_changed.length && !ship.visible) {
+    if (changed.length && !ship.visible) {
       App.stop_stuff()
     }
 
@@ -180,14 +209,35 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
     App.chat_msg({icon: `💀`, msg: `${ship.username} is dangerous!`})
   }
 
-  if (boom || uname || skull || confused || burning || health) {
+  if (boom || uname || skull || confused || burning) {
     App.update_label(ship)
   }
 
-  return [changed, all_changed]
+  if (boost) {
+    App.toggle_blur(ship, ship.boost > 0)
+  }
+
+  return changed
+}
+
+App.get_ship_by_username = (uname) => {
+  for (let ship of App.ships) {
+    if (ship.username === uname) {
+      return ship
+    }
+  }
+}
+
+App.get_ship_by_id = (id) => {
+  for (let ship of App.ships) {
+    if (ship.id === id) {
+      return ship
+    }
+  }
 }
 
 App.update_model = (ship) => {
+  console.info(`Updating model: ${ship.model}`)
   ship.image.gotoAndStop(ship.model - 1)
 }
 
@@ -201,6 +251,39 @@ App.on_bounce = (data) => {
   App.nearby_sound(data.ship.x, data.ship.y, () => {
     App.bounce_sound_effect()
   })
+}
+
+App.ship_moving = (ship) => {
+  return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
+}
+
+App.move_ships = () => {
+  for (let ship of App.ships) {
+    if (!ship.visible) {
+      continue
+    }
+
+    let dx = ship.x - ship.container.x
+    let dy = ship.y - ship.container.y
+    let distance = Math.sqrt(dx * dx + dy * dy)
+
+    if (distance > WRAP_THRESHOLD) {
+      ship.container.x = ship.x
+      ship.container.y = ship.y
+    }
+    else if (distance > DISTANCE_THRESHOLD) {
+      ship.container.x += dx * INTERPOLATION_FACTOR
+      ship.container.y += dy * INTERPOLATION_FACTOR
+    }
+    else {
+      ship.container.x = ship.x
+      ship.container.y = ship.y
+    }
+
+    if (App.my_thing(ship)) {
+      App.update_camera()
+    }
+  }
 }
 
 App.update_label = (ship) => {
