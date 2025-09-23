@@ -141,6 +141,7 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
   let boosted = boost || all_changed.includes(`booster`)
   let confused = all_changed.includes(`confused`)
   let burning = all_changed.includes(`burning`)
+  let health = all_changed.includes(`health`)
   let afk = all_changed.includes(`afk`)
 
   if (App.my_thing(ship)) {
@@ -179,7 +180,7 @@ App.copy_ship = (src, ship = App.ship, force = false) => {
     App.chat_msg({icon: `💀`, msg: `${ship.username} is dangerous!`})
   }
 
-  if (boom || uname || skull || confused || burning) {
+  if (boom || uname || skull || confused || burning || health) {
     App.update_label(ship)
   }
 

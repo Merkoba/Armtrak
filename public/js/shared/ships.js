@@ -1,6 +1,6 @@
 const BASE_HEALTH = 100
 const MIN_MAX_HEALTH = 100
-const CRASH_DAMAGE = 25
+const CRASH_DAMAGE = 20
 const INVUL_TIME = 5 * 1000
 const SLOWDOWN = 0.6
 const SLOW_TIME = 5 * 1000
@@ -26,6 +26,7 @@ const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 const DO_CORRECTIONS = true
+const CORRECTION_LOCK = 500
 const LERP_FACTOR = 0.2
 const COORD_SYNC_THRESHOLD = 100
 const ROTATION_SYNC_THRESHOLD = 45
@@ -110,6 +111,8 @@ function ship_funcs (App, io) {
       this.burning_date = 0
       this.last_burn_date = 0
       this.about_to_explode = false
+      this.last_crash = 0
+      this.last_correction = 0
 
       this.coords(coords)
       this.calc_velocities()
@@ -642,8 +645,9 @@ function ship_funcs (App, io) {
       }
     }
 
-    update_container() {
+    update_image() {
       if (this.container) {
+        let now = Date.now()
         let ox = this.container.x
         let oy = this.container.y
 
@@ -652,11 +656,14 @@ function ship_funcs (App, io) {
           if (this.server_x !== undefined) {
             let diff_x = this.server_x - this.x
             let diff_y = this.server_y - this.y
+            let correctable = ((now - this.last_correction) >= CORRECTION_LOCK) &&
+            ((now - this.last_crash) >= CORRECTION_LOCK)
 
             // If the difference is huge (a warp/teleport), snap instantly.
-            if ((Math.abs(diff_x) > COORD_SYNC_THRESHOLD) || (Math.abs(diff_y) > COORD_SYNC_THRESHOLD)) {
+            if (correctable && (Math.abs(diff_x) > COORD_SYNC_THRESHOLD) || (Math.abs(diff_y) > COORD_SYNC_THRESHOLD)) {
               this.x = this.server_x
               this.y = this.server_y
+              this.last_correction = now
             }
             else {
               // Otherwise, smoothly interpolate for minor corrections.
@@ -764,7 +771,7 @@ function ship_funcs (App, io) {
 
       // Use the instance's current velocity directly
       this.move([this.vx, this.vy])
-      this.update_container()
+      this.update_image()
 
       let mh = App.vars.bg_height
       let mw = App.vars.bg_width
