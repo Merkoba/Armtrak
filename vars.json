@@ -3,6 +3,9 @@
     "company": "Merkoba",
     "year": "2015",
     "version": "17.0",
+    "game_fps": 60,
+    "simulation_fps": 60,
+    "network_fps": 20,
     "bg_height": 3000,
     "bg_width": 3000,
     "ship_width": 24,
@@ -44,9 +47,6 @@
     "laser_picker_chance": 25,
     "mine_width": 24,
     "mine_height": 24,
-    "game_fps": 60,
-    "simulation_delay": 60,
-    "network_fps": 20,
     "rotation_step_moving": 3.3,
     "rotation_step": 2.8
 }
