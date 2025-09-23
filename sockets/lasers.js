@@ -11,6 +11,7 @@ const BERSERK_MS = 1 * SECOND
 const BLADE_ROT_SPIN = 1080
 const BLADE_EASE_MS = 320
 const BLADE_LEAP = 160
+const BLADE_SIDE_SCALE = 4.4
 const SPEED_1 = 4
 const SPEED_2 = 4
 const RIPPLE_MIN_SEPARATION = 0.2

@@ -203,6 +203,10 @@ App.cull_images = () => {
 
   let b = App.camera_box
 
+  if (!b) {
+    return
+  }
+
   let cull_box = {
     width: b.width * (1 + (CULL_BOX_MARGIN * 2)),
     height: b.height * (1 + (CULL_BOX_MARGIN * 2)),

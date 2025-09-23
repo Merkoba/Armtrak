@@ -56,6 +56,10 @@ class Laser {
     this.colorize()
   }
 
+  is_static() {
+    return [`flame`, `blade`, `mines`].includes(this.type)
+  }
+
   colorize() {
     if (this.type === `single`) {
       this.color = `original`
@@ -221,14 +225,18 @@ App.update_lasers = (data) => {
       fired_charge = App.my_thing(laser)
     }
 
-    laser.updated = true
     laser.x = laser_data.x
     laser.y = laser_data.y
     laser.rotation = laser_data.rotation
-    laser.image.x = laser.x
-    laser.image.y = laser.y
-    laser.image.rotation = laser.rotation
+
+    if (!laser.updated) {
+      laser.image.x = laser.x
+      laser.image.y = laser.y
+      laser.image.rotation = laser.rotation
+    }
+
     laser_ids.push(laser.id)
+    laser.updated = true
   }
 
   App.lasers = App.lasers.filter(laser => {
@@ -280,14 +288,10 @@ App.move_lasers = (delta) => {
       continue
     }
 
-    // --- START OF FIX ---
-    // Static lasers (flame, blade) should snap to their server position, not interpolate.
-    // Interpolation causes them to lag behind the ship they are attached to.
-    let is_static = [`flame`, `blade`, `mines`].includes(laser.type)
     laser.distance += 1
 
     // This logic is for non-static, moving projectiles
-    if (is_static) {
+    if (laser.is_static()) {
       laser.image.x = laser.x
       laser.image.y = laser.y
       laser.image.rotation = laser.rotation
