@@ -751,25 +751,6 @@ function ship_funcs (App, io) {
 
       let outside = !this.in_safe_zone
 
-      if (outside) {
-        let crash = App.check_ship_collision(this)
-
-        if (crash) {
-          let n = App.random_int(1, 5)
-
-          if (n === 1) {
-            App.ship_crash(this, crash)
-            this.bounce(crash)
-            return
-          }
-          else if (n === 3) {
-            this.bounce(crash)
-            return
-          }
-        }
-      }
-
-      // Use the instance's current velocity directly
       this.move([this.vx, this.vy])
       this.update_image()
 
@@ -789,16 +770,32 @@ function ship_funcs (App, io) {
         this.y = 0
       }
 
-      // The problematic lines have been removed
       this.update_box()
       this.check_safe_zone()
 
-      if (this.in_safe_zone && outside) {
+      if (outside && this.in_safe_zone) {
         if (App.safe_zone.locked || (this.kills >= App.vars.skull_kills)) {
           this.bounce(App.safe_zone)
         }
         else {
           this.change_laser_type(true, `single`)
+        }
+      }
+      else if (!App.is_client && outside) {
+        let crash = App.check_ship_collision(this)
+
+        if (crash) {
+          let n = App.random_int(1, 5)
+
+          if (n === 1) {
+            if (!App.ship_crash(this, crash)) {
+              this.bounce(crash)
+            }
+          }
+          else if (n === 3) {
+            this.bounce(crash)
+            return
+          }
         }
       }
     }
@@ -995,8 +992,11 @@ function ship_funcs (App, io) {
   }
 
   App.ship_crash = (attacker, target) => {
+    let destroyed = false
+
     if (target.visible) {
       let dmg = CRASH_DAMAGE + attacker.full_speed()
+      let now = Date.now()
 
       if (attacker.big) {
         dmg *= 2
@@ -1007,24 +1007,26 @@ function ship_funcs (App, io) {
 
       if (target.health < 0) {
         target.health = 0
+        destroyed = true
       }
+
+      target.last_crash = now
 
       if (target.health <= 0) {
         App.destroyed(target, attacker, `crash`)
+        destroyed = true
       }
 
       attacker.crashes += 1
       attacker.crashes_total += 1
       target.crashes += 1
       target.crashes_total += 1
-
-      if (App.is_client) {
-        App.on_crash({
-          attacker: attacker.to_obj(),
-          target: target.to_obj(),
-        })
-      }
     }
+    else {
+      destroyed = true
+    }
+
+    return destroyed
   }
 
   App.check_ship_collision = (thing) => {
@@ -1103,15 +1105,14 @@ function ship_funcs (App, io) {
       destroyer.skull = true
     }
 
-    if (App.is_client) {
-      App.on_destroyed({
-        date: Date.now(),
-        destroyer_ship: destroyer.to_obj(),
-        destroyed_ship: destroyed_ship.to_obj(),
-        warp: {},
-        mode,
-      })
-    }
+    App.emit_all(`update`, {
+      type: `destroyed`,
+      date: Date.now(),
+      destroyer_ship: destroyer.to_obj(),
+      destroyed_ship: destroyed_ship.to_obj(),
+      warp: {},
+      mode,
+    })
 
     if (!sudoku) {
       let num

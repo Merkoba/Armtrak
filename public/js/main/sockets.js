@@ -88,6 +88,9 @@ App.start_socket = () => {
     else if (data.type === `lasers_fired`) {
       App.lasers_fired(data)
     }
+    else if (data.type === `destroyed`) {
+      App.on_destroyed(data)
+    }
   })
 
   App.socket.on(`disconnect`, () => {

@@ -425,12 +425,14 @@ function laser_funcs (App, io) {
         return false
       }
 
-      let can_reflect = (ship.boost || ship.shielded()) && !this.static() &&
-      App.chance(App.vars.reflection_chance)
+      if (!App.is_client) {
+        let can_reflect = (ship.boost || ship.shielded()) && !this.static() &&
+        App.chance(App.vars.reflection_chance)
 
-      if (can_reflect) {
-        ship.reflect_laser(this)
-        return false
+        if (can_reflect) {
+          ship.reflect_laser(this)
+          return false
+        }
       }
 
       if ([`bomb`, `mines`].includes(this.type)) {

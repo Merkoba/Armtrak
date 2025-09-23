@@ -75,6 +75,7 @@ module.exports = (io, App) => {
       username: ship.username,
       youtube: App.youtube,
       safe_zone_locked: App.safe_zone.locked,
+      game_seed: App.game_seed,
       warps: App.warp_objs(),
       ship,
     })
