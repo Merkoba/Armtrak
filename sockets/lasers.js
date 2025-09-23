@@ -781,19 +781,17 @@ module.exports = (io, App) => {
     let laser_objs = []
 
     for (let laser of lasers) {
+      laser.group = App.Laser.group
       laser_objs.push(laser.to_obj())
       ship.lasers_fired += 1
       ship.lasers_fired_total += 1
-      laser.group = App.Laser.group
       App.lasers.push(laser)
-      laser.do_move()
     }
 
     App.Laser.group += 1
     ship.last_fired = Date.now()
     let lock = lasers[0].laser_obj().lock
 
-    // For static blade which moves the ship for its full duration, lock at least that long
     if (lasers[0].type === `blade`) {
       lock = Math.max(lock || 0, lasers[0].duration || 0)
     }

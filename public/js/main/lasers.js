@@ -22,11 +22,6 @@ class Laser {
     this.color = ``
     this.distance = 0
 
-    let angle_in_radians = data.rotation * (Math.PI / 180)
-    let offset_from_center = data.height / 2
-    this.x = data.x - (offset_from_center * Math.sin(angle_in_radians))
-    this.y = data.y + (offset_from_center * Math.cos(angle_in_radians))
-
     let width = this.width
     let height = this.height
 
@@ -282,6 +277,20 @@ App.move_lasers = (delta) => {
       continue
     }
 
+    // --- START OF FIX ---
+    // Static lasers (flame, blade) should snap to their server position, not interpolate.
+    // Interpolation causes them to lag behind the ship they are attached to.
+    let is_static = [`flame`, `blade`, `mines`].includes(laser.type)
+
+    if (is_static) {
+      laser.image.x = laser.x
+      laser.image.y = laser.y
+      laser.image.rotation = laser.rotation
+      continue // Skip the projectile logic for this laser
+    }
+    // --- END OF FIX ---
+
+    // This logic is for non-static, moving projectiles
     if (laser.distance === 0) {
       laser.image.x += laser.vx * delta
       laser.image.y += laser.vy * delta
@@ -299,7 +308,7 @@ App.move_lasers = (delta) => {
       laser.image.x += dx * INTERPOLATION_FACTOR_LASER
       laser.image.y += dy * INTERPOLATION_FACTOR_LASER
 
-      // Interpolate rotation (unchanged)
+      // Interpolate rotation
       let rot_diff = laser.rotation - laser.image.rotation
 
       if (rot_diff > 180) {
