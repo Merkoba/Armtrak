@@ -1,11 +1,13 @@
-const SECOND = 1000
-const MINUTE = 60 * SECOND
+const MINUTE = 60 * 1000
 const WARP_DELAY = 5 * MINUTE
 const WARP_HEALTH = 300
 
 module.exports = (io, App) => {
-  class Warp {
+  App.warps = []
+
+  App.Warp = class extends App.Thing {
     constructor(n) {
+      super()
       this.name = `Warp ${n}`
       this.number = n
 
@@ -23,7 +25,26 @@ module.exports = (io, App) => {
       this.deadly = false
       this.destroyed = 0
       this.warps = 0
+      this.changed = true
       this.coords()
+
+      let handler = {
+        set: (target, property, value) => {
+          if (target[property] === value) {
+            return true
+          }
+
+          target[property] = value
+
+          if (property !== `changed`) {
+            target.changed = true
+          }
+
+          return true
+        },
+      }
+
+      return new Proxy(this, handler)
     }
 
     to_obj() {
@@ -64,18 +85,21 @@ module.exports = (io, App) => {
       this.destroyer = ship
       this.deadly = [`confusion`].includes(ship.laser_type)
 
-      io.sockets.emit(`update`, {
-        type: `warp_destroyed`,
-        ship: ship.to_obj(),
-        warps: App.warp_objs(),
-        warp: this.to_obj(),
-      })
+      if (App.is_client) {
+        App.on_warp_destroyed({
+          type: `warp_destroyed`,
+          ship: ship.to_obj(),
+          warp: this.to_obj(),
+        })
+      }
 
       if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
-        io.sockets.emit(`update`, {
-          type: `all_warps_destroyed`,
-          ship: ship.to_obj(),
-        })
+        if (App.is_client) {
+          App.all_warps_destroyed({
+            type: `all_warps_destroyed`,
+            ship: ship.to_obj(),
+          })
+        }
       }
 
       let n = App.random_int(1, 100)
@@ -90,10 +114,8 @@ module.exports = (io, App) => {
   }
 
   App.start_warps = () => {
-    App.warps = []
-
     for (let n = 1; n <= App.vars.num_warps; n++) {
-      App.warps.push(new Warp(n))
+      App.warps.push(new App.Warp(n))
     }
   }
 
@@ -103,7 +125,7 @@ module.exports = (io, App) => {
         warp.reset()
       }
 
-      io.sockets.emit(`update`, {
+      App.emit_all(`update`, {
         type: `warps_moved`,
         warps: App.warp_objs(),
       })
@@ -117,37 +139,19 @@ module.exports = (io, App) => {
   }
 
   App.at_warp = (thing) => {
-    // A thing must have dimensions to perform a box collision check
-    if (!thing.width || !thing.height) {
-      return null
-    }
-
-    let thing_half_width = thing.width / 2
-    let thing_half_height = thing.height / 2
-
-    // Define the bounding box for the thing (e.g., the laser)
-    let thing_x1 = thing.x - thing_half_width
-    let thing_x2 = thing.x + thing_half_width
-    let thing_y1 = thing.y - thing_half_height
-    let thing_y2 = thing.y + thing_half_height
-
     let warp_size = App.vars.warp_size
-    let warp_half_size = warp_size / 2
+    let half_size = warp_size / 2
 
     for (let warp of App.warps) {
-      // Define the bounding box for the warp
-      let warp_x1 = warp.x - warp_half_size
-      let warp_x2 = warp.x + warp_half_size
-      let warp_y1 = warp.y - warp_half_size
-      let warp_y2 = warp.y + warp_half_size
+      let x_min = warp.x - half_size
+      let x_max = warp.x + half_size
+      let y_min = warp.y - half_size
+      let y_max = warp.y + half_size
 
-      // Check for overlap between the two bounding boxes
-      let collision = (thing_x1 < warp_x2) &&
-      (thing_x2 > warp_x1) &&
-      (thing_y1 < warp_y2) &&
-      (thing_y2 > warp_y1)
-
-      if (collision) {
+      if (
+        (thing.x >= x_min) && (thing.x <= x_max) &&
+        (thing.y >= y_min) && (thing.y <= y_max)
+      ) {
         return warp
       }
     }
@@ -165,16 +169,12 @@ module.exports = (io, App) => {
     ship.rotation = App.random_int(0, 359)
     ship.calc_velocities()
 
-    if (feedback) {
-      let socket = App.get_socket_by_username(ship.username)
-
-      if (socket) {
-        socket.emit(`update`, {
-          type: `warp`,
-          x: ship.x,
-          y: ship.y,
-        })
-      }
+    if (feedback && App.is_client && App.my_thing(ship)) {
+      App.on_warped({
+        type: `warp`,
+        x: ship.x,
+        y: ship.y,
+      })
     }
 
     warp.warps += 1
@@ -191,9 +191,8 @@ module.exports = (io, App) => {
     if (warp.health <= 0) {
       warp.on_destroy(laser.ship)
     }
-    else {
-      io.sockets.emit(`update`, {
-        type: `warp_hit`,
+    else if (App.is_client) {
+      App.on_warp_hit_client({
         ship: laser.ship.to_obj(),
         warps: App.warp_objs(),
         warp,
@@ -229,6 +228,4 @@ module.exports = (io, App) => {
 
     return objs
   }
-
-  App.Warp = Warp
 }

@@ -13,7 +13,7 @@ else {
 function thing_funcs (App, io) {
   App.Thing = class {
     to_obj() {
-      let exclude = [`box`, `last_change`, `ship`, `burner`]
+      let exclude = [`box`, `last_change`, `ship`, `burner`, `destroyer`]
       let obj = {}
 
       for (let key in this) {

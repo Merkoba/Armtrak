@@ -27,7 +27,7 @@ const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 
 module.exports = (io, App) => {
-  class Ship extends App.Thing {
+  App.Ship = class extends App.Thing {
     static id = 1
 
     constructor(username, model_mode) {
@@ -35,7 +35,7 @@ module.exports = (io, App) => {
       let coords = App.get_random_coords()
       let now = Date.now()
 
-      this.id = Ship.id
+      this.id = App.Ship.id
       this.username = username
       this.speed = 0
       this.boost = 0
@@ -103,7 +103,7 @@ module.exports = (io, App) => {
       this.set_model_mode(model_mode)
       this.update_model()
 
-      Ship.id += 1
+      App.Ship.id += 1
 
       let handler = {
         set: (target, property, value) => {
@@ -394,7 +394,7 @@ module.exports = (io, App) => {
     }
 
     has_lasers() {
-      return App.lasers.some(laser_group => laser_group.some(laser => laser.ship === this))
+      return App.lasers.some(laser => laser.ship === this)
     }
 
     go_afk() {
@@ -486,7 +486,7 @@ module.exports = (io, App) => {
 
         let index = App.random_number({
           min: 0,
-          max: App.Laser.num_types - 1,
+          max: App.Laser.num_types() - 1,
           exclude,
         })
 
@@ -589,19 +589,9 @@ module.exports = (io, App) => {
       }
 
       // Remove all blade lasers for this ship
-      for (let i = App.lasers.length - 1; i >= 0; i--) {
-        let laser_group = App.lasers[i]
-
-        for (let ii = laser_group.length - 1; ii >= 0; ii--) {
-          let laser = laser_group[ii]
-
-          if ((laser.ship === this) && (laser.type === `blade`)) {
-            laser_group.splice(ii, 1)
-          }
-        }
-
-        if (!laser_group.length) {
-          App.lasers.splice(i, 1)
+      for (let laser of App.lasers) {
+        if (laser.type === `blade`) {
+          laser.remove()
         }
       }
 
@@ -611,14 +601,14 @@ module.exports = (io, App) => {
       // Clear all blade state
       this.blade_until = 0
       this.blade_last = 0
-      this.BLADE_rot_spin = 0
+      this.blade_rot_spin = 0
       this.blade_origin_x = 0
       this.blade_origin_y = 0
       this.blade_origin_rot = 0
       this.blade_end_x = 0
       this.blade_end_y = 0
-      this.BLADE_leap = 0
-      this.BLADE_ease_ms = 0
+      this.blade_leap = 0
+      this.blade_ease_ms = 0
 
       // Unlock controls and restore speed
       if (this.blade_controls_locked) {
@@ -874,8 +864,6 @@ module.exports = (io, App) => {
       laser.movetimes(amount)
     }
   }
-
-  App.Ship = Ship
 
   App.move_ships = () => {
     for (let ship of App.ships) {

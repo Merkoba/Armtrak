@@ -62,24 +62,27 @@ module.exports = (io, App) => {
 
     let lasers = []
 
-    for (let laser_group of App.lasers) {
-      let group = []
-
-      for (let laser of laser_group) {
-        if (laser.changed || force) {
-          group.push(laser.to_obj())
-          laser.changed = false
-        }
+    for (let laser of App.lasers) {
+      if (laser.changed || force) {
+        lasers.push(laser.to_obj())
+        laser.changed = false
       }
-
-      lasers.push(group)
     }
 
-    io.sockets.emit(`update`, {
+    let warps = []
+
+    for (let warp of App.warps) {
+      if (warp || force) {
+        warps.push(warp.to_obj())
+        warps.changed = false
+      }
+    }
+
+    App.emit_all(`update`, {
       type: `game_update`,
       ships,
       lasers,
-      warps: App.warp_objs(),
+      warps,
     })
   }
 

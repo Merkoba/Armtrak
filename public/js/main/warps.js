@@ -28,6 +28,20 @@ App.on_warp_update = (data) => {
   App.update_warps()
 }
 
+App.refresh_warps = (warps) => {
+  if (!App.warps) {
+    return
+  }
+
+  for (let warp of warps) {
+    for (let w of App.warps) {
+      if (warp.number === w.number) {
+        App.copy_obj(warp, w)
+      }
+    }
+  }
+}
+
 App.update_warps = () => {
   let size = App.vars.warp_size
   let border_color_active = `#3939b8`
