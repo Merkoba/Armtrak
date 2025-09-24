@@ -248,7 +248,7 @@ App.ship_moving = (ship) => {
 
 App.move_ships = (delta) => {
   for (let ship of App.ships) {
-    if ((!ship.visible) || (!ship.container)) {
+    if (!ship.visible || !ship.container) {
       continue
     }
 
@@ -293,6 +293,7 @@ App.move_ships = (delta) => {
     else if (ship.container.x <= 0) {
       ship.container.x = mw
     }
+
     if (ship.container.y >= mh) {
       ship.container.y = 0
     }

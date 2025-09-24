@@ -138,7 +138,7 @@ module.exports = (io, App) => {
     move()
   }
 
-App.at_warp = (thing) => {
+  App.at_warp = (thing) => {
     // Ensure the thing has a bounding box before checking
     if (!thing.box) {
       return null
@@ -156,12 +156,11 @@ App.at_warp = (thing) => {
       }
 
       // Standard AABB overlap check
-      let collision = (
+      let collision = 
         (thing.box.x1 < warp_box.x2) &&
         (thing.box.x2 > warp_box.x1) &&
         (thing.box.y1 < warp_box.y2) &&
         (thing.box.y2 > warp_box.y1)
-      )
 
       if (collision) {
         return warp

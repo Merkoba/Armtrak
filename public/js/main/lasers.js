@@ -283,7 +283,7 @@ App.move_lasers = (delta) => {
         rot_diff += 360
       }
 
-      laser.image.rotation += rot_diff * INTERPOLATION_FACTOR
+      laser.image.rotation += rot_diff * INTERPOLATION_FACTOR_LASER
       laser.distance += 1
     }
   }

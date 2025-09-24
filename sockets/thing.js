@@ -10,7 +10,7 @@ else {
   thing_funcs(App)
 }
 
-function thing_funcs (App, io) {
+function thing_funcs(App, io) {
   App.Thing = class {
     to_obj() {
       let exclude = [`box`, `last_change`, `ship`, `burner`, `destroyer`]
@@ -50,18 +50,6 @@ function thing_funcs (App, io) {
       }
 
       return direction
-    }
-
-    full_speed() {
-      if (!this.speed) {
-        return 0
-      }
-
-      if (this.slowdown) {
-        return (this.speed * this.slowdown) + this.boost
-      }
-
-      return this.speed + this.boost
     }
 
     get_vector_velocities() {

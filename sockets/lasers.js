@@ -552,122 +552,120 @@ module.exports = (io, App) => {
           return
         }
       }
-      else { // This is the block for non-static lasers
-        if (this.distance < this.max_distance) {
-          let vx = this.vx
-          let vy = this.vy
+      else if (this.distance < this.max_distance) {
+        let vx = this.vx
+        let vy = this.vy
 
-          // Check for either ripple type
-          if ([`ripple`].includes(this.type)) {
-            let speed = Math.sqrt((vx * vx) + (vy * vy))
-            let final_vx = vx
-            let final_vy = vy
+        // Check for either ripple type
+        if ([`ripple`].includes(this.type)) {
+          let speed = Math.sqrt((vx * vx) + (vy * vy))
+          let final_vx = vx
+          let final_vy = vy
 
-            if (speed > 0) {
-              // Find the perpendicular push vector
-              let perp_vx = (-vy / speed) * this.ripple_amplitude
-              let perp_vy = (vx / speed) * this.ripple_amplitude
-              let half_cycle = this.ripple_cycle / 2
+          if (speed > 0) {
+            // Find the perpendicular push vector
+            let perp_vx = (-vy / speed) * this.ripple_amplitude
+            let perp_vy = (vx / speed) * this.ripple_amplitude
+            let half_cycle = this.ripple_cycle / 2
 
-              // Add minimum separation offset to prevent lasers from getting too close
-              let min_separation = this.ripple_amplitude * RIPPLE_MIN_SEPARATION
-              let separation_offset_vx = (-vy / speed) * min_separation
-              let separation_offset_vy = (vx / speed) * min_separation
+            // Add minimum separation offset to prevent lasers from getting too close
+            let min_separation = this.ripple_amplitude * RIPPLE_MIN_SEPARATION
+            let separation_offset_vx = (-vy / speed) * min_separation
+            let separation_offset_vy = (vx / speed) * min_separation
 
-              if (this.mode === 1) {
-                if (this.ripple_counter < half_cycle) {
-                  final_vx = vx + perp_vx + separation_offset_vx
-                  final_vy = vy + perp_vy + separation_offset_vy
-                }
-                else {
-                  final_vx = vx - perp_vx + separation_offset_vx
-                  final_vy = vy - perp_vy + separation_offset_vy
-                }
+            if (this.mode === 1) {
+              if (this.ripple_counter < half_cycle) {
+                final_vx = vx + perp_vx + separation_offset_vx
+                final_vy = vy + perp_vy + separation_offset_vy
               }
-              else if (this.mode === 2) {
-                if (this.ripple_counter < half_cycle) {
-                  final_vx = vx - perp_vx - separation_offset_vx
-                  final_vy = vy - perp_vy - separation_offset_vy
-                }
-                else {
-                  final_vx = vx + perp_vx - separation_offset_vx
-                  final_vy = vy + perp_vy - separation_offset_vy
-                }
+              else {
+                final_vx = vx - perp_vx + separation_offset_vx
+                final_vy = vy - perp_vy + separation_offset_vy
               }
             }
-
-            // Counter update is the same for both
-            this.ripple_counter = (this.ripple_counter + 1) % this.ripple_cycle
-
-            vx = final_vx
-            vy = final_vy
-          }
-
-          // Apply chaotic movement for spore shards
-          if (this.type === `spores`) {
-            if (!this.berserk_until) {
-              // Initialize 1s berserk window with random spin and drift
-              this.berserk_until = this.date + BERSERK_MS
-              this.spin_speed = ((240 + this.rng.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
-              let drift_speed = 1.2 + this.rng.random() * (2.2 - 1.2) // additive drift per tick base
-              let drift_angle = this.rng.random() * 360
-              let dr = App.to_radians(drift_angle)
-              this.drift_vx = Math.sin(dr) * drift_speed
-              this.drift_vy = -Math.cos(dr) * drift_speed
-            }
-
-            // Autorotate around its point
-            let dt = Math.min(60, now - (this.last_tick || now)) // ms
-            this.last_tick = now
-            this.rotation = (this.rotation + (this.spin_speed * (dt / 1000))) % 360
-
-            // Random walk drift changes a bit each tick
-            let jitter = 0.35
-            this.drift_vx += (this.rng.random() * 2 - 1) * jitter
-            this.drift_vy += (this.rng.random() * 2 - 1) * jitter
-
-            // Slightly clamp drift magnitude
-            let dv = Math.hypot(this.drift_vx, this.drift_vy)
-
-            if (dv > 3.2) {
-              this.drift_vx *= 3.2 / dv
-              this.drift_vy *= 3.2 / dv
-            }
-
-            // Mix base velocity with drift
-            vx = vx + this.drift_vx
-            vy = vy + this.drift_vy
-
-            // After berserk window, gradually damp the drift
-            if (now > this.berserk_until) {
-              this.drift_vx *= 0.90
-              this.drift_vy *= 0.90
+            else if (this.mode === 2) {
+              if (this.ripple_counter < half_cycle) {
+                final_vx = vx - perp_vx - separation_offset_vx
+                final_vy = vy - perp_vy - separation_offset_vy
+              }
+              else {
+                final_vx = vx + perp_vx - separation_offset_vx
+                final_vy = vy + perp_vy - separation_offset_vy
+              }
             }
           }
 
-          this.move([vx, vy])
-          this.distance += LASER_STEP
+          // Counter update is the same for both
+          this.ripple_counter = (this.ripple_counter + 1) % this.ripple_cycle
 
-          if (this.x <= 0) {
-            this.x = App.vars.bg_width
+          vx = final_vx
+          vy = final_vy
+        }
+
+        // Apply chaotic movement for spore shards
+        if (this.type === `spores`) {
+          if (!this.berserk_until) {
+            // Initialize 1s berserk window with random spin and drift
+            this.berserk_until = this.date + BERSERK_MS
+            this.spin_speed = ((240 + this.rng.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
+            let drift_speed = 1.2 + this.rng.random() * (2.2 - 1.2) // additive drift per tick base
+            let drift_angle = this.rng.random() * 360
+            let dr = App.to_radians(drift_angle)
+            this.drift_vx = Math.sin(dr) * drift_speed
+            this.drift_vy = -Math.cos(dr) * drift_speed
           }
-          else if (this.x >= App.vars.bg_width) {
-            this.x = 0
+
+          // Autorotate around its point
+          let dt = Math.min(60, now - (this.last_tick || now)) // ms
+          this.last_tick = now
+          this.rotation = (this.rotation + (this.spin_speed * (dt / 1000))) % 360
+
+          // Random walk drift changes a bit each tick
+          let jitter = 0.35
+          this.drift_vx += (this.rng.random() * 2 - 1) * jitter
+          this.drift_vy += (this.rng.random() * 2 - 1) * jitter
+
+          // Slightly clamp drift magnitude
+          let dv = Math.hypot(this.drift_vx, this.drift_vy)
+
+          if (dv > 3.2) {
+            this.drift_vx *= 3.2 / dv
+            this.drift_vy *= 3.2 / dv
           }
-          else if (this.y <= 0) {
-            this.y = App.vars.bg_height
-          }
-          else if (this.y >= App.vars.bg_height) {
-            this.y = 0
+
+          // Mix base velocity with drift
+          vx = vx + this.drift_vx
+          vy = vy + this.drift_vy
+
+          // After berserk window, gradually damp the drift
+          if (now > this.berserk_until) {
+            this.drift_vx *= 0.90
+            this.drift_vy *= 0.90
           }
         }
-        else {
-          if (this.type === `bomb`) {
-            this.explode()
-          }
 
-          this.remove()
+        this.move([vx, vy])
+        this.distance += LASER_STEP
+
+        if (this.x <= 0) {
+          this.x = App.vars.bg_width
         }
+        else if (this.x >= App.vars.bg_width) {
+          this.x = 0
+        }
+        else if (this.y <= 0) {
+          this.y = App.vars.bg_height
+        }
+        else if (this.y >= App.vars.bg_height) {
+          this.y = 0
+        }
+      }
+      else {
+        if (this.type === `bomb`) {
+          this.explode()
+        }
+
+        this.remove()
       }
     }
   }

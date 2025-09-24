@@ -36,7 +36,7 @@ function shared_funcs(App, io) {
       let t = this.state
       t = Math.imul(t ^ (t >>> 15), t | 1)
       t ^= Math.imul(t ^ (t >>> 7), t | 61)
-      t ^= (t >>> 14)
+      t ^= t >>> 14
 
       return (t >>> 0) / 4294967296
     }
