@@ -6,7 +6,7 @@ App.get_username = () => {
   }
 
   let model = App.config.model || `random`
-  App.emit(socket, `add_user`, {username: App.ship.username, model})
+  App.emit(App.socket, `add_user`, {username: App.ship.username, model})
 }
 
 App.prompt_username = (retry = true) => {
@@ -34,7 +34,7 @@ App.change_name = () => {
   App.config.username = username
   App.save_config()
   App.update_name()
-  App.emit(socket, `change_name`, {username})
+  App.emit(App.socket, `change_name`, {username})
 }
 
 App.update_hud = () => {
@@ -103,7 +103,7 @@ App.update_name = () => {
 }
 
 App.toggle_afk = () => {
-  App.emit(socket, `afk`, {})
+  App.emit(App.socket, `afk`, {})
 }
 
 App.afk_on = () => {
@@ -135,6 +135,6 @@ App.start_self_destruct = () => {
   }
 
   App.ship.about_to_explode = true
-  App.emit(socket, `self_destruct`, {})
+  App.emit(App.socket, `self_destruct`, {})
   App.start_boom_sound()
 }

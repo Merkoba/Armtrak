@@ -159,7 +159,7 @@ class Laser {
 }
 
 App.fire_laser = () => {
-  App.emit(socket, `fire_laser`)
+  App.emit(App.socket, `fire_laser`)
 }
 
 App.laser_sound = (data) => {
@@ -321,7 +321,7 @@ App.pick_laser = () => {
       el.textContent = `👲🏻 Pick ${o[1]}`
 
       DOM.ev(el, `click`, () => {
-        App.emit(socket, `pick_laser`, {laser: o[0]})
+        App.emit(App.socket, `pick_laser`, {laser: o[0]})
         App.hide_laser_picker()
       })
 

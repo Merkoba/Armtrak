@@ -192,7 +192,7 @@ App.check_yt_command = (msg) => {
     let q = msg.split(/yt |\.yt |\/yt /)[1].trim()
 
     if (q !== ``) {
-      App.emit(socket, `youtube_search`, {query: q})
+      App.emit(App.socket, `youtube_search`, {query: q})
       App.searching()
       return true
     }
