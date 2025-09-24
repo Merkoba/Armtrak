@@ -1,4 +1,5 @@
 const fs = require(`fs`)
+const fsp = require(`fs`).promises
 const path = require(`path`)
 const express = require(`express`)
 const session = require(`express-session`)
@@ -151,13 +152,13 @@ module.exports = (App) => {
   app.use(`/`, routes.router)
 
   // Endpoint to handle image blob upload
-  app.post(`/upload`, (req, res, next) => {
+  app.post(`/upload`, async (req, res, next) => {
     if (App.media_level >= App.max_media_level) {
       return res.status(429).json({error: `Media limit reached`})
     }
 
     next()
-  }, upload.single(`image`), (req, res) => {
+  }, upload.single(`image`), async (req, res) => {
     App.media_level += 1
 
     try {
@@ -171,7 +172,7 @@ module.exports = (App) => {
 
       let temp_path = get_temp_path(req.file.originalname)
       let temp_name = path.basename(temp_path)
-      fs.writeFileSync(temp_path, req.file.buffer)
+      await fsp.writeFile(temp_path, req.file.buffer) // Asynchronous write
       res.status(200).send({message: `Image saved successfully.`, temp_path})
       let fname = path.basename(req.file.originalname, path.extname(req.file.originalname))
       fname = fname.substring(0, 20). trim().replace(/[-_]+$/, ``)
