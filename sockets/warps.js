@@ -180,13 +180,18 @@ App.at_warp = (thing) => {
     ship.y = warp.ry
     ship.rotation = App.random_int(0, 359)
     ship.calc_velocities()
+    ship.update_box()
 
-    if (feedback && App.is_client && App.my_thing(ship)) {
-      App.on_warped({
-        type: `warp`,
-        x: ship.x,
-        y: ship.y,
-      })
+    if (feedback) {
+      let socket = App.get_socket_by_username(ship.username)
+
+      if (socket) {
+        socket.emit(`update`, {
+          type: `warp`,
+          x: ship.x,
+          y: ship.y,
+        })
+      }
     }
 
     warp.warps += 1

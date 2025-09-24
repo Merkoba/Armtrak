@@ -6,7 +6,7 @@ const BURN_ICON = `🔥`
 const MIN_VEL_SHIP = 0.01
 const DISTANCE_THRESHOLD = 0.1
 const INTERPOLATION_FACTOR = 0.2
-const WRAP_THRESHOLD = 100
+const WRAP_THRESHOLD = 50
 
 class Ship {
   constructor(data) {
