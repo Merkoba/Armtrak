@@ -185,30 +185,6 @@ App.laser_sound = (data) => {
   })
 }
 
-App.remove_laser = (id) => {
-  App.lasers = App.lasers.filter((laser) => {
-    if (laser.id === id) {
-      laser.cleanup()
-      App.remove_from_stage(laser.image, `laser`)
-      return false
-    }
-
-    return true
-  })
-}
-
-App.on_laser_hit = (data) => {
-  if ([`flame`, `blade`].includes(data.laser.type)) {
-    return
-  }
-
-  App.remove_laser(data.laser.id)
-
-  App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
-    App.play_audio(`hit`)
-  })
-}
-
 App.update_lasers = (data) => {
   let laser_ids = []
   let origins = []
@@ -224,10 +200,6 @@ App.update_lasers = (data) => {
     if ((laser.type === `charge`) && !laser.updated) {
       fired_charge = App.my_thing(laser)
     }
-
-    laser.x = laser_data.x
-    laser.y = laser_data.y
-    laser.rotation = laser_data.rotation
 
     if (!laser.updated) {
       laser.image.x = laser.x
@@ -266,6 +238,9 @@ App.get_or_create_laser = (data) => {
     App.add_to_stage(laser.image, `laser`)
     App.lasers.push(laser)
   }
+  else {
+    App.copy_obj(data, laser)
+  }
 
   return laser
 }
@@ -288,8 +263,6 @@ App.move_lasers = (delta) => {
       continue
     }
 
-    laser.distance += 1
-
     // This logic is for non-static, moving projectiles
     if (laser.is_static()) {
       laser.image.x = laser.x
@@ -311,6 +284,7 @@ App.move_lasers = (delta) => {
       }
 
       laser.image.rotation += rot_diff * INTERPOLATION_FACTOR
+      laser.distance += 1
     }
   }
 }
@@ -371,4 +345,28 @@ App.show_laser_picker = () => {
 App.hide_laser_picker = () => {
   DOM.hide(`#laser_picker`)
   DOM.show(`#chat_main`)
+}
+
+App.remove_laser = (id) => {
+  App.lasers = App.lasers.filter((laser) => {
+    if (laser.id === id) {
+      laser.cleanup()
+      App.remove_from_stage(laser.image, `laser`)
+      return false
+    }
+
+    return true
+  })
+}
+
+App.on_laser_hit = (data) => {
+  if ([`flame`, `blade`].includes(data.laser.type)) {
+    return
+  }
+
+  App.remove_laser(data.laser.id)
+
+  App.nearby_sound(data.ship_hit.x, data.ship_hit.y, () => {
+    App.play_audio(`hit`)
+  })
 }

@@ -469,12 +469,12 @@ module.exports = (io, App) => {
 
             // This block runs on BOTH client and server to position the lasers
             let d_rad = App.to_radians(ship.rotation)
-            let f_x = Math.cos(d_rad)
-            let f_y = Math.sin(d_rad)
-            let s_x = -Math.sin(d_rad)
-            let s_y = Math.cos(d_rad)
+            let f_x = Math.sin(d_rad)
+            let f_y = -Math.cos(d_rad)
+            let s_x = Math.cos(d_rad)
+            let s_y = Math.sin(d_rad)
 
-            let side = ship.width * App.vars.blade_side_scale
+            let side = ship.width * BLADE_SIDE_SCALE
             let height = side * Math.sqrt(3) / 2
             let top_dist = (2 / 3) * height
             let base_dist = (1 / 3) * height
