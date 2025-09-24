@@ -74,12 +74,17 @@ module.exports = (io, App) => {
       this.destroyer_username = ship.username
       this.deadly = [`confusion`].includes(ship.laser_type)
 
+      App.emit_all(`update`, {
+        type: `warp_destroyed`,
+        ship: ship.to_obj(),
+        warps: App.warp_objs(),
+        warp: this.to_obj(),
+      })
+
       if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
         App.emit_all(`update`, {
-          type: `warp_destroyed`,
-          ship: laser.ship.to_obj(),
-          warps: App.warp_objs(),
-          warp,
+          type: `all_warps_destroyed`,
+          ship: ship.to_obj(),
         })
       }
 
@@ -190,11 +195,11 @@ module.exports = (io, App) => {
         type: `warp_hit`,
         ship: laser.ship.to_obj(),
         warps: App.warp_objs(),
-        warp,
+        warp: warp.to_obj(),
       })
     }
     else {
-      warp.on_destroy()
+      warp.on_destroy(laser.ship)
     }
   }
 

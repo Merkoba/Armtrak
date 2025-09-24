@@ -15,7 +15,7 @@ App.on_warp_hit = (data) => {
 
 App.on_warp_destroyed = (data) => {
   App.warps = data.warps
-  App.chat_msg({icon: `📡`, msg: `${data.warp.name} was DESTROYED by ${data.ship.username}`})
+  App.chat_msg({icon: `📡`, msg: `${data.warp.name} was DESTROYED by ${data.destroyer_username}`})
   App.update_warps()
 
   App.nearby_sound(data.warp.x, data.warp.y, () => {
@@ -73,8 +73,6 @@ App.update_warps = () => {
     else {
       color = border_color_inactive
     }
-
-    console.log(color)
 
     graphics.beginFill(`#c76060`)
     graphics.beginStroke(color).setStrokeStyle(border_width)
