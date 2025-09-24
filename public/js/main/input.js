@@ -438,7 +438,7 @@ App.model_picker = (e) => {
     App.config.model = value
     App.save_config()
     DOM.el(`#models`).textContent = name
-    App.socket.emit(`model_change`, {model: value})
+    App.emit(socket, `model_change`, {model: value})
   }
 
   items.push({

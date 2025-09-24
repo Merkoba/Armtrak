@@ -134,22 +134,6 @@ function thing_funcs(App, io) {
       }
     }
 
-    get_x() {
-      if (App.is_client && (this.server_x !== undefined)) {
-        return this.server_x
-      }
-
-      return this.x
-    }
-
-    get_y() {
-      if (App.is_client && (this.server_y !== undefined)) {
-        return this.server_y
-      }
-
-      return this.y
-    }
-
     check_safe_zone() {
       let dx = this.x - App.safe_zone.centerX
       let dy = this.y - App.safe_zone.centerY

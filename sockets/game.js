@@ -199,7 +199,7 @@ module.exports = (io, App) => {
       App.safe_zone.hit_date = Date.now()
       App.safe_zone.locked = !App.safe_zone.locked
 
-      io.sockets.emit(`update`, {
+      App.emit_all(`update`, {
         type: `laser_hit_safe_zone`,
         laser: laser.to_obj(),
         locked: App.safe_zone.locked,
@@ -309,14 +309,14 @@ module.exports = (io, App) => {
     if (ship.afk) {
       ship.come_back()
 
-      socket.emit(`update`, {
+      App.emit(socket, `update`, {
         type: `afk_off`,
       })
     }
     else {
       ship.go_afk()
 
-      socket.emit(`update`, {
+      App.emit(socket, `update`, {
         type: `afk_on`,
       })
     }

@@ -172,7 +172,7 @@ App.check_img_command = (msg) => {
 
 App.img_search = (q) => {
   let [x, y] = App.get_ship_coords()
-  App.socket.emit(`image_search`, {query: q, x, y})
+  App.emit(socket, `image_search`, {query: q, x, y})
   App.searching()
 }
 

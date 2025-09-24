@@ -22,6 +22,7 @@ module.exports = (io, App) => {
       this.max_health = WARP_HEALTH
       this.active = true
       this.destroyer = null
+      this.destroyer_username = null
       this.deadly = false
       this.destroyed = 0
       this.warps = 0
@@ -47,20 +48,6 @@ module.exports = (io, App) => {
       return new Proxy(this, handler)
     }
 
-    to_obj() {
-      let exclude = [`destroyer`]
-      let obj = {}
-
-      for (let key in this) {
-        if (Object.prototype.hasOwnProperty.call(this, key) &&
-        (typeof this[key] !== `function`) && !exclude.includes(key)) {
-          obj[key] = this[key]
-        }
-      }
-
-      return obj
-    }
-
     coords() {
       let [rx, ry] = App.get_far_coords(this, 500, 500)
       this.rx = rx
@@ -74,6 +61,7 @@ module.exports = (io, App) => {
       this.health = WARP_HEALTH
       this.active = true
       this.destroyer = null
+      this.destroyer_username = null
       this.deadly = false
       this.coords()
     }
@@ -83,23 +71,16 @@ module.exports = (io, App) => {
       this.active = false
       this.destroyed += 1
       this.destroyer = ship
+      this.destroyer_username = ship.username
       this.deadly = [`confusion`].includes(ship.laser_type)
 
-      if (App.is_client) {
-        App.on_warp_destroyed({
-          type: `warp_destroyed`,
-          ship: ship.to_obj(),
-          warp: this.to_obj(),
-        })
-      }
-
       if (App.warps.every(w => w.health === 0) && App.warps.every(w => w.destroyer === ship)) {
-        if (App.is_client) {
-          App.all_warps_destroyed({
-            type: `all_warps_destroyed`,
-            ship: ship.to_obj(),
-          })
-        }
+        App.emit_all(`update`, {
+          type: `warp_destroyed`,
+          ship: laser.ship.to_obj(),
+          warps: App.warp_objs(),
+          warp,
+        })
       }
 
       let n = App.random_int(1, 100)
@@ -156,7 +137,7 @@ module.exports = (io, App) => {
       }
 
       // Standard AABB overlap check
-      let collision = 
+      let collision =
         (thing.box.x1 < warp_box.x2) &&
         (thing.box.x2 > warp_box.x1) &&
         (thing.box.y1 < warp_box.y2) &&
@@ -185,7 +166,7 @@ module.exports = (io, App) => {
       let socket = App.get_socket_by_username(ship.username)
 
       if (socket) {
-        socket.emit(`update`, {
+        App.emit(socket, `update`, {
           type: `warp`,
           x: ship.x,
           y: ship.y,
@@ -204,15 +185,16 @@ module.exports = (io, App) => {
 
     warp.health -= laser.get_dmg()
 
-    if (warp.health <= 0) {
-      warp.on_destroy(laser.ship)
-    }
-    else if (App.is_client) {
-      App.on_warp_hit_client({
+    if (warp.health > 0) {
+      App.emit_all(`update`, {
+        type: `warp_hit`,
         ship: laser.ship.to_obj(),
         warps: App.warp_objs(),
         warp,
       })
+    }
+    else {
+      warp.on_destroy()
     }
   }
 

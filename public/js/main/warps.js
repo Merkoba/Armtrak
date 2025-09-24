@@ -36,7 +36,12 @@ App.refresh_warps = (data) => {
   for (let warp of data.warps) {
     for (let w of App.warps) {
       if (warp.number === w.number) {
+        let was_active = w.active
         App.copy_obj(warp, w)
+
+        if (!w.active && was_active) {
+          App.on_warp_destroyed(warp)
+        }
       }
     }
   }
@@ -68,6 +73,8 @@ App.update_warps = () => {
     else {
       color = border_color_inactive
     }
+
+    console.log(color)
 
     graphics.beginFill(`#c76060`)
     graphics.beginStroke(color).setStrokeStyle(border_width)

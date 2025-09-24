@@ -17,7 +17,7 @@ module.exports = (io, App) => {
 
       App.remove_ship(ship.username)
 
-      io.sockets.emit(`update`, {
+      App.emit_all(`update`, {
         type: `disconnection`,
         username: ship.username,
       })
@@ -74,7 +74,7 @@ module.exports = (io, App) => {
 
     socket.on(`get_images`, (data) => {
       if (socket.ak_ship) {
-        socket.emit(`update`, {type: `images`, images: App.images})
+        App.emit(socket, `update`, {type: `images`, images: App.images})
       }
     })
 
@@ -104,7 +104,7 @@ module.exports = (io, App) => {
 
     socket.on(`get_instance`, (data) => {
       let v = App.image_instance || `Empty`
-      socket.emit(`update`, {type: `success`, message: `Instance: ${v}`})
+      App.emit(socket, `update`, {type: `success`, message: `Instance: ${v}`})
     })
 
     socket.on(`change_scraper`, (data) => {
@@ -115,7 +115,7 @@ module.exports = (io, App) => {
 
     socket.on(`get_scraper`, (data) => {
       let v = App.image_scraper || `Empty`
-      socket.emit(`update`, {type: `success`, message: `Scraper: ${v}`})
+      App.emit(socket, `update`, {type: `success`, message: `Scraper: ${v}`})
     })
 
     socket.on(`change_name`, (data) => {

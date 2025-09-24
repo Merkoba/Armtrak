@@ -302,7 +302,7 @@ module.exports = (io, App) => {
 
         ship.on_hit(this)
 
-        io.sockets.emit(`update`, {
+        App.emit_all(`update`, {
           type: `laser_hit`,
           ship_hit: ship.to_obj(),
           laser: this.to_obj(),
@@ -328,7 +328,7 @@ module.exports = (io, App) => {
       }
 
       if (!ships.length) {
-        io.sockets.emit(`update`, {
+        App.emit_all(`update`, {
           type: `explosion`,
           laser: this.to_obj(),
         })
