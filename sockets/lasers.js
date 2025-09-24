@@ -1136,75 +1136,63 @@ module.exports = (io, App) => {
     }
     else if (laser_type === `blade`) {
       let d_rad = App.to_radians(ship.rotation)
-      let f_x = Math.cos(d_rad)
-      let f_y = Math.sin(d_rad)
-      let s_x = -Math.sin(d_rad)
-      let s_y = Math.cos(d_rad)
 
+      // --- ADJUSTABLE OFFSET ---
+      // We're shifting the center point backwards along the ship's axis to compensate
+      // for the ship's origin being at its nose instead of its center.
+      // Tweak this scale value until the blades look perfectly centered.
+      let visual_center_offset_scale = 0.5 // Try values like 0.4, 0.6, etc.
+      let offset_distance = ship.width * visual_center_offset_scale
+
+      // This is the new, visually-correct center we'll use for calculations
+      let visual_center_x = ship.x - offset_distance * Math.cos(d_rad)
+      let visual_center_y = ship.y - offset_distance * Math.sin(d_rad)
+
+      // --- Calculations are now relative to the new visual center ---
       let side = ship.width * BLADE_SIDE_SCALE
       let height = side * Math.sqrt(3) / 2
-      let top_dist = (2 / 3) * height
-      let base_dist = (1 / 3) * height
-      let half_base = side / 2
+      let dist_to_vertex = (2 / 3) * height
 
-      let x_top = ship.x + f_x * top_dist
-      let y_top = ship.y + f_y * top_dist
-      let x_base = ship.x - f_x * base_dist
-      let y_base = ship.y - f_y * base_dist
-      let x_bl = x_base + s_x * half_base
-      let y_bl = y_base + s_y * half_base
-      let x_br = x_base - s_x * half_base
-      let y_br = y_base - s_y * half_base
+      let vertices = []
+
+      for (let i = 0; i < 3; i++) {
+        let angle = d_rad + (i * 2 * Math.PI / 3)
+        vertices.push({
+          x: visual_center_x + dist_to_vertex * Math.cos(angle),
+          y: visual_center_y + dist_to_vertex * Math.sin(angle),
+        })
+      }
+
+      let [v1, v2, v3] = vertices
 
       let edge_rotation = (dx, dy) => {
         return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
       }
 
-      let e1_mx = (x_top + x_bl) / 2
-      let e1_my = (y_top + y_bl) / 2
-      let e1_rot = edge_rotation(x_bl - x_top, y_bl - y_top)
+      // --- Blade 1 (between v1 and v2) ---
+      let e1_mx = (v1.x + v2.x) / 2
+      let e1_my = (v1.y + v2.y) / 2
+      let e1_rot = edge_rotation(v2.x - v1.x, v2.y - v1.y)
 
-      let e2_mx = (x_bl + x_br) / 2
-      let e2_my = (y_bl + y_br) / 2
-      let e2_rot = edge_rotation(x_br - x_bl, y_br - y_bl)
-
-      let e3_mx = (x_br + x_top) / 2
-      let e3_my = (y_br + y_top) / 2
-      let e3_rot = edge_rotation(x_top - x_br, y_top - y_br)
-
-      let l1 = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        e1_rot,
-        e1_mx,
-        e1_my,
-      )
-
+      let l1 = App.Laser.build(laser_type, source, ship, e1_rot, e1_mx, e1_my)
       l1.blade_index = 1
       lasers.push(l1)
 
-      let l2 = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        e2_rot,
-        e2_mx,
-        e2_my,
-      )
+      // --- Blade 2 (between v2 and v3) ---
+      let e2_mx = (v2.x + v3.x) / 2
+      let e2_my = (v2.y + v3.y) / 2
+      let e2_rot = edge_rotation(v3.x - v2.x, v3.y - v2.y)
 
+      let l2 = App.Laser.build(laser_type, source, ship, e2_rot, e2_mx, e2_my)
       l2.blade_index = 2
       lasers.push(l2)
 
-      let l3 = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        e3_rot,
-        e3_mx,
-        e3_my,
-      )
+      // --- Blade 3 (between v3 and v1) ---
+      let e3_mx = (v3.x + v1.x) / 2
+      let e3_my = (v3.y + v1.y) / 2
+      let e3_rot = edge_rotation(v1.x - v3.x, v1.y - v3.y)
 
+      let l3 = App.Laser.build(laser_type, source, ship, e3_rot, e3_mx, e3_my)
       l3.blade_index = 3
       lasers.push(l3)
     }
