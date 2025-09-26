@@ -25,7 +25,7 @@ const MINE_DELAY = 2 * 1000
 const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
-const BOUNCE_LOCK = 500
+const BOUNCE_LOCK = 200
 
 module.exports = (io, App) => {
   App.Ship = class extends App.Thing {
@@ -165,10 +165,6 @@ module.exports = (io, App) => {
 
       if (thing === App.safe_zone) {
         App.safe_zone_bounce(this)
-        // It's good practice to ensure speed is positive after any bounce
-        if (this.speed < 0) {
-          this.speed = Math.abs(this.speed)
-        }
       }
       else {
         // Determine the actual direction of movement, not just the orientation
@@ -213,7 +209,7 @@ module.exports = (io, App) => {
         this.speed = Math.max(this.speed, App.vars.min_max_speed / 2)
 
         this.calc_velocities()
-        this.movetimes(12)
+        this.movetimes(8)
         this.check_safe_zone()
       }
 

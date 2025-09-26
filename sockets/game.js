@@ -172,6 +172,7 @@ module.exports = (io, App) => {
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
+    App.safe_zone.bounce_date = 0
   }
 
   App.get_random_model = (model) => {
@@ -267,10 +268,7 @@ module.exports = (io, App) => {
     // Normalize the angle to be between 0 and 360
     thing.rotation = (new_rotation + 360) % 360
 
-    // Push thing outside the circle to prevent it from getting stuck
-    let vx = normal_x * App.vars.bounce_push
-    let vy = normal_y * App.vars.bounce_push
-    thing.move([vx, vy])
+    thing.movetimes(8)
     thing.check_safe_zone()
   }
 
