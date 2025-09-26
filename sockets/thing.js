@@ -12,6 +12,10 @@ else {
 
 function thing_funcs(App, io) {
   App.Thing = class {
+    constructor() {
+      this.bounce_time = 0
+    }
+
     to_obj() {
       let exclude = [`box`, `last_change`, `ship`, `burner`, `destroyer`]
       let obj = {}
@@ -126,6 +130,8 @@ function thing_funcs(App, io) {
         this.x += this.vx
         this.y += this.vy
       }
+
+      this.update_box()
     }
 
     movetimes(num, vels) {

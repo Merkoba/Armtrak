@@ -25,6 +25,7 @@ const MINE_DELAY = 2 * 1000
 const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
+const BOUNCE_LOCK = 500
 
 module.exports = (io, App) => {
   App.Ship = class extends App.Thing {
@@ -98,7 +99,6 @@ module.exports = (io, App) => {
 
       this.coords(coords)
       this.calc_velocities()
-      this.update_box()
       this.get_speed_level()
       this.set_model_mode(model_mode)
       this.update_model()
@@ -155,6 +155,14 @@ module.exports = (io, App) => {
     }
 
     bounce(thing) {
+      let now = Date.now()
+
+      if ((now - thing.bounce_date) <= BOUNCE_LOCK) {
+        return
+      }
+
+      thing.bounce_date = now
+
       if (thing === App.safe_zone) {
         App.safe_zone_bounce(this)
         // It's good practice to ensure speed is positive after any bounce
@@ -205,9 +213,7 @@ module.exports = (io, App) => {
         this.speed = Math.max(this.speed, App.vars.min_max_speed / 2)
 
         this.calc_velocities()
-        let vx = this.vx * App.vars.bounce_push
-        let vy = this.vy * App.vars.bounce_push
-        this.move([vx, vy])
+        this.movetimes(12)
         this.check_safe_zone()
       }
 
@@ -711,7 +717,6 @@ module.exports = (io, App) => {
 
       this.vx = vx
       this.vy = vy
-      this.update_box()
       this.check_safe_zone()
 
       if (this.in_safe_zone && outside) {
@@ -761,7 +766,6 @@ module.exports = (io, App) => {
       this.stop_big()
       this.reset_arrows(true)
       this.get_speed_level()
-      this.update_box()
       this.change_laser_type(false, `single`)
     }
 
@@ -784,7 +788,6 @@ module.exports = (io, App) => {
           }
         }
 
-        this.update_box()
         this.update_model()
         this.visible = true
         this.spawn_time = Date.now()
