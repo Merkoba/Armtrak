@@ -201,12 +201,6 @@ App.update_lasers = (data) => {
       fired_charge = App.my_thing(laser)
     }
 
-    if (!laser.updated) {
-      laser.image.x = laser.x
-      laser.image.y = laser.y
-      laser.image.rotation = laser.rotation
-    }
-
     laser_ids.push(laser.id)
     laser.updated = true
   }

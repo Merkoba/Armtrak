@@ -1087,6 +1087,7 @@ module.exports = (io, App) => {
         y_1,
       )
 
+      laser.reposition_flame()
       lasers.push(laser)
     }
     else if (laser_type === `mines`) {
