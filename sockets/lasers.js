@@ -147,7 +147,7 @@ module.exports = (io, App) => {
     }
 
     static num_types() {
-      Object.keys(App.Laser.types).length
+      return Object.keys(App.Laser.types).length
     }
 
     constructor() {
