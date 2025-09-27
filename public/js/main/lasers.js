@@ -281,7 +281,13 @@ App.move_lasers = (delta) => {
         rot_diff += 360
       }
 
-      laser.image.rotation += rot_diff * INTERPOLATION_FACTOR_LASER
+      if (Math.abs(rot_diff) > 10) {
+        laser.image.rotation = laser.rotation
+      }
+      else {
+        laser.image.rotation += rot_diff * INTERPOLATION_FACTOR_LASER
+      }
+
       laser.distance += 1
     }
   }
