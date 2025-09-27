@@ -288,14 +288,14 @@ App.move_lasers = (delta) => {
       // Interpolate rotation
       let rot_diff = laser.rotation - laser.image.rotation
 
-      if ((rot_diff > 180)) {
+      if (rot_diff > 180) {
         rot_diff -= 360
       }
-      else if ((rot_diff < -180)) {
+      else if (rot_diff < -180) {
         rot_diff += 360
       }
 
-      if ((Math.abs(rot_diff) > 10)) {
+      if (Math.abs(rot_diff) > 10) {
         laser.image.rotation = laser.rotation
       }
       else {
