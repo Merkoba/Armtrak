@@ -856,7 +856,7 @@ module.exports = (io, App) => {
         laser.rotation = App.random_int(0, 90)
       }
 
-      let velocities = App.get_vector_velocities(laser)
+      let velocities = laser.get_vector_velocities()
       laser.vx = velocities[0]
       laser.vy = velocities[1]
 
