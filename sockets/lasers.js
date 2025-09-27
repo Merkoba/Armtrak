@@ -200,9 +200,6 @@ module.exports = (io, App) => {
       laser.drift_vx = 0
       laser.drift_vy = 0
       laser.last_tick = laser.date
-      laser.color_change = 0
-      laser.color_timeout = null
-      laser.color = ``
 
       laser.prepare()
       App.Laser.id += 1

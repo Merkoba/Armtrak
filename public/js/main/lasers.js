@@ -21,6 +21,7 @@ class Laser {
     this.color_timeout = null
     this.color = ``
     this.distance = 0
+    this.active = true
 
     let width = this.width
     let height = this.height
@@ -134,6 +135,10 @@ class Laser {
   }
 
   cycle_color() {
+    if (!this.active) {
+      return
+    }
+
     if (this.color === `red`) {
       App.colorize(this, App.colors.green)
       this.color = `green`
@@ -151,10 +156,9 @@ class Laser {
   }
 
   cleanup() {
-    if (this.color_timeout) {
-      clearTimeout(this.color_timeout)
-      this.color_timeout = null
-    }
+    this.active = false
+    clearTimeout(this.color_timeout)
+    this.color_timeout = null
   }
 }
 
