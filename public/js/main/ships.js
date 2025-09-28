@@ -302,7 +302,9 @@ App.move_ships = (delta) => {
     }
 
     if (App.my_thing(ship)) {
-      App.update_camera()
+      if (ship.vx || ship.vy) {
+        App.update_camera()
+      }
     }
   }
 }
