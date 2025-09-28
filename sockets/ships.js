@@ -209,7 +209,7 @@ module.exports = (io, App) => {
         this.speed = Math.max(this.speed, App.vars.min_max_speed / 2)
 
         this.calc_velocities()
-        this.movetimes(8)
+        this.movetimes(App.vars.bounce_times)
         this.check_safe_zone()
       }
 

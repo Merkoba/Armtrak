@@ -268,7 +268,7 @@ module.exports = (io, App) => {
     // Normalize the angle to be between 0 and 360
     thing.rotation = (new_rotation + 360) % 360
 
-    thing.movetimes(8)
+    thing.movetimes(App.vars.bounce_times)
     thing.check_safe_zone()
   }
 

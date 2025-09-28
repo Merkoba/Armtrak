@@ -47,5 +47,6 @@
     "mine_width": 24,
     "mine_height": 24,
     "rotation_step_moving": 3.3,
-    "rotation_step": 2.8
+    "rotation_step": 2.8,
+    "bounce_times": 8
 }

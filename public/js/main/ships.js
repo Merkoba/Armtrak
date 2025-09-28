@@ -183,6 +183,7 @@ App.copy_ship = (src, ship = App.ship) => {
     if (presence) {
       App.activity = false
       App.stopper()
+      App.update_camera()
     }
 
     if (uname) {
