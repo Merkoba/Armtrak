@@ -15,6 +15,9 @@ App.start_socket = () => {
     if (data.type === `chat_msg`) {
       App.chat_msg({msg: data.msg, uname: data.username})
     }
+    else if (data.type === `local_chat_msg`) {
+      App.local_chat_msg({msg: data.msg, uname: data.username})
+    }
     else if (data.type === `joined`) {
       App.on_player_join(data.username)
     }

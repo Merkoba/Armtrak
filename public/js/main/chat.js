@@ -52,6 +52,35 @@ App.chat_urlize = (msg) => {
   return msg.replace(/\S+\.\w{2,}\S*/g, `<a class="chat" target="_blank" href="$&">$&</a>`)
 }
 
+App.local_chat_msg = (args = {}) => {
+  let def_args = {
+    uname: ``,
+  }
+
+  App.def_args(def_args, args)
+  let id_msg = `${args.msg} - ${args.uname}`
+
+  if (App.last_local_msg === id_msg) {
+    App.msg_counter += 1
+    App.last_counter.textContent = ` (${App.msg_counter})`
+    return
+  }
+
+  let fmt = App.format_msg(args)
+  fmt.title = App.get_time()
+
+  if (args.onclick) {
+    let msg_el = DOM.el(`.chat_message`, fmt)
+    DOM.ev(msg_el, `click`, args.onclick)
+    msg_el.classList.add(`clickable`)
+  }
+
+  DOM.el(`#local_chat_area`).append(fmt)
+  App.last_local_msg = id_msg
+  App.msg_counter = 1
+  App.goto_bottom()
+}
+
 App.chat_msg = (args = {}) => {
   let def_args = {
     uname: ``,
@@ -197,6 +226,14 @@ App.setup_chat = () => {
     App.reset_arrows()
   })
 
+  DOM.ev(`#chat_picker_global`, `click`, () => {
+    App.show_global_chat()
+  })
+
+  DOM.ev(`#chat_picker_local`, `click`, () => {
+    App.show_local_chat()
+  })
+
   App.default_placeholder()
 }
 
@@ -206,4 +243,14 @@ App.set_placeholder = (text) => {
 
 App.default_placeholder = () => {
   DOM.el(`#chat_input`).placeholder = `Message or command`
+}
+
+App.show_global_chat = () => {
+  DOM.show(`#chat_area_parent`)
+  DOM.hide(`#local_chat_area_parent`)
+}
+
+App.show_local_chat = () => {
+  DOM.hide(`#chat_area_parent`)
+  DOM.show(`#local_chat_area_parent`)
 }
