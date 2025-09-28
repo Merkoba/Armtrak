@@ -47,13 +47,6 @@ App.update_ships = (data) => {
       ship.updated = true
       some_changed = true
 
-      if (App.my_thing(ship)) {
-        if ([`x`, `y`].some(k => changed.includes(k))) {
-          App.update_camera()
-          App.cull_images()
-        }
-      }
-
       if (changed.includes(`model`)) {
         App.update_model(ship)
       }
@@ -183,7 +176,6 @@ App.copy_ship = (src, ship = App.ship) => {
     if (presence) {
       App.activity = false
       App.stopper()
-      App.update_camera()
     }
 
     if (uname) {
@@ -304,7 +296,7 @@ App.move_ships = (delta) => {
 
     if (App.my_thing(ship)) {
       if (ship.vx || ship.vy) {
-        App.update_camera()
+        App.refresh_camera()
       }
     }
   }
@@ -349,4 +341,14 @@ App.ship_burning = (data) => {
   App.nearby_sound(x, y, () => {
     App.play_audio(`burning`)
   })
+}
+
+App.on_respawn = (data) => {
+  let ship = App.get_ship_by_id(data.ship.id)
+
+  if (App.my_thing(ship)) {
+    ship.container.x = data.ship.x
+    ship.container.y = data.ship.y
+    App.refresh_camera()
+  }
 }

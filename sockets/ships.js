@@ -787,6 +787,12 @@ module.exports = (io, App) => {
         this.update_model()
         this.visible = true
         this.spawn_time = Date.now()
+
+        App.emit_all(`update`, {
+          type: `respawn`,
+          date: Date.now(),
+          ship: this.to_obj(),
+        })
       }, RESPAWN_TIME)
     }
 

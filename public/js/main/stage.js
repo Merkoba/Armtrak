@@ -205,6 +205,11 @@ App.remove_from_stage = (what, layer = ``) => {
   }
 }
 
+App.refresh_camera = () => {
+  App.update_camera()
+  App.cull_images()
+}
+
 App.update_camera = () => {
   if (!App.ship) {
     return
