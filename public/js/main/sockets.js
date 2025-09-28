@@ -118,9 +118,6 @@ App.start_socket = () => {
     else if (data.type === `burning`) {
       App.ship_burning(data)
     }
-    else if (data.type === `respawn`) {
-      App.on_respawn(data)
-    }
   })
 
   App.socket.on(`disconnect`, () => {
