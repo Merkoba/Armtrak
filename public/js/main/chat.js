@@ -37,6 +37,7 @@ App.check_chat = (msg) => {
 
 App.goto_bottom = () => {
   DOM.el(`#chat_area`).scrollTop = DOM.el(`#chat_area`).scrollHeight
+  DOM.el(`#local_chat_area`).scrollTop = DOM.el(`#local_chat_area`).scrollHeight
 }
 
 App.focus_chat = () => {
@@ -248,9 +249,11 @@ App.default_placeholder = () => {
 App.show_global_chat = () => {
   DOM.show(`#chat_area_parent`)
   DOM.hide(`#local_chat_area_parent`)
+  App.goto_bottom()
 }
 
 App.show_local_chat = () => {
   DOM.hide(`#chat_area_parent`)
   DOM.show(`#local_chat_area_parent`)
+  App.goto_bottom()
 }
