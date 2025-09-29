@@ -39,7 +39,8 @@ App.on_join = (data) => {
   setTimeout(() => {
     App.refresh_stage()
     App.focus_canvas()
-  }, 800)
+    App.refresh_camera()
+  }, 250)
 }
 
 App.handle_tick = (e) => {
