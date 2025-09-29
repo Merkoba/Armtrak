@@ -245,6 +245,9 @@ App.move_ships = (delta) => {
       continue
     }
 
+    let ox = ship.container.x
+    let oy = ship.container.y
+
     // 1. Prediction: Move the container based on velocity AND delta time
     // This ensures movement is smooth and framerate independent.
     ship.container.x += ship.vx * delta
@@ -294,8 +297,11 @@ App.move_ships = (delta) => {
       ship.container.y = mh
     }
 
+    let nx = ship.container.x
+    let ny = ship.container.y
+
     if (App.my_thing(ship)) {
-      if (ship.vx || ship.vy) {
+      if ((ox !== nx) || oy !== ny) {
         App.refresh_camera()
       }
     }
