@@ -301,7 +301,7 @@ App.move_ships = (delta) => {
     let ny = ship.container.y
 
     if (App.my_thing(ship)) {
-      if ((ox !== nx) || oy !== ny) {
+      if ((ox !== nx) || (oy !== ny)) {
         App.refresh_camera()
       }
     }
