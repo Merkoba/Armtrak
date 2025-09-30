@@ -285,9 +285,26 @@ App.load_image_viewer = (image) => {
   let url = image.url
   let len = images.length
   let el = DOM.el(`#image_viewer_image`)
+  let text_el = DOM.el(`#image_viewer_text`)
+  text_el.textContent = `Loading...`
+
+  let on_loaded = () => {
+    el.removeEventListener(`load`, on_loaded)
+    el.removeEventListener(`error`, on_error)
+    el.title = `${image.title} - ${image.username}`
+    text_el.textContent = `Images (${i + 1}/${len})`
+  }
+
+  let on_error = () => {
+    el.removeEventListener(`load`, on_loaded)
+    el.removeEventListener(`error`, on_error)
+    text_el.textContent = `Failed to load`
+  }
+
+  DOM.ev(el, `load`, on_loaded)
+  DOM.ev(el, `error`, on_error)
+
   el.src = url
-  el.title = `${image.title} - ${image.username}`
-  DOM.el(`#image_viewer_text`).textContent = `Images (${i + 1}/${len})`
 }
 
 App.image_viewer_prev = () => {
