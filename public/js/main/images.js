@@ -81,6 +81,10 @@ App.setup_images = () => {
     }
   })
 
+  App.image_loader = App.create_debouncer(() => {
+    DOM.el(`#image_viewer_text`).textContent = `Loading...`
+  }, App.SECOND)
+
   App.change_images_opacity(App.config.opacity)
 }
 
@@ -286,21 +290,24 @@ App.load_image_viewer = (image) => {
   let len = images.length
   let el = DOM.el(`#image_viewer_image`)
   let text_el = DOM.el(`#image_viewer_text`)
-  text_el.textContent = `Loading...`
+  text_el.textContent = `Images (${i + 1}/${len})`
 
   let on_loaded = () => {
     el.removeEventListener(`load`, on_loaded)
     el.removeEventListener(`error`, on_error)
     el.title = `${image.title} - ${image.username}`
     text_el.textContent = `Images (${i + 1}/${len})`
+    App.image_loader.cancel()
   }
 
   let on_error = () => {
     el.removeEventListener(`load`, on_loaded)
     el.removeEventListener(`error`, on_error)
-    text_el.textContent = `Failed to load`
+    text_el.textContent = `Error`
+    App.image_loader.cancel()
   }
 
+  App.image_loader.call()
   DOM.ev(el, `load`, on_loaded)
   DOM.ev(el, `error`, on_error)
 
@@ -331,6 +338,7 @@ App.image_viewer_next = () => {
 
 App.hide_image_viewer = () => {
   App.msg_image_viewer.close()
+  App.image_loader.cancel()
 }
 
 App.change_images_opacity = (opacity) => {

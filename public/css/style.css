@@ -436,14 +436,13 @@ iframe {
 }
 
 .image_viewer_button {
-	flex-grow: 1;
-	flex-shrink: 0;
 	cursor: pointer;
 	font-weight: bold;
 	background-color: rgb(100, 122, 142);
 	color: white;
 	padding: 0.25rem;
 	user-select: none;
+	width: 8rem;
 }
 
 .image_viewer_button:hover {
