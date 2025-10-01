@@ -231,45 +231,62 @@ module.exports = (io, App) => {
   }
 
   App.safe_zone_bounce = (thing) => {
-    // Get the collision point and circle center
-    let collision_point = {x: thing.x, y: thing.y}
     let center = {x: App.safe_zone.centerX, y: App.safe_zone.centerY}
+    let radius = App.safe_zone.radius // Assumes the safe zone has a radius property
 
-    // Calculate the normal vector at the collision point
-    let normal_x = collision_point.x - center.x
-    let normal_y = collision_point.y - center.y
+    // Vector from the circle's center to the ship
+    let normal_x = thing.x - center.x
+    let normal_y = thing.y - center.y
+    let dist_from_center = Math.sqrt((normal_x * normal_x) + (normal_y * normal_y))
 
-    // Normalize the normal vector
-    let normal_length = Math.sqrt((normal_x * normal_x) + (normal_y * normal_y))
-    normal_x /= normal_length
-    normal_y /= normal_length
+    // Prevent division by zero if the ship is at the exact center
+    if ((dist_from_center === 0)) {
+      return
+    }
 
-    // Get current velocity components
+    // Get the direction from the center to the ship (the surface normal)
+    let unit_normal_x = normal_x / dist_from_center
+    let unit_normal_y = normal_y / dist_from_center
+
+    // --- 1. Reposition the ship to the boundary ---
+    // This is a critical step to prevent the ship from tunneling through.
+    thing.x = center.x + (radius * unit_normal_x)
+    thing.y = center.y + (radius * unit_normal_y)
+
     let vel_x = thing.vx
     let vel_y = thing.vy
 
-    // Reflect velocity: v' = v - 2(v·n)n
-    let dot_product = (vel_x * normal_x) + (vel_y * normal_y)
-    let reflected_vx = vel_x - (2 * dot_product * normal_x)
-    let reflected_vy = vel_y - (2 * dot_product * normal_y)
+    // Calculate the dot product to see if the ship is moving towards the wall
+    let dot_product = (vel_x * unit_normal_x) + (vel_y * unit_normal_y)
 
-    // The reflection formula preserves speed, so re-normalization isn't strictly
-    // necessary, but it can correct for floating-point inaccuracies.
-    let speed = Math.sqrt((thing.vx * thing.vx) + (thing.vy * thing.vy))
-    let reflected_length = Math.sqrt((reflected_vx * reflected_vx) + (reflected_vy * reflected_vy))
+    // Only perform the bounce if the ship is heading into the boundary
+    if ((dot_product < 0)) {
+      // --- 2. Reflect the velocity vector ---
+      let reflected_vx = vel_x - (2 * dot_product * unit_normal_x)
+      let reflected_vy = vel_y - (2 * dot_product * unit_normal_y)
 
-    // Directly assign the new velocities
-    thing.vx = (reflected_vx / reflected_length) * speed
-    thing.vy = (reflected_vy / reflected_length) * speed
+      // --- 3. Correct the ship's state ---
+      // If your ship uses a 'speed' property, a bounce should make it positive.
+      if (thing.speed !== undefined && (thing.speed < 0)) {
+        thing.speed = -thing.speed
+      }
 
-    // Convert velocity vector to a rotation in degrees
-    let new_rotation = (Math.atan2(thing.vy, thing.vx) * (180 / Math.PI)) + 90
+      // Preserve the ship's speed from before the collision
+      let speed = Math.sqrt((vel_x * vel_x) + (vel_y * vel_y))
+      let reflected_length = Math.sqrt((reflected_vx * reflected_vx) + (reflected_vy * reflected_vy))
 
-    // Normalize the angle to be between 0 and 360
-    thing.rotation = (new_rotation + 360) % 360
+      if ((reflected_length > 0)) {
+        thing.vx = (reflected_vx / reflected_length) * speed
+        thing.vy = (reflected_vy / reflected_length) * speed
+      }
 
-    thing.movetimes(App.vars.bounce_times)
-    thing.check_safe_zone()
+      // Update rotation to match the new direction
+      let new_rotation = (Math.atan2(thing.vy, thing.vx) * (180 / Math.PI)) + 90
+      thing.rotation = (new_rotation + 360) % 360
+
+      // Apply a small push to ensure it clears the boundary
+      thing.movetimes(App.vars.bounce_times)
+    }
   }
 
   App.calc_edge_distance = (obj1, obj2) => {

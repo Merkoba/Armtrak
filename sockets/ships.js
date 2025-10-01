@@ -213,6 +213,11 @@ module.exports = (io, App) => {
         this.check_safe_zone()
       }
 
+      if (this.speed < 0) {
+        this.up_arrow = false
+        this.down_arrow = false
+      }
+
       let socket = this.get_socket()
 
       if (socket) {
