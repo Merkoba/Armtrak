@@ -3,6 +3,7 @@ const COLOR_DELAY = 200
 const LASER_THRESHOLD = 80
 const INTERPOLATION_FACTOR_LASER = 0.3
 const INTERPOLATION_FACTOR_POSITION = 0.3
+const LASER_DIFF = 20
 
 class Laser {
   constructor(data) {
@@ -262,22 +263,25 @@ App.move_lasers = (delta) => {
       continue
     }
 
-    if (laser.is_static()) {
+    let diff_x = laser.x - laser.image.x
+    let diff_y = laser.y - laser.image.y
+
+    if (laser.is_static() || [`spores`].includes(laser.type)) {
       laser.image.x = laser.x
       laser.image.y = laser.y
       laser.image.rotation = laser.rotation
     }
     else if ([`ripple`].includes(laser.type)) {
-      // --- INTERPOLATION for dynamic movement ---
-      // Calculate the difference between the current visual position and the target server position
-      let diff_x = laser.x - laser.image.x
-      let diff_y = laser.y - laser.image.y
-
       // Move the image a fraction of the way towards the target each frame
       laser.image.x += diff_x * INTERPOLATION_FACTOR_POSITION
       laser.image.y += diff_y * INTERPOLATION_FACTOR_POSITION
 
       // For ripple, rotation is usually fine to set directly as it's less jarring
+      laser.image.rotation = laser.rotation
+    }
+    else if (Math.abs(diff_x >= LASER_DIFF) || Math.abs(diff_y >= LASER_DIFF)) {
+      laser.image.x = laser.x
+      laser.image.y += laser.y
       laser.image.rotation = laser.rotation
     }
     else {

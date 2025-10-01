@@ -723,7 +723,7 @@ module.exports = (io, App) => {
           }
         }
         else if (laser.type === `spores`) {
-          App.warp(laser, warp, false)
+          App.warp_laser(laser, warp, false)
         }
         else {
           App.on_warp_hit(laser, warp)

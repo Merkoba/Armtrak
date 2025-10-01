@@ -183,6 +183,19 @@ module.exports = (io, App) => {
     return true
   }
 
+  App.warp_laser = (laser, warp) => {
+    if (!warp.active) {
+      return false
+    }
+
+    laser.x = warp.rx
+    laser.y = warp.ry
+    laser.calc_velocities()
+    laser.update_box()
+    warp.warps += 1
+    return true
+  }
+
   App.on_warp_hit = (laser, warp) => {
     if (!warp.active) {
       return
