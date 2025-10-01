@@ -62,12 +62,13 @@ App.local_chat_msg = (args = {}) => {
   let id_msg = `${args.msg} - ${args.uname}`
 
   if (App.last_local_msg === id_msg) {
-    App.msg_counter += 1
-    App.last_counter.textContent = ` (${App.msg_counter})`
+    App.local_msg_counter += 1
+    App.local_last_counter.textContent = ` (${App.local_msg_counter})`
     return
   }
 
   let fmt = App.format_msg(args)
+  App.local_last_counter = DOM.el(`.chat_counter`, fmt)
   fmt.title = App.get_time()
 
   if (args.onclick) {
@@ -78,7 +79,7 @@ App.local_chat_msg = (args = {}) => {
 
   DOM.el(`#local_chat_area`).append(fmt)
   App.last_local_msg = id_msg
-  App.msg_counter = 1
+  App.local_msg_counter = 1
   App.goto_bottom()
 }
 
@@ -97,6 +98,7 @@ App.chat_msg = (args = {}) => {
   }
 
   let fmt = App.format_msg(args)
+  App.last_counter = DOM.el(`.chat_counter`, fmt)
   fmt.title = App.get_time()
 
   if (args.onclick) {
@@ -165,7 +167,6 @@ App.format_msg = (args = {}) => {
 
   let counter = DOM.create(`div`, `chat_counter`)
   counter.textContent = ``
-  App.last_counter = counter
   el.append(counter)
 
   return el
@@ -249,11 +250,15 @@ App.default_placeholder = () => {
 App.show_global_chat = () => {
   DOM.show(`#chat_area_parent`)
   DOM.hide(`#local_chat_area_parent`)
+  DOM.el(`#chat_picker_global`).classList.add(`selected`)
+  DOM.el(`#chat_picker_local`).classList.remove(`selected`)
   App.goto_bottom()
 }
 
 App.show_local_chat = () => {
   DOM.hide(`#chat_area_parent`)
   DOM.show(`#local_chat_area_parent`)
+  DOM.el(`#chat_picker_global`).classList.remove(`selected`)
+  DOM.el(`#chat_picker_local`).classList.add(`selected`)
   App.goto_bottom()
 }

@@ -32,6 +32,7 @@ App.on_join = (data) => {
   App.show_intro()
   App.update_name()
   App.start_safe_zone_loop()
+  App.show_global_chat()
 
   createjs.Ticker.framerate = App.vars.game_fps
   createjs.Ticker.on(`tick`, App.handle_tick)
