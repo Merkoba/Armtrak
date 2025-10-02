@@ -96,6 +96,7 @@ module.exports = (io, App) => {
       this.burning_date = 0
       this.last_burn_date = 0
       this.about_to_explode = false
+      this.destroyed = false
 
       this.coords(coords)
       this.calc_velocities()
@@ -136,6 +137,13 @@ module.exports = (io, App) => {
       }
 
       this.model = model
+    }
+
+    on_destroyed() {
+      this.destroyed = true
+      this.visible = false
+      this.deaths += 1
+      this.health = 0
     }
 
     set_model_mode(model_mode) {
@@ -405,11 +413,19 @@ module.exports = (io, App) => {
     }
 
     go_afk() {
+      if (this.destroyed) {
+        return
+      }
+
       this.afk = true
       this.visible = false
     }
 
     come_back() {
+      if (this.destroyed) {
+        return
+      }
+
       this.afk = false
       this.visible = true
     }
@@ -791,6 +807,7 @@ module.exports = (io, App) => {
 
         this.update_model()
         this.visible = true
+        this.destroyed = false
         this.spawn_time = Date.now()
 
         App.emit_all(`update`, {
@@ -998,12 +1015,10 @@ module.exports = (io, App) => {
       return
     }
 
-    let sudoku = destroyer === destroyed_ship
-
-    destroyed_ship.visible = false
-    destroyed_ship.deaths += 1
-    destroyed_ship.health = 0
+    destroyed_ship.on_destroyed()
     destroyer.kills += 1
+
+    let sudoku = destroyer === destroyed_ship
 
     if (destroyer.kills >= App.vars.skull_kills) {
       destroyer.skull = true
