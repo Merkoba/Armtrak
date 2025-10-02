@@ -775,10 +775,11 @@ module.exports = (io, App) => {
       this.booster = App.vars.max_booster
       this.kills = 0
       this.killed_time = Date.now()
+      this.boom_charge = 0
       this.boom_charging = false
+      this.about_to_explode = false
       this.skull = false
       this.confused = false
-      this.about_to_explode = false
       this.stop_freeze()
       this.stop_big()
       this.reset_arrows(true)
