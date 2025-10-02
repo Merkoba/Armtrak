@@ -149,6 +149,7 @@ function thing_funcs(App, io) {
     coords(coords) {
       this.x = coords[0]
       this.y = coords[1]
+      this.update_box()
     }
 
     full_speed() {
