@@ -30,7 +30,6 @@ App.check_chat = (msg) => {
   }
   else if (App.msg_is_ok(msg)) {
     App.prev_cmd = msg
-    App.chat_msg({msg, uname: App.ship.username})
     App.emit(App.socket, `sendchat`, {msg, mode: App.chat_mode})
   }
 }
