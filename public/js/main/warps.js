@@ -15,7 +15,7 @@ App.on_warp_hit = (data) => {
 
 App.on_warp_destroyed = (data) => {
   App.warps = data.warps
-  App.chat_msg({icon: `📡`, msg: `${data.warp.name} was DESTROYED by ${data.destroyer_username}`})
+  App.chat_msg({icon: `📡`, msg: `${data.warp.name} was DESTROYED by ${data.ship.username}`})
   App.update_warps()
 
   App.nearby_sound(data.warp.x, data.warp.y, () => {

@@ -31,7 +31,7 @@ App.check_chat = (msg) => {
   else if (App.msg_is_ok(msg)) {
     App.prev_cmd = msg
     App.chat_msg({msg, uname: App.ship.username})
-    App.emit(App.socket, `sendchat`, {msg})
+    App.emit(App.socket, `sendchat`, {msg, mode: App.chat_mode})
   }
 }
 
@@ -237,6 +237,7 @@ App.setup_chat = () => {
   })
 
   App.default_placeholder()
+  App.show_global_chat()
 }
 
 App.set_placeholder = (text) => {
@@ -253,6 +254,7 @@ App.show_global_chat = () => {
   DOM.el(`#chat_picker_global`).classList.add(`selected`)
   DOM.el(`#chat_picker_local`).classList.remove(`selected`)
   App.goto_bottom()
+  App.chat_mode = `global`
 }
 
 App.show_local_chat = () => {
@@ -261,4 +263,5 @@ App.show_local_chat = () => {
   DOM.el(`#chat_picker_global`).classList.remove(`selected`)
   DOM.el(`#chat_picker_local`).classList.add(`selected`)
   App.goto_bottom()
+  App.chat_mode = `local`
 }

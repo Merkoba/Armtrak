@@ -14,28 +14,31 @@ module.exports = (io, App) => {
 
     let msg = App.clean_string(data.msg)
 
-    for (let socc of io.sockets.sockets.values()) {
-      let ship_2 = socc.ak_ship
+    if (data.mode === `local`) {
+      for (let socc of io.sockets.sockets.values()) {
+        let ship_2 = socc.ak_ship
 
-      if (!ship_2) {
-        continue
-      }
+        if (!ship_2) {
+          continue
+        }
 
-      if (Math.abs(ship.x - ship_2.x) <= LOCAL_AREA) {
-        if (Math.abs(ship.y - ship_2.y) <= LOCAL_AREA) {
-          App.emit(socc, `update`, {
-            type: `local_chat_msg`,
-            username: ship.username,
-            msg,
-          })
+        if (Math.abs(ship.x - ship_2.x) <= LOCAL_AREA) {
+          if (Math.abs(ship.y - ship_2.y) <= LOCAL_AREA) {
+            App.emit(socc, `update`, {
+              type: `local_chat_msg`,
+              username: ship.username,
+              msg,
+            })
+          }
         }
       }
     }
-
-    socket.broadcast.emit(`update`, {
-      type: `chat_msg`,
-      username: ship.username,
-      msg,
-    })
+    else if (data.mode === `global`) {
+      App.emit_all(`update`, {
+        type: `chat_msg`,
+        username: ship.username,
+        msg,
+      })
+    }
   }
 }

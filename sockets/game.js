@@ -240,7 +240,7 @@ module.exports = (io, App) => {
     let dist_from_center = Math.sqrt((normal_x * normal_x) + (normal_y * normal_y))
 
     // Prevent division by zero if the ship is at the exact center
-    if ((dist_from_center === 0)) {
+    if (dist_from_center === 0) {
       return
     }
 
@@ -260,14 +260,14 @@ module.exports = (io, App) => {
     let dot_product = (vel_x * unit_normal_x) + (vel_y * unit_normal_y)
 
     // Only perform the bounce if the ship is heading into the boundary
-    if ((dot_product < 0)) {
+    if (dot_product < 0) {
       // --- 2. Reflect the velocity vector ---
       let reflected_vx = vel_x - (2 * dot_product * unit_normal_x)
       let reflected_vy = vel_y - (2 * dot_product * unit_normal_y)
 
       // --- 3. Correct the ship's state ---
       // If your ship uses a 'speed' property, a bounce should make it positive.
-      if (thing.speed !== undefined && (thing.speed < 0)) {
+      if ((thing.speed !== undefined) && (thing.speed < 0)) {
         thing.speed = -thing.speed
       }
 
@@ -275,7 +275,7 @@ module.exports = (io, App) => {
       let speed = Math.sqrt((vel_x * vel_x) + (vel_y * vel_y))
       let reflected_length = Math.sqrt((reflected_vx * reflected_vx) + (reflected_vy * reflected_vy))
 
-      if ((reflected_length > 0)) {
+      if (reflected_length > 0) {
         thing.vx = (reflected_vx / reflected_length) * speed
         thing.vy = (reflected_vy / reflected_length) * speed
       }
