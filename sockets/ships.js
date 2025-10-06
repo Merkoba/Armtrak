@@ -800,14 +800,22 @@ module.exports = (io, App) => {
         this.reset_arrows(true)
         this.health = this.max_health
 
+        let spawn_location_found = false
+
         for (let n = 1; n <= 1000; n++) {
           this.coords(App.get_random_coords())
           this.check_safe_zone()
           let warp = App.at_warp(this)
 
           if (!this.in_safe_zone && !warp) {
+            spawn_location_found = true
             break
           }
+        }
+
+        // Fallback if no random spot was found
+        if (!spawn_location_found) {
+          this.coords({x: App.safe_zone.x, y: App.safe_zone.y})
         }
 
         this.update_model()
@@ -1016,7 +1024,7 @@ module.exports = (io, App) => {
   }
 
   App.destroyed = (destroyed_ship, destroyer, mode) => {
-    if (!destroyed_ship.visible) {
+    if (destroyed_ship.destroyed) {
       return
     }
 
