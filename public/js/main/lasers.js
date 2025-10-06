@@ -338,6 +338,8 @@ App.pick_laser = () => {
       [`spores`, `Spores`],
     ]
 
+    opts.sort((a, b) => a[1].localeCompare(b[1]))
+
     for (let o of opts) {
       let el = DOM.create(`div`)
       el.textContent = `👲🏻 Pick ${o[1]}`
