@@ -162,6 +162,11 @@ module.exports = (io, App) => {
       }
     }
 
+    register_hit() {
+      this.lasers_hit += 1
+      this.lasers_hit_total += 1
+    }
+
     bounce(thing) {
       let now = Date.now()
 
@@ -759,8 +764,7 @@ module.exports = (io, App) => {
           App.destroyed(this, laser.ship, `laser`)
         }
 
-        laser.ship.lasers_hit += 1
-        laser.ship.lasers_hit_total += 1
+        laser.ship.register_hit()
       }
     }
 

@@ -284,6 +284,7 @@ module.exports = (io, App) => {
           }
         }
 
+        ship.register_hit()
         this.explode()
       }
       else {
