@@ -2,6 +2,17 @@ const OVERLAP_DELAY = 500
 const OVERLAP_MIN = 0.15
 const CULL_BOX_MARGIN = 0.2
 
+// Image command configuration
+const IMAGE_CMD_BASES = [`img`, `image`, `i`]
+const IMAGE_CMD_PREFIXES = [``, `.`, `/`]
+const IMAGE_CMD_TOKENS = []
+
+for (let p of IMAGE_CMD_PREFIXES) {
+  for (let c of IMAGE_CMD_BASES) {
+    IMAGE_CMD_TOKENS.push(`${p}${c} `)
+  }
+}
+
 class PlacedImage {
   static id = 1
 
@@ -162,8 +173,10 @@ App.push_image = (image) => {
 }
 
 App.check_img_command = (msg) => {
-  if ([`img `, `.img `, `/img `].some(x => msg.startsWith(x))) {
-    let q = msg.split(/img |\.img |\/img /)[1].trim()
+  let token = IMAGE_CMD_TOKENS.find(t => msg.startsWith(t))
+
+  if (token) {
+    let q = msg.slice(token.length).trim()
 
     if (q !== ``) {
       App.img_search(q)

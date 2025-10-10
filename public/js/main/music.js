@@ -1,5 +1,16 @@
 App.volume_step = 5
 
+// YouTube command configuration
+const YT_CMD_BASES = [`yt`]
+const YT_CMD_PREFIXES = [``, `.`, `/`]
+const YT_CMD_TOKENS = []
+
+for (let p of YT_CMD_PREFIXES) {
+  for (let c of YT_CMD_BASES) {
+    YT_CMD_TOKENS.push(`${p}${c} `)
+  }
+}
+
 App.setup_music = () => {
   if (App.config.music === undefined) {
     App.config.music = true
@@ -188,8 +199,10 @@ App.stop_yt_player = () => {
 }
 
 App.check_yt_command = (msg) => {
-  if ([`yt `, `.yt `, `/yt `].some(x => msg.startsWith(x))) {
-    let q = msg.split(/yt |\.yt |\/yt /)[1].trim()
+  let token = YT_CMD_TOKENS.find(t => msg.startsWith(t))
+
+  if (token) {
+    let q = msg.slice(token.length).trim()
 
     if (q !== ``) {
       App.emit(App.socket, `youtube_search`, {query: q})
