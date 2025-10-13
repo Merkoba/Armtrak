@@ -279,9 +279,9 @@ App.move_lasers = (delta) => {
       // For ripple, rotation is usually fine to set directly as it's less jarring
       laser.image.rotation = laser.rotation
     }
-    else if (Math.abs(diff_x >= LASER_DIFF) || Math.abs(diff_y >= LASER_DIFF)) {
+    else if ((Math.abs(diff_x) >= LASER_DIFF) || (Math.abs(diff_y) >= LASER_DIFF)) {
       laser.image.x = laser.x
-      laser.image.y += laser.y
+      laser.image.y = laser.y
       laser.image.rotation = laser.rotation
     }
     else {
