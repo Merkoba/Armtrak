@@ -157,10 +157,9 @@ module.exports = (App) => {
       return res.status(429).json({error: `Media limit reached`})
     }
 
+    App.media_level += 1
     next()
   }, upload.single(`image`), async (req, res) => {
-    App.media_level += 1
-
     try {
       if (!req.file) {
         return res.status(400).send(`No file uploaded.`)

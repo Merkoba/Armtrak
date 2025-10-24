@@ -42,7 +42,6 @@ module.exports = (io, App) => {
   }, MEDIA_LEVEL_DELAY)
 
   App.on_image_processed = (data) => {
-    App.media_level += 1
     let url = `images/render/${data.name}`
 
     if (data.username !== undefined) {
