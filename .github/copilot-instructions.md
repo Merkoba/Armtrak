@@ -1,3 +1,5 @@
+These are the guidelines for javascript, ignore for other languages.
+
 When generating javascript code, use the following guidelines:
 
 All strings should use backticks ` if possible.
