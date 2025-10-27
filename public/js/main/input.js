@@ -57,26 +57,18 @@ App.activate_key_detection = () => {
 
     let focused = input === document.activeElement
     let enabled = !focused
-    App.unselect_text()
+
+    // Only unselect text if chat input is not focused
+    if (!focused) {
+      App.unselect_text()
+    }
 
     // Allow caret navigation inside chat input with arrow keys; do not forcibly blur.
 
-    // If chat not focused and this is a printable key (and not composing), focus and inject it manually.
+    // If chat not focused and this is a printable key (and not composing), focus it.
     if (!focused && !composing && App.is_typable_key(e)) {
       input.focus()
-
-      // Some browsers won't deliver the character that triggered focus; inject it.
-      input.value += e.key
-      // Move caret to end explicitly.
-      try {
-        input.selectionStart = input.selectionEnd = input.value.length
-      }
-      catch (err) {
-        // linter food
-      }
-
-      // Prevent game handling of this first key so it doesn't trigger actions.
-      e.preventDefault()
+      // Let the browser handle the key input naturally
       return
     }
 
@@ -101,9 +93,7 @@ App.activate_key_detection = () => {
       if (enabled) {
         App.up_arrow = true
       }
-      else {
-        App.focus_canvas()
-      }
+      // Allow normal caret navigation when input is focused
     }
     else if (e.key === `ArrowLeft`) {
       if (App.msg_image_viewer.is_open()) {
@@ -112,14 +102,13 @@ App.activate_key_detection = () => {
       else if (enabled) {
         App.left_arrow = true
       }
+      // Allow normal caret navigation when input is focused
     }
     else if (e.key === `ArrowDown`) {
       if (enabled) {
         App.down_arrow = true
       }
-      else {
-        App.focus_canvas()
-      }
+      // Allow normal caret navigation when input is focused
     }
     else if (e.key === `ArrowRight`) {
       if (App.msg_image_viewer.is_open()) {
@@ -128,6 +117,7 @@ App.activate_key_detection = () => {
       else if (enabled) {
         App.right_arrow = true
       }
+      // Allow normal caret navigation when input is focused
     }
     else if (e.key === `Escape`) {
       App.clear_chat_input()
