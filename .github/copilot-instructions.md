@@ -130,3 +130,5 @@ Don't add _ to the start of function names.
 Don't do def _some_func
 
 or self._some_func
+
+Don't do that to parameters as well.
