@@ -120,3 +120,13 @@ if (something) {
 ---
 
 If arrays are long enough, split them into linebreaks instead of a long line.
+
+---
+
+For python:
+
+Don't add _ to the start of function names.
+
+Don't do def _some_func
+
+or self._some_func
