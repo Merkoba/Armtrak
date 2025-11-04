@@ -317,7 +317,8 @@ module.exports = (io, App) => {
       return
     }
 
-    if (ship.health !== ship.max_health) {
+    // Only require full health when entering AFK, not when exiting
+    if (!ship.afk && (ship.health !== ship.max_health)) {
       return
     }
 

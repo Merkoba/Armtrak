@@ -545,7 +545,15 @@ module.exports = (io, App) => {
         return
       }
 
+      // Preserve "full health" status across max health upgrades
+      let was_full = this.health >= this.max_health
+
       this.max_health += HEALTH_UPGRADE_STEP
+
+      if (was_full) {
+        this.health = this.max_health
+      }
+
       this.on_upgrade(`health`)
     }
 
