@@ -36,6 +36,10 @@ module.exports = (io, App) => {
   }
 
   setInterval(() => {
+    if (App.media_level > App.max_media_level) {
+      App.media_level = App.max_media_level
+    }
+
     if (App.media_level > 0) {
       App.media_level -= 1
     }
@@ -426,10 +430,21 @@ module.exports = (io, App) => {
         if (!valid_names.has(name)) {
           let file_path = path.join(render_dir, file)
 
-          fs.unlink(file_path, (err) => {
+          fs.stat(file_path, (err, stats) => {
             if (err) {
-              console.error(`Failed to delete file ${file}:`, err)
+              return
             }
+
+            // Don't delete files younger than 60 seconds
+            if ((Date.now() - stats.mtimeMs) < 60000) {
+              return
+            }
+
+            fs.unlink(file_path, (err) => {
+              if (err) {
+                console.error(`Failed to delete file ${file}:`, err)
+              }
+            })
           })
         }
       })
