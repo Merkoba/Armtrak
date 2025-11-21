@@ -853,7 +853,7 @@ module.exports = (io, App) => {
       this.health = 0
       this.visible = false
       this.deaths += 1
-      this.self_desvtructs += 1
+      this.self_destructs += 1
       this.boom_charge = 0
 
       App.emit_all(`update`, {
