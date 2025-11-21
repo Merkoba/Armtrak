@@ -141,6 +141,11 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (ship.container) {
+    if (src.visible && !ship.container.visible) {
+      ship.container.x = ship.x
+      ship.container.y = ship.y
+    }
+
     ship.container.visible = src.visible
   }
 
