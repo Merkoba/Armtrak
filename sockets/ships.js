@@ -97,7 +97,6 @@ module.exports = (io, App) => {
       this.last_burn_date = 0
       this.about_to_explode = false
       this.destroyed = false
-      this.respawn_timeout = null
 
       this.coords(coords)
       this.calc_velocities()
@@ -801,13 +800,8 @@ module.exports = (io, App) => {
     }
 
     respawn() {
-      if (this.respawn_timeout) {
-        clearTimeout(this.respawn_timeout)
-      }
-
-      this.respawn_timeout = setTimeout(() => {
+      setTimeout(() => {
         if (!App.ships.includes(this)) {
-          this.respawn_timeout = null
           return
         }
 
@@ -827,6 +821,7 @@ module.exports = (io, App) => {
           }
         }
 
+        // Fallback if no random spot was found
         if (!spawn_location_found) {
           this.coords({x: App.safe_zone.x, y: App.safe_zone.y})
         }
@@ -841,12 +836,18 @@ module.exports = (io, App) => {
           date: Date.now(),
           ship: this.to_obj(),
         })
-
-        this.respawn_timeout = null
       }, RESPAWN_TIME)
     }
 
     start_self_destruct() {
+      if (!this.visible || this.destroyed) {
+        return
+      }
+
+      if (this.about_to_explode) {
+        return
+      }
+
       if (this.health <= App.vars.low_health) {
         this.about_to_explode = true
       }

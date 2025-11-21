@@ -130,6 +130,10 @@ App.start_self_destruct = () => {
     return
   }
 
+  if (!App.ship.visible || App.ship.destroyed) {
+    return
+  }
+
   if (App.ship.about_to_explode) {
     return
   }
