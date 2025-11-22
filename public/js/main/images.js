@@ -3,7 +3,7 @@ const OVERLAP_MIN = 0.15
 const CULL_BOX_MARGIN = 0.2
 
 // Image command configuration
-const IMAGE_CMD_BASES = [`img`, `image`, `i`]
+const IMAGE_CMD_BASES = [`img`]
 const IMAGE_CMD_PREFIXES = [``, `.`, `/`]
 const IMAGE_CMD_TOKENS = []
 
