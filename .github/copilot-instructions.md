@@ -132,3 +132,7 @@ Don't do def _some_func
 or self._some_func
 
 Don't do that to parameters as well.
+
+---
+
+When issuing terminal commands consider that I use the fish shell, not bash, and some commands won't be compatible due to syntax differences, so adapt them for fish, or run them with bash directly.
