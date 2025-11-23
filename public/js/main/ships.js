@@ -339,11 +339,9 @@ App.update_label = (ship) => {
       ship.color = `light_blue`
     }
   }
-  else {
-    if (ship.color === `light_blue`) {
-      App.uncolorize(ship)
-      ship.color = ``
-    }
+  else if (ship.color === `light_blue`) {
+    App.uncolorize(ship)
+    ship.color = ``
   }
 
   if (ship.boom_charging) {
