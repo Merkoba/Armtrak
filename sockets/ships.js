@@ -26,6 +26,8 @@ const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 const BOUNCE_LOCK = 200
+const DEFAULT_LASER = `double`
+const SAFE_ZONE_LASER = `single`
 
 module.exports = (io, App) => {
   App.Ship = class extends App.Thing {
@@ -80,7 +82,7 @@ module.exports = (io, App) => {
       this.boom_charge = 0
       this.speed_level = 0
       this.changed = true
-      this.laser_type = `double`
+      this.laser_type = DEFAULT_LASER
       this.confusion_date = 0
       this.slowdown = 0
       this.slowdown_date = 0
@@ -754,7 +756,7 @@ module.exports = (io, App) => {
           this.bounce(App.safe_zone)
         }
         else {
-          this.change_laser_type(true, `single`)
+          this.change_laser_type(true, SAFE_ZONE_LASER)
         }
       }
     }
@@ -796,7 +798,7 @@ module.exports = (io, App) => {
       this.stop_big()
       this.reset_arrows(true)
       this.get_speed_level()
-      this.change_laser_type(false, `single`)
+      this.change_laser_type(false, DEFAULT_LASER)
     }
 
     respawn() {
