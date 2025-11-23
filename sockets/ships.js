@@ -755,10 +755,14 @@ module.exports = (io, App) => {
         if (App.safe_zone.locked || (this.kills >= App.vars.skull_kills)) {
           this.bounce(App.safe_zone)
         }
-        else {
+        else if (this.health_percentage() <= App.vars.low_health) {
           this.change_laser_type(true, SAFE_ZONE_LASER)
         }
       }
+    }
+
+    health_percentage() {
+      return (this.health / this.max_health) * 100
     }
 
     on_hit(laser) {
