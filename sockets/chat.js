@@ -1,5 +1,3 @@
-const LOCAL_AREA = 150
-
 module.exports = (io, App) => {
   App.on_chat_message = (socket, data) => {
     let ship = socket.ak_ship
@@ -22,8 +20,8 @@ module.exports = (io, App) => {
           continue
         }
 
-        if (Math.abs(ship.x - ship_2.x) <= LOCAL_AREA) {
-          if (Math.abs(ship.y - ship_2.y) <= LOCAL_AREA) {
+        if (Math.abs(ship.x - ship_2.x) <= App.vars.local_area) {
+          if (Math.abs(ship.y - ship_2.y) <= App.vars.local_area) {
             App.emit(socc, `update`, {
               type: `local_chat_msg`,
               username: ship.username,

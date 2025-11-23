@@ -12,6 +12,8 @@ module.exports = (routes, App) => {
     c.name = App.vars.name
     c.company = App.vars.company
     c.year = App.vars.year
+    c.local_area = App.vars.local_area
+    c.space_units = App.vars.space_units
     res.render(`main`, c)
   })
 }
