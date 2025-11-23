@@ -74,7 +74,7 @@ App.activate_key_detection = () => {
 
     if (e.key === `Tab`) {
       e.preventDefault()
-      App.toggle_focus()
+      App.cycle_chat()
     }
 
     if (e.key === `Enter`) {

@@ -264,3 +264,12 @@ App.show_local_chat = () => {
   App.goto_bottom()
   App.chat_mode = `local`
 }
+
+App.cycle_chat = () => {
+  if (App.chat_mode === `local`) {
+    App.show_global_chat()
+  }
+  else {
+    App.show_local_chat()
+  }
+}

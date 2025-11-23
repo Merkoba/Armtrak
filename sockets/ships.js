@@ -80,7 +80,7 @@ module.exports = (io, App) => {
       this.boom_charge = 0
       this.speed_level = 0
       this.changed = true
-      this.laser_type = `single`
+      this.laser_type = `double`
       this.confusion_date = 0
       this.slowdown = 0
       this.slowdown_date = 0
