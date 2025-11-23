@@ -3,6 +3,7 @@ const LOW_HEALTH_ICON = `😰`
 const BOOM_ICON = `🤯`
 const CLOWN_ICON = `🤡`
 const BURN_ICON = `🔥`
+const FREEZE_ICON = `🥶`
 const MIN_VEL_SHIP = 0.01
 const DISTANCE_THRESHOLD = 0.1
 const INTERPOLATION_FACTOR = 0.2
@@ -27,6 +28,7 @@ class Ship {
     this.image = null
     this.upgrades = 0
     this.updated = false
+    this.color = ``
   }
 
   update_size() {
@@ -327,6 +329,21 @@ App.update_label = (ship) => {
 
   if (ship.burning) {
     text = `${BURN_ICON} ${text}`
+  }
+
+  if (ship.slowdown) {
+    text = `${FREEZE_ICON} ${text}`
+
+    if (ship.color !== `light_blue`) {
+      App.colorize(ship, App.colors.light_blue)
+      ship.color = `light_blue`
+    }
+  }
+  else {
+    if (ship.color === `light_blue`) {
+      App.uncolorize(ship)
+      ship.color = ``
+    }
   }
 
   if (ship.boom_charging) {

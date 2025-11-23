@@ -108,6 +108,41 @@ App.colorize = (thing, rgb_color) => {
   sprite.updateCache()
 }
 
+App.uncolorize = (thing) => {
+  let sprite = thing.image || thing
+
+  if (!sprite._colorize_filter) {
+    return
+  }
+
+  sprite._rgb_color = null
+
+  if (sprite._colorize_matrix) {
+    sprite._colorize_matrix.reset()
+  }
+
+  if (Array.isArray(sprite.filters)) {
+    sprite.filters = sprite.filters.filter(filter => filter !== sprite._colorize_filter)
+
+    if (sprite.filters.length === 0) {
+      sprite.filters = null
+    }
+  }
+  else {
+    sprite.filters = null
+  }
+
+  if (sprite.filters) {
+    sprite.updateCache()
+  }
+  else if (sprite.uncache) {
+    sprite.uncache()
+  }
+
+  delete sprite._colorize_filter
+  delete sprite._colorize_matrix
+}
+
 App.get_time = () => {
   let now = new Date()
   let hours = App.padnum(now.getHours(), 2)
