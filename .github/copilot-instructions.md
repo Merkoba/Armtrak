@@ -135,4 +135,10 @@ Don't do that to parameters as well.
 
 ---
 
+Terminal guidelines:
+
 When issuing terminal commands consider that I use the fish shell, not bash, and some commands won't be compatible due to syntax differences, so adapt them for fish, or run them with bash directly.
+
+Avoid doing tests when asked to edit code, I don't want to run terminal commands or make tests files.
+
+Do not run any sort of destructive command like `kill` or `pkill` or `rm`.
