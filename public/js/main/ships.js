@@ -53,13 +53,22 @@ App.update_ships = (data) => {
         App.update_model(ship)
       }
 
-      if (changed.includes(`health`)) {
+      if ([
+        `health`,
+        `burning`,
+        `confused`,
+        `slowdown`,
+        `boom_charging`,
+        `skull`,
+      ].some(x => changed.includes(x))) {
         App.update_label(ship)
       }
 
       if (changed.includes(`width`) || changed.includes(`height`)) {
         ship.update_size()
       }
+
+      App.check_ship_color(ship)
     }
   }
 
@@ -333,15 +342,6 @@ App.update_label = (ship) => {
 
   if (ship.slowdown) {
     text = `${FREEZE_ICON} ${text}`
-
-    if (ship.color !== `light_blue`) {
-      App.colorize(ship, App.colors.light_blue)
-      ship.color = `light_blue`
-    }
-  }
-  else if (ship.color === `light_blue`) {
-    App.uncolorize(ship)
-    ship.color = ``
   }
 
   if (ship.boom_charging) {
@@ -376,5 +376,18 @@ App.on_respawn = (data) => {
     ship.container.x = data.ship.x
     ship.container.y = data.ship.y
     App.refresh_camera()
+  }
+}
+
+App.check_ship_color = (ship) => {
+  if (ship.slowdown) {
+    if (ship.color !== `light_blue`) {
+      App.colorize(ship, App.colors.light_blue)
+      ship.color = `light_blue`
+    }
+  }
+  else if (ship.color === `light_blue`) {
+    App.uncolorize(ship)
+    ship.color = ``
   }
 }
