@@ -2,7 +2,7 @@
     "name": "Armtrak",
     "company": "Merkoba",
     "year": "2015",
-    "version": "20.3",
+    "version": "20.4",
     "game_fps": 60,
     "simulation_fps": 60,
     "network_fps": 20,

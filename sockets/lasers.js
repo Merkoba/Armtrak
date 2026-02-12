@@ -13,7 +13,7 @@ const BLADE_EASE_MS = 320
 const BLADE_LEAP = 160
 const BLADE_SIDE_SCALE = 4.4
 const SPEED_1 = 4
-const SPEED_2 = 4
+const SPEED_2 = 5
 const RIPPLE_MIN_SEPARATION = 0.2
 
 module.exports = (io, App) => {
