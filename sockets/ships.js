@@ -752,7 +752,7 @@ module.exports = (io, App) => {
       this.check_safe_zone()
 
       if (this.in_safe_zone && outside) {
-        if (App.safe_zone.locked || (this.kills >= App.vars.skull_kills)) {
+        if (App.safe_zone.locked || this.skull) {
           this.bounce(App.safe_zone)
         }
         else if (this.health_percentage() <= App.vars.low_health) {
