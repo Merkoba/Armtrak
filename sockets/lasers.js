@@ -132,7 +132,7 @@ module.exports = (io, App) => {
       spores: {
         lock: 500,
         damage: 12,
-        speed: SPEED_2,
+        speed: SPEED_1,
         max_distance: MORE_DISTANCE,
         width: BIG_LASER * 1.2,
         height: BIG_LASER * 1.2,
