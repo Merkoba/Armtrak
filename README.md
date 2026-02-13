@@ -136,7 +136,19 @@ Run the previous command.
 
 `picker` with a username argument.
 
-Enable the laser picker on a plaeyer.
+Enable the laser picker on a player.
+
+---
+
+`laser` with a username and laser argument.
+
+Gives that player a specific laser.
+
+---
+
+`skull` with a username argument.
+
+Makes that player a skull.
 
 ---
 

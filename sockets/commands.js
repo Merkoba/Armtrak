@@ -60,7 +60,7 @@ module.exports = (io, App) => {
       let ip = split.slice(1).join(` `).trim()
       App.unban_ip(ip)
     }
-    else if (split[0] === `uplaser`) {
+    else if (split[0] === `laser`) {
       let type = ``
 
       if (split.length >= 2) {
