@@ -29,7 +29,7 @@
     "boom_charge": 2,
     "boom_charging": 0.25,
     "max_players": 100,
-    "allowed_domains": ["https://armtrak.space"],
+    "allowed_domains": ["https://armtrak.merkoba.com"],
     "max_booster": 100,
     "min_max_speed": 1.5,
     "boom_distance": 33,
