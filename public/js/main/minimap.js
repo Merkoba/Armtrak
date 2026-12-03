@@ -10,7 +10,16 @@ App.update_minimap = () => {
   }
 
   let context = minimap.getContext(`2d`)
+  let is_minimap_view = App.config && (App.config.view === `minimap`)
   let minimap_width = 400
+
+  if (is_minimap_view) {
+    let rect = minimap.getBoundingClientRect()
+
+    if (rect.width > 0) {
+      minimap_width = Math.max(400, Math.round(rect.width))
+    }
+  }
 
   // Use the main canvas dimensions to calculate the minimap's internal height
   let main_canvas_width = 1200
@@ -25,12 +34,31 @@ App.update_minimap = () => {
 
   // Now, calculate the scale based on the background, but use the
   // minimap's and background's dimensions for the ratios.
-  let bg_width = App.vars.bg_width // 2000
-  let bg_height = App.vars.bg_height // 2000
+  let bg_width = App.vars.bg_width
+  let bg_height = App.vars.bg_height
   let scaleX = minimap_width / bg_width
   let scaleY = minimap_height / bg_height
 
   context.clearRect(0, 0, minimap.width, minimap.height)
+
+  // Draw a subtle radar grid in dedicated Minimap view
+  if (is_minimap_view) {
+    let grid_divisions = 6
+    context.beginPath()
+    context.strokeStyle = `rgba(255, 255, 255, 0.05)`
+    context.lineWidth = 1
+
+    for (let i = 1; i < grid_divisions; i++) {
+      let gx = Math.round((minimap.width / grid_divisions) * i) + 0.5
+      let gy = Math.round((minimap.height / grid_divisions) * i) + 0.5
+      context.moveTo(gx, 0)
+      context.lineTo(gx, minimap.height)
+      context.moveTo(0, gy)
+      context.lineTo(minimap.width, gy)
+    }
+
+    context.stroke()
+  }
 
   // Draw the main canvas's visible area on the minimap
   // This rectangle will show what part of the world is currently visible
@@ -85,7 +113,7 @@ App.update_minimap = () => {
       let angle = (ship.rotation - 90) * (Math.PI / 180)
       let dotOffsetX = x + radius * Math.cos(angle)
       let dotOffsetY = y + radius * Math.sin(angle)
-      let dotRadius = 2
+      let dotRadius = Math.max(2, minimap_width / 200)
 
       context.beginPath()
       context.arc(dotOffsetX, dotOffsetY, dotRadius, 0, 2 * Math.PI, false)

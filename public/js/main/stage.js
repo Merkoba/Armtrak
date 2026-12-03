@@ -300,19 +300,41 @@ App.is_ship_visible = () => {
 }
 
 App.set_view = () => {
+  let main = DOM.el(`#main`)
+  let center = DOM.el(`#center`)
+  let stats = DOM.el(`#stats`)
+  let sidebar = DOM.el(`#sidebar`)
+  let minimap_container = DOM.el(`#minimap_container`)
+  let minimap = DOM.el(`#minimap`)
+  let chat_picker = DOM.el(`#chat_picker`)
+
+  main.classList.remove(`view_minimap`)
   DOM.el(`#hud`).classList.remove(`full`)
   DOM.el(`#stats`).classList.remove(`full`)
   DOM.show(`#canvas_container`)
   DOM.show(`#sidebar`)
 
   if (App.config.view === `map`) {
+    sidebar.insertBefore(minimap_container, chat_picker)
+    minimap.style.width = ``
+    minimap.style.height = ``
     DOM.hide(`#sidebar`)
   }
   else if (App.config.view === `minimap`) {
+    main.classList.add(`view_minimap`)
     DOM.hide(`#canvas_container`)
+    center.insertBefore(minimap_container, stats)
     DOM.el(`#hud`).classList.add(`full`)
     DOM.el(`#stats`).classList.add(`full`)
   }
+  else {
+    sidebar.insertBefore(minimap_container, chat_picker)
+    minimap.style.width = ``
+    minimap.style.height = ``
+  }
+
+  App.resize_stage()
+  App.update_minimap()
 }
 
 App.focus_canvas = () => {
@@ -327,6 +349,33 @@ App.resize_stage = () => {
 
   // Maintain 3:2 aspect ratio (1200:800)
   let aspect_ratio = 1200 / 800 // 1.5
+
+  if (App.config && (App.config.view === `minimap`)) {
+    let container = DOM.el(`#minimap_container`)
+    let minimap = DOM.el(`#minimap`)
+
+    if (container && minimap) {
+      let style = window.getComputedStyle(container)
+      let pad_x = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      let pad_y = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+      let avail_w = Math.max(200, container.clientWidth - pad_x)
+      let avail_h = Math.max(134, container.clientHeight - pad_y)
+      let map_w = avail_w
+      let map_h = map_w / aspect_ratio
+
+      if (map_h > avail_h) {
+        map_h = avail_h
+        map_w = map_h * aspect_ratio
+      }
+
+      minimap.style.width = `${Math.floor(map_w)}px`
+      minimap.style.height = `${Math.floor(map_h)}px`
+      App.update_minimap()
+    }
+
+    return
+  }
+
   let canvas_width = width
   let canvas_height = width / aspect_ratio
 
