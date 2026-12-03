@@ -48,8 +48,49 @@ App.start_chat = () => {
   App.goto_bottom()
 }
 
-App.chat_urlize = (msg) => {
-  return msg.replace(/\S+\.\w{2,}\S*/g, `<a class="chat" target="_blank" href="$&">$&</a>`)
+App.chat_urlize = (container, msg) => {
+  let url_regex = /https?:\/\/[^\s"'<>]+|(?<!\S)(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:\/[^\s"'<>]*)?/g
+  let last_index = 0
+  let match
+
+  while ((match = url_regex.exec(msg)) !== null) {
+    if (match.index > last_index) {
+      container.append(document.createTextNode(msg.slice(last_index, match.index)))
+    }
+
+    let raw = match[0]
+    let href = raw.startsWith(`http://`) || raw.startsWith(`https://`) ? raw : `https://${raw}`
+    let safe_url = null
+
+    try {
+      let parsed = new URL(href)
+
+      if ((parsed.protocol === `http:`) || (parsed.protocol === `https:`)) {
+        safe_url = parsed.href
+      }
+    }
+    catch {
+      safe_url = null
+    }
+
+    if (safe_url) {
+      let link = DOM.create(`a`, `chat`)
+      link.target = `_blank`
+      link.rel = `noopener noreferrer`
+      link.href = safe_url
+      link.textContent = raw
+      container.append(link)
+    }
+    else {
+      container.append(document.createTextNode(raw))
+    }
+
+    last_index = url_regex.lastIndex
+  }
+
+  if (last_index < msg.length) {
+    container.append(document.createTextNode(msg.slice(last_index)))
+  }
 }
 
 App.local_chat_msg = (args = {}) => {
@@ -158,8 +199,7 @@ App.format_msg = (args = {}) => {
   }
 
   let mc = DOM.create(`span`, `chat_message`)
-  let s = App.chat_urlize(App.clean_string(args.msg))
-  mc.innerHTML = s
+  App.chat_urlize(mc, App.clean_string(args.msg))
   content_container.append(mc)
 
   el.append(content_container)

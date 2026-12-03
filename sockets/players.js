@@ -95,12 +95,19 @@ module.exports = (io, App) => {
   }
 
   App.change_name = (socket, data) => {
-    let username = App.add_username(data.username)
     let ship = socket.ak_ship
 
-    if (!ship) {
+    if (!ship || !data || (typeof data.username !== `string`)) {
       return
     }
+
+    let cleaned = App.clean_username(data.username)
+
+    if (!cleaned || (cleaned.length > App.vars.max_username_length) || (cleaned === ship.username)) {
+      return
+    }
+
+    let username = App.add_username(cleaned)
 
     if (!username || (username === ship.username)) {
       return
@@ -113,13 +120,11 @@ module.exports = (io, App) => {
     session.save()
 
     if (App.get_socket_by_username(username)) {
-      App.emit(socket, `update`, {
+      App.emit_all(`update`, {
         type: `name_change`,
         old_username,
         username,
       })
-
-      return
     }
   }
 }

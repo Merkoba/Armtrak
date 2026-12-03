@@ -97,13 +97,14 @@ module.exports = (io, App) => {
   }
 
   App.do_youtube_search = (socket, data) => {
-    let ship = socket.ak_ship
+    let ship = socket ? socket.ak_ship : null
+    let username = ship ? ship.username : data && data.username
 
-    if (!ship) {
+    if (!data || !username) {
       return
     }
 
-    if (App.media_level >= App.max_media_level) {
+    if (socket && (App.media_level >= App.max_media_level)) {
       return
     }
 
@@ -113,24 +114,39 @@ module.exports = (io, App) => {
       App.youtube = obj
     }
 
-    App.media_level += 1
+    function handle_error() {
+      if (socket) {
+        App.search_error(socket)
+      }
+      else {
+        console.error(`YouTube search failed`)
+      }
+    }
+
+    if (socket) {
+      App.media_level += 1
+    }
 
     // If video_id provided directly, prefer that
-    if (data.video_id) {
+    if ((typeof data.video_id === `string`) && data.video_id) {
       App.perform_youtube_search({id: data.video_id}, (result) => {
         if (result.success) {
           use_obj({
             type: `youtube_result`,
             id: result.id,
             title: result.title,
-            username: ship.username,
+            username,
             date: Date.now(),
           })
         }
         else {
-          App.search_error(socket)
+          handle_error()
         }
       })
+      return
+    }
+
+    if ((typeof data.query !== `string`) || !data.query.trim()) {
       return
     }
 
@@ -145,7 +161,7 @@ module.exports = (io, App) => {
               type: `youtube_result`,
               id: video_id,
               title: result.title,
-              username: ship.username,
+              username,
               date: Date.now(),
             })
           }
@@ -155,7 +171,7 @@ module.exports = (io, App) => {
               type: `youtube_result`,
               id: video_id,
               title: `YouTube Video`,
-              username: ship.username,
+              username,
               date: Date.now(),
             })
           }
@@ -165,9 +181,7 @@ module.exports = (io, App) => {
     }
 
     App.perform_youtube_search(data.query, (result) => {
-      let ship = socket.ak_ship
-
-      if (!ship) {
+      if (socket && !socket.ak_ship) {
         return
       }
 
@@ -176,14 +190,14 @@ module.exports = (io, App) => {
           type: `youtube_result`,
           id: result.id,
           title: result.title,
-          username: ship.username,
+          username,
           date: Date.now(),
         }
 
         use_obj(obj)
       }
       else {
-        App.search_error(socket)
+        handle_error()
       }
     })
   }
@@ -201,34 +215,50 @@ module.exports = (io, App) => {
 
     App.media_level += 1
     let query = (data.query || ``).trim()
+    let x = Number.isFinite(Number(data.x)) ? Number(data.x) : ship.x
+    let y = Number.isFinite(Number(data.y)) ? Number(data.y) : ship.y
 
     // If the query is a URL, bypass search and directly download it
     if (query.startsWith(`http://`) || query.startsWith(`https://`)) {
+      let title
+
       try {
         let u = new URL(query)
-        data.url = query
         // Use filename from URL as title if present; otherwise default
         let last = u.pathname.split(`/`).pop()
-        data.title = last && (last.length > 0) ? decodeURIComponent(last) : data.title || `Image`
+        title = last && (last.length > 0) ? decodeURIComponent(last) : data.title || `Image`
       }
       catch (e) {
         // Fallbacks if URL parsing fails
-        data.url = query
-        data.title = data.title || `Image`
+        title = data.title || `Image`
       }
 
-      data.username = ship.username
-      App.image_worker.postMessage({type: `download`, data})
+      App.image_worker.postMessage({
+        type: `download`,
+        data: {
+          url: query,
+          title,
+          x,
+          y,
+          username: ship.username,
+        },
+      })
       return
     }
 
     let ans = await App.perform_image_search(query)
 
     if (ans) {
-      data.url = ans.url
-      data.title = ans.title
-      data.username = ship.username
-      App.image_worker.postMessage({type: `download`, data})
+      App.image_worker.postMessage({
+        type: `download`,
+        data: {
+          url: ans.url,
+          title: ans.title,
+          x,
+          y,
+          username: ship.username,
+        },
+      })
     }
     else {
       App.search_error(socket)

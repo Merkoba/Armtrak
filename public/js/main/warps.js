@@ -33,17 +33,22 @@ App.refresh_warps = (data) => {
     return
   }
 
+  let any_changed = false
+
   for (let warp of data.warps) {
     for (let w of App.warps) {
       if (warp.number === w.number) {
-        let was_active = w.active
-        App.copy_obj(warp, w)
+        let changed = App.copy_obj(warp, w)
 
-        if (!w.active && was_active) {
-          App.on_warp_destroyed(warp)
+        if (changed.length) {
+          any_changed = true
         }
       }
     }
+  }
+
+  if (any_changed) {
+    App.update_warps()
   }
 }
 

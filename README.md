@@ -1,173 +1,205 @@
-## Installation
+# Armtrak
 
->npm install
+![Armtrak](screenshots/4.jpg)
 
->fill data/youtube_key.txt (get a youtube key first)
+**An original multiplayer 2D space shooter built with Node.js, Socket.IO, and EaselJS — featuring a lockable Safe Zone, color-coded map images that upgrade your ship, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
 
->fill data/image_instance.txt (this is a 4get instance url)
-
->fill data/image_scraper.txt (for instance ddg)
-
->www start
-
-You can use [commands](#commands) while the server runs.
+Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Destroying enemies (or placing images on the map) powers you up—while getting destroyed resets your stats back to baseline.
 
 ---
 
-Armtrak is a multiplayer space shooting game. It's based on Node.js and EaselJS. You pick a name and start shooting other ships to destroy them. You get a random ship out of many different models. At the beginning your ship starts with normal stats (health, max speed and laser level) but you increase them by destroying other ships. Everytime you destroy a ship, one of those three stats is increased at random. If you are destroyed you will return to the original stats. It has a chat area at the right which also displays game notifications. The player's name is shown beneath the ship. There's a minimap that shows the location of ships. You warp to the other side of the map when you reach an edge. There are sound effects and explosion sprites. If youtube video links are posted in the chat or you search for a video with "yt some song", the video audio sounds in the background for everyone. Sound can be toggled on and off. There's a hud on top which shows the current stats. You restore one hit of health when destroying another ship. You can place images on the map by pasting an image url. There's a 'safe zone' in the middle of the map and you can't receive damage when in there. You can charge lasers by holding spacebar to fire a more powerful attack. There is an image worker that downloads images and turns them into lighter jpgs, and deletes unused images. Images can also be drag and dropped from a computer to the game to be uploaded. Holding Shift activates a speed boost. While in speed boost, the ship goes faster and reflects normal lasers. There is a warp on each corner than can be used to teleport to a random location near the center of the map. The warps can be destroyed. Destroyed warps recover automatically over time.
+## What Makes Armtrak Unique
+
+Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original multiplayer sandbox mechanics:
+
+- **Color-Coded Map Images** — Drop images directly onto the shared map via drag-and-drop, file upload, direct URL, or `img <query>` search. A background Sharp worker optimizes images and analyzes their **predominant RGB color** to grant you an instant upgrade:
+  - **Red** → Max Health upgrade
+  - **Green** → Random Laser change
+  - **Blue** → Max Speed upgrade
+- **Lockable Safe Zone** — The center of the map shields ships from damage and doubles health regeneration—but **shooting the Safe Zone toggles its lock** (green = open, red = locked). Locked zones bounce ships away, `charge` and `bomb` shots ricochet off the perimeter, **Skull** players are barred from entering, and fleeing inside at low health (`≤ 30%`) downgrades your weapon to a `single` laser.
+- **16 Distinct Laser Types** — From `double`, `triple`, `quad`, and `mirror` shots to `ripple` waves, `freeze` beams, steering-inverting `confusion` shots, size-doubling `big` beams, proximity `mines`, exploding `bomb`s, nose-mounted `flame`throwers, spinning leap-attack `blade`s, and warp-traveling `spores`.
+- **Speed Boost & Laser Reflection** — Hold `Shift` to burn booster energy for extra speed and a **66% chance to reflect** incoming non-static lasers right back into the arena.
+- **Moving, Destructible Warps** — Four warps relocate across the arena every 5 minutes. Fly through an active warp to teleport away, or shoot it down (`300 HP`) for an upgrade or a **25% chance at the Laser Picker**. Destroyed warps bounce lasers—and destroying a warp with a `confusion` laser turns it into a **deadly trap** that zaps ships on contact.
+- **Skull Mode & Kamikaze Self-Destruct** — Rack up **10 kills** to become a **Skull** (triple high-damage skull blasts, barred from the Safe Zone, worth **3 upgrades** to whoever takes you down). When critically damaged (`≤ 30 HP`), hold `Enter` to overload your ship in a `200`-damage blast against nearby ships and warps.
+- **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and proximity **Local Chat** (`150 🔷`) with `Tab`.
 
 ---
 
-Here are some screenshots:
+## Arsenal
+
+| Laser | Behavior |
+| :--- | :--- |
+| `single` | Basic single shot (also assigned when retreating into the Safe Zone at low health) |
+| `double` | Twin wing-mounted lasers *(default)* |
+| `triple` | Fast 3-round burst |
+| `quad` | 4-way spread volley |
+| `mirror` | Fires forward and backward simultaneously |
+| `ripple` | Dual wave-oscillating laser streams |
+| `big` | Enlarges hit ships to `2×` size and damage for 12s |
+| `bomb` | Explodes on impact or at max range; ricochets off the Safe Zone |
+| `mines` | Stationary proximity mines (60s lifetime) that can also be shot to detonate |
+| `freeze` | Slows hit ships for 5s |
+| `confusion` | Reverses target steering for 5s; turns destroyed warps deadly |
+| `flame` | Close-range flamethrower attached to your ship's nose with burn damage over time |
+| `blade` | Spinning triangular energy shield that leaps forward and reflects lasers |
+| `spores` | 3 chaotic drifting shards that teleport through active warps |
+| `charge` | Hold `Space` to fire a `100`-damage charged shot (ricochets off the Safe Zone) |
+| `skull` | Unlocked at 10 kills — triple `80`-damage skull volley |
 
 ---
 
-First version:
+## Controls & Chat Commands
 
-![](screenshots/1.jpg)
+### Controls
 
-![](screenshots/2.jpg)
+| Action | Input |
+| :--- | :--- |
+| Thrust / Reverse / Turn | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` |
+| Fire Laser / Charged Shot | Tap `Space` / Hold `Space` |
+| Speed Boost (+ Reflection) | Hold `Shift` |
+| Self-Destruct (at `≤ 30 HP`) | Hold `Enter` |
+| Type in Chat / Send | Start typing any character / `Enter` |
+| Clear Chat & Focus Game | `Escape` |
+| Switch Global / Local Chat | `Tab` |
+| Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap) |
+| Adjust Music Volume | Mousewheel over Music / Vol HUD |
+| Upload Image to Map | Drag & drop an image onto the window, or click **Upload** |
 
-Newer version:
+### Chat Commands
 
-![](screenshots/3.gif)
-
-Latest version:
-
-![](screenshots/4.jpg)
-
----
-
-Some ideas here were originated by me as far as I know.
-
-Some new mechanics I haven't seen in other games.
-
----
-
-## Commands <a name="commands"></a>
-
-`youtube_key` with argument.
-
-The YouTube API key.
+| Command | Description |
+| :--- | :--- |
+| `img <query>` or `img <url>` | Search for an image via 4get (or fetch a URL) and place it at your ship (also `.img` / `/img`) |
+| `yt <query>` or `yt <url>` | Play a YouTube track in the background for all players (also `.yt` / `/yt`) |
+| `afk` | Toggle AFK mode (requires full health to enter) |
+| `/prev` | Repeat your previous chat message or command |
 
 ---
 
-`youtube` with argument
+## Screenshots
 
-Change the youtube video manually for all players.
+### Latest Version
 
-The sender is shown as 👾.
+![Latest version](screenshots/4.jpg)
 
----
+### Evolution
 
-`instance` with or without argument.
+![Newer version](screenshots/3.gif)
 
-This is the 4get instance for image search.
+![First version 1](screenshots/1.jpg)
 
-Find an instance you like in `4get.ca`.
-
----
-
-`scraper` with or without argument.
-
-This is the 4get image search scraper.
-
-For instance it can be `ddg` or `brave`, or `google`, etc.
+![First version 2](screenshots/2.jpg)
 
 ---
 
-`kick` with a username argument.
+## Installation & Running Locally
 
-Used to kick players.
+### Prerequisites
 
-There is still no ban mechanism in place.
+- **Node.js** `20.19+` / `22.13+` (or **Nix** with Flakes enabled)
+- Optional: a [YouTube Data API v3](https://developers.google.com/youtube/v3) key for `yt` search, and a [4get](https://4get.ca) instance URL for `img` search.
 
-And there are no special/admin accounts.
+### Setup
 
----
+```bash
+git clone https://github.com/madprops/armtrak.git
+cd armtrak
+npm install
+```
 
-`ban` with a username argument.
+Configure optional media integrations (either by editing the files in `data/` or via server console commands at runtime):
 
-Ban an ip.
+- `data/youtube_key.txt` — YouTube Data API key
+- `data/image_instance.txt` — 4get instance URL (e.g. from `4get.ca`)
+- `data/image_scraper.txt` — 4get image scraper (e.g. `ddg`, `brave`, `google`)
 
----
+> **Note:** Update `session_secret` and `allowed_domains` in `vars.json` before deploying publicly.
 
-`unban` with an ip argument.
+### Start the Server
 
-Unban an ip.
+```bash
+npm start
+```
 
----
+Or in production mode:
 
-`bans` with no arguments.
+```bash
+npm run prod
+```
 
-List banned ips.
-
----
-
-`clear_images` with no arguments.
-
-Clears and removes all the images.
-
----
-
-`stop_youtube` with no arguments.
-
-Clears and stops the youtube.
-
----
-
-`enable_nsfw` with no arguments.
-
-Allow nsfw images in search results.
+The server listens on `http://localhost:3000` by default (override with `PORT`).
 
 ---
 
-`disable_nsfw` with no arguments.
+## Server Console Commands
 
-Try to avoid nsfw images in search results.
+While the server is running, you can type commands directly into the `Cmd >` prompt:
+
+| Command | Description |
+| :--- | :--- |
+| `youtube_key <key>` | Set the YouTube Data API key |
+| `youtube <query\|url>` | Play a YouTube track for all players (shown as `👾`) |
+| `stop_youtube` | Stop and clear the current YouTube track |
+| `instance [url]` | View or set the 4get image search instance |
+| `scraper [name]` | View or set the 4get image search scraper (e.g. `ddg`, `brave`, `google`) |
+| `clear_images` | Remove all placed images from the map |
+| `enable_nsfw` / `disable_nsfw` | Toggle NSFW filtering for image search results |
+| `kick <username>` | Disconnect a player |
+| `ban <username>` | Ban a player's IP and disconnect them |
+| `unban <ip>` | Remove an IP from the ban list |
+| `bans` | List all banned IPs |
+| `picker <username>` | Open the laser picker for a player |
+| `laser <username> [type]` | Give a player a specific (or random) laser type |
+| `skull <username>` | Turn a player into a Skull |
+| `prev` | Re-run the previous console command |
 
 ---
 
-`prev` with no arguments.
+## Development & Linting
 
-Run the previous command.
+### With Nix Flakes
 
----
+```bash
+nix develop --command npm install
+nix develop --command npm start
+nix develop --command ./utils/check.sh
+nix develop --command ./utils/fix.sh
+```
 
-`picker` with a username argument.
+### With Node.js / npm
 
-Enable the laser picker on a player.
-
----
-
-`laser` with a username and laser argument.
-
-Gives that player a specific laser.
-
----
-
-`skull` with a username argument.
-
-Makes that player a skull.
+```bash
+npm install
+./utils/check.sh
+./utils/fix.sh
+```
 
 ---
 
 ## Credits
 
-lolcat: 4get, tester, and suggestions.
+- **lolcat** — 4get, testing, and suggestions
+- **whale** — Testing and suggestions
+- **su** — Testing and suggestions
+- **sprites** — Awesome sprites
+- **gemini**, **claude**, **chatgpt** — Useful assistants
+- **youtube** — Music playback
+- **bloatcat** — 4get instance
 
-whale: Tester and suggestions.
+---
 
-su: Tester and suggestions.
+## License
 
-sprites: Awesome sprites.
+Armtrak is **dual-licensed**:
 
-gemini: Useful assistant.
+### 1. Open Source — GNU AGPLv3
 
-claude: Useful assistant.
+Armtrak is free and open-source software licensed under the **GNU Affero General Public License v3.0** ([LICENSE](LICENSE)).
 
-chatgpt: Useful assistant.
+You are free to use, study, modify, and self-host it. If you distribute a modified version or run a modified instance over a network for others to interact with, you **must** release your full modified source code under the AGPL-3.0 license.
 
-youtube: Current source of music.
+### 2. Commercial License
 
-bloatcat: Current 4get instance.
+If you wish to host a modified proprietary instance, integrate Armtrak into a closed-source product, or deploy it commercially without the source-disclosure obligations of AGPL-3.0, a **commercial license** is available.
+
+For commercial licensing inquiries, contact **Merkoba** at [merkoba.com](https://merkoba.com) or via [GitHub](https://github.com/madprops/armtrak).

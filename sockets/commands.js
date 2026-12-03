@@ -52,7 +52,7 @@ module.exports = (io, App) => {
       let socket = App.get_socket_by_username(value)
 
       if (socket) {
-        App.ban_ip(socket.request.connection.remoteAddress)
+        App.ban_ip(App.get_socket_ip(socket))
         App.kick_socket(socket)
       }
     }
@@ -103,7 +103,7 @@ module.exports = (io, App) => {
       let data = {}
       data.query = split.slice(1).join(` `).trim()
       data.username = `👾`
-      App.do_youtube_search(data)
+      App.do_youtube_search(null, data)
     }
     else if (split[0] === `youtube_key`) {
       let value = split.slice(1).join(` `).trim()

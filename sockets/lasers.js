@@ -19,6 +19,7 @@ const RIPPLE_MIN_SEPARATION = 0.2
 module.exports = (io, App) => {
   App.Laser = class extends App.Thing {
     static id = 1
+    static group = 1
 
     static types = {
       charge: {
@@ -118,6 +119,7 @@ module.exports = (io, App) => {
         height: BIG_LASER,
       },
       flame: {
+        lock: 2.2 * SECOND,
         damage: 7,
         width: MID_LASER,
         height: MID_LASER * 4,
@@ -316,16 +318,27 @@ module.exports = (io, App) => {
 
     explode() {
       let ships = this.get_nearby_ships(App.vars.boom_distance)
+      let hit_any = false
 
       for (let ship of ships) {
+        if (ship.in_safe_zone || ship.is_invulnerable()) {
+          continue
+        }
+
+        hit_any = true
         ship.health -= this.get_dmg()
+        ship.damage_date = Date.now()
+
+        if (ship.health < 0) {
+          ship.health = 0
+        }
 
         if (ship.health <= 0) {
           App.destroyed(ship, this.ship, `explosion`)
         }
       }
 
-      if (!ships.length) {
+      if (!hit_any) {
         App.emit_all(`update`, {
           type: `explosion`,
           laser: this.to_obj(),
@@ -519,8 +532,10 @@ module.exports = (io, App) => {
             if (this.blade_index === 1) {
               let ship = this.ship
 
-              if (ship && ship.visible) {
-                ship.rotation = ship.blade_origin_rot || ship.rotation
+              if (ship) {
+                if (ship.visible) {
+                  ship.rotation = ship.blade_origin_rot || ship.rotation
+                }
 
                 ship.blade_until = 0
                 ship.blade_last = 0
@@ -535,7 +550,7 @@ module.exports = (io, App) => {
                 if (ship.blade_controls_locked) {
                   ship.blade_controls_locked = false
 
-                  if (typeof ship.blade_prev_speed === `number`) {
+                  if (ship.visible && (typeof ship.blade_prev_speed === `number`)) {
                     ship.speed = ship.blade_prev_speed
                   }
 
@@ -1202,10 +1217,10 @@ module.exports = (io, App) => {
 
     App.Laser.group += 1
     ship.last_fired = Date.now()
-    let lock = lasers[0].laser_obj().lock
+    let lock = lasers[0].laser_obj().lock || 0
 
-    if (lasers[0].type === `blade`) {
-      lock = Math.max(lock || 0, lasers[0].duration || 0)
+    if ([`blade`, `flame`].includes(lasers[0].type)) {
+      lock = Math.max(lock, lasers[0].duration || 0)
     }
 
     ship.laser_lock = ship.last_fired + lock
@@ -1223,11 +1238,12 @@ module.exports = (io, App) => {
   App.pick_laser = (socket, data) => {
     let ship = socket.ak_ship
 
-    if (!ship) {
+    if (!ship || ship.skull || !data || (typeof data.laser !== `string`)) {
       return
     }
 
-    let keys = Object.keys(App.Laser.types)
+    let disallowed = [`charge`, `skull`]
+    let keys = Object.keys(App.Laser.types).filter(k => !disallowed.includes(k))
 
     if (keys.includes(data.laser)) {
       if ((Date.now() - ship.laser_picker_date) <= App.vars.laser_picker_time) {

@@ -142,25 +142,30 @@ module.exports = (io, App) => {
     }
 
     on_destroyed() {
+      this.cancel_blade()
       this.destroyed = true
       this.visible = false
       this.deaths += 1
       this.health = 0
     }
 
+    is_invulnerable() {
+      return (Date.now() - this.spawn_time) < INVUL_TIME
+    }
+
     set_model_mode(model_mode) {
-      if (!model_mode) {
+      if (!model_mode || (model_mode === `random`)) {
         this.model_mode = `random`
+        return
       }
-      else if (model_mode === `random`) {
-        this.model_mode = model_mode
+
+      let parsed = Number(model_mode)
+
+      if (Number.isInteger(parsed) && (parsed >= 1) && (parsed <= App.vars.num_models)) {
+        this.model_mode = parsed
       }
       else {
-        this.model_mode = model_mode
-
-        if (isNaN(model_mode)) {
-          this.model_mode = `random`
-        }
+        this.model_mode = `random`
       }
     }
 
@@ -622,15 +627,15 @@ module.exports = (io, App) => {
     }
 
     cancel_blade() {
-      if (!this.blading()) {
-        return
-      }
-
-      // Remove all blade lasers for this ship
+      // Remove all blade lasers belonging to this ship
       for (let laser of App.lasers) {
-        if (laser.type === `blade`) {
+        if ((laser.type === `blade`) && (laser.ship === this)) {
           laser.remove()
         }
+      }
+
+      if (!this.blading()) {
+        return
       }
 
       // Restore original rotation if it was set
@@ -666,7 +671,11 @@ module.exports = (io, App) => {
       this.check_burning()
 
       if (this.burning) {
-        if ((now - this.last_burn_date) >= BURN_LOCK) {
+        if (this.in_safe_zone) {
+          this.burning = false
+          this.burner = null
+        }
+        else if ((now - this.last_burn_date) >= BURN_LOCK) {
           this.last_burn_date = now
           this.health -= this.burner.damage
 
@@ -798,6 +807,12 @@ module.exports = (io, App) => {
       this.about_to_explode = false
       this.skull = false
       this.confused = false
+      this.burning = false
+      this.burner = null
+      this.blade_controls_locked = false
+      this.blade_until = 0
+      this.blade_last = 0
+      this.blade_prev_speed = null
       this.stop_freeze()
       this.stop_big()
       this.reset_arrows(true)
@@ -829,7 +844,7 @@ module.exports = (io, App) => {
 
         // Fallback if no random spot was found
         if (!spawn_location_found) {
-          this.coords({x: App.safe_zone.x, y: App.safe_zone.y})
+          this.coords([App.safe_zone.x, App.safe_zone.y])
         }
 
         this.update_model()
@@ -864,6 +879,7 @@ module.exports = (io, App) => {
         return
       }
 
+      this.cancel_blade()
       this.health = 0
       this.visible = false
       this.deaths += 1
@@ -880,24 +896,41 @@ module.exports = (io, App) => {
       let ships = this.get_nearby_ships(App.vars.boom_distance)
 
       for (let p of ships) {
-        if (p.in_safe_zone) {
+        if (p.in_safe_zone || p.is_invulnerable()) {
           continue
         }
 
         p.health -= BOOM_ATTACK
+        p.damage_date = Date.now()
+
+        if (p.health < 0) {
+          p.health = 0
+        }
 
         if (p.health <= 0) {
           App.destroyed(p, this, `explosion`)
         }
       }
 
-      let warps = App.get_nearby_warps(App.vars.boom_distance)
+      let warps = App.get_nearby_warps(this, App.vars.boom_distance)
 
       for (let w of warps) {
+        if (!w.active) {
+          continue
+        }
+
         w.health -= BOOM_ATTACK
 
         if (w.health <= 0) {
-          App.warp_destroyed(w, this)
+          w.on_destroy(this)
+        }
+        else {
+          App.emit_all(`update`, {
+            type: `warp_hit`,
+            ship: this.to_obj(),
+            warps: App.warp_objs(),
+            warp: w.to_obj(),
+          })
         }
       }
 
@@ -1182,16 +1215,16 @@ module.exports = (io, App) => {
   App.ship_update = (socket, data) => {
     let ship = socket.ak_ship
 
-    if (!ship) {
+    if (!ship || !data) {
       return
     }
 
-    ship.up_arrow = data.up_arrow
-    ship.down_arrow = data.down_arrow
-    ship.left_arrow = data.left_arrow
-    ship.right_arrow = data.right_arrow
-    ship.charge_press = data.charge_press
-    ship.shift_press = data.shift_press
+    ship.up_arrow = Boolean(data.up_arrow)
+    ship.down_arrow = Boolean(data.down_arrow)
+    ship.left_arrow = Boolean(data.left_arrow)
+    ship.right_arrow = Boolean(data.right_arrow)
+    ship.charge_press = Boolean(data.charge_press)
+    ship.shift_press = Boolean(data.shift_press)
 
     if (ship.charge_blocked) {
       if (!ship.charge_press) {

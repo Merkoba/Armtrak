@@ -189,6 +189,25 @@ module.exports = (io, App) => {
     return is_in_hue_range && is_saturated && is_in_lightness_range
   }
 
+  App.get_socket_ip = (socket) => {
+    let remote = (socket.request && socket.request.socket && socket.request.socket.remoteAddress) ||
+      (socket.handshake && socket.handshake.address) || ``
+
+    let is_local_proxy = (remote === `127.0.0.1`) || (remote === `::1`) || (remote === `::ffff:127.0.0.1`)
+    let forwarded = socket.handshake && socket.handshake.headers && socket.handshake.headers[`x-forwarded-for`]
+
+    if (is_local_proxy && (typeof forwarded === `string`) && forwarded.trim()) {
+      // With 1 reverse proxy hop (trust proxy = 1), the last entry is the proxy-observed client IP.
+      let parts = forwarded.split(`,`).map(s => s.trim()).filter(Boolean)
+
+      if (parts.length > 0) {
+        return parts[parts.length - 1]
+      }
+    }
+
+    return remote
+  }
+
   App.ban_ip = (ip) => {
     if (!ip) {
       return
@@ -198,7 +217,7 @@ module.exports = (io, App) => {
 
     if (!App.bans.includes(ip)) {
       App.bans.push(ip)
-      App.write_file(`bans`, JSON.stringify(App.bans))
+      App.write_file(`bans`, JSON.stringify(App.bans), false)
       console.info(`Banned IP: ${ip}`)
     }
   }
@@ -214,7 +233,7 @@ module.exports = (io, App) => {
 
     if (index !== -1) {
       App.bans.splice(index, 1)
-      App.write_file(`bans`, JSON.stringify(App.bans))
+      App.write_file(`bans`, JSON.stringify(App.bans), false)
       console.info(`Unbanned IP: ${ip}`)
     }
     else {

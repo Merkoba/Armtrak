@@ -3,9 +3,7 @@ const fsp = require(`fs`).promises
 const path = require(`path`)
 const express = require(`express`)
 const session = require(`express-session`)
-const bodyParser = require(`body-parser`)
 const multer = require(`multer`)
-const upload = multer()
 const {get_temp_path} = require(`./workers/images`)
 const routes = {}
 
@@ -122,6 +120,11 @@ module.exports = (App) => {
   app.set(`trust proxy`, 1)
 
   const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
+  const upload = multer({
+    limits: {
+      fileSize: MAX_IMAGE_BYTES,
+    },
+  })
 
   App.session_mw = session({
     name: `armtrak.sid`, // Explicit session name for reverse proxy
@@ -134,7 +137,7 @@ module.exports = (App) => {
     cookie: {
       secure: false, // Keep false unless Apache is forwarding HTTPS properly
       sameSite: `lax`,
-      httpOnly: false,
+      httpOnly: true,
       maxAge: 86400000, // 24 hours in milliseconds
     },
   })
@@ -146,26 +149,54 @@ module.exports = (App) => {
   app.set(`views`, path.join(__dirname, `views`))
   app.set(`view engine`, `ejs`)
 
-  app.use(bodyParser.json())
-  app.use(bodyParser.urlencoded({extended: false}))
+  app.use(express.json())
+  app.use(express.urlencoded({extended: false}))
   app.use(express.static(path.join(__dirname, `public`)))
   app.use(`/`, routes.router)
 
   // Endpoint to handle image blob upload
-  app.post(`/upload`, async (req, res, next) => {
+  app.post(`/upload`, (req, res, next) => {
+    let username = req.session && req.session.ak_username
+    let socket = username ? App.get_socket_by_username(username) : null
+
+    if (!socket || !socket.ak_ship) {
+      return res.status(401).json({error: `Not connected`})
+    }
+
+    if (App.is_ip_banned(req.ip)) {
+      return res.status(403).json({error: `Banned`})
+    }
+
     if (App.media_level >= App.max_media_level) {
       return res.status(429).json({error: `Media limit reached`})
     }
 
+    req.ak_ship = socket.ak_ship
     App.media_level += 1
     next()
-  }, upload.single(`image`), async (req, res) => {
+  }, (req, res, next) => {
+    upload.single(`image`)(req, res, (err) => {
+      if (err) {
+        App.media_level = Math.max(0, App.media_level - 1)
+
+        if (err instanceof multer.MulterError) {
+          return res.status(400).send(`File size exceeds limit.`)
+        }
+
+        return res.status(400).send(`Invalid upload.`)
+      }
+
+      next()
+    })
+  }, async (req, res) => {
     try {
       if (!req.file) {
+        App.media_level = Math.max(0, App.media_level - 1)
         return res.status(400).send(`No file uploaded.`)
       }
 
       if (req.file.size > MAX_IMAGE_BYTES) {
+        App.media_level = Math.max(0, App.media_level - 1)
         return res.status(400).send(`File size exceeds limit.`)
       }
 
@@ -174,23 +205,29 @@ module.exports = (App) => {
       await fsp.writeFile(temp_path, req.file.buffer) // Asynchronous write
       res.status(200).send({message: `Image saved successfully.`, temp_path})
       let fname = path.basename(req.file.originalname, path.extname(req.file.originalname))
-      fname = fname.substring(0, 20). trim().replace(/[-_]+$/, ``)
+      fname = fname.substring(0, 20).trim().replace(/[-_]+$/, ``)
       let title = fname || `Uploaded`
+      let x = Number.isFinite(Number(req.body.x)) ? Number(req.body.x) : req.ak_ship.x
+      let y = Number.isFinite(Number(req.body.y)) ? Number(req.body.y) : req.ak_ship.y
 
       App.image_worker.postMessage({
         type: `process`,
         data: {
           name: temp_name,
-          username: req.session.ak_username,
-          x: req.body.x,
-          y: req.body.y,
+          username: req.ak_ship.username,
+          x,
+          y,
           title,
         },
       })
     }
     catch (error) {
+      App.media_level = Math.max(0, App.media_level - 1)
       console.error(`Error saving image:`, error)
-      res.status(500).send(`Failed to save image.`)
+
+      if (!res.headersSent) {
+        res.status(500).send(`Failed to save image.`)
+      }
     }
   })
 
@@ -231,7 +268,7 @@ module.exports = (App) => {
   ]
 
   function bundle_content(dir, priority_file = `base.js`) {
-    let files = fs.readdirSync(dir)
+    let files = fs.readdirSync(dir).sort()
 
     // Move priority_file to the front of the array to ensure it's loaded first
     let index = files.indexOf(priority_file)
@@ -257,7 +294,8 @@ module.exports = (App) => {
     bundle_content(main_dir)
     bundle_content(shared_dir, `thing.js`)
 
-    contents.push(`App.vars = ${JSON.stringify(App.vars, null, 2)}`)
+    let {session_secret, allowed_domains, ...client_vars} = App.vars
+    contents.push(`App.vars = ${JSON.stringify(client_vars, null, 2)}`)
 
     let bundle = contents.join(`\n\n`)
     let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)

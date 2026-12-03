@@ -176,7 +176,9 @@ function thing_funcs(App, io) {
       }
 
       return App.ships.filter(ship => {
-        if (!ship.visible || (ship.id === this.id)) {
+        let is_self = (this instanceof App.Ship) && (ship.id === this.id)
+
+        if (!ship.visible || is_self) {
           return false
         }
 

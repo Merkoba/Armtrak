@@ -182,11 +182,11 @@ module.exports = (io, App) => {
   App.model_change = (socket, data) => {
     let ship = socket.ak_ship
 
-    if (!ship) {
+    if (!ship || !data) {
       return
     }
 
-    ship.model_mode = data.model
+    ship.set_model_mode(data.model)
     ship.update_model()
   }
 

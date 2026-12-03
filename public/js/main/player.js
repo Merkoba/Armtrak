@@ -52,13 +52,6 @@ App.update_hud = () => {
   App.hud_updated = true
 }
 
-App.on_respawn = (data) => {
-  App.copy_ship(data.ship, App.ship)
-  let coords_1 = App.ship.container.x - App.stage.canvas.width / 2
-  let coords_2 = App.ship.container.y - App.stage.canvas.height / 2
-  App.move_stage(coords_1, coords_2)
-}
-
 App.reduce_ship_speed = () => {
   App.ship.speed -= 0.2
 

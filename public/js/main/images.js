@@ -240,7 +240,9 @@ App.upload_image = (files) => {
   if (files.length > 0) {
     let file = files[0]
 
-    if (file.size > App.max_image_bytes) {
+    let max_bytes = App.vars.max_image_size * 1024 * 1024
+
+    if (file.size > max_bytes) {
       console.info(`Image is too big.`)
       return
     }

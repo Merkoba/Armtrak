@@ -370,7 +370,12 @@ App.ship_burning = (data) => {
 }
 
 App.on_respawn = (data) => {
-  let ship = App.get_ship_by_id(data.ship.id)
+  if (!data || !data.ship) {
+    return
+  }
+
+  let ship = App.get_or_create_ship(data.ship)
+  App.copy_ship(data.ship, ship)
 
   if (App.my_thing(ship)) {
     ship.container.x = data.ship.x

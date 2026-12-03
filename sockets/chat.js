@@ -2,7 +2,7 @@ module.exports = (io, App) => {
   App.on_chat_message = (socket, data) => {
     let ship = socket.ak_ship
 
-    if (!ship) {
+    if (!ship || !data || (typeof data.msg !== `string`)) {
       return
     }
 
@@ -11,6 +11,10 @@ module.exports = (io, App) => {
     }
 
     let msg = App.clean_string(data.msg)
+
+    if (!msg) {
+      return
+    }
 
     if (data.mode === `local`) {
       for (let socc of io.sockets.sockets.values()) {
