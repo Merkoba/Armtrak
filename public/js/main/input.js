@@ -52,9 +52,6 @@ App.activate_key_detection = () => {
       }
     }
 
-    // Use existing input reference from above
-    App.laser_fire_down = false
-
     let focused = input === document.activeElement
     let enabled = !focused
 
@@ -131,8 +128,8 @@ App.activate_key_detection = () => {
     else if (e.key === ` `) {
       // If chat focused, space should type a space naturally; only trigger game action when not focused.
       if (enabled) {
-        App.start_laser_charge()
         App.laser_fire_down = true
+        App.start_laser_charge()
       }
     }
     else if (e.key === `Shift`) {
@@ -179,8 +176,9 @@ App.activate_key_detection = () => {
       if (App.laser_fire_down) {
         if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
           App.fire_laser()
-          App.laser_fire_down = false
         }
+
+        App.laser_fire_down = false
       }
 
       App.cancel_laser_charge()
@@ -223,6 +221,7 @@ App.cancel_laser_charge = () => {
   }
 
   App.laser_charge_debouncer.cancel()
+  App.laser_fire_down = false
   App.charge_press_date = 0
   App.charge_press = false
   App.stop_charge_sound()
