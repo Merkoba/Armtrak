@@ -1,5 +1,14 @@
 App.update_minimap = () => {
+  if (!App.stage) {
+    return
+  }
+
   let minimap = document.getElementById(`minimap`)
+
+  if (!minimap) {
+    return
+  }
+
   let context = minimap.getContext(`2d`)
   let minimap_width = 400
 
@@ -8,9 +17,11 @@ App.update_minimap = () => {
   let main_canvas_height = 800
   let minimap_height = Math.round(minimap_width * (main_canvas_height / main_canvas_width))
 
-  // Set the minimap's drawing surface to match the calculated dimensions
-  minimap.width = minimap_width
-  minimap.height = minimap_height
+  // Only resize the minimap backing buffer when dimensions actually change
+  if ((minimap.width !== minimap_width) || (minimap.height !== minimap_height)) {
+    minimap.width = minimap_width
+    minimap.height = minimap_height
+  }
 
   // Now, calculate the scale based on the background, but use the
   // minimap's and background's dimensions for the ratios.
@@ -144,40 +155,35 @@ App.setup_minimap_drag = () => {
 
   // Helper function to move camera based on minimap coordinates
   let move_camera_to_minimap_position = (e) => {
-    // Get minimap coordinates relative to the canvas
+    // Get minimap coordinates relative to the displayed canvas
     let rect = minimap.getBoundingClientRect()
-    let minimap_x = e.clientX - rect.left
-    let minimap_y = e.clientY - rect.top
 
-    // Convert minimap coordinates to world coordinates
-    let minimap_width = 400
-    let main_canvas_width = 1200
-    let main_canvas_height = 800
-    let minimap_height = Math.round(minimap_width * (main_canvas_height / main_canvas_width))
+    if (!rect.width || !rect.height) {
+      return
+    }
+
+    let minimap_x = Math.max(0, Math.min(e.clientX - rect.left, rect.width))
+    let minimap_y = Math.max(0, Math.min(e.clientY - rect.top, rect.height))
 
     let bg_width = App.vars.bg_width
     let bg_height = App.vars.bg_height
-    let scaleX = minimap_width / bg_width
-    let scaleY = minimap_height / bg_height
 
-    // Convert to world coordinates
-    let world_x = minimap_x / scaleX
-    let world_y = minimap_y / scaleY
+    // Convert displayed CSS coordinates to world coordinates
+    let world_x = (minimap_x / rect.width) * bg_width
+    let world_y = (minimap_y / rect.height) * bg_height
 
     // Calculate camera position (center the view on the clicked point)
-    let camera_x = world_x - (App.stage.canvas.width / 2)
-    let camera_y = world_y - (App.stage.canvas.height / 2)
-
-    // Clamp to world bounds
-    let world_width = App.vars.bg_width
-    let world_height = App.vars.bg_height
     let screen_width = App.stage.canvas.width
     let screen_height = App.stage.canvas.height
+    let camera_x = world_x - (screen_width / 2)
+    let camera_y = world_y - (screen_height / 2)
 
-    let clamped_camera_x = Math.max(0, Math.min(camera_x, world_width - screen_width))
-    let clamped_camera_y = Math.max(0, Math.min(camera_y, world_height - screen_height))
+    // Clamp to world bounds
+    let clamped_camera_x = Math.max(0, Math.min(camera_x, bg_width - screen_width))
+    let clamped_camera_y = Math.max(0, Math.min(camera_y, bg_height - screen_height))
 
     App.move_stage(clamped_camera_x, clamped_camera_y)
+    App.cull_images()
   }
 
   // Mouse move function for minimap dragging
@@ -215,6 +221,7 @@ App.setup_minimap_drag = () => {
       App.minimap_dragging = true
       App.minimap_drag_start_x = e.clientX
       App.minimap_drag_start_y = e.clientY
+      move_camera_to_minimap_position(e)
 
       // Add document-level event listeners for dragging
       document.addEventListener(`mousemove`, handle_minimap_move)

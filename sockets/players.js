@@ -76,7 +76,7 @@ module.exports = (io, App) => {
       youtube: App.youtube,
       safe_zone_locked: App.safe_zone.locked,
       warps: App.warp_objs(),
-      ship,
+      ship: ship.to_obj(),
     })
 
     socket.broadcast.emit(`update`, {

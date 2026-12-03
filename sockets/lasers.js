@@ -16,6 +16,10 @@ const SPEED_1 = 4
 const SPEED_2 = 5
 const RIPPLE_MIN_SEPARATION = 0.2
 
+function round2(n) {
+  return Math.round(n * 100) / 100
+}
+
 module.exports = (io, App) => {
   App.Laser = class extends App.Thing {
     static id = 1
@@ -214,7 +218,7 @@ module.exports = (io, App) => {
 
           target[property] = value
 
-          if (property !== `changed`) {
+          if ((property !== `changed`) && (property !== `box`)) {
             target.changed = true
           }
 
@@ -225,12 +229,44 @@ module.exports = (io, App) => {
       return new Proxy(laser, handler)
     }
 
+    to_obj() {
+      let is_spores = this.type === `spores`
+      let obj = {
+        id: this.id,
+        group: this.group,
+        username: this.username,
+        type: this.type,
+        x: round2(this.x),
+        y: round2(this.y),
+        vx: round2(is_spores ? this.vx + this.drift_vx : this.vx),
+        vy: round2(is_spores ? this.vy + this.drift_vy : this.vy),
+        rotation: round2(this.rotation),
+        speed: this.speed,
+        max_distance: this.max_distance,
+        width: this.width,
+        height: this.height,
+      }
+
+      if (is_spores) {
+        obj.spin_speed = round2(this.spin_speed)
+      }
+
+      return obj
+    }
+
     prepare() {
       this.calc_velocities()
       this.update_box()
 
       if ([`spores`].includes(this.type)) {
-        this.rng = new App.SeededRNG(this.date)
+        this.rng = new App.SeededRNG(`${this.date}_${this.id}`)
+        this.berserk_until = this.date + BERSERK_MS
+        this.spin_speed = (240 + (this.rng.random() * (420 - 240))) * (this.rng.random() < 0.5 ? 1 : -1)
+        let drift_speed = 1.2 + (this.rng.random() * (2.2 - 1.2))
+        let drift_angle = this.rng.random() * 360
+        let dr = App.to_radians(drift_angle)
+        this.drift_vx = Math.sin(dr) * drift_speed
+        this.drift_vy = -Math.cos(dr) * drift_speed
       }
     }
 
@@ -617,21 +653,10 @@ module.exports = (io, App) => {
 
         // Apply chaotic movement for spore shards
         if (this.type === `spores`) {
-          if (!this.berserk_until) {
-            // Initialize 1s berserk window with random spin and drift
-            this.berserk_until = this.date + BERSERK_MS
-            this.spin_speed = ((240 + this.rng.random() * (420 - 240))) * (App.chance(0.5) ? 1 : -1) // deg/sec
-            let drift_speed = 1.2 + this.rng.random() * (2.2 - 1.2) // additive drift per tick base
-            let drift_angle = this.rng.random() * 360
-            let dr = App.to_radians(drift_angle)
-            this.drift_vx = Math.sin(dr) * drift_speed
-            this.drift_vy = -Math.cos(dr) * drift_speed
-          }
-
           // Autorotate around its point
           let dt = Math.min(60, now - (this.last_tick || now)) // ms
           this.last_tick = now
-          this.rotation = (this.rotation + (this.spin_speed * (dt / 1000))) % 360
+          this.rotation = (this.rotation + (this.spin_speed * (dt / 1000)) + 360) % 360
 
           // Random walk drift changes a bit each tick
           let jitter = 0.35

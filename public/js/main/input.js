@@ -58,6 +58,11 @@ App.activate_key_detection = () => {
     let focused = input === document.activeElement
     let enabled = !focused
 
+    // Ignore OS key-repeat for game controls to avoid packet spam and timer resets
+    if (enabled && e.repeat) {
+      return
+    }
+
     // Only unselect text if chat input is not focused
     if (!focused) {
       App.unselect_text()

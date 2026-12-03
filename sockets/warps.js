@@ -48,6 +48,24 @@ module.exports = (io, App) => {
       return new Proxy(this, handler)
     }
 
+    to_obj() {
+      return {
+        name: this.name,
+        number: this.number,
+        x: this.x,
+        y: this.y,
+        rx: this.rx,
+        ry: this.ry,
+        width: this.width,
+        height: this.height,
+        health: this.health,
+        max_health: this.max_health,
+        active: this.active,
+        deadly: this.deadly,
+        destroyer_username: this.destroyer_username,
+      }
+    }
+
     coords() {
       let [rx, ry] = App.get_far_coords(this, 500, 500)
       this.rx = rx

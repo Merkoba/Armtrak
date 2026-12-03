@@ -102,6 +102,8 @@ App.update_warps = () => {
     sprite.x = x
     sprite.y = y
   }
+
+  App.update_minimap()
 }
 
 App.on_warps_moved = (data) => {

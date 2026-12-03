@@ -17,6 +17,7 @@ App.on_join = (data) => {
 
   App.joined = true
   App.started = true
+  App.last_sent_activity = null
   App.youtube = data.youtube
   App.warps = data.warps
   App.safe_zone_locked = data.safe_zone_locked
@@ -64,14 +65,28 @@ App.handle_tick = (e) => {
 
 App.send_activity = () => {
   if (App.activity) {
-    App.emit(App.socket, `ship_update`, {
+    let state = {
       up_arrow: App.up_arrow,
       down_arrow: App.down_arrow,
       left_arrow: App.left_arrow,
       right_arrow: App.right_arrow,
       charge_press: App.charge_press,
       shift_press: App.shift_press,
-    })
+    }
+
+    let prev = App.last_sent_activity
+    let changed = !prev ||
+      (prev.up_arrow !== state.up_arrow) ||
+      (prev.down_arrow !== state.down_arrow) ||
+      (prev.left_arrow !== state.left_arrow) ||
+      (prev.right_arrow !== state.right_arrow) ||
+      (prev.charge_press !== state.charge_press) ||
+      (prev.shift_press !== state.shift_press)
+
+    if (changed) {
+      App.emit(App.socket, `ship_update`, state)
+      App.last_sent_activity = state
+    }
 
     App.activity = false
   }
@@ -150,6 +165,8 @@ App.on_destroyed = (data) => {
   if (des) {
     App.update_label(des)
   }
+
+  App.update_minimap()
 }
 
 App.sudoku_msgs = [
@@ -172,6 +189,7 @@ App.on_self_destroy = (data) => {
   App.stop_stuff()
   App.show_explosion(data.ship.x, data.ship.y)
   App.chat_msg({icon: `🤪`, msg: `${data.ship.username} went crazy`})
+  App.update_minimap()
 }
 
 App.stop_stuff = () => {

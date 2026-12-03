@@ -6,14 +6,18 @@ const BURN_ICON = `🔥`
 const FREEZE_ICON = `🥶`
 const MIN_VEL_SHIP = 0.01
 const DISTANCE_THRESHOLD = 0.1
-const INTERPOLATION_FACTOR = 0.2
-const WRAP_THRESHOLD = 50
+const INTERPOLATION_FACTOR = 0.22
+const WRAP_THRESHOLD = 150
+const MAX_EXTRAPOLATION_MS = 250
 
 class Ship {
   constructor(data) {
     this.id = data.id
     this.x = data.x
     this.y = data.y
+    this.target_x = data.x
+    this.target_y = data.y
+    this.last_server_update = Date.now()
     this.username = data.username
     this.speed = data.speed
     this.max_health = data.max_health
@@ -120,6 +124,7 @@ App.create_ship = (data) => {
   ship.update_size()
   App.add_to_stage(ship.container, `ship`)
   App.ships.push(ship)
+  App.update_minimap()
   return ship
 }
 
@@ -147,14 +152,24 @@ App.create_label = (username) => {
 App.copy_ship = (src, ship = App.ship) => {
   let changed = App.copy_obj(src, ship, [])
 
-  if (ship.image) {
-    ship.image.rotation = src.rotation
+  if (changed.includes(`x`) || (ship.target_x === undefined)) {
+    ship.target_x = ship.x
   }
+
+  if (changed.includes(`y`) || (ship.target_y === undefined)) {
+    ship.target_y = ship.y
+  }
+
+  ship.last_server_update = Date.now()
 
   if (ship.container) {
     if (src.visible && !ship.container.visible) {
       ship.container.x = ship.x
       ship.container.y = ship.y
+
+      if (ship.image && (src.rotation !== undefined)) {
+        ship.image.rotation = src.rotation
+      }
     }
 
     ship.container.visible = src.visible
@@ -256,6 +271,14 @@ App.ship_moving = (ship) => {
 }
 
 App.move_ships = (delta) => {
+  let sim_step = Math.min(delta, 0.1) * App.vars.simulation_fps
+  let lerp = 1 - Math.pow(1 - INTERPOLATION_FACTOR, sim_step)
+  let now = Date.now()
+  let mh = App.vars.bg_height
+  let mw = App.vars.bg_width
+  let any_moved = false
+  let camera_refreshed = false
+
   for (let ship of App.ships) {
     if (!ship.visible || !ship.container) {
       continue
@@ -263,64 +286,117 @@ App.move_ships = (delta) => {
 
     let ox = ship.container.x
     let oy = ship.container.y
+    let vx = ship.vx || 0
+    let vy = ship.vy || 0
 
-    // 1. Prediction: Move the container based on velocity AND delta time
-    // This ensures movement is smooth and framerate independent.
-    ship.container.x += ship.vx * delta
-    ship.container.y += ship.vy * delta
-
-    // 2. Correction: Interpolate towards the authoritative server position (this part is unchanged)
-    let dx = ship.x - ship.container.x
-    let dy = ship.y - ship.container.y
-    let distance = Math.sqrt((dx * dx) + (dy * dy))
-
-    if (distance > WRAP_THRESHOLD) {
-      ship.container.x = ship.x
-      ship.container.y = ship.y
-    }
-    else {
-      ship.container.x += dx * INTERPOLATION_FACTOR
-      ship.container.y += dy * INTERPOLATION_FACTOR
+    if (ship.target_x === undefined) {
+      ship.target_x = ship.x
     }
 
-    // Interpolate rotation (unchanged)
-    let rot_diff = ship.rotation - ship.image.rotation
-
-    if (rot_diff > 180) {
-      rot_diff -= 360
-    }
-    else if (rot_diff < -180) {
-      rot_diff += 360
+    if (ship.target_y === undefined) {
+      ship.target_y = ship.y
     }
 
-    ship.image.rotation += rot_diff * INTERPOLATION_FACTOR
+    // 1. Dead-reckon the server target between snapshots (capped for stalled connections)
+    if ((now - (ship.last_server_update || 0)) <= MAX_EXTRAPOLATION_MS) {
+      ship.target_x += vx * sim_step
+      ship.target_y += vy * sim_step
 
-    // 3. Handle screen wrapping for the container (unchanged)
-    let mh = App.vars.bg_height
-    let mw = App.vars.bg_width
+      if (ship.target_x >= mw) {
+        ship.target_x -= mw
+      }
+      else if (ship.target_x < 0) {
+        ship.target_x += mw
+      }
+
+      if (ship.target_y >= mh) {
+        ship.target_y -= mh
+      }
+      else if (ship.target_y < 0) {
+        ship.target_y += mh
+      }
+    }
+
+    // 2. Prediction: Move the visual container at full simulation speed
+    ship.container.x += vx * sim_step
+    ship.container.y += vy * sim_step
 
     if (ship.container.x >= mw) {
-      ship.container.x = 0
+      ship.container.x -= mw
     }
-    else if (ship.container.x <= 0) {
-      ship.container.x = mw
+    else if (ship.container.x < 0) {
+      ship.container.x += mw
     }
 
     if (ship.container.y >= mh) {
-      ship.container.y = 0
+      ship.container.y -= mh
     }
-    else if (ship.container.y <= 0) {
-      ship.container.y = mh
+    else if (ship.container.y < 0) {
+      ship.container.y += mh
     }
+
+    // 3. Smoothly correct toward dead-reckoned target using toroidal shortest delta
+    let dx = ship.target_x - ship.container.x
+    let dy = ship.target_y - ship.container.y
+
+    if (dx > (mw / 2)) {
+      dx -= mw
+    }
+    else if (dx < -(mw / 2)) {
+      dx += mw
+    }
+
+    if (dy > (mh / 2)) {
+      dy -= mh
+    }
+    else if (dy < -(mh / 2)) {
+      dy += mh
+    }
+
+    let distance = Math.sqrt((dx * dx) + (dy * dy))
+
+    if (distance > WRAP_THRESHOLD) {
+      ship.container.x = ship.target_x
+      ship.container.y = ship.target_y
+    }
+    else if (distance > DISTANCE_THRESHOLD) {
+      ship.container.x += dx * lerp
+      ship.container.y += dy * lerp
+
+      if (ship.container.x >= mw) {
+        ship.container.x -= mw
+      }
+      else if (ship.container.x < 0) {
+        ship.container.x += mw
+      }
+
+      if (ship.container.y >= mh) {
+        ship.container.y -= mh
+      }
+      else if (ship.container.y < 0) {
+        ship.container.y += mh
+      }
+    }
+
+    // 4. Framerate-independent shortest-arc rotation interpolation
+    let rot_diff = ((ship.rotation - ship.image.rotation + 540) % 360) - 180
+    ship.image.rotation = (ship.image.rotation + (rot_diff * lerp) + 360) % 360
 
     let nx = ship.container.x
     let ny = ship.container.y
 
-    if (App.my_thing(ship)) {
-      if ((ox !== nx) || (oy !== ny)) {
+    if ((ox !== nx) || (oy !== ny)) {
+      any_moved = true
+
+      if (App.my_thing(ship)) {
         App.refresh_camera()
+        camera_refreshed = true
       }
     }
+  }
+
+  if (any_moved && !camera_refreshed) {
+    App.update_minimap()
   }
 }
 
@@ -378,9 +454,13 @@ App.on_respawn = (data) => {
   App.copy_ship(data.ship, ship)
 
   if (App.my_thing(ship)) {
+    App.last_sent_activity = null
     ship.container.x = data.ship.x
     ship.container.y = data.ship.y
     App.refresh_camera()
+  }
+  else {
+    App.update_minimap()
   }
 }
 

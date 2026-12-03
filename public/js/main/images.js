@@ -146,6 +146,8 @@ App.remove_image = (id) => {
 
     return true
   })
+
+  App.update_minimap()
 }
 
 App.stage_image = (image) => {
@@ -170,6 +172,8 @@ App.push_image = (image) => {
 
     App.images = App.images.slice(-App.vars.max_images)
   }
+
+  App.update_minimap()
 }
 
 App.check_img_command = (msg) => {

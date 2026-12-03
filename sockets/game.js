@@ -10,6 +10,7 @@ const SAFE_ZONE_LOCK = 250
 module.exports = (io, App) => {
   App.ships = []
   App.lasers = []
+  App.had_lasers = false
 
   App.start_game = () => {
     App.setup_safe_zone()
@@ -23,16 +24,32 @@ module.exports = (io, App) => {
 
   App.start_game_loop = () => {
     let network_delay = tps(App.vars.network_fps)
-    let simulation_fps = tps(App.vars.simulation_fps)
+    let simulation_delay = tps(App.vars.simulation_fps)
+    let next_sim = Date.now()
+    let next_net = Date.now()
 
     let game_loop = () => {
       App.update_simulation()
-      setTimeout(game_loop, simulation_fps)
+      let now = Date.now()
+      next_sim += simulation_delay
+
+      if ((now - next_sim) > 250) {
+        next_sim = now + simulation_delay
+      }
+
+      setTimeout(game_loop, Math.max(1, next_sim - now))
     }
 
     let network_loop = () => {
       App.emit_game_state()
-      setTimeout(network_loop, network_delay)
+      let now = Date.now()
+      next_net += network_delay
+
+      if ((now - next_net) > 250) {
+        next_net = now + network_delay
+      }
+
+      setTimeout(network_loop, Math.max(1, next_net - now))
     }
 
     game_loop()
@@ -63,10 +80,8 @@ module.exports = (io, App) => {
     let lasers = []
 
     for (let laser of App.lasers) {
-      if (laser.changed || force) {
-        lasers.push(laser.to_obj())
-        laser.changed = false
-      }
+      lasers.push(laser.to_obj())
+      laser.changed = false
     }
 
     let warps = []
@@ -77,6 +92,12 @@ module.exports = (io, App) => {
         warp.changed = false
       }
     }
+
+    if (!force && !ships.length && !lasers.length && !warps.length && !App.had_lasers) {
+      return
+    }
+
+    App.had_lasers = lasers.length > 0
 
     App.emit_all(`update`, {
       type: `game_update`,

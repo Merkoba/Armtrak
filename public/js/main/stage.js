@@ -134,20 +134,21 @@ App.create_stage = () => {
   let handle_camera_up = (e) => {
     App.mouse_down = false
 
-    if ((e.button === 0) && (App.camera_dragging || App.minimap_dragging)) {
-      if (App.camera_dragging) {
-        App.camera_dragging = false
+    if (e.button === 0) {
+      document.removeEventListener(`mousemove`, handle_camera_move)
+      document.removeEventListener(`mouseup`, handle_camera_up)
 
-        // Remove document-level event listeners
-        document.removeEventListener(`mousemove`, handle_camera_move)
-        document.removeEventListener(`mouseup`, handle_camera_up)
+      if (App.camera_dragging || App.minimap_dragging) {
+        if (App.camera_dragging) {
+          App.camera_dragging = false
+        }
+
+        if (App.minimap_dragging) {
+          App.minimap_dragging = false
+        }
+
+        App.last_drag_time = Date.now()
       }
-
-      if (App.minimap_dragging) {
-        App.minimap_dragging = false
-      }
-
-      App.last_drag_time = Date.now()
     }
   }
 
@@ -258,6 +259,17 @@ App.update_camera = () => {
 App.move_stage = (x, y) => {
   App.stage.regX = x
   App.stage.regY = y
+
+  let vb = App.viewport_bounds()
+
+  App.camera_box = {
+    x: vb.left,
+    width: vb.right - vb.left,
+    y: vb.top,
+    height: vb.bottom - vb.top,
+  }
+
+  App.update_minimap()
 }
 
 App.viewport_bounds = () => {
@@ -333,6 +345,7 @@ App.reset_stage = () => {
   if (App.stage.canvas.width !== App.vars.canvas_width) {
     App.stage.canvas.width = App.vars.canvas_width
     App.stage.canvas.height = App.vars.canvas_height
+    App.update_minimap()
     return
   }
 

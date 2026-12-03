@@ -28,6 +28,18 @@ const SPEED_STEP_REDUCE = 0.038
 const BOUNCE_LOCK = 200
 const DEFAULT_LASER = `double`
 const SAFE_ZONE_LASER = `single`
+const SHIP_SYNC_FIELDS = new Set([
+  `id`, `username`, `x`, `y`, `vx`, `vy`, `rotation`, `speed`, `speed_level`,
+  `boost`, `booster`, `max_speed`, `health`, `max_health`, `width`, `height`,
+  `model`, `visible`, `destroyed`, `in_safe_zone`, `laser_type`, `kills`,
+  `deaths`, `upgrades`, `lasers_fired`, `lasers_hit`, `self_destructs`,
+  `crashes`, `boom_charging`, `about_to_explode`, `slowdown`, `skull`,
+  `confused`, `burning`, `afk`,
+])
+
+function round2(n) {
+  return Math.round(n * 100) / 100
+}
 
 module.exports = (io, App) => {
   App.Ship = class extends App.Thing {
@@ -116,7 +128,7 @@ module.exports = (io, App) => {
 
           target[property] = value
 
-          if (property !== `changed`) {
+          if (SHIP_SYNC_FIELDS.has(property)) {
             target.changed = true
           }
 
@@ -125,6 +137,46 @@ module.exports = (io, App) => {
       }
 
       return new Proxy(this, handler)
+    }
+
+    to_obj() {
+      return {
+        id: this.id,
+        username: this.username,
+        x: round2(this.x),
+        y: round2(this.y),
+        vx: round2(this.vx),
+        vy: round2(this.vy),
+        rotation: round2(this.rotation),
+        speed: round2(this.speed),
+        speed_level: round2(this.speed_level),
+        boost: round2(this.boost),
+        booster: this.booster,
+        max_speed: round2(this.max_speed),
+        health: round2(this.health),
+        max_health: this.max_health,
+        width: this.width,
+        height: this.height,
+        model: this.model,
+        visible: this.visible,
+        destroyed: this.destroyed,
+        in_safe_zone: this.in_safe_zone,
+        laser_type: this.laser_type,
+        kills: this.kills,
+        deaths: this.deaths,
+        upgrades: this.upgrades,
+        lasers_fired: this.lasers_fired,
+        lasers_hit: this.lasers_hit,
+        self_destructs: this.self_destructs,
+        crashes: this.crashes,
+        boom_charging: this.boom_charging,
+        about_to_explode: this.about_to_explode,
+        slowdown: this.slowdown,
+        skull: this.skull,
+        confused: this.confused,
+        burning: this.burning,
+        afk: this.afk,
+      }
     }
 
     update_model() {
