@@ -2,10 +2,9 @@ const MIN_VEL_LASER = 0.05
 const COLOR_DELAY = 200
 const LASER_THRESHOLD = 80
 const INTERPOLATION_FACTOR_LASER = 0.3
-const INTERPOLATION_FACTOR_POSITION = 0.3
-const LASER_DIFF = 20
-const SPORE_SNAP_THRESHOLD = 120
-const MAX_SPORE_EXTRAPOLATION_MS = 250
+const INTERPOLATION_FACTOR_POSITION = 0.25
+const LASER_SNAP_THRESHOLD = 120
+const MAX_LASER_EXTRAPOLATION_MS = 400
 
 class Laser {
   constructor(data) {
@@ -197,6 +196,37 @@ App.laser_sound = (data) => {
   })
 }
 
+App.on_lasers_fired = (data) => {
+  if (!data || !Array.isArray(data.lasers)) {
+    return
+  }
+
+  let origins = []
+  let fired_charge = false
+
+  for (let laser_data of data.lasers) {
+    let laser = App.get_or_create_laser(laser_data)
+
+    if (!laser.updated && !origins.some(origin => origin.group === laser.group)) {
+      origins.push({group: laser.group, laser})
+    }
+
+    if ((laser.type === `charge`) && !laser.updated) {
+      fired_charge = App.my_thing(laser)
+    }
+
+    laser.updated = true
+  }
+
+  if (fired_charge) {
+    App.stop_audio(`charge`)
+  }
+
+  for (let origin of origins) {
+    App.laser_sound(origin.laser)
+  }
+}
+
 App.update_lasers = (data) => {
   let laser_ids = []
   let origins = []
@@ -267,7 +297,8 @@ App.laser_moving = (laser) => {
 }
 
 App.move_lasers = (delta) => {
-  let sim_step = Math.min(delta, 0.1) * App.vars.simulation_fps
+  let dt = Math.min(delta, 0.1)
+  let sim_step = dt * App.vars.simulation_fps
   let pos_lerp = 1 - Math.pow(1 - INTERPOLATION_FACTOR_POSITION, sim_step)
   let rot_lerp = 1 - Math.pow(1 - INTERPOLATION_FACTOR_LASER, sim_step)
   let now = Date.now()
@@ -279,41 +310,103 @@ App.move_lasers = (delta) => {
       continue
     }
 
-    let diff_x = laser.x - laser.image.x
-    let diff_y = laser.y - laser.image.y
+    if (laser.type === `flame`) {
+      let owner = App.get_ship_by_username(laser.username)
+
+      if (owner && owner.visible && owner.container && owner.image) {
+        let rot = owner.image.rotation
+        let rad = App.to_radians(rot)
+        let total_offset = (owner.height / 2) + (laser.height / 2)
+        laser.image.rotation = rot
+        laser.image.x = owner.container.x + (Math.sin(rad) * total_offset)
+        laser.image.y = owner.container.y - (Math.cos(rad) * total_offset)
+        continue
+      }
+    }
 
     if (laser.is_static()) {
       laser.image.x = laser.x
       laser.image.y = laser.y
       laser.image.rotation = laser.rotation
+      continue
     }
-    else if (laser.type === `spores`) {
-      let vx = laser.vx || 0
-      let vy = laser.vy || 0
 
-      // Dead-reckon authoritative target between snapshots
-      if ((now - (laser.last_server_update || 0)) <= MAX_SPORE_EXTRAPOLATION_MS) {
-        laser.target_x += vx * sim_step
-        laser.target_y += vy * sim_step
+    let vx = laser.vx || 0
+    let vy = laser.vy || 0
 
-        if (laser.target_x >= mw) {
-          laser.target_x -= mw
-        }
-        else if (laser.target_x < 0) {
-          laser.target_x += mw
-        }
+    if (laser.target_x === undefined) {
+      laser.target_x = laser.x
+    }
 
-        if (laser.target_y >= mh) {
-          laser.target_y -= mh
-        }
-        else if (laser.target_y < 0) {
-          laser.target_y += mh
-        }
+    if (laser.target_y === undefined) {
+      laser.target_y = laser.y
+    }
+
+    // 1. Dead-reckon authoritative server target between snapshots (prevents backwards snaps on lag)
+    if ((now - (laser.last_server_update || 0)) <= MAX_LASER_EXTRAPOLATION_MS) {
+      laser.target_x += vx * sim_step
+      laser.target_y += vy * sim_step
+
+      if (laser.target_x >= mw) {
+        laser.target_x -= mw
+      }
+      else if (laser.target_x < 0) {
+        laser.target_x += mw
       }
 
-      // Predict visual position at full velocity
-      laser.image.x += vx * sim_step
-      laser.image.y += vy * sim_step
+      if (laser.target_y >= mh) {
+        laser.target_y -= mh
+      }
+      else if (laser.target_y < 0) {
+        laser.target_y += mh
+      }
+    }
+
+    // 2. Predict visual sprite position at full velocity
+    laser.image.x += vx * sim_step
+    laser.image.y += vy * sim_step
+
+    if (laser.image.x >= mw) {
+      laser.image.x -= mw
+    }
+    else if (laser.image.x < 0) {
+      laser.image.x += mw
+    }
+
+    if (laser.image.y >= mh) {
+      laser.image.y -= mh
+    }
+    else if (laser.image.y < 0) {
+      laser.image.y += mh
+    }
+
+    // 3. Smoothly correct toward dead-reckoned target using toroidal shortest delta
+    let dx = laser.target_x - laser.image.x
+    let dy = laser.target_y - laser.image.y
+
+    if (dx > (mw / 2)) {
+      dx -= mw
+    }
+    else if (dx < -(mw / 2)) {
+      dx += mw
+    }
+
+    if (dy > (mh / 2)) {
+      dy -= mh
+    }
+    else if (dy < -(mh / 2)) {
+      dy += mh
+    }
+
+    let dist = Math.hypot(dx, dy)
+
+    if (dist > LASER_SNAP_THRESHOLD) {
+      laser.image.x = laser.target_x
+      laser.image.y = laser.target_y
+    }
+    else {
+      laser.image.x += dx * pos_lerp
+      laser.image.y += dy * pos_lerp
 
       if (laser.image.x >= mw) {
         laser.image.x -= mw
@@ -328,81 +421,24 @@ App.move_lasers = (delta) => {
       else if (laser.image.y < 0) {
         laser.image.y += mh
       }
-
-      // Blend smoothly toward dead-reckoned target (snap on warp teleport)
-      let dx = laser.target_x - laser.image.x
-      let dy = laser.target_y - laser.image.y
-
-      if (dx > (mw / 2)) {
-        dx -= mw
-      }
-      else if (dx < -(mw / 2)) {
-        dx += mw
-      }
-
-      if (dy > (mh / 2)) {
-        dy -= mh
-      }
-      else if (dy < -(mh / 2)) {
-        dy += mh
-      }
-
-      let dist = Math.hypot(dx, dy)
-
-      if (dist > SPORE_SNAP_THRESHOLD) {
-        laser.image.x = laser.target_x
-        laser.image.y = laser.target_y
-      }
-      else {
-        laser.image.x += dx * pos_lerp
-        laser.image.y += dy * pos_lerp
-      }
-
-      // Continuous framerate-independent spin
-      if (laser.spin_speed) {
-        laser.image.rotation = (laser.image.rotation + (laser.spin_speed * Math.min(delta, 0.1)) + 360) % 360
-      }
-      else {
-        let rot_diff = ((laser.rotation - laser.image.rotation + 540) % 360) - 180
-        laser.image.rotation = (laser.image.rotation + (rot_diff * rot_lerp) + 360) % 360
-      }
     }
-    else if ([`ripple`].includes(laser.type)) {
-      if ((Math.abs(diff_x) > SPORE_SNAP_THRESHOLD) || (Math.abs(diff_y) > SPORE_SNAP_THRESHOLD)) {
-        laser.image.x = laser.x
-        laser.image.y = laser.y
-      }
-      else {
-        // Move the image a fraction of the way towards the target each frame
-        laser.image.x += diff_x * pos_lerp
-        laser.image.y += diff_y * pos_lerp
-      }
 
-      // For ripple, rotation is usually fine to set directly as it's less jarring
-      laser.image.rotation = laser.rotation
-    }
-    else if ((Math.abs(diff_x) >= LASER_DIFF) || (Math.abs(diff_y) >= LASER_DIFF)) {
-      laser.image.x = laser.x
-      laser.image.y = laser.y
-      laser.image.rotation = laser.rotation
+    // 4. Rotation: continuous spin for spores, smooth shortest-arc for other projectiles
+    if ((laser.type === `spores`) && laser.spin_speed) {
+      laser.image.rotation = (laser.image.rotation + (laser.spin_speed * dt) + 360) % 360
     }
     else {
-      // --- EXTRAPOLATION/PREDICTION for simple projectiles ---
-      laser.image.x += (laser.vx || 0) * sim_step
-      laser.image.y += (laser.vy || 0) * sim_step
-
-      // Interpolate rotation
       let rot_diff = ((laser.rotation - laser.image.rotation + 540) % 360) - 180
 
-      if (Math.abs(rot_diff) > 10) {
+      if (Math.abs(rot_diff) > 30) {
         laser.image.rotation = laser.rotation
       }
       else {
         laser.image.rotation = (laser.image.rotation + (rot_diff * rot_lerp) + 360) % 360
       }
-
-      laser.distance += sim_step
     }
+
+    laser.distance += sim_step
   }
 }
 

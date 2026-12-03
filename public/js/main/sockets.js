@@ -6,7 +6,7 @@ App.start_socket = () => {
       `chat_msg`,
       `local_chat_msg`,
       `game_update`,
-      `laser_fired`,
+      `lasers_fired`,
       `laser_hit`,
       `laser_hit_safe_zone`,
     ].includes(data.type)) {
@@ -34,6 +34,9 @@ App.start_socket = () => {
     }
     else if (data.type === `game_update`) {
       App.on_game_update(data)
+    }
+    else if (data.type === `lasers_fired`) {
+      App.on_lasers_fired(data)
     }
     else if (data.type === `laser_hit`) {
       App.on_laser_hit(data)

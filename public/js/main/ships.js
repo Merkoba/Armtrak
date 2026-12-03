@@ -8,7 +8,7 @@ const MIN_VEL_SHIP = 0.01
 const DISTANCE_THRESHOLD = 0.1
 const INTERPOLATION_FACTOR = 0.22
 const WRAP_THRESHOLD = 150
-const MAX_EXTRAPOLATION_MS = 250
+const MAX_EXTRAPOLATION_MS = 350
 
 class Ship {
   constructor(data) {
