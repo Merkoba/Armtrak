@@ -160,11 +160,11 @@ App.increase_ship_speed = () => {
 }
 
 App.turn_left = () => {
-  App.ship.image.rotation -= 3
+  App.ship.image.angle -= 3
 }
 
 App.turn_right = () => {
-  App.ship.image.rotation += 3
+  App.ship.image.angle += 3
 }
 
 App.on_upgrade = (data) => {

@@ -16,6 +16,9 @@ App.dot_radius = 45
 App.dot_radius_small = 28
 App.label_size = 8
 
+// Rasterization scale of ship labels, updated with the zoom
+App.label_resolution = 2
+
 // Displayed game canvas aspect ratio (3:2)
 App.canvas_aspect_ratio = 1200 / 800
 
@@ -53,5 +56,5 @@ App.init = async () => {
   App.setup_selects()
   App.setup_chat()
   await App.setup_sheets()
-  App.prepare_game()
+  await App.prepare_game()
 }

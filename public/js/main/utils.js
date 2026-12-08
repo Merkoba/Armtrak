@@ -62,84 +62,27 @@ App.colors = {
   light_blue: [0.5, 0.7, 1],
 }
 
+// Show a sprite in a color, using a cached tinted copy of its frame
 App.colorize = (thing, rgb_color) => {
   let sprite = thing.image || thing
 
-  // Simple check to avoid re-rendering if the exact same color object is passed
   if (sprite.rgb_color === rgb_color) {
     return
   }
 
-  // Check if we've already set up the filter on this sprite
-  if (!sprite.colorize_filter) {
-    let color_matrix = new createjs.ColorMatrix()
-
-    // Store properties with a more accurate name
-    sprite.colorize_matrix = color_matrix
-    sprite.colorize_filter = new createjs.ColorMatrixFilter(color_matrix)
-    sprite.filters = [sprite.colorize_filter]
-
-    let frame_bounds = sprite.spriteSheet.getFrameBounds(sprite.currentFrame)
-
-    if (frame_bounds) {
-      sprite.cache(frame_bounds.x, frame_bounds.y, frame_bounds.width, frame_bounds.height)
-    }
-  }
-
   sprite.rgb_color = rgb_color
-
-  // Destructure the RGB values directly from the input array
-  let [r, g, b] = rgb_color
-
-  let lum_r = 0.299
-  let lum_g = 0.587
-  let lum_b = 0.114
-
-  let colorize_matrix = [
-    r * lum_r, r * lum_g, r * lum_b, 0, 0,
-    g * lum_r, g * lum_g, g * lum_b, 0, 0,
-    b * lum_r, b * lum_g, b * lum_b, 0, 0,
-    0, 0, 0, 1, 0,
-  ]
-
-  sprite.colorize_matrix.reset()
-  sprite.colorize_matrix.concat(colorize_matrix)
-  sprite.updateCache()
+  App.apply_sprite_texture(sprite)
 }
 
 App.uncolorize = (thing) => {
   let sprite = thing.image || thing
 
-  if (!sprite.colorize_filter) {
+  if (!sprite.rgb_color) {
     return
   }
 
   sprite.rgb_color = null
-
-  if (sprite.colorize_matrix) {
-    sprite.colorize_matrix.reset()
-  }
-
-  if (Array.isArray(sprite.filters)) {
-    sprite.filters = sprite.filters.filter(filter => filter !== sprite.colorize_filter)
-
-    if (sprite.filters.length === 0) {
-      sprite.filters = null
-    }
-  }
-  else {
-    sprite.filters = null
-  }
-
-  if (sprite.filters) {
-    sprite.updateCache()
-  }
-  else if (sprite.uncache) {
-    sprite.uncache()
-  }
-
-  delete sprite.colorize_filter
-  delete sprite.colorize_matrix
+  App.apply_sprite_texture(sprite)
 }
 
 App.get_time = () => {
@@ -150,23 +93,18 @@ App.get_time = () => {
   return `${hours}:${minutes}:${seconds}`
 }
 
-App.toggle_blur = (thing, enable, blur_x = 2, blur_y = 2, quality = 2) => {
+App.toggle_blur = (thing, enable, blur = 2, quality = 2) => {
   let sprite = thing.image
 
   if (!enable) {
     sprite.filters = null
-    sprite.uncache()
+    return
   }
-  else {
-    let blur_filter = new createjs.BlurFilter(blur_x, blur_y, quality)
-    sprite.filters = [blur_filter]
-    let bounds = sprite.getBounds()
 
-    // Add a check to ensure the bounds are valid and have dimensions
-    if (bounds && (bounds.width > 0) && (bounds.height > 0)) {
-      sprite.cache(bounds.x, bounds.y, bounds.width, bounds.height)
-    }
-  }
+  // Pixi blurs in screen pixels, while the old blur was in source-frame pixels.
+  // Convert so the strength matches whatever the sprite and zoom scales are
+  let strength = blur * sprite.scale.x * App.stage.scale.x
+  sprite.filters = [new PIXI.BlurFilter({strength, quality})]
 }
 
 App.setup_context = () => {

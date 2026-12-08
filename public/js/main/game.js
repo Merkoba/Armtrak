@@ -2,8 +2,8 @@ const tps = (t) => 1000 / t
 const UPDATE_GAME_FPS = 30
 const STATS_PANEL_DELAY = 1 * App.SECOND
 
-App.prepare_game = () => {
-  App.create_stage()
+App.prepare_game = async () => {
+  await App.create_stage()
   App.setup_images()
   App.scroll_to_bottom()
   App.start_socket()
@@ -33,8 +33,7 @@ App.on_join = (data) => {
   App.show_intro()
   App.update_name()
   App.start_safe_zone_loop()
-  createjs.Ticker.framerate = App.vars.game_fps
-  createjs.Ticker.on(`tick`, App.handle_tick)
+  App.start_ticker()
 
   setTimeout(() => {
     App.refresh_stage()
@@ -43,21 +42,30 @@ App.on_join = (data) => {
   }, 250)
 }
 
-App.handle_tick = (e) => {
-  if (!e.paused) {
-    if (!App.started) {
-      return
-    }
+// The shared ticker also drives sprite animations, so everything advances in the same frame
+App.start_ticker = () => {
+  App.ticker = PIXI.Ticker.shared
+  App.ticker.maxFPS = App.vars.game_fps
+  App.tick_count = 0
+  App.ticker.add(App.handle_tick)
+}
 
-    let delta = e.delta / 1000
-    App.send_activity()
-    App.update_stage()
-    App.update_simulation(delta)
+App.handle_tick = (ticker) => {
+  if (!App.started) {
+    return
+  }
 
-    // Update stats roughly every second
-    if ((createjs.Ticker.getTicks() % App.vars.game_fps) === 0) {
-      App.update_stats()
-    }
+  let delta = ticker.deltaMS / 1000
+  App.tick_count += 1
+  App.send_activity()
+
+  // Move things first so the frame shows this tick's positions
+  App.update_simulation(delta)
+  App.update_stage()
+
+  // Update stats roughly every second
+  if ((App.tick_count % App.vars.game_fps) === 0) {
+    App.update_stats()
   }
 }
 

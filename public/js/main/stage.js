@@ -3,7 +3,7 @@ const DRAG_LOCK = App.SECOND
 // Cap the backing-store resolution so huge HiDPI screens don't tank the frame rate
 const MAX_PIXEL_RATIO = 2
 
-App.create_stage = () => {
+App.create_stage = async () => {
   // Visible world area in world units (zoom changes it). The height follows the canvas aspect ratio
   App.view = {
     width: App.vars.canvas_width,
@@ -11,19 +11,38 @@ App.create_stage = () => {
   }
 
   App.resize_stage()
-  App.stage = new createjs.Stage(`canvas`)
+
+  // WebGL renderer drawing into the existing canvas. Pixel ratio is handled by apply_view,
+  // and the canvas stays transparent so its CSS background shows through.
+  // Pixi's GC frees textures unused for a minute, so culled images and rare sprites (explosions)
+  // got re-uploaded with a hitch when they came back. Everything here is bounded and
+  // freed manually (placed images), so keep it all resident instead
+  App.renderer = await PIXI.autoDetectRenderer({
+    canvas: DOM.el(`#canvas`),
+    backgroundAlpha: 0,
+    antialias: true,
+    resolution: 1,
+    autoDensity: false,
+    gcActive: false,
+  })
+
+  App.watch_context()
+  App.upload_sheets()
+
+  // The stage is the world container. Its pivot is the camera position, its scale is the zoom
+  App.stage = new PIXI.Container()
   App.apply_view()
-  let star_field = new createjs.Shape()
+  let star_field = new PIXI.Graphics()
   let star_small_radius_min = 1
   let star_small_radius_var = 2
-  App.star_layer = new createjs.Container()
-  App.image_layer = new createjs.Container()
-  App.zone_layer = new createjs.Container()
-  App.warp_layer_image = new createjs.Container()
-  App.warp_layer_fill = new createjs.Container()
-  App.ship_layer = new createjs.Container()
-  App.laser_layer = new createjs.Container()
-  App.explosion_layer = new createjs.Container()
+  App.star_layer = new PIXI.Container()
+  App.image_layer = new PIXI.Container()
+  App.zone_layer = new PIXI.Container()
+  App.warp_layer_image = new PIXI.Container()
+  App.warp_layer_fill = new PIXI.Container()
+  App.ship_layer = new PIXI.Container()
+  App.laser_layer = new PIXI.Container()
+  App.explosion_layer = new PIXI.Container()
 
   App.stage.addChild(
     App.star_layer,
@@ -46,30 +65,31 @@ App.create_stage = () => {
     let radius = star_small_radius_min + (rng.random() * star_small_radius_var)
     let color_type = Math.round(rng.random() * 2)
 
-    let star = [
-      rng.random() * App.vars.bg_width,
-      rng.random() * App.vars.bg_height,
+    let star = {
+      x: rng.random() * App.vars.bg_width,
+      y: rng.random() * App.vars.bg_height,
       radius,
-      5 + Math.round(rng.random() * 2), // number of sides
-      0.9, // pointyness
-      rng.random() * 360, // rotation of the star
-    ]
+      points: 5 + Math.round(rng.random() * 2),
+      rotation: rng.random() * 360,
+    }
 
     if (color_type < star_colors.length) {
       stars_by_color[color_type].push(star)
     }
   }
 
-  // One fill per color instead of one per star, since the whole field is redrawn every frame
+  // The field is built into GPU geometry once, one fill per color.
+  // Inner radius is 10% of the outer one (the old 0.9 pointyness)
   for (let [i, color] of star_colors.entries()) {
-    star_field.graphics.beginFill(color)
-
     for (let star of stars_by_color[i]) {
-      star_field.graphics.drawPolyStar(...star)
+      let rotation = App.to_radians(star.rotation)
+      star_field.star(star.x, star.y, star.points, star.radius, star.radius * 0.1, rotation)
     }
+
+    star_field.fill(color)
   }
 
-  App.warp_markers = new createjs.Shape()
+  App.warp_markers = new PIXI.Graphics()
   App.warp_layer_fill.addChild(App.warp_markers)
   App.warp_sprites = []
 
@@ -77,9 +97,8 @@ App.create_stage = () => {
   let warp_scale = (App.vars.warp_size - 8) / App.vars.warp_sprite_size
 
   for (let n = 1; n <= App.vars.num_warps; n++) {
-    let sprite = new createjs.Sprite(App.warp_sheet, `cycle_normal`)
-    sprite.scaleX = warp_scale
-    sprite.scaleY = warp_scale
+    let sprite = App.create_animation(App.warp_sheet, `cycle_normal`)
+    sprite.scale.set(warp_scale)
     App.warp_sprites.push(sprite)
   }
 
@@ -89,8 +108,7 @@ App.create_stage = () => {
 
   App.x_offset = App.view.width * 0.2
   App.y_offset = App.view.height * 0.2
-  App.stage.regX = 0
-  App.stage.regY = 0
+  App.stage.pivot.set(0, 0)
   App.add_to_stage(star_field, `star`)
   let opacity = App.get_opacity()
   App.change_images_opacity(opacity)
@@ -122,8 +140,8 @@ App.create_stage = () => {
       App.camera_dragging = true
       let dx = e.clientX - App.drag_start_x
       let dy = e.clientY - App.drag_start_y
-      let new_reg_x = App.stage.regX - dx
-      let new_reg_y = App.stage.regY - dy
+      let new_reg_x = App.stage.pivot.x - dx
+      let new_reg_y = App.stage.pivot.y - dy
 
       // Clamp to world bounds
       let world_width = App.vars.bg_width
@@ -171,8 +189,8 @@ App.create_stage = () => {
       App.mouse_down = true
       App.drag_start_x = e.clientX
       App.drag_start_y = e.clientY
-      App.camera_start_reg_x = App.stage.regX
-      App.camera_start_reg_y = App.stage.regY
+      App.camera_start_reg_x = App.stage.pivot.x
+      App.camera_start_reg_y = App.stage.pivot.y
 
       // Add document-level event listeners for dragging
       document.addEventListener(`mousemove`, handle_camera_move)
@@ -188,7 +206,7 @@ App.update_stage = () => {
     return
   }
 
-  App.stage.update()
+  App.renderer.render(App.stage)
 }
 
 App.refresh_stage = () => {
@@ -197,13 +215,12 @@ App.refresh_stage = () => {
 
 App.add_to_stage = (what, layer = ``) => {
   if (layer) {
-    App[`${layer}_layer`].addChild(what)
-
+    // Ships are drawn in order of their y position when they were added
     if (layer === `ship`) {
-      App.ship_layer.sortChildren((a, b) => {
-        return a.y - b.y
-      })
+      what.zIndex = what.y
     }
+
+    App[`${layer}_layer`].addChild(what)
   }
   else {
     App.stage.addChild(what)
@@ -269,8 +286,7 @@ App.update_camera = () => {
 }
 
 App.move_stage = (x, y) => {
-  App.stage.regX = x
-  App.stage.regY = y
+  App.stage.pivot.set(x, y)
   let vb = App.viewport_bounds()
 
   App.camera_box = {
@@ -285,8 +301,8 @@ App.move_stage = (x, y) => {
 }
 
 App.viewport_bounds = () => {
-  let cameraX = App.stage.regX
-  let cameraY = App.stage.regY
+  let cameraX = App.stage.pivot.x
+  let cameraY = App.stage.pivot.y
   let vwidth = App.view.width
   let vheight = App.view.height
 
@@ -409,7 +425,7 @@ App.apply_view = () => {
     return
   }
 
-  let canvas = App.stage.canvas
+  let canvas = App.renderer.canvas
   let css_width = canvas.clientWidth
   let css_height = canvas.clientHeight
 
@@ -422,16 +438,15 @@ App.apply_view = () => {
   let pixel_width = Math.round(css_width * ratio)
   let pixel_height = Math.round(css_height * ratio)
 
-  // Assigning canvas dimensions clears it, so only do it when they actually change
+  // Resizing reallocates the drawing buffer, so only do it when the size actually changes
   if ((canvas.width !== pixel_width) || (canvas.height !== pixel_height)) {
-    canvas.width = pixel_width
-    canvas.height = pixel_height
+    App.renderer.resize(pixel_width, pixel_height)
   }
 
   let scale = pixel_width / App.view.width
-  App.stage.scaleX = scale
-  App.stage.scaleY = scale
+  App.stage.scale.set(scale)
   App.view.height = pixel_height / scale
+  App.update_label_resolution(scale)
 }
 
 // Change how many world units are visible horizontally (zoom level)
@@ -484,8 +499,8 @@ App.smooth_camera = () => {
   target_x = Math.max(0, Math.min(target_x, world_width - screen_width))
   target_y = Math.max(0, Math.min(target_y, world_height - screen_height))
 
-  let start_x = App.stage.regX
-  let start_y = App.stage.regY
+  let start_x = App.stage.pivot.x
+  let start_y = App.stage.pivot.y
 
   let animate_camera = () => {
     // Stop immediately if animation was cancelled externally
@@ -536,8 +551,8 @@ App.stage_zoom = (e) => {
   let step = App.vars.zoom_step
 
   // Always use the center of the current camera viewport
-  let world_x = App.stage.regX + (width / 2)
-  let world_y = App.stage.regY + (height / 2)
+  let world_x = App.stage.pivot.x + (width / 2)
+  let world_y = App.stage.pivot.y + (height / 2)
 
   let new_width
 
@@ -572,4 +587,30 @@ App.check_smooth = () => {
   if (App.is_ship_visible() && (App.ship.speed === 0)) {
     App.smooth_camera()
   }
+}
+
+// Upload a texture to the GPU now, instead of on the first frame that draws it
+App.upload_texture = (texture) => {
+  App.renderer.texture.initSource(texture.source)
+}
+
+// Sheets are loaded before the renderer exists, so upload them once it does
+App.upload_sheets = () => {
+  for (let sheet of App.sheets) {
+    App.upload_texture(sheet.frames[0])
+  }
+}
+
+// Log real context losses of the game canvas (Pixi's startup WebGL check also logs a
+// harmless one for its throwaway test canvas). Pixi restores and re-uploads on its own
+App.watch_context = () => {
+  let canvas = App.renderer.canvas
+
+  DOM.ev(canvas, `webglcontextlost`, () => {
+    console.warn(`⚠️ Game canvas WebGL context lost (${App.images.length} images, ${App.lasers.length} lasers)`)
+  })
+
+  DOM.ev(canvas, `webglcontextrestored`, () => {
+    console.info(`✅ Game canvas WebGL context restored`)
+  })
 }

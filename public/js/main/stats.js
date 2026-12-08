@@ -118,7 +118,7 @@ App.update_stats = () => {
     return
   }
 
-  let fps = App.padnum(parseInt(createjs.Ticker.getMeasuredFPS()), 3)
+  let fps = App.padnum(Math.round(App.ticker.FPS), 3)
   let hit_rate = App.get_hit_rate(App.ship)
   let num_images = App.images.length
   let num_players = App.ships.length

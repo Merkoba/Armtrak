@@ -58,7 +58,7 @@ App.update_warps = () => {
   let border_color_inactive = `#57576a`
   let border_color_deadly = `#c45555`
   let border_width = 4
-  let graphics = App.warp_markers.graphics
+  let graphics = App.warp_markers
   graphics.clear()
   let offset = border_width / 2
   let rect_size = size - border_width
@@ -77,22 +77,25 @@ App.update_warps = () => {
       color = border_color_inactive
     }
 
-    graphics.beginFill(`#c76060`)
-    graphics.beginStroke(color).setStrokeStyle(border_width)
     let sprite = App.warp_sprites[warp.number - 1]
 
     if (warp.active) {
-      sprite.gotoAndPlay(`cycle_normal`)
+      App.play_animation(sprite, `cycle_normal`)
     }
     else {
-      sprite.gotoAndPlay(`cycle_damaged`)
+      App.play_animation(sprite, `cycle_damaged`)
     }
 
     let x = warp.x
     let y = warp.y
     let rect_x = x - half_size + offset
     let rect_y = y - half_size + offset
-    graphics.drawRect(rect_x, rect_y, rect_size, rect_size)
+
+    graphics
+      .rect(rect_x, rect_y, rect_size, rect_size)
+      .fill(`#c76060`)
+      .stroke({width: border_width, color})
+
     sprite.x = x
     sprite.y = y
   }

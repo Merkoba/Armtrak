@@ -115,29 +115,47 @@ App.add_image = (data) => {
   let image = new PlacedImage(data)
   let img_obj = new Image()
   img_obj.src = data.url
-  image.bitmap = new createjs.Bitmap(img_obj)
+
+  // Empty until the image loads
+  image.bitmap = new PIXI.Sprite()
   App.stage_image(image)
 
   img_obj.onerror = () => {
     // Otherwise the bitmap stays on the stage, untracked by App.images
-    App.remove_from_stage(image.bitmap, `image`)
+    App.unstage_image(image)
   }
 
   img_obj.onload = async () => {
-    // Decode off the main thread, then keep the pixels in a canvas so they never need decoding again
+    // Decode off the main thread into an ImageBitmap. Unlike an <img>, its pixels stay decoded,
+    // so uploads (first draw, or after a context loss) never trigger a synchronous decode.
+    // Alpha is premultiplied while decoding, since premultiplying bitmaps during the GPU upload
+    // is deprecated (and may be slower) in Firefox
+    let pixels
+    let alpha_mode
+
     try {
-      await img_obj.decode()
+      pixels = await createImageBitmap(img_obj, {premultiplyAlpha: `premultiply`})
+      alpha_mode = `premultiplied-alpha`
     }
     catch (e) {
-      // Already decodable through onload, rasterizing still works
+      pixels = img_obj
+      alpha_mode = `premultiply-alpha-on-upload`
     }
 
     // Cleared or replaced while decoding
     if (!image.bitmap.parent) {
+      if (pixels.close) {
+        pixels.close()
+      }
+
       return
     }
 
-    image.bitmap.image = App.rasterize_image(img_obj)
+    // Uncached, so it can be freed when the image is removed.
+    // Uploaded right away so flying into its area doesn't pay for it
+    image.bitmap.texture = PIXI.Texture.from({resource: pixels, alphaMode: alpha_mode}, true)
+    App.upload_texture(image.bitmap.texture)
+
     image.width = img_obj.width
     image.height = img_obj.height
     image.update_coords()
@@ -155,22 +173,10 @@ App.add_image = (data) => {
   }
 }
 
-// Copy a loaded image into its own canvas.
-// Browsers may drop the decoded pixels of an <img> that stops being drawn (culled offscreen),
-// then decode it again synchronously when it comes back into view, causing a frame hitch.
-// A canvas keeps its pixels resident, so drawing it stays cheap
-App.rasterize_image = (img) => {
-  let canvas = document.createElement(`canvas`)
-  canvas.width = img.width
-  canvas.height = img.height
-  canvas.getContext(`2d`).drawImage(img, 0, 0)
-  return canvas
-}
-
 App.remove_image = (id) => {
   App.images = App.images.filter(img => {
     if (img.id === id) {
-      App.remove_from_stage(img.bitmap, `image`)
+      App.unstage_image(img)
       return false
     }
 
@@ -182,6 +188,26 @@ App.remove_image = (id) => {
 
 App.stage_image = (image) => {
   App.add_to_stage(image.bitmap, `image`)
+}
+
+// Remove an image from the stage and free its GPU texture
+App.unstage_image = (image) => {
+  if (image.bitmap.destroyed) {
+    return
+  }
+
+  let texture = image.bitmap.texture
+  image.bitmap.destroy()
+
+  if (texture !== PIXI.Texture.EMPTY) {
+    let resource = texture.source.resource
+    texture.destroy(true)
+
+    // Release the decoded pixels too
+    if (resource && resource.close) {
+      resource.close()
+    }
+  }
 }
 
 App.beyond_edge = (image) => {
@@ -197,7 +223,7 @@ App.push_image = (image) => {
     let excess = App.images.slice(0, App.images.length - App.vars.max_images)
 
     for (let image of excess) {
-      App.remove_from_stage(image.bitmap, `image`)
+      App.unstage_image(image)
     }
 
     App.images = App.images.slice(-App.vars.max_images)
@@ -229,7 +255,7 @@ App.img_search = (q) => {
 
 App.clear_images = () => {
   for (let image of App.images) {
-    App.remove_from_stage(image.bitmap, `image`)
+    App.unstage_image(image)
   }
 
   App.images = []

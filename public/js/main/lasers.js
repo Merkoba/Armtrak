@@ -34,29 +34,24 @@ class Laser {
     let height = this.height
 
     if ([`charge`, `skull`].includes(data.type)) {
-      this.image = new createjs.Sprite(App.charge_sheet)
-      this.image.gotoAndStop(1)
+      this.image = App.create_sprite(App.charge_sheet, 1)
     }
     else if ([`big`].includes(data.type)) {
       width /= 2
       height /= 2
-      this.image = new createjs.Sprite(App.big_sheet)
-      this.image.gotoAndStop(0)
+      this.image = App.create_sprite(App.big_sheet, 0)
     }
     else if ([`mines`].includes(data.type)) {
-      this.image = new createjs.Sprite(App.mine_sheet)
-      this.image.gotoAndStop(0)
+      this.image = App.create_sprite(App.mine_sheet, 0)
     }
     else {
-      this.image = new createjs.Sprite(App.laser_sheet)
-      this.image.gotoAndStop(0)
+      this.image = App.create_sprite(App.laser_sheet, 0)
     }
 
     this.image.x = this.x
     this.image.y = this.y
-    this.image.rotation = this.rotation
-    this.image.scaleX = width / this.image.getBounds().width
-    this.image.scaleY = height / this.image.getBounds().height
+    this.image.angle = this.rotation
+    this.image.scale.set(width / this.image.texture.width, height / this.image.texture.height)
     this.updated = false
     this.colorize()
   }
@@ -161,10 +156,12 @@ class Laser {
     this.start_color_cycle()
   }
 
+  // Stop the color cycle and take the sprite off the stage for good
   cleanup() {
     this.active = false
     clearTimeout(this.color_timeout)
     this.color_timeout = null
+    this.image.destroy()
   }
 }
 
@@ -249,7 +246,6 @@ App.update_lasers = (data) => {
   App.lasers = App.lasers.filter(laser => {
     if (!laser_ids.has(laser.id)) {
       laser.cleanup()
-      App.remove_from_stage(laser.image, `laser`)
       return false
     }
 
@@ -313,10 +309,10 @@ App.move_lasers = (delta) => {
       let owner = App.get_ship_by_username(laser.username)
 
       if (owner && owner.visible && owner.container && owner.image) {
-        let rot = owner.image.rotation
+        let rot = owner.image.angle
         let rad = App.to_radians(rot)
         let total_offset = (owner.height / 2) + (laser.height / 2)
-        laser.image.rotation = rot
+        laser.image.angle = rot
         laser.image.x = owner.container.x + (Math.sin(rad) * total_offset)
         laser.image.y = owner.container.y - (Math.cos(rad) * total_offset)
         continue
@@ -326,7 +322,7 @@ App.move_lasers = (delta) => {
     if (laser.is_static()) {
       laser.image.x = laser.x
       laser.image.y = laser.y
-      laser.image.rotation = laser.rotation
+      laser.image.angle = laser.rotation
       continue
     }
 
@@ -424,16 +420,16 @@ App.move_lasers = (delta) => {
 
     // 4. Rotation: continuous spin for spores, smooth shortest-arc for other projectiles
     if ((laser.type === `spores`) && laser.spin_speed) {
-      laser.image.rotation = (laser.image.rotation + (laser.spin_speed * dt) + 360) % 360
+      laser.image.angle = (laser.image.angle + (laser.spin_speed * dt) + 360) % 360
     }
     else {
-      let rot_diff = App.angle_diff(laser.image.rotation, laser.rotation)
+      let rot_diff = App.angle_diff(laser.image.angle, laser.rotation)
 
       if (Math.abs(rot_diff) > 30) {
-        laser.image.rotation = laser.rotation
+        laser.image.angle = laser.rotation
       }
       else {
-        laser.image.rotation = (laser.image.rotation + (rot_diff * rot_lerp) + 360) % 360
+        laser.image.angle = (laser.image.angle + (rot_diff * rot_lerp) + 360) % 360
       }
     }
 
@@ -506,7 +502,6 @@ App.remove_laser = (id) => {
   App.lasers = App.lasers.filter((laser) => {
     if (laser.id === id) {
       laser.cleanup()
-      App.remove_from_stage(laser.image, `laser`)
       return false
     }
 

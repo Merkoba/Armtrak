@@ -77,8 +77,8 @@ App.draw_minimap = () => {
 
   // Draw the main canvas's visible area on the minimap
   // This rectangle will show what part of the world is currently visible
-  let visibleX = App.stage.regX * scaleX
-  let visibleY = App.stage.regY * scaleY
+  let visibleX = App.stage.pivot.x * scaleX
+  let visibleY = App.stage.pivot.y * scaleY
   let visible_width = App.view.width * scaleX
   let visible_height = App.view.height * scaleY
 

@@ -95,7 +95,7 @@ export default [
         require: "readable",
         module: "readable",
         __dirname: "readable",
-        createjs: "readable",
+        PIXI: "readable",
         "$": "readable",
         io: "readable",
         setImmediate: "readable",

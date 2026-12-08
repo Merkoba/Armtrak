@@ -36,8 +36,7 @@ class Ship {
   }
 
   update_size() {
-    this.image.scaleX = this.width / this.image.getBounds().width
-    this.image.scaleY = this.height / this.image.getBounds().height
+    this.image.scale.set(this.width / this.image.texture.width, this.height / this.image.texture.height)
     this.label.y = this.height / 2 + 5
   }
 }
@@ -82,6 +81,7 @@ App.remove_ship = (uname) => {
   for (let [i, ship] of App.ships.entries()) {
     if (ship.username === uname) {
       App.remove_from_stage(ship.container, `ship`)
+      ship.container.destroy({children: true})
       App.ships.splice(i, 1)
       break
     }
@@ -92,9 +92,8 @@ App.remove_ship = (uname) => {
 
 App.create_ship = (data) => {
   let ship = new Ship(data)
-  ship.container = new createjs.Container()
-  ship.image = new createjs.Sprite(App.ship_sheet)
-  ship.image.gotoAndStop(data.model - 1)
+  ship.container = new PIXI.Container()
+  ship.image = App.create_sprite(App.ship_sheet, data.model - 1)
   ship.container.addChild(ship.image)
   ship.label = App.create_label(ship.username)
   ship.container.addChild(ship.label)
@@ -112,24 +111,20 @@ App.create_ship = (data) => {
 }
 
 App.show_explosion = (x, y) => {
-  let explosion_animation = new createjs.Sprite(App.explosion_sheet)
-  explosion_animation.gotoAndPlay(`explode`)
-  explosion_animation.name = `explosion`
+  let explosion_animation = App.create_animation(App.explosion_sheet, `explode`)
 
   // Frames are centered and drawn at high resolution, so scale down to the in-game explosion size
   let scale = App.vars.explosion_size / App.vars.explosion_sprite_size
-  explosion_animation.scaleX = scale
-  explosion_animation.scaleY = scale
+  explosion_animation.scale.set(scale)
 
   explosion_animation.x = x
   explosion_animation.y = y
-  explosion_animation.currentFrame = 0
   App.add_to_stage(explosion_animation, `explosion`)
 
   // Remove finished explosions so they don't pile up invisibly in the layer
-  explosion_animation.on(`animationend`, () => {
-    App.remove_from_stage(explosion_animation, `explosion`)
-  })
+  explosion_animation.onComplete = () => {
+    explosion_animation.destroy()
+  }
 
   App.nearby_sound(x, y, () => {
     App.play_audio(`explosion`)
@@ -137,10 +132,40 @@ App.show_explosion = (x, y) => {
 }
 
 App.create_label = (username) => {
-  let label = new createjs.Text(App.space_word(username), `${App.label_size}px Arial`, `#ffffff`)
-  label.textAlign = `center`
-  label.shadow = new createjs.Shadow(`#000000`, 0, 0, 5)
+  let label = new PIXI.Text({
+    text: App.space_word(username),
+    resolution: App.label_resolution,
+    style: {
+      fontFamily: `Arial`,
+      fontSize: App.label_size,
+      fill: `#ffffff`,
+      align: `center`,
+      padding: 5,
+      dropShadow: {color: `#000000`, alpha: 1, blur: 5, distance: 0},
+    },
+  })
+
+  // Centered horizontally, hanging below its y position
+  label.anchor.set(0.5, 0)
   return label
+}
+
+// Text is rasterized into a texture, so re-render the labels when the zoom
+// changes enough that they would look blurry or wastefully sharp
+App.update_label_resolution = (scale) => {
+  let resolution = Math.min(Math.ceil(scale), 8)
+
+  if (resolution === App.label_resolution) {
+    return
+  }
+
+  App.label_resolution = resolution
+
+  for (let ship of App.ships) {
+    if (ship.label) {
+      ship.label.resolution = resolution
+    }
+  }
 }
 
 App.copy_ship = (src, ship = App.ship) => {
@@ -162,7 +187,7 @@ App.copy_ship = (src, ship = App.ship) => {
       ship.container.y = ship.y
 
       if (ship.image && (src.rotation !== undefined)) {
-        ship.image.rotation = src.rotation
+        ship.image.angle = src.rotation
       }
     }
 
@@ -248,7 +273,7 @@ App.get_ship_by_id = (id) => {
 
 App.update_model = (ship) => {
   console.info(`Updating model: ${ship.model}`)
-  ship.image.gotoAndStop(ship.model - 1)
+  App.set_sprite_frame(ship.image, ship.model - 1)
 }
 
 App.get_ship_coords = () => {
@@ -376,8 +401,8 @@ App.move_ships = (delta) => {
     }
 
     // 4. Framerate-independent shortest-arc rotation interpolation
-    let rot_diff = App.angle_diff(ship.image.rotation, ship.rotation)
-    ship.image.rotation = (ship.image.rotation + (rot_diff * lerp) + 360) % 360
+    let rot_diff = App.angle_diff(ship.image.angle, ship.rotation)
+    ship.image.angle = (ship.image.angle + (rot_diff * lerp) + 360) % 360
 
     let nx = ship.container.x
     let ny = ship.container.y

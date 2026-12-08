@@ -6,7 +6,7 @@ New Look:
 
 ![Armtrak](screenshots/screenshot.jpg)
 
-**An original multiplayer 2D space shooter built with Node.js, Socket.IO, and EaselJS — featuring a lockable Safe Zone, color-coded map images that upgrade your ship, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
+**An original multiplayer 2D space shooter built with Node.js, Socket.IO, and PixiJS — featuring a lockable Safe Zone, color-coded map images that upgrade your ship, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
 
 Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Destroying enemies (or placing images on the map) powers you up—while getting destroyed resets your stats back to baseline.
 
@@ -187,7 +187,7 @@ python3 sources/generate.py   # needs ImageMagick with SVG support
 ./make_sprites.sh
 ```
 
-The game canvas renders at the real on-screen resolution (up to 2× `devicePixelRatio`) and scales the world to fit, so sprites, labels and uploaded images stay sharp at any window size or zoom. `canvas_width` in `vars.json` is the default visible world width; zoom changes it.
+Rendering uses [PixiJS](https://pixijs.com/) (WebGL), vendored as `public/js/libs/pixi.min.js`. Colored laser and ship variants are baked into cached textures once instead of filtering each sprite every frame. The game canvas renders at the real on-screen resolution (up to 2× `devicePixelRatio`) and scales the world to fit, so sprites, labels and uploaded images stay sharp at any window size or zoom. `canvas_width` in `vars.json` is the default visible world width; zoom changes it.
 
 ---
 
