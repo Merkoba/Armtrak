@@ -1,5 +1,5 @@
 """
-Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions) as SVGs
+Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions, safe zones) as SVGs
 and renders them to PNGs next to the other sources. Everything points "up" (nose/head at the top).
 
 Usage: python3 sources/generate.py   (then ./make_sprites.sh to rebuild public sheets)
@@ -700,6 +700,144 @@ def explosion(n):
     return "".join(out)
 
 
+# --- Safe zones ------------------------------------------------------------
+# A shield dome with a honeycomb pattern. Each weekday has its own color and emblem while open;
+# when locked every day turns red with a padlock (the day name stays on the bottom rim)
+
+ZONE_SIZE = 768
+
+ZONE_DAYS = [
+    # (day name, main, light, dark, emblem)
+    ("SUNDAY", "#ffc23a", "#fff0b0", "#2a1a02", "sun"),
+    ("MONDAY", "#7ab8ff", "#d8ecff", "#061226", "moon"),
+    ("TUESDAY", "#36f0a0", "#b8ffe0", "#03241a", "shield"),
+    ("WEDNESDAY", "#b07aff", "#e8d8ff", "#160828", "atom"),
+    ("THURSDAY", "#2ee0ff", "#c0f6ff", "#021c24", "bolt"),
+    ("FRIDAY", "#ff6ad5", "#ffd0f2", "#2a0620", "heart"),
+    ("SATURDAY", "#e0a060", "#ffe0c0", "#241404", "wolf"),
+]
+
+ZONE_LOCKED = ("#ff4a4a", "#ffb0a8", "#2a0608")
+
+
+def hexgrid(color):
+    # Honeycomb shield pattern, fading in toward the rim
+    out = []
+    r = 5.2
+    w = math.sqrt(3) * r
+
+    for row in range(-12, 13):
+        for col in range(-12, 13):
+            x = 48 + col * w + (w / 2 if row % 2 else 0)
+            y = 48 + row * r * 1.5
+
+            if (x - 48) ** 2 + (y - 48) ** 2 > 44 ** 2:
+                continue
+
+            pts = " ".join(
+                f"{x + r * 0.92 * math.cos(math.radians(60 * i + 30)):.2f},{y + r * 0.92 * math.sin(math.radians(60 * i + 30)):.2f}"
+                for i in range(6)
+            )
+
+            d = math.hypot(x - 48, y - 48) / 44
+            out.append(f'<polygon points="{pts}" fill="none" stroke="{color}" stroke-width="0.5" opacity="{0.15 + 0.55 * d ** 2:.2f}"/>')
+
+    return "".join(out)
+
+
+def zone_emblem(kind, main, light, dark):
+    stroke = f'stroke="{light}" stroke-width="1.4" stroke-linejoin="round"'
+
+    if kind == "sun":
+        rays = "".join(
+            f'<path d="M46 31 L48 25 L50 31 Z" fill="{main}" {stroke} transform="rotate({a} 48 48)"/>'
+            for a in range(0, 360, 30)
+        )
+
+        return rays + f'<circle cx="48" cy="48" r="11" fill="{main}" {stroke}/><circle cx="48" cy="48" r="5" fill="{light}"/>'
+
+    if kind == "moon":
+        stars = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{light}"/>' for x, y, r in ((58, 38, 1.4), (61, 50, 1), (55, 58, 1.2)))
+
+        # Crescent: a disc with an offset disc masked out of it
+        return (
+            '<mask id="crescent"><circle cx="46" cy="48" r="15" fill="#fff"/><circle cx="53" cy="44" r="12.5" fill="#000"/></mask>'
+            f'<circle cx="46" cy="48" r="15" fill="{main}" {stroke} mask="url(#crescent)"/>'
+            + stars
+        )
+
+    if kind == "shield":
+        return (
+            f'<path d="M48 32 L62 37 C62 50 57 59 48 64 C39 59 34 50 34 37 Z" fill="{main}" fill-opacity="0.9" {stroke}/>'
+            f'<path d="M45.5 40 H50.5 V45.5 H56 V50.5 H50.5 V56 H45.5 V50.5 H40 V45.5 H45.5 Z" fill="{dark}"/>'
+        )
+
+    if kind == "atom":
+        orbits = "".join(
+            f'<ellipse cx="48" cy="48" rx="15" ry="5.5" fill="none" stroke="{main}" stroke-width="2" transform="rotate({a} 48 48)"/>'
+            for a in (0, 60, 120)
+        )
+
+        return orbits + f'<circle cx="48" cy="48" r="4.5" fill="{light}" stroke="{main}" stroke-width="1"/>'
+
+    if kind == "bolt":
+        return f'<path d="M52 30 L39 50 L47 50 L43 66 L58 44 L50 44 L55 30 Z" fill="{main}" {stroke}/>'
+
+    if kind == "heart":
+        return f'<path d="M48 63 C30 51 33 33 48 41 C63 33 66 51 48 63 Z" fill="{main}" {stroke}/>' + f'<ellipse cx="42" cy="43" rx="3" ry="2" fill="{light}" opacity="0.7"/>'
+
+    if kind == "wolf":
+        return (
+            f'<path d="M48 65 L40 57 L35 46 L34 29 L43 38 L48 37 L53 38 L62 29 L61 46 L56 57 Z" fill="{main}" {stroke}/>'
+            f'<path d="M48 65 L43 56 L48 51 L53 56 Z" fill="{light}"/>'
+            f'<path d="M40 45 L46 47 L41 49 Z M56 45 L50 47 L55 49 Z" fill="{dark}"/>'
+            f'<circle cx="48" cy="58.5" r="1.8" fill="{dark}"/>'
+        )
+
+    # Padlock (locked state)
+    return (
+        f'<rect x="38" y="46" width="20" height="16" rx="2.5" fill="{main}" {stroke}/>'
+        f'<path d="M42 46 V40 A6 6 0 0 1 54 40 V46" fill="none" stroke="{light}" stroke-width="2.6"/>'
+        f'<circle cx="48" cy="52.5" r="2" fill="{dark}"/><rect x="47.2" y="53" width="1.6" height="5" fill="{dark}"/>'
+    )
+
+
+def safe_zone(day, locked):
+    name, main, light, dark, emblem = ZONE_DAYS[day]
+
+    if locked:
+        main, light, dark = ZONE_LOCKED
+        emblem = "lock"
+
+    label = "LOCKED" if locked else "SAFE ZONE"
+
+    ticks = "".join(
+        f'<rect x="47.4" y="3.5" width="1.2" height="{3 if i % 3 else 5}" fill="{light}" opacity="0.8" transform="rotate({i * 10} 48 48)"/>'
+        for i in range(36)
+    )
+
+    return (
+        f'<defs><radialGradient id="dome" cx="0.5" cy="0.42" r="0.6"><stop offset="0" stop-color="{main}" stop-opacity="0.35"/>'
+        f'<stop offset="0.6" stop-color="{dark}" stop-opacity="0.85"/><stop offset="1" stop-color="{dark}"/></radialGradient>'
+        f'<radialGradient id="rim"><stop offset="0.86" stop-color="{main}" stop-opacity="0"/>'
+        f'<stop offset="0.97" stop-color="{main}" stop-opacity="0.9"/><stop offset="1" stop-color="{light}"/></radialGradient>'
+        '<filter id="zglow" x="-0.5" y="-0.5" width="2" height="2"><feGaussianBlur stdDeviation="1.5"/></filter>'
+        '<path id="top_arc" d="M18 48 A30 30 0 0 1 78 48"/><path id="bottom_arc" d="M14 50 A34 34 0 0 0 82 50"/></defs>'
+        f'<circle cx="48" cy="48" r="47" fill="url(#dome)"/>'
+        + hexgrid(main)
+        + '<circle cx="48" cy="48" r="47" fill="url(#rim)"/>'
+        + ticks
+        + f'<circle cx="48" cy="48" r="27" fill="none" stroke="{light}" stroke-width="0.6" opacity="0.6" stroke-dasharray="2 2"/>'
+        + f'<circle cx="48" cy="48" r="20" fill="{main}" opacity="0.35" filter="url(#zglow)"/>'
+        + zone_emblem(emblem, main, light, dark)
+        + f'<text font-family="DejaVu Sans" font-weight="bold" font-size="7" letter-spacing="1.6" fill="{light}" text-anchor="middle">'
+        f'<textPath href="#top_arc" startOffset="50%">{label}</textPath></text>'
+        + f'<text font-family="DejaVu Sans" font-weight="bold" font-size="4.2" letter-spacing="1.2" fill="{light}" opacity="0.75" text-anchor="middle">'
+        f'<textPath href="#bottom_arc" startOffset="50%">{name}</textPath></text>'
+        + '<ellipse cx="38" cy="22" rx="18" ry="7" fill="#fff" opacity="0.12" transform="rotate(-20 38 22)"/>'
+    )
+
+
 def write(rel_dir, name, body, size=96):
     # Write one SVG into sources/<dir>/svg/ and render it as a size x size PNG into sources/<dir>/
     svg_dir = os.path.join(ROOT, rel_dir, "svg")
@@ -727,7 +865,12 @@ for key, body in weapons.items():
 for i in range(7):
     write("warps", f"warp{i + 1}", warp(i, dead=i >= 4), WARP_SIZE)
 
+# Safe zones: safe_zone_N.png (open) and safe_zone_N_locked.png, N = 1 (Sunday) .. 7 (Saturday)
+for day in range(7):
+    write("zones", f"safe_zone_{day + 1}", safe_zone(day, False), ZONE_SIZE)
+    write("zones", f"safe_zone_{day + 1}_locked", safe_zone(day, True), ZONE_SIZE)
+
 for n in range(EXPLOSION_FRAMES):
     write("explosions", f"explosion{n + 1}", explosion(n), EXPLOSION_SIZE)
 
-print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames and {EXPLOSION_FRAMES} explosion frames")
+print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames {EXPLOSION_FRAMES} explosion frames and 14 safe zones")

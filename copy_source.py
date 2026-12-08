@@ -4,9 +4,9 @@ from PIL import Image
 size = 24
 
 # Vector-drawn sprites are kept at high resolution (matches sprite_size in vars.json)
-sizes = {"ship": 96, "laser": 96, "charge": 96, "big": 96, "mine": 96, "warp": 256, "explosion": 192}
+sizes = {"ship": 96, "laser": 96, "charge": 96, "big": 96, "mine": 96, "warp": 256, "explosion": 192, "zone": 768}
 
-def copy_files(thing):
+def copy_files(thing, prefix=None):
     source_dir = f"sources/{thing}s"
     target_dir = f"public/img/{thing}s"
 
@@ -16,7 +16,7 @@ def copy_files(thing):
     os.makedirs(target_dir)
 
     for filename in os.listdir(source_dir):
-        if filename.startswith(f"{thing}"):
+        if filename.startswith(prefix or thing):
             source_path = os.path.join(source_dir, filename)
             target_path = os.path.join(target_dir, filename)
 
@@ -38,3 +38,4 @@ copy_files("warp")
 copy_files("big")
 copy_files("mine")
 copy_files("explosion")
+copy_files("zone", prefix="safe_zone")

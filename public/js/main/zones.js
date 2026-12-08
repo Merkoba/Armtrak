@@ -27,7 +27,9 @@ App.show_safe_zone = () => {
   App.add_to_stage(App.safe_zone_border, `zone`)
 
   // 4. Create the image
-  App.safe_zone = new createjs.Bitmap(`img/zones/safe_zone_1.png`)
+  App.safe_zone_num = App.get_safe_zone_day()
+  App.safe_zone = new createjs.Bitmap(App.get_safe_zone_src())
+  App.preload_safe_zone()
 
   App.safe_zone.image.onload = () => {
     let scaleX = image_width / App.safe_zone.image.width
@@ -43,15 +45,48 @@ App.show_safe_zone = () => {
   }
 }
 
+// Each weekday (UTC) has its own safe zone: 1 = Sunday .. 7 = Saturday
+App.get_safe_zone_day = () => {
+  return new Date().getUTCDay() + 1
+}
+
+// Image for the current day and lock state
+App.get_safe_zone_src = (locked = App.safe_zone_locked) => {
+  let suffix = locked ? `_locked` : ``
+  return `img/zones/safe_zone_${App.safe_zone_num}${suffix}.png`
+}
+
+// Load both lock variants of today's zone so toggling the lock swaps instantly
+App.preload_safe_zone = () => {
+  App.safe_zone_preloads = [false, true].map(locked => {
+    let img = new Image()
+    img.src = App.get_safe_zone_src(locked)
+    return img
+  })
+}
+
+App.update_safe_zone_image = () => {
+  if (!App.safe_zone) {
+    return
+  }
+
+  let src = App.get_safe_zone_src()
+
+  if (!App.safe_zone.image.src.endsWith(src)) {
+    App.safe_zone.image.src = src
+  }
+}
+
 App.change_safe_zone = () => {
-  let num = new Date().getUTCDay() + 1
+  let num = App.get_safe_zone_day()
 
   if (App.safe_zone_num === num) {
     return
   }
 
   App.safe_zone_num = num
-  App.safe_zone.image.src = `img/zones/safe_zone_${num}.png`
+  App.preload_safe_zone()
+  App.update_safe_zone_image()
   App.stage.update()
 }
 
@@ -75,6 +110,8 @@ App.update_safe_zone_color = () => {
     App.safe_zone_border.graphics.beginFill(color).drawCircle(0, 0, radius)
     App.stage.update()
   }
+
+  App.update_safe_zone_image()
 }
 
 App.get_safe_zone_color = () => {
