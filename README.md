@@ -2,6 +2,10 @@
 
 ![Armtrak](screenshots/4.jpg)
 
+New Look:
+
+![Armtrak](screenshots/screenshot.jpg)
+
 **An original multiplayer 2D space shooter built with Node.js, Socket.IO, and EaselJS — featuring a lockable Safe Zone, color-coded map images that upgrade your ship, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
 
 Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Destroying enemies (or placing images on the map) powers you up—while getting destroyed resets your stats back to baseline.
