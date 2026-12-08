@@ -1,30 +1,15 @@
 module.exports = (io, App) => {
   App.add_username = (username) => {
-    let matched = false
-    let n = 2
+    let taken = new Set(App.ships.map(ship => ship.username))
+    let base = username
 
-    while (true) {
-      for (let socket of io.sockets.sockets.values()) {
-        let ship = socket.ak_ship
-
-        if (ship && (ship.username === username)) {
-          matched = true
-          break
-        }
-      }
-
-      if (matched) {
-        username = `${username}${n}`
-        matched = false
-        n += 1
-      }
-      else {
-        break
-      }
-
+    // Previously the suffix was appended to the already suffixed name (bob2 -> bob23 -> bob234)
+    for (let n = 2; taken.has(username); n++) {
       if (n > 999) {
         return ``
       }
+
+      username = `${base}${n}`
     }
 
     return username
@@ -86,8 +71,8 @@ module.exports = (io, App) => {
 
     if (App.images.length) {
       for (let image of App.images) {
-        image.silent = true
-        App.emit(socket, `update`, image)
+        // Don't mutate the stored image objects
+        App.emit(socket, `update`, {...image, silent: true})
       }
     }
 

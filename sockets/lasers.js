@@ -286,7 +286,11 @@ module.exports = (io, App) => {
     }
 
     remove() {
-      App.lasers = App.lasers.filter(x => x !== this)
+      // Only flag it here. Rebuilding App.lasers while a loop iterates over it
+      // let removed lasers keep acting for the rest of the tick (e.g. a mine
+      // exploding twice). The array is compacted by App.compact_lasers()
+      this.removed = true
+      App.lasers_dirty = true
     }
 
     static() {
@@ -684,19 +688,7 @@ module.exports = (io, App) => {
 
         this.move([vx, vy])
         this.distance += LASER_STEP
-
-        if (this.x <= 0) {
-          this.x = App.vars.bg_width
-        }
-        else if (this.x >= App.vars.bg_width) {
-          this.x = 0
-        }
-        else if (this.y <= 0) {
-          this.y = App.vars.bg_height
-        }
-        else if (this.y >= App.vars.bg_height) {
-          this.y = 0
-        }
+        App.wrap_coords(this)
       }
       else {
         if (this.type === `bomb`) {
@@ -708,20 +700,39 @@ module.exports = (io, App) => {
     }
   }
 
+  App.compact_lasers = () => {
+    if (!App.lasers_dirty) {
+      return
+    }
+
+    App.lasers = App.lasers.filter(laser => !laser.removed)
+    App.lasers_dirty = false
+  }
+
   App.move_lasers = () => {
     for (let laser of App.lasers) {
+      if (laser.removed) {
+        continue
+      }
+
       laser.do_move()
     }
   }
 
   App.check_lasers = () => {
     for (let laser of App.lasers) {
+      if (laser.removed) {
+        continue
+      }
+
       laser.update_box()
       laser.check_safe_zone()
 
       if (laser.in_safe_zone) {
         if (App.on_safe_zone_hit(laser)) {
-          if (!laser.static()) {
+          // Mines never move, so a mine inside the zone would keep
+          // toggling the lock every few ms for its whole duration
+          if (!laser.static() || (laser.type === `mines`)) {
             laser.remove()
           }
         }
@@ -1278,9 +1289,11 @@ module.exports = (io, App) => {
     }
   }
 
+  // Only mines react to other lasers. Returning the first overlapping laser of any
+  // type meant a mine was missed whenever a sibling laser (double, ripple, etc) overlapped first
   App.check_laser_collision = (olaser) => {
     for (let laser of App.lasers) {
-      if (laser === olaser) {
+      if ((laser === olaser) || laser.removed || (laser.type !== `mines`)) {
         continue
       }
 

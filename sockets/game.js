@@ -10,6 +10,7 @@ const SAFE_ZONE_LOCK = 250
 module.exports = (io, App) => {
   App.ships = []
   App.lasers = []
+  App.lasers_dirty = false
   App.had_lasers = false
 
   App.start_game = () => {
@@ -29,7 +30,7 @@ module.exports = (io, App) => {
     let next_net = Date.now()
 
     let game_loop = () => {
-      App.update_simulation()
+      App.safe_run(`simulation`, App.update_simulation)
       let now = Date.now()
       next_sim += simulation_delay
 
@@ -41,7 +42,7 @@ module.exports = (io, App) => {
     }
 
     let network_loop = () => {
-      App.emit_game_state()
+      App.safe_run(`network`, App.emit_game_state)
       let now = Date.now()
       next_net += network_delay
 
@@ -56,14 +57,29 @@ module.exports = (io, App) => {
     network_loop()
   }
 
+  // An exception inside a timer callback would crash the whole server,
+  // log it instead so one bad tick doesn't take the game down
+  App.safe_run = (name, func) => {
+    try {
+      func()
+    }
+    catch (err) {
+      console.error(`Error in ${name} loop:`, err)
+    }
+  }
+
   App.update_simulation = () => {
     App.move_ships()
     App.move_lasers()
     App.check_lasers()
     App.check_laser_charges()
+    App.compact_lasers()
   }
 
   App.emit_game_state = (force = false) => {
+    // Lasers can be removed outside the simulation tick (disconnects, self destructs)
+    App.compact_lasers()
+
     let ships = []
 
     for (let ship of App.ships) {
@@ -109,6 +125,14 @@ module.exports = (io, App) => {
 
   App.start_regen_loop = () => {
     function regen() {
+      App.safe_run(`regen`, do_regen)
+
+      setTimeout(() => {
+        regen()
+      }, REGEN_DELAY)
+    }
+
+    function do_regen() {
       for (let ship of App.ships) {
         if (!ship.visible) {
           continue
@@ -139,10 +163,6 @@ module.exports = (io, App) => {
           }
         }
       }
-
-      setTimeout(() => {
-        regen()
-      }, REGEN_DELAY)
     }
 
     regen()
@@ -357,31 +377,6 @@ module.exports = (io, App) => {
         type: `afk_on`,
       })
     }
-  }
-
-  App.get_far_coords = (thing, min_distance, padding) => {
-    let x, y
-    let distance_squared
-
-    // We compare squared distances to avoid the expensive Math.sqrt() calculation inside the loop.
-    let min_distance_squared = min_distance * min_distance
-
-    do {
-      // 1. Generate a random candidate point within the padded boundaries.
-      // The range for the random number now respects the padding.
-      x = App.random_int(padding, App.vars.bg_width - padding)
-      y = App.random_int(padding, App.vars.bg_height - padding)
-
-      // 2. Calculate the squared distance from the thing to the new point.
-      let dx = x - thing.x
-      let dy = y - thing.y
-      distance_squared = dx * dx + dy * dy
-
-      // 3. If the point is too close, the loop will repeat and try again.
-    } while (distance_squared < min_distance_squared)
-
-    // 4. Return the coordinates once a suitable point is found.
-    return [x, y]
   }
 
   App.get_socket_by_username = (username) => {

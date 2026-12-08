@@ -125,13 +125,15 @@ module.exports = (io, App) => {
 
   App.start_warp_loop = () => {
     function move() {
-      for (let warp of App.warps) {
-        warp.reset()
-      }
+      App.safe_run(`warp`, () => {
+        for (let warp of App.warps) {
+          warp.reset()
+        }
 
-      App.emit_all(`update`, {
-        type: `warps_moved`,
-        warps: App.warp_objs(),
+        App.emit_all(`update`, {
+          type: `warps_moved`,
+          warps: App.warp_objs(),
+        })
       })
 
       setTimeout(() => {
@@ -186,7 +188,7 @@ module.exports = (io, App) => {
     ship.update_box()
 
     if (feedback) {
-      let socket = App.get_socket_by_username(ship.username)
+      let socket = ship.get_socket()
 
       if (socket) {
         App.emit(socket, `update`, {

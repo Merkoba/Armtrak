@@ -217,6 +217,8 @@ module.exports = (io, App) => {
     let query = (data.query || ``).trim()
     let x = Number.isFinite(Number(data.x)) ? Number(data.x) : ship.x
     let y = Number.isFinite(Number(data.y)) ? Number(data.y) : ship.y
+    // Client controlled, it could be any type
+    let def_title = ((typeof data.title === `string`) && data.title.slice(0, 100)) || `Image`
 
     // If the query is a URL, bypass search and directly download it
     if (query.startsWith(`http://`) || query.startsWith(`https://`)) {
@@ -226,11 +228,11 @@ module.exports = (io, App) => {
         let u = new URL(query)
         // Use filename from URL as title if present; otherwise default
         let last = u.pathname.split(`/`).pop()
-        title = last && (last.length > 0) ? decodeURIComponent(last) : data.title || `Image`
+        title = last && (last.length > 0) ? decodeURIComponent(last).slice(0, 100) : def_title
       }
       catch (e) {
         // Fallbacks if URL parsing fails
-        title = data.title || `Image`
+        title = def_title
       }
 
       App.image_worker.postMessage({
@@ -359,7 +361,19 @@ module.exports = (io, App) => {
       url = `https://www.googleapis.com/youtube/v3/search?${params}`
     }
 
-    https.get(url, (res) => {
+    let done = false
+
+    // Make sure the callback runs exactly once
+    let finish = (result) => {
+      if (done) {
+        return
+      }
+
+      done = true
+      callback(result)
+    }
+
+    let req = https.get(url, (res) => {
       let data = ``
 
       res.on(`data`, (chunk) => {
@@ -376,35 +390,35 @@ module.exports = (io, App) => {
             if (is_id_lookup) {
               // videos.list returns items with id as the string id and snippet
               if (video.id && video.snippet && video.snippet.title) {
-                callback({
+                finish({
                   success: true,
                   id: typeof video.id === `string` ? video.id : video.id.videoId || opts.id,
                   title: video.snippet.title,
                 })
               }
               else {
-                callback({
+                finish({
                   success: false,
                   message: `No video found for ID`,
                 })
               }
             }
             else if (video.id && video.id.videoId) {
-              callback({
+              finish({
                 success: true,
                 id: video.id.videoId,
                 title: video.snippet.title,
               })
             }
             else {
-              callback({
+              finish({
                 success: false,
                 message: `No valid video found`,
               })
             }
           }
           else {
-            callback({
+            finish({
               success: false,
               message: `No search results found`,
             })
@@ -412,7 +426,7 @@ module.exports = (io, App) => {
         }
         catch (error) {
           console.error(`YouTube API response parsing error:`, error)
-          callback({
+          finish({
             success: false,
             message: `Failed to parse YouTube response`,
           })
@@ -421,11 +435,16 @@ module.exports = (io, App) => {
     })
       .on(`error`, (error) => {
         console.error(`YouTube API request error:`, error)
-        callback({
+        finish({
           success: false,
           message: `YouTube search request failed`,
         })
       })
+
+    // Without a timeout a stalled request would never call back
+    req.setTimeout(IMAGE_SEARCH_TIMEOUT, () => {
+      req.destroy(new Error(`Request timed out`))
+    })
   }
 
   App.add_image = (data) => {

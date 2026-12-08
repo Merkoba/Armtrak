@@ -1,4 +1,23 @@
 module.exports = (io, App) => {
+  // Socket event -> rate limit bucket (see limits.js)
+  let event_limits = {
+    add_user: `add_user`,
+    ship_update: `ship_update`,
+    fire_laser: `fire_laser`,
+    sendchat: `sendchat`,
+    change_name: `change_name`,
+    model_change: `model_change`,
+    image_url: `media`,
+    image_search: `media`,
+    youtube_search: `media`,
+    get_images: `get_images`,
+    get_instance: `info`,
+    get_scraper: `info`,
+    pick_laser: `pick_laser`,
+    afk: `afk`,
+    self_destruct: `self_destruct`,
+  }
+
   function is_obj(val) {
     return (typeof val === `object`) && (val !== null) && !Array.isArray(val)
   }
@@ -12,6 +31,18 @@ module.exports = (io, App) => {
       return
     }
 
+    // Rate limit every incoming event, events that aren't
+    // dropped (by not calling next) or unknown ones pass through
+    socket.use(([event], next) => {
+      let key = event_limits[event]
+
+      if (key && !App.rate_limit(socket, key)) {
+        return
+      }
+
+      next()
+    })
+
     socket.on(`disconnect`, () => {
       let ship = socket.ak_ship
 
@@ -19,7 +50,7 @@ module.exports = (io, App) => {
         return
       }
 
-      App.remove_ship(ship.username)
+      App.remove_ship(ship)
 
       App.emit_all(`update`, {
         type: `disconnection`,

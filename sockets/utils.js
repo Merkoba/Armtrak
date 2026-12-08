@@ -208,12 +208,20 @@ module.exports = (io, App) => {
     return remote
   }
 
+  // Bans are cached in memory, they were previously re-read from disk
+  // (synchronously) on every connection and upload
+  App.load_bans = () => {
+    App.read_file(`bans`, `json`, [])
+
+    if (!Array.isArray(App.bans)) {
+      App.bans = []
+    }
+  }
+
   App.ban_ip = (ip) => {
     if (!ip) {
       return
     }
-
-    App.read_file(`bans`, `json`, [])
 
     if (!App.bans.includes(ip)) {
       App.bans.push(ip)
@@ -228,7 +236,6 @@ module.exports = (io, App) => {
       return
     }
 
-    App.read_file(`bans`, `json`, [])
     let index = App.bans.indexOf(ip)
 
     if (index !== -1) {
@@ -242,8 +249,6 @@ module.exports = (io, App) => {
   }
 
   App.list_banned_ips = () => {
-    App.read_file(`bans`, `json`, [])
-
     if (App.bans.length === 0) {
       console.info(`No banned IPs`)
     }
@@ -261,7 +266,6 @@ module.exports = (io, App) => {
       return false
     }
 
-    App.read_file(`bans`, `json`, [])
     return App.bans.includes(ip)
   }
 }

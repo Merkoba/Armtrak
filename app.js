@@ -1,4 +1,5 @@
 const fs = require(`fs`)
+const process = require(`process`)
 const fsp = require(`fs`).promises
 const path = require(`path`)
 const express = require(`express`)
@@ -34,7 +35,7 @@ class MapStore extends session.Store {
         return callback()
       }
 
-      callback(null, session.data)
+      callback(null, JSON.parse(session.data))
     }
     catch (error) {
       callback(error)
@@ -45,8 +46,11 @@ class MapStore extends session.Store {
     try {
       const expires = Date.now() + (this.ttl * 1000)
 
+      // Serialize like express-session's MemoryStore does. Storing the Session
+      // object itself keeps a reference to its (non-enumerable) req, leaking every
+      // request/socket for the whole TTL, and shares mutable state across requests.
       this.sessions.set(sid, {
-        data: session,
+        data: JSON.stringify(session),
         expires,
       })
       callback && callback()
@@ -90,7 +94,7 @@ class MapStore extends session.Store {
       const sessions = {}
       for (const [sid, session] of this.sessions) {
         if (Date.now() <= session.expires) {
-          sessions[sid] = session.data
+          sessions[sid] = JSON.parse(session.data)
         }
       }
 
@@ -131,7 +135,7 @@ module.exports = (App) => {
     store: new MapStore({
       ttl: 86400, // 24 hours in seconds
     }),
-    secret: App.vars.session_secret,
+    secret: process.env.SESSION_SECRET || App.vars.session_secret,
     resave: false,
     saveUninitialized: true,
     cookie: {
@@ -142,6 +146,9 @@ module.exports = (App) => {
     },
   })
 
+  // Serve static files before the session middleware so asset requests
+  // don't each create (and store) a new session
+  app.use(express.static(path.join(__dirname, `public`)))
   app.use(App.session_mw)
   App.session = session
 
@@ -151,7 +158,6 @@ module.exports = (App) => {
 
   app.use(express.json())
   app.use(express.urlencoded({extended: false}))
-  app.use(express.static(path.join(__dirname, `public`)))
   app.use(`/`, routes.router)
 
   // Endpoint to handle image blob upload
@@ -159,7 +165,9 @@ module.exports = (App) => {
     let username = req.session && req.session.ak_username
     let socket = username ? App.get_socket_by_username(username) : null
 
-    if (!socket || !socket.ak_ship) {
+    // The username alone can be reused by someone else after a disconnect,
+    // so also require the ship id stored in this session
+    if (!socket || !socket.ak_ship || (socket.ak_ship.id !== req.session.ak_id)) {
       return res.status(401).json({error: `Not connected`})
     }
 
@@ -169,6 +177,11 @@ module.exports = (App) => {
 
     if (App.media_level >= App.max_media_level) {
       return res.status(429).json({error: `Media limit reached`})
+    }
+
+    // Shares the per-player media bucket with image/youtube searches
+    if (!App.rate_limit(socket, `media`)) {
+      return res.status(429).json({error: `Too many requests`})
     }
 
     req.ak_ship = socket.ak_ship
@@ -203,7 +216,7 @@ module.exports = (App) => {
       let temp_path = get_temp_path(req.file.originalname)
       let temp_name = path.basename(temp_path)
       await fsp.writeFile(temp_path, req.file.buffer) // Asynchronous write
-      res.status(200).send({message: `Image saved successfully.`, temp_path})
+      res.status(200).send({message: `Image saved successfully.`})
       let fname = path.basename(req.file.originalname, path.extname(req.file.originalname))
       fname = fname.substring(0, 20).trim().replace(/[-_]+$/, ``)
       let title = fname || `Uploaded`

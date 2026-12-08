@@ -1,0 +1,63 @@
+const SECOND = 1000
+
+// Token buckets per socket: up to `max` actions, refilling over `window` ms.
+// Limits are generous so normal play never hits them, they only stop floods.
+// `notify` sends a chat notice to the client (at most once per window).
+const LIMITS = {
+  add_user: {max: 5, window: 10 * SECOND},
+  ship_update: {max: 60, window: 1 * SECOND},
+  fire_laser: {max: 20, window: 1 * SECOND},
+  sendchat: {max: 6, window: 6 * SECOND, notify: `You're sending messages too fast`},
+  change_name: {max: 3, window: 30 * SECOND, notify: `You're changing names too fast`},
+  model_change: {max: 6, window: 10 * SECOND},
+  media: {max: 3, window: 30 * SECOND, notify: `Too many media requests, wait a bit`},
+  get_images: {max: 3, window: 10 * SECOND},
+  info: {max: 6, window: 10 * SECOND},
+  pick_laser: {max: 6, window: 5 * SECOND},
+  afk: {max: 6, window: 10 * SECOND},
+  self_destruct: {max: 6, window: 5 * SECOND},
+}
+
+module.exports = (io, App) => {
+  // Returns true if the action is allowed, false if it should be dropped
+  App.rate_limit = (socket, key) => {
+    let limit = LIMITS[key]
+
+    if (!limit || !socket) {
+      return true
+    }
+
+    if (!socket.ak_limits) {
+      socket.ak_limits = {}
+    }
+
+    let now = Date.now()
+    let bucket = socket.ak_limits[key]
+
+    if (!bucket) {
+      bucket = {tokens: limit.max, date: now, notified: 0}
+      socket.ak_limits[key] = bucket
+    }
+
+    // Refill proportionally to the time passed
+    let refill = ((now - bucket.date) / limit.window) * limit.max
+    bucket.tokens = Math.min(limit.max, bucket.tokens + refill)
+    bucket.date = now
+
+    if (bucket.tokens >= 1) {
+      bucket.tokens -= 1
+      return true
+    }
+
+    if (limit.notify && ((now - bucket.notified) >= limit.window)) {
+      bucket.notified = now
+
+      App.emit(socket, `update`, {
+        type: `error`,
+        message: limit.notify,
+      })
+    }
+
+    return false
+  }
+}

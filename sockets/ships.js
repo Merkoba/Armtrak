@@ -434,7 +434,12 @@ module.exports = (io, App) => {
     }
 
     get_socket() {
-      return App.get_socket_by_username(this.username)
+      // Direct reference instead of scanning every socket by username
+      if (this.socket && this.socket.connected) {
+        return this.socket
+      }
+
+      return null
     }
 
     check_burning() {
@@ -473,7 +478,7 @@ module.exports = (io, App) => {
     }
 
     has_lasers() {
-      return App.lasers.some(laser => laser.ship === this)
+      return App.lasers.some(laser => !laser.removed && (laser.ship === this))
     }
 
     go_afk() {
@@ -792,21 +797,7 @@ module.exports = (io, App) => {
 
       this.move([vx, vy])
 
-      let mh = App.vars.bg_height
-      let mw = App.vars.bg_width
-
-      if (this.x <= 0) {
-        this.x = mw
-      }
-      else if (this.x >= mw) {
-        this.x = 0
-      }
-      else if (this.y <= 0) {
-        this.y = mh
-      }
-      else if (this.y >= mh) {
-        this.y = 0
-      }
+      App.wrap_coords(this)
 
       this.vx = vx
       this.vy = vy
@@ -869,7 +860,8 @@ module.exports = (io, App) => {
       this.stop_big()
       this.reset_arrows(true)
       this.get_speed_level()
-      this.change_laser_type(false, DEFAULT_LASER)
+      // Set directly, change_laser_type() would count it as an upgrade
+      this.laser_type = DEFAULT_LASER
     }
 
     respawn() {
@@ -1119,16 +1111,48 @@ module.exports = (io, App) => {
   }
 
   App.create_ship = (socket, data) => {
-    socket.ak_ship = new App.Ship(data.username, data.model)
-    App.ships.push(socket.ak_ship)
+    let ship = new App.Ship(data.username, data.model)
+    ship.socket = socket
+    socket.ak_ship = ship
+    App.ships.push(ship)
   }
 
-  App.remove_ship = (uname) => {
-    for (let [i, ship] of App.ships.entries()) {
-      if (ship.username === uname) {
-        App.ships.splice(i, 1)
-        return
+  App.remove_ship = (ship) => {
+    let index = App.ships.indexOf(ship)
+
+    if (index !== -1) {
+      App.ships.splice(index, 1)
+    }
+
+    // Flames and blades are attached to the ship, don't leave them orphaned
+    for (let laser of App.lasers) {
+      if ((laser.ship === ship) && [`flame`, `blade`].includes(laser.type)) {
+        laser.remove()
       }
+    }
+
+    ship.burner = null
+    ship.socket = null
+  }
+
+  App.wrap_coords = (thing) => {
+    let mh = App.vars.bg_height
+    let mw = App.vars.bg_width
+
+    // Check both axes independently, an else-if chain skipped
+    // the y wrap whenever x wrapped on the same tick
+    if (thing.x <= 0) {
+      thing.x = mw
+    }
+    else if (thing.x >= mw) {
+      thing.x = 0
+    }
+
+    if (thing.y <= 0) {
+      thing.y = mh
+    }
+    else if (thing.y >= mh) {
+      thing.y = 0
     }
   }
 
@@ -1176,6 +1200,14 @@ module.exports = (io, App) => {
 
   App.start_boost_loop = () => {
     function boost() {
+      App.safe_run(`boost`, do_boost)
+
+      setTimeout(() => {
+        boost()
+      }, BOOST_DELAY)
+    }
+
+    function do_boost() {
       for (let ship of App.ships) {
         if (!ship.visible) {
           continue
@@ -1222,10 +1254,6 @@ module.exports = (io, App) => {
           ship.calc_velocities()
         }
       }
-
-      setTimeout(() => {
-        boost()
-      }, BOOST_DELAY)
     }
 
     boost()
@@ -1233,6 +1261,14 @@ module.exports = (io, App) => {
 
   App.start_boom_loop = () => {
     function charge() {
+      App.safe_run(`boom`, do_charge)
+
+      setTimeout(() => {
+        charge()
+      }, BOOM_DELAY)
+    }
+
+    function do_charge() {
       for (let ship of App.ships) {
         if (!ship.visible) {
           continue
@@ -1255,10 +1291,6 @@ module.exports = (io, App) => {
           ship.boom_charging = false
         }
       }
-
-      setTimeout(() => {
-        charge()
-      }, BOOM_DELAY)
     }
 
     charge()

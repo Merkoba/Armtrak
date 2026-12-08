@@ -23,28 +23,36 @@ catch (err) {
 require(`../app`)(App)
 
 const {Worker} = require(`worker_threads`)
-App.image_worker = new Worker(`${__dirname}/../workers/images.js`)
 
-App.image_worker.on(`message`, (result) => {
-  if (result.type === `result`) {
-    if (result.data.name) {
-      App.on_image_processed(result.data)
+function start_image_worker() {
+  let worker = new Worker(`${__dirname}/../workers/images.js`)
+  App.image_worker = worker
+
+  worker.on(`message`, (result) => {
+    if (result.type === `result`) {
+      if (result.data.name) {
+        App.on_image_processed(result.data)
+      }
+      else {
+        App.on_image_error(result.data)
+      }
     }
-    else {
-      App.on_image_error(result.data)
+  })
+
+  worker.on(`error`, (error) => {
+    console.error(`Worker error:`, error)
+  })
+
+  // Restart it, otherwise a single crash disables images until the server restarts
+  worker.on(`exit`, (code) => {
+    if (code !== 0) {
+      console.error(`Worker stopped with exit code ${code}, restarting.`)
+      setTimeout(start_image_worker, 1000)
     }
-  }
-})
+  })
+}
 
-App.image_worker.on(`error`, (error) => {
-  console.error(`Worker error:`, error)
-})
-
-App.image_worker.on(`exit`, (code) => {
-  if (code !== 0) {
-    console.error(`Worker stopped with exit code ${code}.`)
-  }
-})
+start_image_worker()
 
 let port = normalize_port(process.env.PORT || `3000`)
 App.app.set(`port`, port)
