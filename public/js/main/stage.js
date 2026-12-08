@@ -37,30 +37,36 @@ App.create_stage = () => {
   )
 
   let rng = new App.SeededRNG(App.vars.starseed)
+  let star_colors = [`white`, `grey`]
+  let stars_by_color = star_colors.map(() => [])
 
+  // Generate every star in the seeded order so the field stays the same.
+  // Color type 2 has no color and was never drawn, but still consumes its random values
   for (let i = 0; i < App.vars.num_stars; i++) {
-    let radius
-    radius = star_small_radius_min + (rng.random() * star_small_radius_var)
-    let color, color_type = Math.round(rng.random() * 2)
+    let radius = star_small_radius_min + (rng.random() * star_small_radius_var)
+    let color_type = Math.round(rng.random() * 2)
 
-    switch (color_type) {
-    case 0:
-      color = `white`
-      break
-    case 1:
-      color = `grey`
-      break
+    let star = [
+      rng.random() * App.vars.bg_width,
+      rng.random() * App.vars.bg_height,
+      radius,
+      5 + Math.round(rng.random() * 2), // number of sides
+      0.9, // pointyness
+      rng.random() * 360, // rotation of the star
+    ]
+
+    if (color_type < star_colors.length) {
+      stars_by_color[color_type].push(star)
     }
+  }
 
+  // One fill per color instead of one per star, since the whole field is redrawn every frame
+  for (let [i, color] of star_colors.entries()) {
     star_field.graphics.beginFill(color)
-      .drawPolyStar(
-        rng.random() * App.vars.bg_width,
-        rng.random() * App.vars.bg_height,
-        radius,
-        5 + Math.round(rng.random() * 2), // number of sides
-        0.9, // pointyness
-        rng.random() * 360, // rotation of the star
-      )
+
+    for (let star of stars_by_color[i]) {
+      star_field.graphics.drawPolyStar(...star)
+    }
   }
 
   App.warp_markers = new createjs.Shape()

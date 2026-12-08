@@ -57,17 +57,6 @@ App.update_ships = (data) => {
         App.update_model(ship)
       }
 
-      if ([
-        `health`,
-        `burning`,
-        `confused`,
-        `slowdown`,
-        `boom_charging`,
-        `skull`,
-      ].some(x => changed.includes(x))) {
-        App.update_label(ship)
-      }
-
       if (changed.includes(`width`) || changed.includes(`height`)) {
         ship.update_size()
       }
@@ -188,6 +177,8 @@ App.copy_ship = (src, ship = App.ship) => {
   let boost = changed.includes(`boost`)
   let confused = changed.includes(`confused`)
   let burning = changed.includes(`burning`)
+  let health = changed.includes(`health`)
+  let slowdown = changed.includes(`slowdown`)
   let afk = changed.includes(`afk`)
   let boosted = boost || changed.includes(`booster`)
 
@@ -227,7 +218,8 @@ App.copy_ship = (src, ship = App.ship) => {
     App.chat_msg({icon: `💀`, msg: `${ship.username} is dangerous!`})
   }
 
-  if (boom || uname || skull || confused || burning) {
+  // Health covers respawns, where the low health icon must be cleared
+  if (boom || uname || skull || confused || burning || health || slowdown) {
     App.update_label(ship)
   }
 

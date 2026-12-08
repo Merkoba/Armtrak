@@ -123,7 +123,21 @@ App.add_image = (data) => {
     App.remove_from_stage(image.bitmap, `image`)
   }
 
-  img_obj.onload = () => {
+  img_obj.onload = async () => {
+    // Decode off the main thread, then keep the pixels in a canvas so they never need decoding again
+    try {
+      await img_obj.decode()
+    }
+    catch (e) {
+      // Already decodable through onload, rasterizing still works
+    }
+
+    // Cleared or replaced while decoding
+    if (!image.bitmap.parent) {
+      return
+    }
+
+    image.bitmap.image = App.rasterize_image(img_obj)
     image.width = img_obj.width
     image.height = img_obj.height
     image.update_coords()
@@ -139,6 +153,18 @@ App.add_image = (data) => {
       }})
     }
   }
+}
+
+// Copy a loaded image into its own canvas.
+// Browsers may drop the decoded pixels of an <img> that stops being drawn (culled offscreen),
+// then decode it again synchronously when it comes back into view, causing a frame hitch.
+// A canvas keeps its pixels resident, so drawing it stays cheap
+App.rasterize_image = (img) => {
+  let canvas = document.createElement(`canvas`)
+  canvas.width = img.width
+  canvas.height = img.height
+  canvas.getContext(`2d`).drawImage(img, 0, 0)
+  return canvas
 }
 
 App.remove_image = (id) => {

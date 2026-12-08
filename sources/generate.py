@@ -838,6 +838,71 @@ def safe_zone(day, locked):
     )
 
 
+# --- Favicon ---------------------------------------------------------------
+# A white interceptor flying diagonally with a cyan engine trail, on the site's dark navy
+# (--bg / --accent / --accent_2 in style.css). Kept bold and simple so it reads at 16px
+
+
+def favicon(rounded=True):
+    rx = 20 if rounded else 0
+
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
+        '<defs>'
+        '<radialGradient id="fbg" cx="0.65" cy="0.3" r="0.9"><stop offset="0" stop-color="#1b2550"/><stop offset="1" stop-color="#070a12"/></radialGradient>'
+        '<linearGradient id="ftrail" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5ee1f5" stop-opacity="0"/><stop offset="1" stop-color="#5ee1f5"/></linearGradient>'
+        '<linearGradient id="fhull" x1="0" x2="1"><stop offset="0" stop-color="#9fb4d8"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb4d8"/></linearGradient>'
+        '<filter id="fglow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>'
+        '</defs>'
+        f'<rect width="96" height="96" rx="{rx}" fill="url(#fbg)"/>'
+        # Orbit arc and a few stars
+        '<path d="M14 70 A40 40 0 0 1 70 14" fill="none" stroke="#a68bfa" stroke-width="3" stroke-linecap="round" opacity="0.55"/>'
+        '<circle cx="78" cy="74" r="2.2" fill="#fff" opacity="0.8"/><circle cx="22" cy="24" r="1.8" fill="#fff" opacity="0.6"/>'
+        '<circle cx="84" cy="44" r="1.4" fill="#fff" opacity="0.5"/>'
+        # Ship, pointing up and rotated 45 degrees toward the top-right
+        '<g transform="rotate(45 48 48)">'
+        '<path d="M42 66 L54 66 L51 98 L45 98 Z" fill="url(#ftrail)" opacity="0.9" transform="translate(0 -6)"/>'
+        '<ellipse cx="48" cy="64" rx="9" ry="7" fill="#5ee1f5" filter="url(#fglow)"/>'
+        '<path d="M48 10 L55 32 L57 44 L76 60 L78 68 L58 64 L55 70 L41 70 L38 64 L18 68 L20 60 L39 44 L41 32 Z" '
+        'fill="url(#fhull)" stroke="#0a1020" stroke-width="3" stroke-linejoin="round"/>'
+        '<path d="M60 56 L74 63 L76 67 L60 63 Z M36 56 L22 63 L20 67 L36 63 Z" fill="#2f7de0"/>'
+        '<ellipse cx="48" cy="34" rx="4" ry="8" fill="#2f7de0" stroke="#0a1020" stroke-width="1.5"/>'
+        '<ellipse cx="46.8" cy="31" rx="1.3" ry="2.6" fill="#fff" opacity="0.8"/>'
+        '</g>'
+        '</svg>\n'
+    )
+
+
+def write_favicon():
+    # favicon.svg (modern browsers), favicon.png (fallback), favicon.ico (legacy /favicon.ico requests)
+    # and apple-touch-icon.png (iOS draws its own rounded corners, so it gets a square background)
+    out_dir = os.path.join(ROOT, "favicon")
+    os.makedirs(out_dir, exist_ok=True)
+    svg_path = os.path.join(out_dir, "favicon.svg")
+    square_path = os.path.join(out_dir, "favicon_square.svg")
+
+    with open(svg_path, "w") as f:
+        f.write(favicon())
+
+    with open(square_path, "w") as f:
+        f.write(favicon(rounded=False))
+
+    def render(src, size, name):
+        subprocess.run(["magick", "-background", "none", "-density", "600", src, "-resize", f"{size}x{size}", f"PNG32:{os.path.join(out_dir, name)}"], check=True)
+
+    render(svg_path, 512, "favicon.png")
+    render(square_path, 180, "apple-touch-icon.png")
+
+    for size in (16, 32, 48):
+        render(svg_path, size, f"ico_{size}.png")
+
+    ico_parts = [os.path.join(out_dir, f"ico_{size}.png") for size in (16, 32, 48)]
+    subprocess.run(["magick", *ico_parts, os.path.join(out_dir, "favicon.ico")], check=True)
+
+    for part in ico_parts:
+        os.remove(part)
+
+
 def write(rel_dir, name, body, size=96):
     # Write one SVG into sources/<dir>/svg/ and render it as a size x size PNG into sources/<dir>/
     svg_dir = os.path.join(ROOT, rel_dir, "svg")
@@ -873,4 +938,6 @@ for day in range(7):
 for n in range(EXPLOSION_FRAMES):
     write("explosions", f"explosion{n + 1}", explosion(n), EXPLOSION_SIZE)
 
-print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames {EXPLOSION_FRAMES} explosion frames and 14 safe zones")
+write_favicon()
+
+print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames, {EXPLOSION_FRAMES} explosion frames, 14 safe zones and the favicon")
