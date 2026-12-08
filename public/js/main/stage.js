@@ -1,13 +1,21 @@
 const DRAG_LOCK = App.SECOND
 
+// Cap the backing-store resolution so huge HiDPI screens don't tank the frame rate
+const MAX_PIXEL_RATIO = 2
+
 App.create_stage = () => {
+  // Visible world area in world units (zoom changes it). The height follows the canvas aspect ratio
+  App.view = {
+    width: App.vars.canvas_width,
+    height: App.vars.canvas_width / App.canvas_aspect_ratio,
+  }
+
   App.resize_stage()
   App.stage = new createjs.Stage(`canvas`)
+  App.apply_view()
   let star_field = new createjs.Shape()
   let star_small_radius_min = 1
   let star_small_radius_var = 2
-  App.stage.canvas.width = App.vars.canvas_width
-  App.stage.canvas.height = App.vars.canvas_height
   App.star_layer = new createjs.Container()
   App.image_layer = new createjs.Container()
   App.zone_layer = new createjs.Container()
@@ -68,8 +76,8 @@ App.create_stage = () => {
     App.warp_layer_image.addChild(App.warp_sprites[key])
   }
 
-  App.x_offset = App.stage.canvas.width * 0.2
-  App.y_offset = App.stage.canvas.height * 0.2
+  App.x_offset = App.view.width * 0.2
+  App.y_offset = App.view.height * 0.2
   App.stage.regX = 0
   App.stage.regY = 0
   App.add_to_stage(star_field, `star`)
@@ -109,8 +117,8 @@ App.create_stage = () => {
       // Clamp to world bounds
       let world_width = App.vars.bg_width
       let world_height = App.vars.bg_height
-      let screen_width = App.stage.canvas.width
-      let screen_height = App.stage.canvas.height
+      let screen_width = App.view.width
+      let screen_height = App.view.height
 
       let clamped_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
       let clamped_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
@@ -230,12 +238,12 @@ App.update_camera = () => {
     return
   }
 
-  let targetX = App.ship.container.x - (App.stage.canvas.width / 2)
-  let targetY = App.ship.container.y - (App.stage.canvas.height / 2)
+  let targetX = App.ship.container.x - (App.view.width / 2)
+  let targetY = App.ship.container.y - (App.view.height / 2)
   let world_width = App.vars.bg_width
   let world_height = App.vars.bg_height
-  let screen_width = App.stage.canvas.width
-  let screen_height = App.stage.canvas.height
+  let screen_width = App.view.width
+  let screen_height = App.view.height
   targetX = Math.max(0, Math.min(targetX, world_width - screen_width))
   targetY = Math.max(0, Math.min(targetY, world_height - screen_height))
   App.move_stage(targetX, targetY)
@@ -268,8 +276,8 @@ App.move_stage = (x, y) => {
 App.viewport_bounds = () => {
   let cameraX = App.stage.regX
   let cameraY = App.stage.regY
-  let vwidth = App.stage.canvas.width
-  let vheight = App.stage.canvas.height
+  let vwidth = App.view.width
+  let vheight = App.view.height
 
   return {
     left: cameraX,
@@ -339,8 +347,7 @@ App.resize_stage = () => {
   let height = center.clientHeight
   let canvas = DOM.el(`#canvas`)
 
-  // Maintain 3:2 aspect ratio (1200:800)
-  let aspect_ratio = 1200 / 800 // 1.5
+  let aspect_ratio = App.canvas_aspect_ratio
 
   if (App.config && (App.config.view === `minimap`)) {
     let container = DOM.el(`#minimap_container`)
@@ -380,12 +387,52 @@ App.resize_stage = () => {
   // Set CSS dimensions for display
   canvas.style.width = `${canvas_width}px`
   canvas.style.height = `${canvas_height}px`
+  App.apply_view()
+}
+
+// Render the canvas at its real on-screen resolution instead of stretching a small canvas with CSS.
+// The backing store matches the displayed size (times devicePixelRatio) and the stage is scaled so
+// App.view.width world units fill it. All game logic keeps working in world units
+App.apply_view = () => {
+  if (!App.stage || !App.view) {
+    return
+  }
+
+  let canvas = App.stage.canvas
+  let css_width = canvas.clientWidth
+  let css_height = canvas.clientHeight
+
+  // Hidden canvas (minimap view), nothing to size against
+  if (!css_width || !css_height) {
+    return
+  }
+
+  let ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+  let pixel_width = Math.round(css_width * ratio)
+  let pixel_height = Math.round(css_height * ratio)
+
+  // Assigning canvas dimensions clears it, so only do it when they actually change
+  if ((canvas.width !== pixel_width) || (canvas.height !== pixel_height)) {
+    canvas.width = pixel_width
+    canvas.height = pixel_height
+  }
+
+  let scale = pixel_width / App.view.width
+  App.stage.scaleX = scale
+  App.stage.scaleY = scale
+  App.view.height = pixel_height / scale
+}
+
+// Change how many world units are visible horizontally (zoom level)
+App.set_view_width = (width) => {
+  App.view.width = width
+  App.view.height = width / App.canvas_aspect_ratio
+  App.apply_view()
 }
 
 App.reset_stage = () => {
-  if (App.stage.canvas.width !== App.vars.canvas_width) {
-    App.stage.canvas.width = App.vars.canvas_width
-    App.stage.canvas.height = App.vars.canvas_height
+  if (App.view.width !== App.vars.canvas_width) {
+    App.set_view_width(App.vars.canvas_width)
     App.update_minimap()
     return
   }
@@ -410,8 +457,8 @@ App.smooth_camera = () => {
   // Simple smooth follow to ship's current position (no prediction)
   let world_width = App.vars.bg_width
   let world_height = App.vars.bg_height
-  let screen_width = App.stage.canvas.width
-  let screen_height = App.stage.canvas.height
+  let screen_width = App.view.width
+  let screen_height = App.view.height
 
   let duration = 1400 // ms, a bit longer
   let start_time = Date.now()
@@ -473,9 +520,8 @@ App.smooth_camera = () => {
 
 App.stage_zoom = (e) => {
   let direction = e.deltaY > 0 ? `down` : `up`
-  let width = App.stage.canvas.width
-  let height = App.stage.canvas.height
-  let aspect_ratio = width / height
+  let width = App.view.width
+  let height = App.view.height
   let step = App.vars.zoom_step
 
   // Always use the center of the current camera viewport
@@ -491,11 +537,12 @@ App.stage_zoom = (e) => {
     new_width = width + step
   }
 
-  let new_height = Math.round(new_width / aspect_ratio)
-
   if ((new_width < 100) || (new_width > 1000)) {
     return
   }
+
+  App.set_view_width(new_width)
+  let new_height = App.view.height
 
   // Calculate new camera position to keep the same world coordinate centered
   let new_reg_x = world_x - (new_width / 2)
@@ -507,8 +554,6 @@ App.stage_zoom = (e) => {
   new_reg_x = Math.max(0, Math.min(new_reg_x, world_width - new_width))
   new_reg_y = Math.max(0, Math.min(new_reg_y, world_height - new_height))
 
-  App.stage.canvas.width = new_width
-  App.stage.canvas.height = new_height
   App.move_stage(new_reg_x, new_reg_y)
 }
 

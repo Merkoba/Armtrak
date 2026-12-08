@@ -15,6 +15,10 @@ App.images = []
 App.dot_radius = 45
 App.dot_radius_small = 28
 App.label_size = 8
+
+// Displayed game canvas aspect ratio (3:2)
+App.canvas_aspect_ratio = 1200 / 800
+
 App.image_icon = `🖼️`
 App.radio_icon = `🔊`
 App.activity = false

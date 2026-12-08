@@ -79,8 +79,8 @@ App.draw_minimap = () => {
   // This rectangle will show what part of the world is currently visible
   let visibleX = App.stage.regX * scaleX
   let visibleY = App.stage.regY * scaleY
-  let visible_width = App.stage.canvas.width * scaleX
-  let visible_height = App.stage.canvas.height * scaleY
+  let visible_width = App.view.width * scaleX
+  let visible_height = App.view.height * scaleY
 
   // Draw a barely visible viewport indicator
   context.beginPath()
@@ -211,8 +211,8 @@ App.setup_minimap_drag = () => {
     let world_y = (minimap_y / rect.height) * bg_height
 
     // Calculate camera position (center the view on the clicked point)
-    let screen_width = App.stage.canvas.width
-    let screen_height = App.stage.canvas.height
+    let screen_width = App.view.width
+    let screen_height = App.view.height
     let camera_x = world_x - (screen_width / 2)
     let camera_y = world_y - (screen_height / 2)
 

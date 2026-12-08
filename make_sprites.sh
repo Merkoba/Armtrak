@@ -4,17 +4,17 @@ venv/bin/python copy_source.py &&
 
 (
   cd public/img/ships &&
-  montage $(ls ship*.png | sort -V) -background transparent -geometry 24x24+0+0 -tile 6 sheet.png
+  montage $(ls ship*.png | sort -V) -background transparent -geometry 96x96+0+0 -tile 6 sheet.png
 ) &&
 
 (
   cd public/img/lasers &&
-  montage $(ls laser*.png | sort -V) -background transparent -geometry 24x24+0+0 -tile 1 sheet.png
+  montage $(ls laser*.png | sort -V) -background transparent -geometry 96x96+0+0 -tile 1 sheet.png
 )
 
 (
   cd public/img/charges &&
-  montage $(ls charge*.png | sort -V) -background transparent -geometry 24x24+0+0 -tile 1 sheet.png
+  montage $(ls charge*.png | sort -V) -background transparent -geometry 96x96+0+0 -tile 1 sheet.png
 )
 
 (
@@ -24,12 +24,12 @@ venv/bin/python copy_source.py &&
 
 (
   cd public/img/bigs &&
-  montage $(ls big*.png | sort -V) -background transparent -geometry 24x24+0+0 -tile 1 sheet.png
+  montage $(ls big*.png | sort -V) -background transparent -geometry 96x96+0+0 -tile 1 sheet.png
 )
 
 (
   cd public/img/mines &&
-  montage $(ls mine*.png | sort -V) -background transparent -geometry 24x24+0+0 -tile 1 sheet.png
+  montage $(ls mine*.png | sort -V) -background transparent -geometry 96x96+0+0 -tile 1 sheet.png
 )
 
 echo "Spritesheets created successfully!"

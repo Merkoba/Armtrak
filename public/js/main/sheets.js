@@ -1,3 +1,4 @@
+// Ship and weapon frames are drawn at sprite_size and scaled down to their in-game size when displayed
 App.setup_sheets = async () => {
   let sheets = [
     {
@@ -5,10 +6,10 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/ships/sheet.png`],
         frames: {
-          width: App.vars.ship_width,
-          height: App.vars.ship_height,
-          regX: App.vars.ship_width / 2,
-          regY: App.vars.ship_height / 2,
+          width: App.vars.sprite_size,
+          height: App.vars.sprite_size,
+          regX: App.vars.sprite_size / 2,
+          regY: App.vars.sprite_size / 2,
           count: App.vars.num_ships,
         },
       },
@@ -18,10 +19,10 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/lasers/sheet.png`],
         frames: {
-          width: App.vars.laser_width,
-          height: App.vars.laser_height,
-          regX: App.vars.laser_width / 2,
-          regY: App.vars.laser_height / 2,
+          width: App.vars.sprite_size,
+          height: App.vars.sprite_size,
+          regX: App.vars.sprite_size / 2,
+          regY: App.vars.sprite_size / 2,
           count: 2,
         },
       },
@@ -31,10 +32,10 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/bigs/sheet.png`],
         frames: {
-          width: App.vars.big_width,
-          height: App.vars.big_height,
-          regX: App.vars.big_width / 2,
-          regY: App.vars.big_height / 2,
+          width: App.vars.sprite_size,
+          height: App.vars.sprite_size,
+          regX: App.vars.sprite_size / 2,
+          regY: App.vars.sprite_size / 2,
           count: 1,
         },
       },
@@ -44,10 +45,10 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/charges/sheet.png`],
         frames: {
-          width: App.vars.laser_width,
-          height: App.vars.laser_height,
-          regX: App.vars.laser_width / 2,
-          regY: App.vars.laser_height / 2,
+          width: App.vars.sprite_size,
+          height: App.vars.sprite_size,
+          regX: App.vars.sprite_size / 2,
+          regY: App.vars.sprite_size / 2,
           count: 2,
         },
       },
@@ -67,10 +68,10 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/mines/sheet.png`],
         frames: {
-          width: App.vars.mine_width,
-          height: App.vars.mine_height,
-          regX: App.vars.mine_width / 2,
-          regY: App.vars.mine_height / 2,
+          width: App.vars.sprite_size,
+          height: App.vars.sprite_size,
+          regX: App.vars.sprite_size / 2,
+          regY: App.vars.sprite_size / 2,
           count: 1,
         },
       },

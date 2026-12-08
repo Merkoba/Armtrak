@@ -352,8 +352,8 @@ App.nearby_sound = (x, y, callback) => {
     return
   }
 
-  let camera_center_x = App.stage.regX + (App.stage.canvas.width / 2)
-  let camera_center_y = App.stage.regY + (App.stage.canvas.height / 2)
+  let camera_center_x = App.stage.regX + (App.view.width / 2)
+  let camera_center_y = App.stage.regY + (App.view.height / 2)
   let dx = x - camera_center_x
   let dy = y - camera_center_y
   let distance = Math.sqrt((dx * dx) + (dy * dy))
