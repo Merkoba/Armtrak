@@ -6,7 +6,7 @@ App.get_username = async () => {
   }
 
   App.ship.username = username
-  let model = App.config.model || `random`
+  let model = App.config.model
   App.emit(App.socket, `add_user`, {username, model})
 }
 

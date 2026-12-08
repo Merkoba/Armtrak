@@ -1,8 +1,10 @@
-// NeedContext v9.8
+// NeedContext v13.0
 
 // Main object
 const NeedContext = {}
 NeedContext.created = false
+NeedContext.initialized = false
+NeedContext.args = {}
 
 // Overridable function to perform after show
 NeedContext.after_show = () => {}
@@ -25,8 +27,10 @@ NeedContext.compact_padding = `0.3rem`
 NeedContext.center_top = 20
 NeedContext.dragging = false
 NeedContext.autohide_delay = 500
-NeedContext.autoclick_delay = 500
 NeedContext.autohide_threshold = 5
+NeedContext.autoclick_delay = 500
+NeedContext.autoclick_lock = 0
+NeedContext.autoclick_lock_amount = 2
 
 // Set defaults
 NeedContext.set_defaults = () => {
@@ -37,27 +41,44 @@ NeedContext.set_defaults = () => {
   NeedContext.filtered = false
   NeedContext.last_x = 0
   NeedContext.last_y = 0
+  NeedContext.level = 0
+  NeedContext.index = undefined
   NeedContext.layers = {}
+  NeedContext.args = {}
   NeedContext.mouse_activity = {}
   NeedContext.autohide_enabled = false
+  NeedContext.dragging = false
+  NeedContext.dragged_item = undefined
+  NeedContext.dragged_index = -1
+  NeedContext.autoclick_lock = 0
+  NeedContext.open_event = undefined
   NeedContext.reset_debouncers()
 }
 
 // Clear the filter
 NeedContext.clear_filter = () => {
+  if (!NeedContext.created) {
+    return
+  }
+
   NeedContext.filter.value = ``
   NeedContext.do_filter()
-  NeedContext.filter.focus()
+  NeedContext.filter.focus({preventScroll: true})
 }
 
 // Filter from keyboard input
 NeedContext.do_filter = () => {
+  if (!NeedContext.created) {
+    return
+  }
+
   let value = NeedContext.filter.value
   let cleaned = NeedContext.remove_spaces_2(value).toLowerCase()
   let colons = cleaned.includes(`:`)
+  let hyphens = cleaned.includes(`-`)
   let selected = false
 
-  for (let el of document.querySelectorAll(`.needcontext-separator`)) {
+  for (let el of NeedContext.container.querySelectorAll(`.needcontext-separator`)) {
     if (cleaned) {
       el.classList.add(`needcontext-hidden`)
     }
@@ -66,16 +87,22 @@ NeedContext.do_filter = () => {
     }
   }
 
-  for (let text_el of document.querySelectorAll(`.needcontext-text`)) {
-    let el = text_el.closest(`.needcontext-item`)
-    let text = text_el.textContent.toLowerCase()
-    text = NeedContext.remove_spaces(text)
+  let chars = cleaned.split(``)
+
+  for (let el of NeedContext.container.querySelectorAll(`.needcontext-normal`)) {
+    let text_el = el.querySelector(`.needcontext-text`)
+    let text = text_el ? text_el.textContent.toLowerCase() : ``
+    text = NeedContext.remove_spaces_2(text)
+
+    if (!hyphens) {
+      text = text.replace(/-/g, ``)
+    }
 
     if (!colons) {
       text = text.replace(/:/g, ``)
     }
 
-    if (text.includes(cleaned)) {
+    if (chars.every(char => text.includes(char))) {
       el.classList.remove(`needcontext-hidden`)
 
       if (!selected) {
@@ -88,24 +115,34 @@ NeedContext.do_filter = () => {
     }
   }
 
-  let back = document.querySelector(`#needcontext-back`)
-  let clear = document.querySelector(`#needcontext-clear`)
+  if (!selected) {
+    NeedContext.select_item(undefined)
+  }
+
+  let back = NeedContext.container.querySelector(`#needcontext-back`)
+  let clear = NeedContext.container.querySelector(`#needcontext-clear`)
   NeedContext.filtered = cleaned !== ``
 
-  if (NeedContext.filtered) {
-    let text = document.querySelector(`#needcontext-clear-text`)
-    text.textContent = value.trim()
-    clear.classList.remove(`needcontext-hidden`)
+  if (clear) {
+    if (NeedContext.filtered) {
+      let text = NeedContext.container.querySelector(`#needcontext-clear-text`)
 
-    if (back) {
-      back.classList.add(`needcontext-hidden`)
+      if (text) {
+        text.textContent = value.trim()
+      }
+
+      clear.classList.remove(`needcontext-hidden`)
+
+      if (back) {
+        back.classList.add(`needcontext-hidden`)
+      }
     }
-  }
-  else {
-    clear.classList.add(`needcontext-hidden`)
+    else {
+      clear.classList.add(`needcontext-hidden`)
 
-    if (back) {
-      back.classList.remove(`needcontext-hidden`)
+      if (back) {
+        back.classList.remove(`needcontext-hidden`)
+      }
     }
   }
 
@@ -122,7 +159,9 @@ NeedContext.def_args = (def, args) => {
 }
 
 // Show the menu
-NeedContext.show = (args = {}) => {
+NeedContext.show = (raw_args = {}) => {
+  let args = Object.assign({}, raw_args)
+
   let def_args = {
     root: true,
     expand: false,
@@ -135,8 +174,28 @@ NeedContext.show = (args = {}) => {
 
   NeedContext.def_args(def_args, args)
 
-  if (!args.items.length) {
+  if (!args.items || !args.items.length) {
     return
+  }
+
+  let has_normal = args.items.some(x => {
+    if (args.from_back && x.removed) {
+      return false
+    }
+
+    if (args.compact && !x.icon) {
+      return false
+    }
+
+    return !x.separator
+  })
+
+  if (!has_normal) {
+    return
+  }
+
+  if (!NeedContext.initialized) {
+    NeedContext.init()
   }
 
   NeedContext.reset_debouncers()
@@ -144,6 +203,10 @@ NeedContext.show = (args = {}) => {
   if (!NeedContext.created) {
     NeedContext.create()
   }
+
+  // Save a clean copy of the layer args before coordinates are clamped
+  let layer_args = Object.assign({}, args)
+  delete layer_args.from_back
 
   if (args.e && (args.e.clientX !== undefined) && (args.e.clientY !== undefined)) {
     args.x = args.e.clientX
@@ -155,53 +218,20 @@ NeedContext.show = (args = {}) => {
     args.y = rect.top + args.margin
   }
 
-  if (args.root) {
+  if (args.root && !args.from_back) {
     NeedContext.level = 0
+    NeedContext.layers = {}
+    NeedContext.first_mousedown = false
+    NeedContext.mousedown = false
+    NeedContext.keydown = false
+    NeedContext.autohide_enabled = false
+    NeedContext.mouse_activity = {}
+    NeedContext.autoclick_lock = 0
+    NeedContext.open_event = args.e
   }
 
   let center = (args.x === undefined) || (args.y === undefined)
   args.items = args.items.slice(0)
-
-  if (args.index === undefined) {
-    let items = args.items.filter(x => !x.separator)
-
-    for (let [i, item] of items.entries()) {
-      if (item.selected) {
-        args.index = i
-        break
-      }
-    }
-  }
-
-  if (args.index === undefined) {
-    args.index = 0
-  }
-
-  if (args.index >= args.items.length) {
-    args.index = args.items.length - 1
-  }
-
-  let selected_index
-  let layer = NeedContext.get_layer()
-
-  if (layer) {
-    selected_index = layer.last_index
-  }
-  else {
-    selected_index = args.index
-  }
-
-  selected_index = selected_index || 0
-
-  for (let [i, item] of args.items.entries()) {
-    if (i === selected_index) {
-      item.selected = true
-    }
-    else {
-      item.selected = false
-    }
-  }
-
   let index = 0
   let c = NeedContext.container
 
@@ -219,7 +249,8 @@ NeedContext.show = (args = {}) => {
     if (args.title_icon) {
       let icon = document.createElement(`div`)
       icon.classList.add(`needcontext-title-icon`)
-      title.append(args.title_icon)
+      icon.append(args.title_icon)
+      title.append(icon)
     }
 
     let text = document.createElement(`div`)
@@ -242,7 +273,7 @@ NeedContext.show = (args = {}) => {
   }
 
   if (!args.root) {
-    c.append(NeedContext.back_button())
+    c.append(NeedContext.back_button(args))
   }
 
   c.append(NeedContext.clear_button())
@@ -256,6 +287,10 @@ NeedContext.show = (args = {}) => {
   }
 
   for (let item of args.items) {
+    if (args.from_back && item.removed) {
+      continue
+    }
+
     if (args.compact && !item.icon) {
       continue
     }
@@ -276,6 +311,7 @@ NeedContext.show = (args = {}) => {
       if (item.image) {
         let image = document.createElement(`img`)
         image.loading = `lazy`
+        image.draggable = false
 
         image.addEventListener(`error`, (e) => {
           e.target.classList.add(`needcontext-hidden`)
@@ -308,10 +344,8 @@ NeedContext.show = (args = {}) => {
       }
 
       if (args.compact) {
-        if (args.compact) {
-          let titles = [item.text, item.info].filter(Boolean)
-          el.title = titles.join(` - `)
-        }
+        let titles = [item.text, item.info].filter(Boolean)
+        el.title = titles.join(` - `)
       }
       else if (item.info) {
         el.title = item.info.trim()
@@ -319,6 +353,21 @@ NeedContext.show = (args = {}) => {
 
       if (item.bold) {
         el.classList.add(`needcontext-bold`)
+      }
+
+      if (item.direct_action) {
+        el.addEventListener(`click`, (e) => {
+          if (!NeedContext.open || e.shiftKey || e.ctrlKey || e.altKey) {
+            return
+          }
+
+          if (e.target && e.target.closest && e.target.closest(`.needcontext-icon`) && item.icon_action) {
+            return
+          }
+
+          NeedContext.hide(e)
+          item.direct_action(e)
+        })
       }
 
       el.dataset.index = index
@@ -332,6 +381,10 @@ NeedContext.show = (args = {}) => {
         }
       })
 
+      if (args.from_back && item.picked) {
+        el.classList.add(`needcontext-picked`)
+      }
+
       index += 1
       normal_items.push(item)
     }
@@ -341,61 +394,45 @@ NeedContext.show = (args = {}) => {
     }
 
     item.element = el
-    item.picked = false
+
+    if (!args.from_back) {
+      item.picked = false
+      item.removed = false
+    }
+
     c.append(el)
   }
 
+  let selected_index = args.index
+
+  if (selected_index === undefined) {
+    for (let [i, item] of normal_items.entries()) {
+      if (item.selected) {
+        selected_index = i
+        break
+      }
+    }
+  }
+
+  if ((selected_index === undefined) || Number.isNaN(selected_index)) {
+    selected_index = 0
+  }
+
+  selected_index = Math.max(0, Math.min(selected_index, normal_items.length - 1))
+
   NeedContext.layers[NeedContext.level] = {
+    args: layer_args,
     root: args.root,
     items: args.items,
     normal_items,
     last_index: selected_index,
-    x: args.x,
-    y: args.y,
+    x: layer_args.x,
+    y: layer_args.y,
   }
 
-  NeedContext.main.classList.remove(`needcontext-hidden`)
-  NeedContext.update_title()
-
-  if (center) {
-    c.style.left = `50%`
-    c.style.transform = `translateX(-50%)`
-    args.y = NeedContext.center_top
+  if (args.root && !args.from_back) {
+    NeedContext.args = layer_args
   }
-
-  if (args.y < 5) {
-    args.y = 5
-  }
-
-  if (args.x < 5) {
-    args.x = 5
-  }
-
-  let pad = 5
-
-  if (((args.y + c.offsetHeight) + 5) > window.innerHeight) {
-    let diff = Math.abs((args.y + c.offsetHeight) - window.innerHeight)
-    args.y -= diff + pad
-  }
-
-  if (((args.x + c.offsetWidth) + 5) > window.innerWidth) {
-    let diff = Math.abs((args.x + c.offsetWidth) - window.innerWidth)
-    args.x -= diff + pad
-  }
-
-  NeedContext.last_x = args.x
-  NeedContext.last_y = args.y
-  args.x = Math.max(args.x, 0)
-  args.y = Math.max(args.y, 0)
-  c.style.top = `${args.y}px`
-
-  if (!center) {
-    c.style.left = `${args.x}px`
-    c.style.transform = `unset`
-  }
-
-  NeedContext.filter.value = ``
-  NeedContext.filter.focus()
 
   if (args.expand && args.element) {
     c.style.minWidth = `${args.element.clientWidth}px`
@@ -405,35 +442,79 @@ NeedContext.show = (args = {}) => {
   }
 
   c.style.minHeight = NeedContext.min_height
+  NeedContext.main.classList.remove(`needcontext-hidden`)
+  NeedContext.update_title()
+
+  let pad = 5
+
+  if (center) {
+    c.style.left = `50%`
+    c.style.transform = `translateX(-50%)`
+    args.y = NeedContext.center_top
+  }
+
+  if (args.y < pad) {
+    args.y = pad
+  }
+
+  if (((args.y + c.offsetHeight) + pad) > window.innerHeight) {
+    let diff = Math.abs((args.y + c.offsetHeight) - window.innerHeight)
+    args.y -= diff + pad
+  }
+
+  args.y = Math.max(args.y, 0)
+  c.style.top = `${args.y}px`
+  NeedContext.last_y = args.y
+
+  if (!center) {
+    if (args.x < pad) {
+      args.x = pad
+    }
+
+    if (((args.x + c.offsetWidth) + pad) > window.innerWidth) {
+      let diff = Math.abs((args.x + c.offsetWidth) - window.innerWidth)
+      args.x -= diff + pad
+    }
+
+    args.x = Math.max(args.x, 0)
+    c.style.left = `${args.x}px`
+    c.style.transform = `unset`
+    NeedContext.last_x = args.x
+  }
+  else {
+    NeedContext.last_x = undefined
+  }
 
   NeedContext.filter.value = ``
+  NeedContext.filter.focus({preventScroll: true})
   NeedContext.filtered = false
   NeedContext.select_item(selected_index)
   NeedContext.scroll_to_selected()
   NeedContext.open = true
   NeedContext.after_show()
-
-  if (args.root) {
-    NeedContext.args = args
-  }
 }
 
 // Hide the menu
 NeedContext.hide = (e) => {
   if (NeedContext.open) {
+    let after_hide = NeedContext.args && NeedContext.args.after_hide
     NeedContext.main.classList.add(`needcontext-hidden`)
     NeedContext.set_defaults()
     NeedContext.after_hide()
 
-    if (NeedContext.args.after_hide) {
-      NeedContext.args.after_hide(e)
+    if (after_hide) {
+      after_hide(e)
     }
   }
 }
 
 // Select an item by index
 NeedContext.select_item = (index) => {
-  let els = Array.from(document.querySelectorAll(`.needcontext-normal`))
+  if (!NeedContext.created) {
+    return
+  }
+
+  let els = Array.from(NeedContext.container.querySelectorAll(`.needcontext-normal`))
 
   for (let el of els) {
     let i = parseInt(el.dataset.index)
@@ -450,7 +531,11 @@ NeedContext.select_item = (index) => {
 }
 
 NeedContext.scroll_to_selected = (block = `center`) => {
-  let el = document.querySelector(`.needcontext-item-selected`)
+  if (!NeedContext.created) {
+    return
+  }
+
+  let el = NeedContext.container.querySelector(`.needcontext-item-selected`)
 
   if (el) {
     el.scrollIntoView({block})
@@ -459,9 +544,15 @@ NeedContext.scroll_to_selected = (block = `center`) => {
 
 // Select an item above or below
 NeedContext.select_next = (direction = `down`, bounce = false) => {
+  let layer = NeedContext.get_layer()
+
+  if (!layer) {
+    return
+  }
+
   let waypoint = false
   let first_visible
-  let items = NeedContext.get_layer().normal_items.slice(0)
+  let items = layer.normal_items.slice(0)
   items = items.filter(x => !x.removed)
 
   if (direction === `up`) {
@@ -498,93 +589,131 @@ NeedContext.select_next = (direction = `down`, bounce = false) => {
 }
 
 // Do the selected action
-NeedContext.select_action = async (e, index = NeedContext.index, mode = `mouse`) => {
+NeedContext.select_action = (e, index = NeedContext.index, mode = `mouse`) => {
+  let target_el = (e && e.target && e.target.closest) ? e.target : undefined
+
   if (mode === `mouse`) {
-    if (!e.target.closest(`.needcontext-normal`)) {
+    if (!target_el || !target_el.closest(`.needcontext-normal`)) {
       return
     }
   }
 
+  let layer = NeedContext.get_layer()
+
+  if (!layer) {
+    return
+  }
+
+  let item = layer.normal_items[index]
+
+  if (!item || item.removed) {
+    return
+  }
+
+  if (item.element && !NeedContext.is_visible(item.element)) {
+    return
+  }
+
+  if ((mode === `mouse`) && (e.button === 0) && target_el.closest(`.needcontext-icon`) && item.icon_action) {
+    return
+  }
+
   let x = NeedContext.last_x
   let y = NeedContext.last_y
-  let item = NeedContext.get_layer().normal_items[index]
 
-  function show_below(items) {
-    NeedContext.get_layer().last_index = index
+  let show_below = (items) => {
+    layer.last_index = index
     NeedContext.level += 1
 
-    if (e.clientY) {
+    if (e && (e.clientY !== undefined)) {
       y = e.clientY
     }
 
-    NeedContext.show({x, y, items, root: false})
+    let args = {x, y, items, root: false}
+    NeedContext.fill_args(args)
+    NeedContext.show(args)
   }
 
-  function do_items(items) {
-    if ((items.length === 1) && items[0].direct) {
+  let do_items = (items) => {
+    if (!items || !items.length) {
+      return
+    }
+
+    if ((items.length === 1) && items[0].direct && items[0].action) {
       NeedContext.action(items[0], e)
     }
     else {
+      let has_normal = items.some(x => !x.separator && (!NeedContext.args.compact || x.icon))
+
+      if (!has_normal) {
+        return
+      }
+
       show_below(items)
     }
-
-    return
   }
 
   async function check_item() {
     if (item.action) {
-      if (e.shiftKey) {
-        if (item.shift_action) {
-          NeedContext.shift_action(item, e)
-        }
-      }
-      else if (e.ctrlKey) {
-        if (item.ctrl_action) {
-          NeedContext.ctrl_action(item, e)
-        }
-      }
-      else if (e.altKey) {
-        if (item.alt_action) {
-          NeedContext.alt_action(item, e)
-        }
-      }
-      else {
-        NeedContext.action(item, e)
-      }
-
+      NeedContext.action(item, e)
+      return
+    }
+    else if ((mode === `keyboard`) && item.direct_action) {
+      NeedContext.hide(e)
+      item.direct_action(e)
       return
     }
     else if (item.items) {
       do_items(item.items)
     }
     else if (item.get_items) {
+      let current_level = NeedContext.level
       let items = await item.get_items()
+
+      if (!NeedContext.open || (NeedContext.level !== current_level) || (NeedContext.get_layer() !== layer)) {
+        return
+      }
+
       do_items(items)
     }
   }
 
+  let check_modifiers = () => {
+    if (e && e.shiftKey) {
+      if (item.shift_action) {
+        NeedContext.shift_action(item, e)
+      }
+
+      return true
+    }
+    else if (e && e.ctrlKey) {
+      if (item.ctrl_action) {
+        NeedContext.ctrl_action(item, e)
+      }
+
+      return true
+    }
+    else if (e && e.altKey) {
+      if (item.alt_action) {
+        NeedContext.alt_action(item, e)
+      }
+
+      return true
+    }
+
+    return false
+  }
+
   if (mode === `keyboard`) {
-    check_item()
+    if (!check_modifiers()) {
+      check_item()
+    }
+
     return
   }
 
   if (e.button === 0) {
-    if (e.shiftKey) {
-      if (item.shift_action) {
-        NeedContext.shift_action(item, e)
-      }
-    }
-    else if (e.ctrlKey) {
-      if (item.ctrl_action) {
-        NeedContext.ctrl_action(item, e)
-      }
-    }
-    else if (e.altKey) {
-      if (item.alt_action) {
-        NeedContext.alt_action(item, e)
-      }
-    }
-    else {
+    if (!check_modifiers()) {
       check_item()
     }
   }
@@ -617,6 +746,11 @@ NeedContext.remove_spaces_2 = (text) => {
 
 // Prepare css and events
 NeedContext.init = () => {
+  if (NeedContext.initialized) {
+    return
+  }
+
+  NeedContext.initialized = true
   let style = document.createElement(`style`)
 
   let css = `
@@ -689,6 +823,14 @@ NeedContext.init = () => {
 
     #needcontext-filter {
       opacity: 0;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      pointer-events: none;
     }
 
     .needcontext-item {
@@ -708,7 +850,7 @@ NeedContext.init = () => {
     }
 
     .needcontext-highlight {
-      border: 2px solid currentColor !important;
+      border: 1px solid currentColor !important;
       border-radius: 10px;
     }
 
@@ -768,14 +910,18 @@ NeedContext.init = () => {
   document.head.appendChild(style)
 
   document.addEventListener(`mousedown`, (e) => {
-    if (!NeedContext.open || !e.target) {
+    if (!NeedContext.open || !e.target || (e === NeedContext.open_event)) {
       return
     }
 
     NeedContext.first_mousedown = true
 
-    if (e.target.closest(`#needcontext-container`)) {
+    if (e.target.closest && e.target.closest(`#needcontext-container`)) {
       NeedContext.mousedown = true
+
+      if ((e.button === 1) && e.target.closest(`.needcontext-normal`)) {
+        e.preventDefault()
+      }
     }
   })
 
@@ -784,17 +930,19 @@ NeedContext.init = () => {
       return
     }
 
-    if (!e.target.closest(`#needcontext-container`)) {
+    let target_el = e.target.closest ? e.target : undefined
+
+    if (!target_el || !target_el.closest(`#needcontext-container`)) {
       if (NeedContext.first_mousedown) {
         NeedContext.dismiss(e)
       }
     }
-    else if (e.target.closest(`.needcontext-back`)) {
+    else if (target_el.closest(`.needcontext-back`)) {
       if (e.button === 0) {
         NeedContext.go_back()
       }
     }
-    else if (e.target.closest(`.needcontext-clear`)) {
+    else if (target_el.closest(`.needcontext-clear`)) {
       if (e.button === 0) {
         NeedContext.clear_filter()
       }
@@ -813,6 +961,10 @@ NeedContext.init = () => {
 
     NeedContext.check_mouse_range(e)
     NeedContext.check_auto_funcs(e)
+
+    if (NeedContext.autoclick_lock > 0) {
+      NeedContext.autoclick_lock -= 1
+    }
   })
 
   document.addEventListener(`mouseover`, (e) => {
@@ -829,6 +981,10 @@ NeedContext.init = () => {
       return
     }
 
+    if (NeedContext.autoclick_debouncer) {
+      NeedContext.autoclick_debouncer.cancel()
+    }
+
     if (NeedContext.args.autohide) {
       NeedContext.autohide_debouncer.call_2(e)
     }
@@ -840,6 +996,10 @@ NeedContext.init = () => {
     }
 
     NeedContext.keydown = true
+
+    if (NeedContext.autoclick_debouncer) {
+      NeedContext.autoclick_debouncer.cancel()
+    }
 
     if ([`ArrowUp`, `ArrowLeft`].includes(e.key)) {
       NeedContext.select_next(`up`)
@@ -854,6 +1014,14 @@ NeedContext.init = () => {
         NeedContext.go_back()
         e.preventDefault()
       }
+      else if (document.activeElement !== NeedContext.filter) {
+        NeedContext.filter.focus({preventScroll: true})
+      }
+    }
+    else if (!e.ctrlKey && !e.altKey && !e.metaKey && (e.key.length === 1)) {
+      if (document.activeElement !== NeedContext.filter) {
+        NeedContext.filter.focus({preventScroll: true})
+      }
     }
   })
 
@@ -863,6 +1031,10 @@ NeedContext.init = () => {
     }
 
     if (!NeedContext.keydown) {
+      return
+    }
+
+    if ([`Shift`, `Control`, `Alt`, `Meta`].includes(e.key)) {
       return
     }
 
@@ -906,17 +1078,27 @@ NeedContext.create = () => {
   })
 
   NeedContext.container.addEventListener(`dragstart`, (e) => {
-    NeedContext.dragging = true
     NeedContext.dragstart_action(e)
   })
 
+  NeedContext.container.addEventListener(`dragover`, (e) => {
+    if (NeedContext.dragging) {
+      e.preventDefault()
+    }
+  })
+
   NeedContext.container.addEventListener(`dragenter`, (e) => {
-    NeedContext.dragenter_action(e)
+    if (NeedContext.dragging) {
+      e.preventDefault()
+      NeedContext.dragenter_action(e)
+    }
   })
 
   NeedContext.container.addEventListener(`dragend`, (e) => {
-    NeedContext.dragging = false
-    NeedContext.dragend_action(e)
+    if (NeedContext.dragging) {
+      NeedContext.dragging = false
+      NeedContext.dragend_action(e)
+    }
   })
 
   NeedContext.main.append(NeedContext.filter)
@@ -927,52 +1109,77 @@ NeedContext.create = () => {
 
 // Drag start
 NeedContext.dragstart_action = (e) => {
-  NeedContext.dragged_item = e.target
+  let layer = NeedContext.get_layer()
+
+  if (!layer || !layer.args.on_drag) {
+    return
+  }
+
+  let target = (e.target && e.target.closest) ? e.target.closest(`.needcontext-item`) : undefined
+
+  if (!target || !target.draggable) {
+    return
+  }
+
+  NeedContext.dragging = true
+  NeedContext.dragged_item = target
   let list = NeedContext.container
   let items = Array.from(list.querySelectorAll(`.needcontext-item`))
-  NeedContext.dragged_index = items.indexOf(e.target)
+  NeedContext.dragged_index = items.indexOf(target)
 }
 
 // Drag enter
 NeedContext.dragenter_action = (e) => {
   let dragged = NeedContext.dragged_item
+  let target = (e.target && e.target.closest) ? e.target.closest(`.needcontext-item`) : undefined
 
-  if (dragged === e.target) {
+  if (!dragged || !target || (dragged === target)) {
     return
   }
 
   let list = NeedContext.container
   let items = Array.from(list.querySelectorAll(`.needcontext-item`))
   let index_dragged = items.indexOf(dragged)
-  let index_target = items.indexOf(e.target)
+  let index_target = items.indexOf(target)
 
   if ((index_dragged < 0) || (index_target < 0)) {
     return
   }
 
   if (index_dragged < index_target) {
-    list.insertBefore(dragged, e.target.nextSibling)
+    list.insertBefore(dragged, target.nextSibling)
   }
   else {
-    list.insertBefore(dragged, e.target)
+    list.insertBefore(dragged, target)
   }
 
-  items = Array.from(list.querySelectorAll(`.needcontext-item`))
-  let new_index_dragged = items.indexOf(dragged)
-  let new_index_target = items.indexOf(e.target)
-  dragged.dataset.index = new_index_dragged
-  e.target.dataset.index = new_index_target
-  NeedContext.select_item(new_index_dragged)
+  let normals = Array.from(list.querySelectorAll(`.needcontext-normal`))
+
+  for (let [i, el] of normals.entries()) {
+    el.dataset.index = i
+  }
+
+  let new_index_dragged = normals.indexOf(dragged)
+
+  if (new_index_dragged >= 0) {
+    NeedContext.select_item(new_index_dragged)
+  }
 }
 
 // Drag end
 NeedContext.dragend_action = (e) => {
+  let layer = NeedContext.get_layer()
+  let on_drag = layer && layer.args.on_drag
   let list = NeedContext.container
   let dragged = NeedContext.dragged_item
+  let start_index = NeedContext.dragged_index
   let items = Array.from(list.querySelectorAll(`.needcontext-item`))
   let index_end = items.indexOf(dragged)
   NeedContext.hide(e)
-  NeedContext.args.on_drag(NeedContext.dragged_index, index_end)
+
+  if (on_drag && (start_index >= 0) && (index_end >= 0) && (start_index !== index_end)) {
+    on_drag(start_index, index_end)
+  }
 }
 
 // Current layer
@@ -992,27 +1199,38 @@ NeedContext.go_back = () => {
   }
 
   let layer = NeedContext.prev_layer()
+
+  if (!layer) {
+    return
+  }
+
+  delete NeedContext.layers[NeedContext.level]
   NeedContext.level -= 1
 
-  let args = {x: layer.x, y: layer.y, items: layer.items, root: layer.root}
-  args.compact = NeedContext.args.compact
-  args.autohide = NeedContext.args.autohide
-  args.autoclick = NeedContext.args.autoclick
+  let args = Object.assign({}, layer.args, {
+    index: layer.last_index,
+    from_back: true,
+  })
+
   NeedContext.show(args)
 }
 
 // Create back button
-NeedContext.back_button = () => {
+NeedContext.back_button = (args) => {
   let el = document.createElement(`div`)
   el.id = `needcontext-back`
   el.classList.add(`needcontext-back`)
   el.classList.add(`needcontext-button`)
   let icon = document.createElement(`div`)
   icon.append(NeedContext.back_icon)
-  let text = document.createElement(`div`)
-  text.textContent = NeedContext.back_text.trim()
   el.append(icon)
-  el.append(text)
+
+  if (!args.compact) {
+    let text = document.createElement(`div`)
+    text.textContent = NeedContext.back_text.trim()
+    el.append(text)
+  }
+
   el.title = `Shortcut: Backspace`
   return el
 }
@@ -1042,7 +1260,7 @@ NeedContext.action = (item, e) => {
       return
     }
 
-    if (e.target.closest(`.needcontext-icon`)) {
+    if (e && e.target && e.target.closest && e.target.closest(`.needcontext-icon`)) {
       if (item.icon_action) {
         return
       }
@@ -1050,16 +1268,22 @@ NeedContext.action = (item, e) => {
   }
 
   let args = NeedContext.args
-  let after_action = NeedContext.args.after_action
+  let after_action = args && args.after_action
 
-  if (args.picker_mode) {
+  if (args && args.picker_mode && item.element) {
     item.element.classList.add(`needcontext-picked`)
-    NeedContext.filter.focus()
+    NeedContext.filter.focus({preventScroll: true})
     item.picked = true
+    let layer = NeedContext.get_layer()
+    let layer_items = layer ? layer.normal_items : []
     let all_picked = true
 
-    for (let item of args.items) {
-      if (!item.picked) {
+    for (let layer_item of layer_items) {
+      if (layer_item.removed) {
+        continue
+      }
+
+      if (!layer_item.picked) {
         all_picked = false
         break
       }
@@ -1082,11 +1306,16 @@ NeedContext.action = (item, e) => {
 
 // Dismissed by clicking the overlay or Escape
 NeedContext.dismiss = (e) => {
-  if (NeedContext.args.after_dismiss) {
-    NeedContext.args.after_dismiss(e)
+  if (!NeedContext.open) {
+    return
   }
 
+  let after_dismiss = NeedContext.args && NeedContext.args.after_dismiss
   NeedContext.hide(e)
+
+  if (after_dismiss) {
+    after_dismiss(e)
+  }
 }
 
 // Shift Click action
@@ -1097,12 +1326,13 @@ NeedContext.shift_action = (item, e) => {
     }
   }
 
-  if (NeedContext.args.after_shift_action) {
-    NeedContext.args.after_shift_action(e)
-  }
-
+  let after_shift_action = NeedContext.args && NeedContext.args.after_shift_action
   NeedContext.hide(e)
   item.shift_action(e)
+
+  if (after_shift_action) {
+    after_shift_action(e)
+  }
 }
 
 // Ctrl Click action
@@ -1113,12 +1343,13 @@ NeedContext.ctrl_action = (item, e) => {
     }
   }
 
-  if (NeedContext.args.after_ctrl_action) {
-    NeedContext.args.after_ctrl_action(e)
-  }
-
+  let after_ctrl_action = NeedContext.args && NeedContext.args.after_ctrl_action
   NeedContext.hide(e)
   item.ctrl_action(e)
+
+  if (after_ctrl_action) {
+    after_ctrl_action(e)
+  }
 }
 
 // Alt Click action
@@ -1129,12 +1360,13 @@ NeedContext.alt_action = (item, e) => {
     }
   }
 
-  if (NeedContext.args.after_alt_action) {
-    NeedContext.args.after_alt_action(e)
-  }
-
+  let after_alt_action = NeedContext.args && NeedContext.args.after_alt_action
   NeedContext.hide(e)
   item.alt_action(e)
+
+  if (after_alt_action) {
+    after_alt_action(e)
+  }
 }
 
 // Middle Click action
@@ -1145,11 +1377,9 @@ NeedContext.middle_action = (item, e) => {
     }
   }
 
-  if (NeedContext.args.after_middle_action) {
-    NeedContext.args.after_middle_action(e)
-  }
+  let after_middle_action = NeedContext.args && NeedContext.args.after_middle_action
 
-  if (NeedContext.args.middle_action_remove) {
+  if (NeedContext.args && NeedContext.args.middle_action_remove) {
     NeedContext.remove_item(item)
   }
   else {
@@ -1157,6 +1387,10 @@ NeedContext.middle_action = (item, e) => {
   }
 
   item.middle_action(e)
+
+  if (after_middle_action) {
+    after_middle_action(e)
+  }
 }
 
 // Context (right click) action
@@ -1167,25 +1401,41 @@ NeedContext.context_action = (item, e) => {
     }
   }
 
-  if (NeedContext.args.after_context_action) {
-    NeedContext.args.after_context_action(e)
-  }
-
+  let after_context_action = NeedContext.args && NeedContext.args.after_context_action
   NeedContext.hide(e)
   item.context_action(e)
+
+  if (after_context_action) {
+    after_context_action(e)
+  }
 }
 
 // Remove an item
 NeedContext.remove_item = (item) => {
-  NeedContext.select_next(`down`, true)
+  let was_selected = NeedContext.index === item.index
+
+  if (was_selected) {
+    NeedContext.select_next(`down`, true)
+  }
+
   item.removed = true
   item.element.remove()
+
+  if (NeedContext.index === item.index) {
+    NeedContext.select_item(undefined)
+  }
+
   NeedContext.update_title()
+  NeedContext.filter.focus({preventScroll: true})
 }
 
 // Update the title
 NeedContext.update_title = () => {
-  let title = document.querySelector(`#needcontext-title`)
+  if (!NeedContext.created) {
+    return
+  }
+
+  let title = NeedContext.container.querySelector(`#needcontext-title`)
 
   if (!title) {
     return
@@ -1203,7 +1453,13 @@ NeedContext.update_title = () => {
 
 // Count the number of items
 NeedContext.count_items = () => {
-  let items = NeedContext.get_layer().normal_items
+  let layer = NeedContext.get_layer()
+
+  if (!layer) {
+    return 0
+  }
+
+  let items = layer.normal_items
   items = items.filter(x => !x.removed)
   items = items.filter(x => !x.fake)
   return items.length
@@ -1227,6 +1483,7 @@ NeedContext.create_debouncer = (func, delay) => {
     clear()
 
     timer = setTimeout(() => {
+      timer = undefined
       run(...args)
     }, delay)
   }
@@ -1236,7 +1493,7 @@ NeedContext.create_debouncer = (func, delay) => {
       return
     }
 
-    obj.call(args)
+    obj.call(...args)
   }
 
   obj.now = (...args) => {
@@ -1253,8 +1510,13 @@ NeedContext.create_debouncer = (func, delay) => {
 
 // Reset debouncers
 NeedContext.reset_debouncers = () => {
-  NeedContext.autohide_debouncer.cancel()
-  NeedContext.autoclick_debouncer.cancel()
+  if (NeedContext.autohide_debouncer) {
+    NeedContext.autohide_debouncer.cancel()
+  }
+
+  if (NeedContext.autoclick_debouncer) {
+    NeedContext.autoclick_debouncer.cancel()
+  }
 }
 
 // Check auto functions
@@ -1265,8 +1527,8 @@ NeedContext.check_auto_funcs = (e) => {
 
   let is_main = e.target.id === `needcontext-main`
 
-  if (!is_main) {
-    NeedContext.reset_debouncers()
+  if (!is_main && NeedContext.autohide_debouncer) {
+    NeedContext.autohide_debouncer.cancel()
   }
 
   if (NeedContext.args.autohide) {
@@ -1276,14 +1538,18 @@ NeedContext.check_auto_funcs = (e) => {
   }
 
   if (NeedContext.args.autoclick) {
-    let item = e.target.closest(`.needcontext-item`)
+    let target_el = e.target.closest ? e.target : undefined
+    let item = target_el ? target_el.closest(`.needcontext-normal`) : undefined
 
-    if (!item) {
-      item = e.target.closest(`.needcontext-back`)
+    if (!item && target_el) {
+      item = target_el.closest(`.needcontext-back`)
     }
 
     if (item) {
       NeedContext.autoclick_debouncer.call(item, e)
+    }
+    else if (NeedContext.autoclick_debouncer) {
+      NeedContext.autoclick_debouncer.cancel()
     }
   }
 }
@@ -1362,6 +1628,10 @@ NeedContext.check_mouse_range = (e) => {
 
 // Start autohide
 NeedContext.start_autohide = (delay) => {
+  if (NeedContext.autohide_debouncer) {
+    NeedContext.autohide_debouncer.cancel()
+  }
+
   NeedContext.autohide_debouncer = NeedContext.create_debouncer((e) => {
     NeedContext.hide(e)
   }, delay || NeedContext.autohide_delay)
@@ -1369,12 +1639,36 @@ NeedContext.start_autohide = (delay) => {
 
 // Start autoclick
 NeedContext.start_autoclick = (delay) => {
+  if (NeedContext.autoclick_debouncer) {
+    NeedContext.autoclick_debouncer.cancel()
+  }
+
   NeedContext.autoclick_debouncer = NeedContext.create_debouncer((el, e) => {
-    if (el.closest(`.needcontext-item`)) {
-      NeedContext.select_action(e)
+    if (!NeedContext.open || (NeedContext.autoclick_lock > 0)) {
+      return
+    }
+
+    let item_el = el.closest(`.needcontext-normal`)
+
+    if (item_el) {
+      NeedContext.select_action(e, parseInt(item_el.dataset.index))
+      NeedContext.lock_autoclick()
     }
     else if (el.closest(`.needcontext-back`)) {
       NeedContext.go_back()
+      NeedContext.lock_autoclick()
     }
   }, delay || NeedContext.autoclick_delay)
+}
+
+// Lock the autoclick until it moves
+NeedContext.lock_autoclick = () => {
+  NeedContext.autoclick_lock = NeedContext.autoclick_lock_amount
+}
+
+// Fill an args object
+NeedContext.fill_args = (args) => {
+  args.compact = NeedContext.args.compact
+  args.autohide = NeedContext.args.autohide
+  args.autoclick = NeedContext.args.autoclick
 }
