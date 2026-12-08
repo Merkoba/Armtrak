@@ -1,11 +1,13 @@
 """
-Generates the vector sprites (ships, lasers, charges, bigs, mines) as 96x96 SVGs
+Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions) as SVGs
 and renders them to PNGs next to the other sources. Everything points "up" (nose/head at the top).
 
 Usage: python3 sources/generate.py   (then ./make_sprites.sh to rebuild public sheets)
 """
 
+import math
 import os
+import random
 import subprocess
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -534,6 +536,169 @@ def warp(frame, dead=False):
 
     return "".join(out)
 
+# --- Explosion -------------------------------------------------------------
+# 72-frame procedural explosion: white flash -> shockwave ring -> turbulent fireball that cools
+# from white through orange and red to smoke, with sparks flying out and embers lingering
+
+EXPLOSION_FRAMES = 72
+EXPLOSION_SIZE = 192
+
+# Heat (1 = hottest) to color
+HEAT = [
+    (1.0, (255, 255, 255)),
+    (0.82, (255, 240, 160)),
+    (0.62, (255, 178, 46)),
+    (0.42, (255, 90, 26)),
+    (0.24, (170, 34, 28)),
+    (0.08, (70, 40, 60)),
+    (0.0, (40, 32, 48)),
+]
+
+
+def heat_color(h):
+    h = max(0.0, min(1.0, h))
+
+    for (h1, c1), (h2, c2) in zip(HEAT, HEAT[1:]):
+        if h <= h1 and h >= h2:
+            k = (h - h2) / (h1 - h2) if h1 != h2 else 0
+            r, g, b = (round(c2[i] + (c1[i] - c2[i]) * k) for i in range(3))
+            return f"#{r:02x}{g:02x}{b:02x}"
+
+    return "#282030"
+
+
+def ease_out(t, p=3):
+    return 1 - (1 - min(max(t, 0), 1)) ** p
+
+
+def clamp01(x):
+    return max(0.0, min(1.0, x))
+
+
+rng = random.Random(7)  # Fixed seed: every run produces the same frames
+
+# Fireball fire_puffs: direction, travel distance, size, heat jitter, start delay
+fire_puffs = []
+
+for i in range(28):
+    a = rng.uniform(0, math.tau)
+    fire_puffs.append((a, rng.uniform(2, 22), rng.uniform(5, 12), rng.uniform(-0.12, 0.12), rng.uniform(0, 0.08)))
+
+# Smoke fire_puffs drift further and appear later
+smoke_puffs = []
+
+for i in range(12):
+    a = rng.uniform(0, math.tau)
+    smoke_puffs.append((a, rng.uniform(14, 30), rng.uniform(8, 13), rng.uniform(0.15, 0.3)))
+
+# Sparks: direction, speed, length
+spark_trails = [(rng.uniform(0, math.tau), rng.uniform(28, 46), rng.uniform(3, 7)) for _ in range(22)]
+
+# Embers that linger and drift
+ember_drifts = [(rng.uniform(0, math.tau), rng.uniform(10, 36), rng.uniform(0.6, 1.4)) for _ in range(16)]
+
+EXPLOSION_DEFS = (
+    '<defs>'
+    '<filter id="fire" filterUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="SEED" result="n"/>'
+    '<feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.5"/></filter>'
+    '<filter id="smoke" filterUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="SEED" result="n"/>'
+    '<feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="1.6"/></filter>'
+    '<filter id="b1" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.2"/></filter>'
+    '<filter id="b3" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>'
+    '<filter id="b6" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="6"/></filter></defs>'
+)
+
+
+def explosion(n):
+    # One explosion frame (n = 0..EXPLOSION_FRAMES-1) as SVG body content
+    t = n / (EXPLOSION_FRAMES - 1)
+    out = [EXPLOSION_DEFS.replace("SEED", str(n // 3 + 1))]
+
+    # Wide glow lighting up the surroundings
+    glow_amount = clamp01(1 - t * 2.2)
+
+    if glow_amount > 0:
+        out.append(f'<circle cx="{C}" cy="{C}" r="{20 + 20 * ease_out(t * 3):.1f}" fill="{heat_color(0.7)}" opacity="{glow_amount * 0.45:.2f}" filter="url(#b6)"/>')
+
+    # Smoke (behind the fire)
+    out.append('<g filter="url(#smoke)">')
+
+    for a, dist, size, delay in smoke_puffs:
+        k = clamp01((t - delay) / (1 - delay))
+
+        if k <= 0:
+            continue
+
+        d = dist * ease_out(k, 2)
+        x = C + math.cos(a) * d
+        y = C + math.sin(a) * d - 6 * k
+        r = size * (0.6 + 0.8 * ease_out(k, 2))
+        op = 0.55 * math.sin(math.pi * k) ** 0.8
+        shade = "#4a3c58" if (a % 1) > 0.5 else "#2e2638"
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{shade}" opacity="{op:.2f}"/>')
+
+    out.append('</g>')
+
+    # Shockwave ring
+    if 0.01 < t < 0.4:
+        k = (t - 0.01) / 0.39
+        r = 6 + 40 * ease_out(k, 2)
+        out.append(f'<circle cx="{C}" cy="{C}" r="{r:.1f}" fill="none" stroke="#d8f4ff" stroke-width="{4 * (1 - k) + 0.5:.2f}" opacity="{(1 - k) ** 1.5 * 0.9:.2f}" filter="url(#b1)"/>')
+
+    # Fireball fire_puffs: outer body plus a hotter inner core
+    out.append('<g filter="url(#fire)">')
+
+    for a, dist, size, jitter, delay in fire_puffs:
+        k = clamp01((t - delay) / 0.8)
+
+        if k <= 0 or k >= 1:
+            continue
+
+        d = dist * ease_out(k)
+        x = C + math.cos(a) * d
+        y = C + math.sin(a) * d - 4 * k
+        r = size * (0.4 + 1.0 * ease_out(k * 1.6))
+        h = 1.05 - k * 1.05 + jitter
+        op = clamp01(1.5 - k * 1.5)
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{heat_color(h)}" opacity="{op:.2f}"/>')
+
+        if h > 0.3:
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 0.55:.1f}" fill="{heat_color(h + 0.3)}" opacity="{op:.2f}"/>')
+
+    out.append('</g>')
+
+    # Sparks: streaks that decelerate and cool
+    for a, speed, length in spark_trails:
+        if t > 0.55:
+            break
+
+        k = t / 0.55
+        d = speed * ease_out(k, 2)
+        d0 = max(0, d - length * (1 - k) - 1)
+        x1, y1 = C + math.cos(a) * d0, C + math.sin(a) * d0
+        x2, y2 = C + math.cos(a) * d, C + math.sin(a) * d
+        out.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{heat_color(1 - k * 0.7)}" stroke-width="{1.6 * (1 - k) + 0.4:.2f}" stroke-linecap="round" opacity="{1 - k ** 2:.2f}"/>')
+
+    # Initial white flash
+    if t < 0.14:
+        k = t / 0.14
+        out.append(f'<circle cx="{C}" cy="{C}" r="{8 + 14 * ease_out(k):.1f}" fill="#ffffff" opacity="{(1 - k) ** 1.2:.2f}" filter="url(#b3)"/>')
+        out.append(f'<circle cx="{C}" cy="{C}" r="{4 + 6 * k:.1f}" fill="#ffffff" opacity="{1 - k:.2f}"/>')
+
+    # Lingering embers
+    for a, dist, size in ember_drifts:
+        if t < 0.3:
+            continue
+
+        k = (t - 0.3) / 0.7
+        d = dist * (0.5 + 0.5 * ease_out(k, 2))
+        x = C + math.cos(a) * d
+        y = C + math.sin(a) * d - 8 * k
+        flicker = 0.6 + 0.4 * math.sin(n * 1.7 + a * 5)
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size * (1 - k * 0.6):.2f}" fill="{heat_color(0.75 - k * 0.5)}" opacity="{(1 - k) * flicker:.2f}"/>')
+
+    return "".join(out)
+
 
 def write(rel_dir, name, body, size=96):
     # Write one SVG into sources/<dir>/svg/ and render it as a size x size PNG into sources/<dir>/
@@ -562,4 +727,7 @@ for key, body in weapons.items():
 for i in range(7):
     write("warps", f"warp{i + 1}", warp(i, dead=i >= 4), WARP_SIZE)
 
-print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites and 7 warp frames")
+for n in range(EXPLOSION_FRAMES):
+    write("explosions", f"explosion{n + 1}", explosion(n), EXPLOSION_SIZE)
+
+print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames and {EXPLOSION_FRAMES} explosion frames")

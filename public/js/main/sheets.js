@@ -56,8 +56,14 @@ App.setup_sheets = async () => {
     {
       key: `explosion_sheet`,
       options: {
-        images: [`/img/explosion.png`],
-        frames: {width: 96, height: 96, regX: 0, regY: 0},
+        images: [`/img/explosions/sheet.png`],
+        frames: {
+          width: App.vars.explosion_sprite_size,
+          height: App.vars.explosion_sprite_size,
+          regX: App.vars.explosion_sprite_size / 2,
+          regY: App.vars.explosion_sprite_size / 2,
+          count: 72,
+        },
         animations: {
           explode: [0, 71, false],
         },

@@ -126,10 +126,21 @@ App.show_explosion = (x, y) => {
   let explosion_animation = new createjs.Sprite(App.explosion_sheet)
   explosion_animation.gotoAndPlay(`explode`)
   explosion_animation.name = `explosion`
-  explosion_animation.x = x - 33 - (App.vars.ship_width / 2)
-  explosion_animation.y = y - 30 - (App.vars.ship_height / 2)
+
+  // Frames are centered and drawn at high resolution, so scale down to the in-game explosion size
+  let scale = App.vars.explosion_size / App.vars.explosion_sprite_size
+  explosion_animation.scaleX = scale
+  explosion_animation.scaleY = scale
+
+  explosion_animation.x = x
+  explosion_animation.y = y
   explosion_animation.currentFrame = 0
   App.add_to_stage(explosion_animation, `explosion`)
+
+  // Remove finished explosions so they don't pile up invisibly in the layer
+  explosion_animation.on(`animationend`, () => {
+    App.remove_from_stage(explosion_animation, `explosion`)
+  })
 
   App.nearby_sound(x, y, () => {
     App.play_audio(`explosion`)

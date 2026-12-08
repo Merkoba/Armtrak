@@ -32,4 +32,9 @@ venv/bin/python copy_source.py &&
   montage $(ls mine*.png | sort -V) -background transparent -geometry 96x96+0+0 -tile 1 sheet.png
 )
 
+(
+  cd public/img/explosions &&
+  montage $(ls explosion*.png | sort -V) -background transparent -geometry 192x192+0+0 -tile 9 sheet.png
+)
+
 echo "Spritesheets created successfully!"
