@@ -373,7 +373,7 @@ App.move_ships = (delta) => {
     }
 
     // 4. Framerate-independent shortest-arc rotation interpolation
-    let rot_diff = ((ship.rotation - ship.image.rotation + 540) % 360) - 180
+    let rot_diff = App.angle_diff(ship.image.rotation, ship.rotation)
     ship.image.rotation = (ship.image.rotation + (rot_diff * lerp) + 360) % 360
 
     let nx = ship.container.x

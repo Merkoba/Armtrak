@@ -650,10 +650,10 @@ module.exports = (io, App) => {
 
     turn_left() {
       if (this.speed) {
-        this.rotation -= App.vars.rotation_step_moving
+        this.rotation = App.normalize_angle(this.rotation - App.vars.rotation_step_moving)
       }
       else {
-        this.rotation -= App.vars.rotation_step
+        this.rotation = App.normalize_angle(this.rotation - App.vars.rotation_step)
       }
 
       this.calc_velocities()
@@ -661,10 +661,10 @@ module.exports = (io, App) => {
 
     turn_right() {
       if (this.speed) {
-        this.rotation += App.vars.rotation_step_moving
+        this.rotation = App.normalize_angle(this.rotation + App.vars.rotation_step_moving)
       }
       else {
-        this.rotation += App.vars.rotation_step
+        this.rotation = App.normalize_angle(this.rotation + App.vars.rotation_step)
       }
 
       this.calc_velocities()

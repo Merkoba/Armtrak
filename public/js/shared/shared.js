@@ -44,6 +44,16 @@ function shared_funcs(App, io) {
     return degrees * (Math.PI / 180)
   }
 
+  // Wrap any angle (including negative or multi-turn values) into [0, 360)
+  App.normalize_angle = (degrees) => {
+    return ((degrees % 360) + 360) % 360
+  }
+
+  // Signed shortest-arc difference from one angle to another, in [-180, 180)
+  App.angle_diff = (from, to) => {
+    return App.normalize_angle(to - from + 180) - 180
+  }
+
   App.random_int = (min, max) => {
     return App.random_number({min, max})
   }
@@ -178,13 +188,11 @@ function shared_funcs(App, io) {
   }
 
   App.reflect_angle_horizontal = (heading) => {
-    let reflected = 360 - heading
-    return (reflected + 180) % 360
+    return App.normalize_angle(540 - heading)
   }
 
   App.reflect_angle_vertical = (heading) => {
-    let reflected = 360 - heading
-    return reflected % 360
+    return App.normalize_angle(360 - heading)
   }
 
   App.my_thing = (thing) => {

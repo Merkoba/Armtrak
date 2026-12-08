@@ -340,16 +340,6 @@ module.exports = (io, App) => {
     return Math.sqrt(distance_x * distance_x + distance_y * distance_y)
   }
 
-  App.reflect_angle_horizontal = (heading) => {
-    let reflected = 360 - heading
-    return (reflected + 180) % 360
-  }
-
-  App.reflect_angle_vertical = (heading) => {
-    let reflected = 360 - heading
-    return reflected % 360
-  }
-
   App.go_afk = (socket) => {
     let ship = socket.ak_ship
 

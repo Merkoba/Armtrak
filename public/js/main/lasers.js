@@ -427,7 +427,7 @@ App.move_lasers = (delta) => {
       laser.image.rotation = (laser.image.rotation + (laser.spin_speed * dt) + 360) % 360
     }
     else {
-      let rot_diff = ((laser.rotation - laser.image.rotation + 540) % 360) - 180
+      let rot_diff = App.angle_diff(laser.image.rotation, laser.rotation)
 
       if (Math.abs(rot_diff) > 30) {
         laser.image.rotation = laser.rotation
