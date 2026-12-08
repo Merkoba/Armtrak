@@ -67,8 +67,13 @@ App.create_stage = () => {
   App.warp_layer_fill.addChild(App.warp_markers)
   App.warp_sprites = []
 
+  // Warp art fills the inside of the square status border (warp_size minus the 4px border on each side)
+  let warp_scale = (App.vars.warp_size - 8) / App.vars.warp_sprite_size
+
   for (let n = 1; n <= App.vars.num_warps; n++) {
     let sprite = new createjs.Sprite(App.warp_sheet, `cycle_normal`)
+    sprite.scaleX = warp_scale
+    sprite.scaleY = warp_scale
     App.warp_sprites.push(sprite)
   }
 

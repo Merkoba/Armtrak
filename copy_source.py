@@ -4,7 +4,7 @@ from PIL import Image
 size = 24
 
 # Vector-drawn sprites are kept at high resolution (matches sprite_size in vars.json)
-sizes = {"ship": 96, "laser": 96, "charge": 96, "big": 96, "mine": 96}
+sizes = {"ship": 96, "laser": 96, "charge": 96, "big": 96, "mine": 96, "warp": 256}
 
 def copy_files(thing):
     source_dir = f"sources/{thing}s"

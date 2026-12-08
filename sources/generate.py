@@ -439,13 +439,109 @@ weapons = {
 }
 
 
-def write(rel_dir, name, body):
-    # Write one SVG into sources/<dir>/svg/ and render its 96x96 PNG into sources/<dir>/
+# --- Warps -----------------------------------------------------------------
+# A vortex gate in a square housing (it sits inside the square status border drawn by the game).
+# Frames 1-4 loop while active (the swirl turns 22.5 degrees per frame, which loops seamlessly with
+# 4 arms). Frames 5-7 are the destroyed state: dim, cracked, flickering, with red warning lights
+
+WARP_SIZE = 256
+
+WARP_DEFS = (
+    '<clipPath id="gate"><circle cx="48" cy="48" r="31"/></clipPath>'
+    '<radialGradient id="vortex"><stop offset="0" stop-color="#bff6ff"/><stop offset="0.25" stop-color="#2a8cff"/>'
+    '<stop offset="0.7" stop-color="#1a1060"/><stop offset="1" stop-color="#05040f"/></radialGradient>'
+    '<radialGradient id="vortex_dead"><stop offset="0" stop-color="#4a4a5a"/><stop offset="0.4" stop-color="#1e1e2a"/>'
+    '<stop offset="1" stop-color="#050508"/></radialGradient>'
+    '<linearGradient id="housing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f6072"/>'
+    '<stop offset="0.5" stop-color="#232c38"/><stop offset="1" stop-color="#11161d"/></linearGradient>'
+)
+
+# Tapered spiral arm from the center out to the rim
+ARM = "M48 48 C50 40 60 33 74 36 C63 36 55 41 51 50 Z"
+
+
+def warp(frame, dead=False):
+    rot = frame * 22.5
+    pulse = [0.55, 0.8, 1, 0.8][frame % 4]
+    arm_color = "#3a3f55" if dead else ["#7ff0ff", "#a28bff"][frame % 2]
+    arm_color2 = "#2a2e40" if dead else ["#a28bff", "#7ff0ff"][frame % 2]
+    light_color = "red" if dead else "cyan"
+    out = []
+
+    # Square housing with a beveled inner plate. It fills the whole frame so the
+    # marker fill drawn underneath never peeks out
+    out.append('<rect x="0" y="0" width="96" height="96" fill="url(#housing)"/>')
+    out.append('<rect x="1.5" y="1.5" width="93" height="93" fill="none" stroke="#07090d" stroke-width="3"/>')
+    out.append('<rect x="6" y="6" width="84" height="84" rx="4" fill="none" stroke="#a6b8cc" stroke-width="1" opacity="0.35"/>')
+
+    # Corner struts pointing at the gate, each with a status light
+    for a in (45, 135, 225, 315):
+        on = (not dead) or (frame + a // 90) % 2 == 0
+        lamp = light(84, 48, light_color, 2.2) if on else '<circle cx="84" cy="48" r="1.6" fill="#3a1010"/>'
+
+        out.append(
+            f'<g transform="rotate({a} 48 48)">'
+            '<path d="M76 44 L90 45 L90 51 L76 52 Z" fill="#2c3644" stroke="#07090d" stroke-width="1.2"/>'
+            f"{lamp}</g>"
+        )
+
+    # Gate ring with rotating segment ticks
+    out.append('<circle cx="48" cy="48" r="35" fill="#0a0d14" stroke="#07090d" stroke-width="2"/>')
+    vortex = "vortex_dead" if dead else "vortex"
+    out.append(f'<circle cx="48" cy="48" r="31" fill="url(#{vortex})"/>')
+
+    # Swirl arms (clipped to the gate opening)
+    arms = "".join(
+        f'<path d="{ARM}" fill="{arm_color if i % 2 == 0 else arm_color2}" opacity="{0.55 if dead else 0.85}" '
+        f'transform="rotate({rot + i * 90} 48 48)"/>'
+        for i in range(4)
+    )
+
+    out.append(f'<g clip-path="url(#gate)" filter="url(#soft)">{arms}</g>')
+
+    # Bright core (pulses while active, sputters when destroyed)
+    if dead:
+        if frame != 5:
+            out.append(glow(48, 48, 8, 8, "red"))
+    else:
+        out.append(f'<g opacity="{pulse}">{glow(48, 48, 22, 22, "cyan")}</g>')
+        out.append('<circle cx="48" cy="48" r="3.5" fill="#fff"/>')
+
+    # Ring segments: 12 ticks, counter-rotating; destroyed gates lose some segments
+    ticks = []
+
+    for i in range(12):
+        if dead and i in (2, 3, 7, 10):
+            continue
+
+        color = "#56606e" if dead else ("#7ff0ff" if (i + frame) % 3 == 0 else "#3a8ad0")
+
+        ticks.append(
+            f'<rect x="46.5" y="13" width="3" height="5" rx="1" fill="{color}" '
+            f'transform="rotate({i * 30 - rot / 2} 48 48)"/>'
+        )
+
+    out.append("".join(ticks))
+    out.append('<circle cx="48" cy="48" r="35" fill="none" stroke="#a6b8cc" stroke-width="1" opacity="0.4"/>')
+
+    # Damage: cracks across the gate and a flickering spark
+    if dead:
+        out.append(line("M22 26 L34 38 L30 44 L42 52", "#000", 2.2, 0.85))
+        out.append(line("M70 64 L60 58 L64 50", "#000", 2, 0.85))
+        out.append(line("M30 72 L40 64", "#000", 1.8, 0.85))
+        spark = [(34, 38), (62, 56), (40, 64)][frame - 4]
+        out.append(light(spark[0], spark[1], "orange", 1.8))
+
+    return "".join(out)
+
+
+def write(rel_dir, name, body, size=96):
+    # Write one SVG into sources/<dir>/svg/ and render it as a size x size PNG into sources/<dir>/
     svg_dir = os.path.join(ROOT, rel_dir, "svg")
     os.makedirs(svg_dir, exist_ok=True)
     svg_path = os.path.join(svg_dir, f"{name}.svg")
     png_path = os.path.join(ROOT, rel_dir, f"{name}.png")
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">{DEFS}{body}</svg>\n'
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="{size}" height="{size}">{DEFS}{body}</svg>\n'
 
     with open(svg_path, "w") as f:
         f.write(svg)
@@ -453,7 +549,7 @@ def write(rel_dir, name, body):
     subprocess.run(["magick", "-background", "none", svg_path, f"PNG32:{png_path}"], check=True)
 
 
-DEFS = defs()
+DEFS = defs().replace("</defs>", WARP_DEFS + "</defs>")
 
 for n, body in ships.items():
     write("ships", f"ship{n}", body)
@@ -462,4 +558,8 @@ for key, body in weapons.items():
     rel_dir, name = key.split("/")
     write(rel_dir, name, body)
 
-print(f"Generated {len(ships)} ships and {len(weapons)} weapon sprites")
+# Warp animation frames: warp1-4 active loop, warp5-7 destroyed loop
+for i in range(7):
+    write("warps", f"warp{i + 1}", warp(i, dead=i >= 4), WARP_SIZE)
+
+print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites and 7 warp frames")

@@ -81,16 +81,17 @@ App.setup_sheets = async () => {
       options: {
         images: [`/img/warps/sheet.png`],
         frames: {
-          width: 72,
-          height: 72,
-          count: 4,
-          regX: 36,
-          regY: 36,
+          width: App.vars.warp_sprite_size,
+          height: App.vars.warp_sprite_size,
+          count: 7,
+          regX: App.vars.warp_sprite_size / 2,
+          regY: App.vars.warp_sprite_size / 2,
         },
         framerate: 8,
+        // Frames 0-3: active vortex loop. Frames 4-6: destroyed (cracked, flickering) loop
         animations: {
           cycle_normal: {frames: [0, 1, 2, 3], next: `cycle_normal`, speed: 0.3},
-          cycle_damaged: {frames: [0, 1, 2], next: `cycle_damaged`, speed: 0.05},
+          cycle_damaged: {frames: [4, 5, 6], next: `cycle_damaged`, speed: 0.1},
         },
       },
     },

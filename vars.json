@@ -25,6 +25,7 @@
     "safe_zone_height": 150,
     "safe_zone_border": 5,
     "warp_size": 80,
+    "warp_sprite_size": 256,
     "num_warps": 4,
     "low_health": 30,
     "boom_charge": 2,
