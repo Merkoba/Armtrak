@@ -695,6 +695,82 @@ iframe {
 	align-self: flex-start;
 }
 
+/* Username prompt modal */
+#username_container {
+	width: 340px;
+	max-width: calc(100vw - 4rem);
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+}
+
+#username_title {
+	font-size: 1.4rem;
+	color: var(--accent);
+	text-shadow: var(--glow);
+	text-align: center;
+}
+
+#username_hint {
+	font-size: 0.85rem;
+	color: var(--text_muted);
+	text-align: center;
+	padding-bottom: 0.4rem;
+}
+
+#username_input {
+	font-family: Nova Square;
+	font-size: 1.1rem;
+	color: var(--text);
+	background-color: var(--surface_1);
+	border: 1px solid var(--line_strong);
+	border-radius: var(--radius);
+	padding: 0.55rem 0.75rem;
+	outline: none;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+#username_input:focus {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px var(--accent_soft);
+}
+
+#username_error {
+	min-height: 1.1rem;
+	font-size: 0.85rem;
+	color: var(--bad);
+}
+
+#username_buttons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.6rem;
+}
+
+.username_button {
+	user-select: none;
+	cursor: pointer;
+	padding: 0.4rem 1.1rem;
+	border-radius: var(--radius);
+	border: 1px solid var(--line_strong);
+	background-color: var(--surface_3);
+	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.username_button:hover {
+	background-color: var(--surface_4);
+}
+
+#username_submit {
+	color: var(--bg);
+	background-color: var(--accent);
+	border-color: var(--accent);
+}
+
+#username_submit:hover {
+	box-shadow: var(--glow);
+}
+
 @keyframes credits_marquee {
 	0% {
 		transform: translateX(-100%);

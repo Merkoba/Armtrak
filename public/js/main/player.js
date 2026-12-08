@@ -1,31 +1,124 @@
-App.get_username = () => {
-  App.ship.username = App.prompt_username()
+App.get_username = async () => {
+  let username = await App.prompt_username()
 
-  if (!App.ship.username) {
+  if (!username) {
     return
   }
 
+  App.ship.username = username
   let model = App.config.model || `random`
-  App.emit(App.socket, `add_user`, {username: App.ship.username, model})
+  App.emit(App.socket, `add_user`, {username, model})
 }
 
-App.prompt_username = (retry = true) => {
-  for (let i = 0; i < 999; i++) {
-    let uname = App.config.username || ``
-    let username = App.clean_username(prompt(`Pick Your Name`, uname))
-
-    if (username && (username.length <= App.vars.max_username_length)) {
-      return username
-    }
-
-    if (!retry) {
-      break
-    }
+// Show a styled modal asking for a username.
+// Resolves with the cleaned name, or undefined if the dialog was dismissed.
+// When `required` is true the modal can't be dismissed until a valid name is given.
+App.prompt_username = (required = true) => {
+  if (App.msg_username && App.msg_username.is_open()) {
+    return Promise.resolve()
   }
+
+  return new Promise((resolve) => {
+    let max = App.vars.max_username_length
+    let result
+
+    App.msg_username = Msg.factory({
+      class: `blue`,
+      persistent: false,
+      window_x: required ? `none` : `floating_right`,
+      close_on_escape: !required,
+      close_on_overlay_click: !required,
+      after_show: () => {
+        input.focus()
+        input.select()
+      },
+      after_close: () => {
+        App.msg_username = undefined
+        resolve(result)
+      },
+    })
+
+    let c = DOM.create(`div`, ``, `username_container`)
+    let title = DOM.create(`div`, ``, `username_title`)
+    title.textContent = required ? `Welcome, Pilot` : `Change Your Name`
+    let hint = DOM.create(`div`, ``, `username_hint`)
+    hint.textContent = `Letters, numbers and spaces (max ${max})`
+    let input = DOM.create(`input`, ``, `username_input`)
+    input.type = `text`
+    input.maxLength = max
+    input.spellcheck = false
+    input.autocomplete = `off`
+    input.placeholder = `Pick your name`
+    input.value = App.config.username || ``
+    let error = DOM.create(`div`, ``, `username_error`)
+    let buttons = DOM.create(`div`, ``, `username_buttons`)
+
+    if (!required) {
+      let cancel = DOM.create(`div`, `username_button`, `username_cancel`)
+      cancel.textContent = `Cancel`
+
+      DOM.ev(cancel, `click`, () => {
+        App.msg_username.close()
+      })
+
+      buttons.append(cancel)
+    }
+
+    let submit = DOM.create(`div`, `username_button`, `username_submit`)
+    submit.textContent = required ? `Launch` : `Save`
+    buttons.append(submit)
+
+    // Validate inline instead of re-prompting, so the user sees what's wrong
+    let confirm = () => {
+      let username = App.clean_username(input.value)
+
+      if (!username) {
+        error.textContent = `Name can't be empty`
+        input.focus()
+        return
+      }
+
+      if (username.length > max) {
+        error.textContent = `Name is too long`
+        input.focus()
+        return
+      }
+
+      result = username
+      App.msg_username.close()
+    }
+
+    DOM.ev(submit, `click`, confirm)
+
+    // Keep keystrokes from leaking into the game's global key handlers
+    DOM.ev(input, `keydown`, (e) => {
+      e.stopPropagation()
+
+      if (e.key === `Enter`) {
+        e.preventDefault()
+        confirm()
+      }
+      else if ((e.key === `Escape`) && !required) {
+        App.msg_username.close()
+      }
+    })
+
+    DOM.ev(input, `input`, () => {
+      error.textContent = ``
+    })
+
+    c.append(title)
+    c.append(hint)
+    c.append(input)
+    c.append(error)
+    c.append(buttons)
+    App.msg_username.set(c)
+    App.msg_username.show()
+  })
 }
 
-App.change_name = () => {
-  let username = App.prompt_username(false)
+App.change_name = async () => {
+  let username = await App.prompt_username(false)
 
   if (!username || (username === App.ship.username)) {
     return
