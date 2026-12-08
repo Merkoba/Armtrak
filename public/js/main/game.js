@@ -156,11 +156,19 @@ App.on_destroyed = (data) => {
   msg = `${u} ${msg} ${kills}`
   App.chat_msg({icon, msg})
 
+  // The destroyer may have already left (its lasers can outlive it).
+  // Passing undefined to copy_ship would default to App.ship and overwrite our own ship
   let des = App.get_ship_by_id(d.id)
-  App.copy_ship(d, des)
+
+  if (des) {
+    App.copy_ship(d, des)
+  }
 
   let dey = App.get_ship_by_id(dd.id)
-  App.copy_ship(dd, dey)
+
+  if (dey) {
+    App.copy_ship(dd, dey)
+  }
 
   if (des) {
     App.update_label(des)

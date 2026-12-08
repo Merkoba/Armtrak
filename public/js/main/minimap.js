@@ -1,4 +1,19 @@
+// Called from many places, often several times per frame,
+// so coalesce the redraws into at most one per animation frame
 App.update_minimap = () => {
+  if (App.minimap_pending) {
+    return
+  }
+
+  App.minimap_pending = true
+
+  requestAnimationFrame(() => {
+    App.minimap_pending = false
+    App.draw_minimap()
+  })
+}
+
+App.draw_minimap = () => {
   if (!App.stage) {
     return
   }

@@ -12,6 +12,16 @@ App.setup_sound = async () => {
 
   App.preload_audios()
   App.check_sound()
+
+  // Browsers start the context suspended until a user gesture
+  let resume = () => {
+    if (App.audio_context.state === `suspended`) {
+      App.audio_context.resume()
+    }
+  }
+
+  DOM.ev(document, `keydown`, resume)
+  DOM.ev(document, `mousedown`, resume)
 }
 
 App.toggle_sound = () => {
@@ -347,6 +357,9 @@ App.nearby_sound = (x, y, callback) => {
     catch (err) {
       // Warp 3 is a lie
     }
+
+    // Reset so sounds played directly (not through here) use full volume
+    App.fx_volume = 1
   }
 }
 

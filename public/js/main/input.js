@@ -229,12 +229,6 @@ App.cancel_laser_charge = () => {
 
 App.setup_clicks = () => {
   DOM.ev(document, `click`, (e) => {
-    setTimeout(() => {
-      App.autoplay_youtube()
-    }, 500)
-  }, {once: true})
-
-  DOM.ev(document, `click`, (e) => {
     if (e.target.tagName === `SELECT`) {
       App.reset_arrows()
     }
@@ -278,7 +272,9 @@ App.setup_clicks = () => {
 }
 
 App.setup_focus = () => {
-  DOM.ev(document, `blur`, () => {
+  // The document never fires blur, the window does. Without this, keys held
+  // while switching windows never get their keyup and stay pressed
+  DOM.ev(window, `blur`, () => {
     App.stopper()
   })
 
@@ -321,9 +317,9 @@ App.setup_upload = () => {
         if (App.file_picker.files.length === 0) {
           App.hide_canvas_cursor()
         }
-
-        DOM.ev(window, `focus`, focus_handler)
       }, 200)
+
+      window.removeEventListener(`focus`, focus_handler)
     }
 
     DOM.ev(window, `focus`, focus_handler)

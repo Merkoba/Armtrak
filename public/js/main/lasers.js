@@ -9,6 +9,7 @@ const MAX_LASER_EXTRAPOLATION_MS = 400
 class Laser {
   constructor(data) {
     this.id = data.id
+    this.group = data.group
     this.username = data.username
     this.rotation = data.rotation
     this.speed = data.speed
@@ -228,7 +229,7 @@ App.on_lasers_fired = (data) => {
 }
 
 App.update_lasers = (data) => {
-  let laser_ids = []
+  let laser_ids = new Set()
   let origins = []
   let fired_charge = false
 
@@ -243,12 +244,12 @@ App.update_lasers = (data) => {
       fired_charge = App.my_thing(laser)
     }
 
-    laser_ids.push(laser.id)
+    laser_ids.add(laser.id)
     laser.updated = true
   }
 
   App.lasers = App.lasers.filter(laser => {
-    if (!laser_ids.includes(laser.id)) {
+    if (!laser_ids.has(laser.id)) {
       laser.cleanup()
       App.remove_from_stage(laser.image, `laser`)
       return false

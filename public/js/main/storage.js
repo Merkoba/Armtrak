@@ -1,19 +1,27 @@
+// Corrupted data or blocked storage (privacy modes) used to throw
+// during App.init and leave the game unusable
 App.get_storage = (ls_name) => {
-  let storage = localStorage.getItem(ls_name)
-  let obj
+  try {
+    let obj = JSON.parse(localStorage.getItem(ls_name))
 
-  if (storage) {
-    obj = JSON.parse(storage)
+    if (obj && (typeof obj === `object`)) {
+      return obj
+    }
   }
-  else {
-    obj = {}
+  catch (err) {
+    console.error(`Failed to read storage:`, err)
   }
 
-  return obj
+  return {}
 }
 
 App.save_storage = (ls_name, obj) => {
-  localStorage.setItem(ls_name, JSON.stringify(obj))
+  try {
+    localStorage.setItem(ls_name, JSON.stringify(obj))
+  }
+  catch (err) {
+    console.error(`Failed to save storage:`, err)
+  }
 }
 
 App.get_config = () => {

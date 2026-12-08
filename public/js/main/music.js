@@ -17,6 +17,12 @@ App.setup_music = () => {
     App.save_config()
   }
 
+  // Leftover list of every played song id from the old startup autoplay
+  if (App.config.played) {
+    delete App.config.played
+    App.save_config()
+  }
+
   App.check_music()
 }
 
@@ -147,22 +153,6 @@ App.youtube_msg = () => {
   App.chat_msg({icon: App.radio_icon, msg: `${data.title} (${data.username})`})
 }
 
-App.autoplay_youtube = () => {
-  if (!App.youtube) {
-    return
-  }
-
-  let played = App.config.played
-
-  if (played) {
-    if (played.includes(App.youtube.id)) {
-      return
-    }
-  }
-
-  App.play_youtube()
-}
-
 App.play_youtube = (msg = false) => {
   let data = App.youtube
 
@@ -170,15 +160,6 @@ App.play_youtube = (msg = false) => {
     return
   }
 
-  if (!App.config.played) {
-    App.config.played = []
-  }
-
-  if (!App.config.played.includes(data.id)) {
-    App.config.played.push(data.id)
-  }
-
-  App.save_config()
   App.play_yt(data.id)
 
   if (msg) {

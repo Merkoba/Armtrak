@@ -269,6 +269,7 @@ App.move_stage = (x, y) => {
     height: vb.bottom - vb.top,
   }
 
+  App.cull_images()
   App.update_minimap()
 }
 

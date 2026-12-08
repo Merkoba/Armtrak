@@ -34,6 +34,15 @@ App.check_chat = (msg) => {
   }
 }
 
+const MAX_CHAT_MESSAGES = 500
+
+// Keep the chat DOM from growing forever in long sessions
+App.trim_chat = (area) => {
+  while (area.children.length > MAX_CHAT_MESSAGES) {
+    area.firstElementChild.remove()
+  }
+}
+
 App.goto_bottom = () => {
   DOM.el(`#chat_area`).scrollTop = DOM.el(`#chat_area`).scrollHeight
   DOM.el(`#local_chat_area`).scrollTop = DOM.el(`#local_chat_area`).scrollHeight
@@ -118,6 +127,7 @@ App.local_chat_msg = (args = {}) => {
   }
 
   DOM.el(`#local_chat_area`).append(fmt)
+  App.trim_chat(DOM.el(`#local_chat_area`))
   App.last_local_msg = id_msg
   App.local_msg_counter = 1
   App.goto_bottom()
@@ -148,6 +158,7 @@ App.chat_msg = (args = {}) => {
   }
 
   DOM.el(`#chat_area`).append(fmt)
+  App.trim_chat(DOM.el(`#chat_area`))
   App.last_msg = id_msg
   App.msg_counter = 1
   App.goto_bottom()

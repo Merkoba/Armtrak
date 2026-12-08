@@ -119,6 +119,11 @@ App.add_image = (data) => {
   image.bitmap = new createjs.Bitmap(img_obj)
   App.stage_image(image)
 
+  img_obj.onerror = () => {
+    // Otherwise the bitmap stays on the stage, untracked by App.images
+    App.remove_from_stage(image.bitmap, `image`)
+  }
+
   img_obj.onload = () => {
     image.width = img_obj.width
     image.height = img_obj.height
@@ -236,7 +241,9 @@ App.cull_images = () => {
   }
 
   for (let image of App.images) {
+    // Hide the bitmap itself so offscreen images aren't drawn
     image.visible = App.image_is_visible(image, cull_box)
+    image.bitmap.visible = image.visible
   }
 }
 
@@ -299,6 +306,15 @@ App.load_image_viewer = (image) => {
 
   if (image) {
     i = images.indexOf(image)
+
+    // The image could have been removed since
+    if (i === -1) {
+      i = 0
+      image = images[0]
+    }
+
+    // So prev/next continue from this image
+    App.image_viewer_image = i
   }
   else {
     i = App.image_viewer_image
