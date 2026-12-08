@@ -104,23 +104,17 @@ App.remove_ship = (uname) => {
 App.create_ship = (data) => {
   let ship = new Ship(data)
   ship.container = new createjs.Container()
-
   ship.image = new createjs.Sprite(App.ship_sheet)
   ship.image.gotoAndStop(data.model - 1)
   ship.container.addChild(ship.image)
-
   ship.label = App.create_label(ship.username)
   ship.container.addChild(ship.label)
-
   ship.width = App.vars.ship_width
   ship.height = App.vars.ship_height
-
   ship.label.x = 0
   ship.label.y = ship.height / 2 + 5
-
   ship.container.x = data.x
   ship.container.y = data.y
-
   ship.update_size()
   App.add_to_stage(ship.container, `ship`)
   App.ships.push(ship)

@@ -1,13 +1,10 @@
 #!/usr/bin/env node
 const App = {}
-
 const fs = require(`fs`)
 const http = require(`http`)
 const readline = require(`readline`)
 const path = require(`path`)
-
 App.vars = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
-
 
 try {
   let audio_dir = path.join(__dirname, `../public/audio`)
@@ -21,7 +18,6 @@ catch (err) {
 }
 
 require(`../app`)(App)
-
 const {Worker} = require(`worker_threads`)
 
 function start_image_worker() {
@@ -53,15 +49,12 @@ function start_image_worker() {
 }
 
 start_image_worker()
-
 let port = normalize_port(process.env.PORT || `3000`)
 App.app.set(`port`, port)
-
 let server = http.createServer(App.app)
 server.listen(port)
 server.on(`error`, on_error)
 server.on(`listening`, on_listening)
-
 const {Server} = require(`socket.io`)
 
 let allowed_origins = process.env.NODE_ENV === `production`

@@ -81,11 +81,9 @@ App.show_ship_stats = (uname) => {
 
     let uname_el = DOM.create(`div`, `ship_stats_uname`)
     uname_el.textContent = `${icon} ${ship.username}`
-
     let info_el = DOM.create(`div`, `ship_stats_info`)
     let hit_rate = App.get_hit_rate(ship, false)
     let infos = []
-
     infos.push(`Health: ${ship.max_health}`)
     infos.push(`Speed: ${ship.max_speed.toFixed(2)}`)
     infos.push(`Laser: ${ship.laser_type}`)
@@ -124,7 +122,6 @@ App.update_stats = () => {
   let hit_rate = App.get_hit_rate(App.ship)
   let num_images = App.images.length
   let num_players = App.ships.length
-
   DOM.el(`#fps`).textContent = fps
   DOM.el(`#hit_rate`).textContent = `${hit_rate}%`
   DOM.el(`#num_images`).textContent = num_images

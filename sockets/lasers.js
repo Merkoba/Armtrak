@@ -164,7 +164,6 @@ module.exports = (io, App) => {
     static build(type, source, ship, rotation, x, y) {
       let laser = new App.Laser()
       let obj = App.get_laser(type)
-
       let width = obj.width
       let height = obj.height
 
@@ -206,7 +205,6 @@ module.exports = (io, App) => {
       laser.drift_vx = 0
       laser.drift_vy = 0
       laser.last_tick = laser.date
-
       laser.prepare()
       App.Laser.id += 1
 
@@ -231,6 +229,7 @@ module.exports = (io, App) => {
 
     to_obj() {
       let is_spores = this.type === `spores`
+
       let obj = {
         id: this.id,
         group: this.group,
@@ -321,6 +320,7 @@ module.exports = (io, App) => {
       if ([`bomb`, `mines`].includes(this.type)) {
         if (this.type === `mines`) {
           let now = Date.now()
+
           if ((ship === this.ship) && ((now - this.date) < 1000)) {
             return false // Don't explode and don't get removed
           }
@@ -404,6 +404,7 @@ module.exports = (io, App) => {
         let ship_to_nose_dist = this.ship.height / 2
         let flame_base_to_center_dist = this.height / 2
         let total_offset = ship_to_nose_dist + flame_base_to_center_dist
+
         // --- END OF FIX ---
 
         this.rotation = rot
@@ -432,24 +433,18 @@ module.exports = (io, App) => {
                 ship.blade_origin_rot = ship.rotation
                 ship.blade_origin_x = ship.x
                 ship.blade_origin_y = ship.y
-
                 ship.blade_rot_spin = BLADE_ROT_SPIN
                 ship.blade_ease_ms = BLADE_EASE_MS
-
                 let f0 = App.to_radians(ship.blade_origin_rot)
                 let fdx0 = Math.sin(f0)
                 let fdy0 = -Math.cos(f0)
-
                 ship.blade_leap = BLADE_LEAP
                 ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
                 ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
-
                 ship.blade_last = now
-
                 ship.blade_controls_locked = true
                 ship.blade_prev_speed = ship.speed
                 ship.speed = 0
-
                 ship.calc_velocities()
               }
 
@@ -457,7 +452,6 @@ module.exports = (io, App) => {
                 let dt = Math.min(60, now - (ship.blade_last || now))
                 ship.blade_last = now
                 let dt_sec = dt / 1000
-
                 let ms_left = ship.blade_until - now
                 let easing = 0
 
@@ -487,7 +481,6 @@ module.exports = (io, App) => {
                 let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
                 let mx = target_px - ship.x
                 let my = target_py - ship.y
-
                 ship.move([mx, my])
                 ship.update_box()
               }
@@ -497,7 +490,6 @@ module.exports = (io, App) => {
 
                 if (ship.blade_controls_locked) {
                   ship.blade_controls_locked = false
-
                   let f0 = App.to_radians(ship.blade_origin_rot)
                   let blade_dx = Math.sin(f0)
                   let blade_dy = -Math.cos(f0)
@@ -530,7 +522,6 @@ module.exports = (io, App) => {
             let top_dist = (2 / 3) * height
             let base_dist = (1 / 3) * height
             let half_base = side / 2
-
             let x_top = ship.x + f_x * top_dist
             let y_top = ship.y + f_y * top_dist
             let x_base = ship.x - f_x * base_dist
@@ -865,7 +856,6 @@ module.exports = (io, App) => {
 
     let x_2 = nose_x + side_offset * sin_right // Right side of the nose
     let y_2 = nose_y - side_offset * cos_right
-
     let x_3 = nose_x - side_offset * sin_right // Left side of the nose
     let y_3 = nose_y + side_offset * cos_right
 
@@ -1174,6 +1164,7 @@ module.exports = (io, App) => {
 
       for (let i = 0; i < 3; i++) {
         let angle = d_rad + (i * 2 * Math.PI / 3)
+
         vertices.push({
           x: visual_center_x + dist_to_vertex * Math.cos(angle),
           y: visual_center_y + dist_to_vertex * Math.sin(angle),
@@ -1216,6 +1207,7 @@ module.exports = (io, App) => {
     else if (laser_type === `spores`) {
       let base_rot = ship.rotation
       let offsets = [-18, 0, 18]
+
       for (let k = 0; k < 3; k++) {
         let rot = base_rot + offsets[k]
 

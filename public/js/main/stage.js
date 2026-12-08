@@ -6,10 +6,8 @@ App.create_stage = () => {
   let star_field = new createjs.Shape()
   let star_small_radius_min = 1
   let star_small_radius_var = 2
-
   App.stage.canvas.width = App.vars.canvas_width
   App.stage.canvas.height = App.vars.canvas_height
-
   App.star_layer = new createjs.Container()
   App.image_layer = new createjs.Container()
   App.zone_layer = new createjs.Container()
@@ -72,10 +70,8 @@ App.create_stage = () => {
 
   App.x_offset = App.stage.canvas.width * 0.2
   App.y_offset = App.stage.canvas.height * 0.2
-
   App.stage.regX = 0
   App.stage.regY = 0
-
   App.add_to_stage(star_field, `star`)
   let opacity = App.get_opacity()
   App.change_images_opacity(opacity)
@@ -107,7 +103,6 @@ App.create_stage = () => {
       App.camera_dragging = true
       let dx = e.clientX - App.drag_start_x
       let dy = e.clientY - App.drag_start_y
-
       let new_reg_x = App.stage.regX - dx
       let new_reg_y = App.stage.regY - dy
 
@@ -119,7 +114,6 @@ App.create_stage = () => {
 
       let clamped_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
       let clamped_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
-
       App.move_stage(clamped_reg_x, clamped_reg_y)
 
       // Update drag start position for next frame
@@ -242,7 +236,6 @@ App.update_camera = () => {
   let world_height = App.vars.bg_height
   let screen_width = App.stage.canvas.width
   let screen_height = App.stage.canvas.height
-
   targetX = Math.max(0, Math.min(targetX, world_width - screen_width))
   targetY = Math.max(0, Math.min(targetY, world_height - screen_height))
   App.move_stage(targetX, targetY)
@@ -259,7 +252,6 @@ App.update_camera = () => {
 App.move_stage = (x, y) => {
   App.stage.regX = x
   App.stage.regY = y
-
   let vb = App.viewport_bounds()
 
   App.camera_box = {
@@ -308,7 +300,6 @@ App.set_view = () => {
   let minimap_container = DOM.el(`#minimap_container`)
   let minimap = DOM.el(`#minimap`)
   let chat_picker = DOM.el(`#chat_picker`)
-
   main.classList.remove(`view_minimap`)
   DOM.el(`#hud`).classList.remove(`full`)
   DOM.el(`#stats`).classList.remove(`full`)
@@ -424,7 +415,6 @@ App.smooth_camera = () => {
 
   let duration = 1400 // ms, a bit longer
   let start_time = Date.now()
-
   App.camera_animating = true
   App.camera_animation_id = null
 
@@ -483,7 +473,6 @@ App.smooth_camera = () => {
 
 App.stage_zoom = (e) => {
   let direction = e.deltaY > 0 ? `down` : `up`
-
   let width = App.stage.canvas.width
   let height = App.stage.canvas.height
   let aspect_ratio = width / height

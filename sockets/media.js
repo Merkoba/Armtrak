@@ -143,6 +143,7 @@ module.exports = (io, App) => {
           handle_error()
         }
       })
+
       return
     }
 
@@ -176,6 +177,7 @@ module.exports = (io, App) => {
             })
           }
         })
+
         return
       }
     }
@@ -217,6 +219,7 @@ module.exports = (io, App) => {
     let query = (data.query || ``).trim()
     let x = Number.isFinite(Number(data.x)) ? Number(data.x) : ship.x
     let y = Number.isFinite(Number(data.y)) ? Number(data.y) : ship.y
+
     // Client controlled, it could be any type
     let def_title = ((typeof data.title === `string`) && data.title.slice(0, 100)) || `Image`
 
@@ -226,6 +229,7 @@ module.exports = (io, App) => {
 
       try {
         let u = new URL(query)
+
         // Use filename from URL as title if present; otherwise default
         let last = u.pathname.split(`/`).pop()
         title = last && (last.length > 0) ? decodeURIComponent(last).slice(0, 100) : def_title
@@ -245,6 +249,7 @@ module.exports = (io, App) => {
           username: ship.username,
         },
       })
+
       return
     }
 
@@ -270,7 +275,6 @@ module.exports = (io, App) => {
   App.perform_image_search = async (query) => {
     App.read_file(`image_instance`)
     App.read_file(`image_scraper`)
-
     let ans
 
     if (!App.image_instance || !App.image_scraper) {
@@ -348,6 +352,7 @@ module.exports = (io, App) => {
         key: App.youtube_key,
         maxResults: 1,
       })
+
       url = `https://www.googleapis.com/youtube/v3/videos?${params}`
     }
     else {
@@ -358,6 +363,7 @@ module.exports = (io, App) => {
         key: App.youtube_key,
         maxResults: 1,
       })
+
       url = `https://www.googleapis.com/youtube/v3/search?${params}`
     }
 
@@ -426,6 +432,7 @@ module.exports = (io, App) => {
         }
         catch (error) {
           console.error(`YouTube API response parsing error:`, error)
+
           finish({
             success: false,
             message: `Failed to parse YouTube response`,
@@ -435,6 +442,7 @@ module.exports = (io, App) => {
     })
       .on(`error`, (error) => {
         console.error(`YouTube API request error:`, error)
+
         finish({
           success: false,
           message: `YouTube search request failed`,

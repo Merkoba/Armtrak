@@ -30,7 +30,6 @@ class Laser {
     this.color = ``
     this.distance = 0
     this.active = true
-
     let width = this.width
     let height = this.height
 
@@ -41,7 +40,6 @@ class Laser {
     else if ([`big`].includes(data.type)) {
       width /= 2
       height /= 2
-
       this.image = new createjs.Sprite(App.big_sheet)
       this.image.gotoAndStop(0)
     }
@@ -57,10 +55,8 @@ class Laser {
     this.image.x = this.x
     this.image.y = this.y
     this.image.rotation = this.rotation
-
     this.image.scaleX = width / this.image.getBounds().width
     this.image.scaleY = height / this.image.getBounds().height
-
     this.updated = false
     this.colorize()
   }
@@ -135,7 +131,9 @@ class Laser {
   }
 
   start_color_cycle() {
-    if (this.type !== `confusion`) {return}
+    if (this.type !== `confusion`) {
+      return
+    }
 
     this.color_timeout = setTimeout(() => {
       this.cycle_color()

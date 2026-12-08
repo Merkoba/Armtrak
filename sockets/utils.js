@@ -1,6 +1,5 @@
 const fs = require(`fs`)
 const path = require(`path`)
-
 const LETTERS = `0123456789ABCDEF`
 
 module.exports = (io, App) => {
@@ -104,7 +103,9 @@ module.exports = (io, App) => {
 
     // Parses a color string (HEX or RGB) into an {r, g, b} object.
     function parse_color(str) {
-      if (typeof str !== `string`) {return null}
+      if (typeof str !== `string`) {
+        return null
+      }
 
       if (str.startsWith(`#`)) {
         let long = str.length === 7
@@ -126,7 +127,10 @@ module.exports = (io, App) => {
 
       if (str.startsWith(`rgb`)) {
         let parts = str.match(/\d+/g)
-        if (!parts || (parts.length < 3)) {return null}
+
+        if (!parts || (parts.length < 3)) {
+          return null
+        }
 
         let [r, g, b] = parts.map(Number)
         return {r, g, b}
@@ -142,7 +146,6 @@ module.exports = (io, App) => {
       r /= 255
       g /= 255
       b /= 255
-
       let max = Math.max(r, g, b)
       let min = Math.min(r, g, b)
       let h = 0, s = 0, l = (max + min) / 2
@@ -251,6 +254,7 @@ module.exports = (io, App) => {
   App.list_banned_ips = () => {
     // Reload from disk so manual edits to bans.txt are picked up
     App.load_bans()
+
     if (App.bans.length === 0) {
       console.info(`No banned IPs`)
     }

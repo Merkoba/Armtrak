@@ -59,9 +59,7 @@ App.update_warps = () => {
   let border_color_deadly = `#c45555`
   let border_width = 4
   let graphics = App.warp_markers.graphics
-
   graphics.clear()
-
   let offset = border_width / 2
   let rect_size = size - border_width
   let half_size = size / 2
@@ -81,7 +79,6 @@ App.update_warps = () => {
 
     graphics.beginFill(`#c76060`)
     graphics.beginStroke(color).setStrokeStyle(border_width)
-
     let sprite = App.warp_sprites[warp.number - 1]
 
     if (warp.active) {
@@ -93,12 +90,9 @@ App.update_warps = () => {
 
     let x = warp.x
     let y = warp.y
-
     let rect_x = x - half_size + offset
     let rect_y = y - half_size + offset
-
     graphics.drawRect(rect_x, rect_y, rect_size, rect_size)
-
     sprite.x = x
     sprite.y = y
   }

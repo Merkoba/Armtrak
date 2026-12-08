@@ -201,7 +201,6 @@ module.exports = (io, App) => {
 
   App.setup_safe_zone = () => {
     let height = App.vars.safe_zone_height + (App.vars.safe_zone_border * 2)
-
     App.safe_zone = {}
     App.safe_zone.width = height
     App.safe_zone.height = height

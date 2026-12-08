@@ -66,18 +66,18 @@ App.colorize = (thing, rgb_color) => {
   let sprite = thing.image || thing
 
   // Simple check to avoid re-rendering if the exact same color object is passed
-  if (sprite._rgb_color === rgb_color) {
+  if (sprite.rgb_color === rgb_color) {
     return
   }
 
   // Check if we've already set up the filter on this sprite
-  if (!sprite._colorize_filter) {
+  if (!sprite.colorize_filter) {
     let color_matrix = new createjs.ColorMatrix()
 
     // Store properties with a more accurate name
-    sprite._colorize_matrix = color_matrix
-    sprite._colorize_filter = new createjs.ColorMatrixFilter(color_matrix)
-    sprite.filters = [sprite._colorize_filter]
+    sprite.colorize_matrix = color_matrix
+    sprite.colorize_filter = new createjs.ColorMatrixFilter(color_matrix)
+    sprite.filters = [sprite.colorize_filter]
 
     let frame_bounds = sprite.spriteSheet.getFrameBounds(sprite.currentFrame)
 
@@ -86,7 +86,7 @@ App.colorize = (thing, rgb_color) => {
     }
   }
 
-  sprite._rgb_color = rgb_color
+  sprite.rgb_color = rgb_color
 
   // Destructure the RGB values directly from the input array
   let [r, g, b] = rgb_color
@@ -102,27 +102,26 @@ App.colorize = (thing, rgb_color) => {
     0, 0, 0, 1, 0,
   ]
 
-  sprite._colorize_matrix.reset()
-  sprite._colorize_matrix.concat(colorize_matrix)
-
+  sprite.colorize_matrix.reset()
+  sprite.colorize_matrix.concat(colorize_matrix)
   sprite.updateCache()
 }
 
 App.uncolorize = (thing) => {
   let sprite = thing.image || thing
 
-  if (!sprite._colorize_filter) {
+  if (!sprite.colorize_filter) {
     return
   }
 
-  sprite._rgb_color = null
+  sprite.rgb_color = null
 
-  if (sprite._colorize_matrix) {
-    sprite._colorize_matrix.reset()
+  if (sprite.colorize_matrix) {
+    sprite.colorize_matrix.reset()
   }
 
   if (Array.isArray(sprite.filters)) {
-    sprite.filters = sprite.filters.filter(filter => filter !== sprite._colorize_filter)
+    sprite.filters = sprite.filters.filter(filter => filter !== sprite.colorize_filter)
 
     if (sprite.filters.length === 0) {
       sprite.filters = null
@@ -139,8 +138,8 @@ App.uncolorize = (thing) => {
     sprite.uncache()
   }
 
-  delete sprite._colorize_filter
-  delete sprite._colorize_matrix
+  delete sprite.colorize_filter
+  delete sprite.colorize_matrix
 }
 
 App.get_time = () => {
@@ -161,7 +160,6 @@ App.toggle_blur = (thing, enable, blur_x = 2, blur_y = 2, quality = 2) => {
   else {
     let blur_filter = new createjs.BlurFilter(blur_x, blur_y, quality)
     sprite.filters = [blur_filter]
-
     let bounds = sprite.getBounds()
 
     // Add a check to ensure the bounds are valid and have dimensions

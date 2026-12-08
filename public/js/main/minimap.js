@@ -129,7 +129,6 @@ App.draw_minimap = () => {
       let dotOffsetX = x + radius * Math.cos(angle)
       let dotOffsetY = y + radius * Math.sin(angle)
       let dotRadius = Math.max(2, minimap_width / 200)
-
       context.beginPath()
       context.arc(dotOffsetX, dotOffsetY, dotRadius, 0, 2 * Math.PI, false)
       context.fillStyle = `white`
@@ -142,7 +141,6 @@ App.draw_minimap = () => {
     let x = (image.bitmap.x + (image.width / 2)) * scaleX
     let y = (image.bitmap.y + (image.height / 2)) * scaleY
     let radius = App.dot_radius_small * scaleX
-
     context.beginPath()
     context.arc(x, y, radius, 0, 2 * Math.PI, false)
     context.fillStyle = `#66FF66`
@@ -158,7 +156,6 @@ App.draw_minimap = () => {
     let x = (warp.x + (App.vars.warp_size / 4)) * scaleX
     let y = (warp.y + (App.vars.warp_size / 4)) * scaleY
     let radius = App.dot_radius_small * scaleX
-
     context.beginPath()
     context.arc(x, y, radius, 0, 2 * Math.PI, false)
     context.fillStyle = `#E6E6FA`
@@ -173,7 +170,6 @@ App.draw_minimap = () => {
     let x = App.safe_zone_center.x * scaleX
     let y = App.safe_zone_center.y * scaleY
     let radius = App.dot_radius_small * scaleX
-
     context.beginPath()
     context.arc(x, y, radius, 0, 2 * Math.PI, false)
     context.fillStyle = `#c299c4`
@@ -207,7 +203,6 @@ App.setup_minimap_drag = () => {
 
     let minimap_x = Math.max(0, Math.min(e.clientX - rect.left, rect.width))
     let minimap_y = Math.max(0, Math.min(e.clientY - rect.top, rect.height))
-
     let bg_width = App.vars.bg_width
     let bg_height = App.vars.bg_height
 

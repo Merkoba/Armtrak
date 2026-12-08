@@ -32,12 +32,10 @@ function shared_funcs(App, io) {
     // Returns the next random number in the sequence (a float between 0 and 1)
     random() {
       this.state = (this.state + 0x6D2B79F5) >>> 0
-
       let t = this.state
       t = Math.imul(t ^ (t >>> 15), t | 1)
       t ^= Math.imul(t ^ (t >>> 7), t | 61)
       t ^= t >>> 14
-
       return (t >>> 0) / 4294967296
     }
   }

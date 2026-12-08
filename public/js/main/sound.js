@@ -49,7 +49,6 @@ App.load_audio = async (what) => {
   let response = await fetch(`/audio/${what}`)
   let array_buffer = await response.arrayBuffer()
   let audio_buffer = await App.audio_context.decodeAudioData(array_buffer)
-
   App.audio_buffers[what] = audio_buffer
   return audio_buffer
 }
@@ -104,7 +103,6 @@ App.play_audio = (what) => {
   let source = App.audio_context.createBufferSource()
   source.buffer = audio_buffer
   source.type = what
-
   let gain_node = App.audio_context.createGain()
   gain_node.gain.value = App.fx_volume
   source.connect(gain_node)
@@ -146,6 +144,7 @@ App.boost_sound = () => {
     // --- Master Gain (controls the overall volume and fade-out) ---
     let master_gain = App.audio_context.createGain()
     master_gain.gain.setValueAtTime(0, now)
+
     // Slightly higher volume for a fuller, but still subtle, sound
     master_gain.gain.linearRampToValueAtTime(0.08, now + 0.1)
     master_gain.connect(App.audio_context.destination)
@@ -153,6 +152,7 @@ App.boost_sound = () => {
     // --- Main Engine Tone (the core hum) ---
     let oscillator = App.audio_context.createOscillator()
     oscillator.type = `sine` // ✅ Switched to a sine wave for a pure, smooth tone
+
     // Lower frequency range to feel more like a deep hum than a whine
     oscillator.frequency.setValueAtTime(100, now)
     oscillator.frequency.exponentialRampToValueAtTime(400, now + powerup_duration)
@@ -161,11 +161,13 @@ App.boost_sound = () => {
     // --- LFO for a gentle, wave-like pulse ---
     let lfo = App.audio_context.createOscillator()
     lfo.type = `sine`
+
     // ✅ Drastically slowed down the LFO for a pulsing "wave" effect
     lfo.frequency.setValueAtTime(2, now)
     lfo.frequency.linearRampToValueAtTime(8, now + powerup_duration)
 
     let lfo_gain = App.audio_context.createGain()
+
     // ✅ Greatly reduced the LFO depth for a subtle pitch modulation
     lfo_gain.gain.setValueAtTime(10, now)
 
@@ -187,10 +189,13 @@ App.boost_sound = () => {
 
     // --- Filter to shape the noise into a "wind" sound ---
     let noise_filter = App.audio_context.createBiquadFilter()
+
     // ✅ Switched to a lowpass filter for a breathy "shhh" sound instead of a whistle
     noise_filter.type = `lowpass`
+
     // ✅ Lowered Q value for a much less resonant and softer sound
     noise_filter.Q.value = 2
+
     // Sweep the filter cutoff up to make the whoosh sound "open up"
     noise_filter.frequency.setValueAtTime(400, now)
     noise_filter.frequency.exponentialRampToValueAtTime(2000, now + powerup_duration)
@@ -259,6 +264,7 @@ App.warp_sound_effect = () => {
     // --- 2. Create the Pitch Sweep ---
     // Start at a low frequency
     oscillator.frequency.setValueAtTime(100, now)
+
     // Sweep up to a high frequency exponentially for a "whoosh" effect
     oscillator.frequency.exponentialRampToValueAtTime(3300, now + duration)
 
@@ -268,8 +274,10 @@ App.warp_sound_effect = () => {
     // --- 4. Create the Volume Envelope ---
     // Start silent
     gain_node.gain.setValueAtTime(0, now)
+
     // Quickly ramp up to 40% volume to prevent clipping
     gain_node.gain.linearRampToValueAtTime(0.4, now + 0.05)
+
     // Fade out exponentially to near silence over the duration
     gain_node.gain.exponentialRampToValueAtTime(0.001, now + duration)
 
@@ -307,10 +315,13 @@ App.bounce_sound_effect = () => {
   // --- 2. Create the Pitch Envelope for a "Bounce" ---
   // This is the key change: the pitch goes up and then quickly down.
   let peak_time = now + 0.05
+
   // Start at a medium pitch
   oscillator.frequency.setValueAtTime(200, now)
+
   // Quickly sweep up to a high pitch for the "impact"
   oscillator.frequency.exponentialRampToValueAtTime(800, peak_time)
+
   // Then sweep down for the "rebound" effect
   oscillator.frequency.exponentialRampToValueAtTime(50, now + duration)
 
@@ -320,8 +331,10 @@ App.bounce_sound_effect = () => {
   // --- 4. Create a Punchy Volume Envelope ---
   // Start silent
   gain_node.gain.setValueAtTime(0, now)
+
   // Very quick attack to a higher peak to make it pop
   gain_node.gain.linearRampToValueAtTime(0.5, now + 0.02)
+
   // Decay quickly to silence
   gain_node.gain.exponentialRampToValueAtTime(0.001, now + duration)
 
@@ -385,6 +398,7 @@ App.start_boom_sound = () => {
 
     for (let i = 0; i < steps; i++) {
       let t = i / (steps - 1) // Time normalized from 0 to 1
+
       // Using Math.pow creates a curve that accelerates more steeply
       let value = start_value + range * Math.pow(t, factor)
       curve[i] = value
@@ -399,6 +413,7 @@ App.start_boom_sound = () => {
   // --- Create the custom acceleration curves ---
   // A factor of 3 provides a strong, noticeable acceleration.
   let gain_curve = create_curve(0.0001, 0.3, 2)
+
   // Using a higher factor for pitch makes it feel like it's rising even faster.
   let osc1_freq_curve = create_curve(100, 500, 4)
   let osc2_freq_curve = create_curve(102, 505, 4)
@@ -406,6 +421,7 @@ App.start_boom_sound = () => {
 
   // 2. Master Gain for the Crescendo
   let master_gain = App.audio_context.createGain()
+
   // Set the initial value, then apply the custom curve over the duration.
   master_gain.gain.setValueAtTime(0.0001, now)
   master_gain.gain.setValueCurveAtTime(gain_curve, now, duration)
@@ -436,13 +452,11 @@ App.start_boom_sound = () => {
   let noise_source = App.audio_context.createBufferSource()
   noise_source.buffer = noise_buffer
   noise_source.loop = true
-
   let noise_filter = App.audio_context.createBiquadFilter()
   noise_filter.type = `lowpass`
   noise_filter.Q.value = 1
   noise_filter.frequency.setValueAtTime(400, now)
   noise_filter.frequency.setValueCurveAtTime(filter_freq_curve, now, duration)
-
   noise_source.connect(noise_filter)
   noise_filter.connect(master_gain)
 
@@ -454,7 +468,6 @@ App.start_boom_sound = () => {
   osc1.stop(now + duration)
   osc2.stop(now + duration)
   noise_source.stop(now + duration)
-
   App.destruction_nodes = {osc1, osc2, noise_source, master_gain}
 }
 

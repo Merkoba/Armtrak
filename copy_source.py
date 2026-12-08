@@ -21,6 +21,7 @@ def copy_files(thing):
                 with Image.open(source_path) as img:
                     img.thumbnail((size, size), Image.Resampling.LANCZOS)
                     img.save(target_path)
+
                 print(f"Resized: {filename}")
             except Exception as e:
                 print(f"Error processing {filename}: {e}")

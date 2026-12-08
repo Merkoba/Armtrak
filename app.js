@@ -53,6 +53,7 @@ class MapStore extends session.Store {
         data: JSON.stringify(session),
         expires,
       })
+
       callback && callback()
     }
     catch (error) {
@@ -92,6 +93,7 @@ class MapStore extends session.Store {
   all(callback) {
     try {
       const sessions = {}
+
       for (const [sid, session] of this.sessions) {
         if (Date.now() <= session.expires) {
           sessions[sid] = JSON.parse(session.data)
@@ -107,6 +109,7 @@ class MapStore extends session.Store {
 
   cleanup() {
     const now = Date.now()
+
     for (const [sid, session] of this.sessions) {
       if (now > session.expires) {
         this.sessions.delete(sid)
@@ -117,13 +120,13 @@ class MapStore extends session.Store {
 
 module.exports = (App) => {
   require(`./routes/index`)(routes, App)
-
   let app = express()
 
   // Trust proxy for reverse proxy setups
   app.set(`trust proxy`, 1)
 
   const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
+
   const upload = multer({
     limits: {
       fileSize: MAX_IMAGE_BYTES,
@@ -258,6 +261,7 @@ module.exports = (App) => {
   if (app.get(`env`) === `development`) {
     app.use(function(err, req, res, next) {
       res.status(err.status || 500)
+
       res.render(`error`, {
         message: err.message,
         error: err,
@@ -303,16 +307,12 @@ module.exports = (App) => {
   function bundle_main() {
     let main_dir = path.join(__dirname, `public`, `js`, `main`)
     let shared_dir = path.join(__dirname, `public`, `js`, `shared`)
-
     bundle_content(main_dir)
     bundle_content(shared_dir, `thing.js`)
-
     let {session_secret, allowed_domains, ...client_vars} = App.vars
     contents.push(`App.vars = ${JSON.stringify(client_vars, null, 2)}`)
-
     let bundle = contents.join(`\n\n`)
     let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)
-
     fs.writeFileSync(bundle_path, bundle)
   }
 

@@ -70,6 +70,7 @@ App.activate_key_detection = () => {
     // If chat not focused and this is a printable key (and not composing), focus it.
     if (!focused && !composing && App.is_typable_key(e)) {
       input.focus()
+
       // Let the browser handle the key input naturally
       return
     }
@@ -301,6 +302,7 @@ App.setup_upload = () => {
     let files = e.target.files
     App.upload_image(files)
     App.hide_canvas_cursor()
+
     // Reset value to allow selecting the same file again
     e.target.value = ``
   })

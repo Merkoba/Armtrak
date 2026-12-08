@@ -7,7 +7,6 @@ const path = require(`path`)
 const http = require(`http`)
 const https = require(`https`)
 const sharp = require(`sharp`)
-
 const IMAGE_QUALITY = 80
 const DOWNLOAD_TIMEOUT = 10000
 const RENDER_DIR = path.join(__dirname, `../public/images/render`)
@@ -57,6 +56,7 @@ function get_temp_path(url) {
     let pathname = url.startsWith(`http://`) || url.startsWith(`https://`)
       ? new URL(url).pathname
       : url
+
     raw_ext = path.extname(pathname).slice(1)
   }
   catch {
@@ -334,6 +334,7 @@ async function get_predominant_rgb(path) {
       : image
 
     let {data, info} = await pipeline.raw().toBuffer({resolveWithObject: true})
+
     // info.channels should be 4 due to ensureAlpha()
     let channels = info.channels || 4
     let has_alpha = channels === 4

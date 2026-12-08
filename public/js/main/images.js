@@ -44,7 +44,6 @@ class PlacedImage {
   update_coords() {
     this.bitmap.x = this.x - (this.width / 2)
     this.bitmap.y = this.y - (this.height / 2)
-
     let x = this.bitmap.x + this.width
     let y = this.bitmap.y + this.height
 
@@ -250,7 +249,6 @@ App.cull_images = () => {
 App.upload_image = (files) => {
   if (files.length > 0) {
     let file = files[0]
-
     let max_bytes = App.vars.max_image_size * 1024 * 1024
 
     if (file.size > max_bytes) {
@@ -345,7 +343,6 @@ App.load_image_viewer = (image) => {
   App.image_loader.call()
   DOM.ev(el, `load`, on_loaded)
   DOM.ev(el, `error`, on_error)
-
   el.src = url
 }
 
@@ -386,6 +383,7 @@ App.change_images_opacity = (opacity) => {
   if (opacity > 0) {
     App.image_layer.visible = true
     App.image_layer.alpha = App.config.opacity / 100
+
     // Culling is skipped while at 0%, refresh it
     App.cull_images()
   }

@@ -28,6 +28,7 @@ const SPEED_STEP_REDUCE = 0.038
 const BOUNCE_LOCK = 200
 const DEFAULT_LASER = `double`
 const SAFE_ZONE_LASER = `single`
+
 const SHIP_SYNC_FIELDS = new Set([
   `id`, `username`, `x`, `y`, `vx`, `vy`, `rotation`, `speed`, `speed_level`,
   `boost`, `booster`, `max_speed`, `health`, `max_health`, `width`, `height`,
@@ -49,12 +50,11 @@ module.exports = (io, App) => {
       super()
       let coords = App.get_random_coords()
       let now = Date.now()
-
       this.id = App.Ship.id
       this.username = username
       this.speed = 0
       this.boost = 0
-      this.booster = App.vars.max_booster,
+      this.booster = App.vars.max_booster
       this.rotation = 0
       this.model_mode = 1
       this.model = 1
@@ -111,13 +111,11 @@ module.exports = (io, App) => {
       this.last_burn_date = 0
       this.about_to_explode = false
       this.destroyed = false
-
       this.coords(coords)
       this.calc_velocities()
       this.get_speed_level()
       this.set_model_mode(model_mode)
       this.update_model()
-
       App.Ship.id += 1
 
       let handler = {
@@ -247,14 +245,11 @@ module.exports = (io, App) => {
         }
 
         let new_rotation
-
         let delta_x = this.x - thing.x
         let delta_y = this.y - thing.y
-
         let half_width = thing.width / 2
         let overlap_x = half_width - Math.abs(delta_x)
         let overlap_y = half_width - Math.abs(delta_y)
-
         let corner_threshold = 5
 
         // Use the actual direction_of_travel for all reflection calculations
@@ -770,7 +765,6 @@ module.exports = (io, App) => {
 
       let vx = this.vx
       let vy = this.vy
-
       let outside = !this.in_safe_zone
 
       if (outside) {
@@ -792,9 +786,7 @@ module.exports = (io, App) => {
       }
 
       this.move([vx, vy])
-
       App.wrap_coords(this)
-
       this.vx = vx
       this.vy = vy
       this.check_safe_zone()
@@ -856,6 +848,7 @@ module.exports = (io, App) => {
       this.stop_big()
       this.reset_arrows(true)
       this.get_speed_level()
+
       // Set directly, change_laser_type() would count it as an upgrade
       this.laser_type = DEFAULT_LASER
     }
@@ -868,7 +861,6 @@ module.exports = (io, App) => {
 
         this.reset_arrows(true)
         this.health = this.max_health
-
         let spawn_location_found = false
 
         for (let n = 1; n <= 1000; n++) {
@@ -997,7 +989,6 @@ module.exports = (io, App) => {
       let velocities = laser.get_vector_velocities()
       laser.vx = velocities[0]
       laser.vy = velocities[1]
-
       laser.movetimes(amount)
     }
   }
@@ -1159,7 +1150,6 @@ module.exports = (io, App) => {
 
     destroyed_ship.on_destroyed()
     destroyer.kills += 1
-
     let sudoku = destroyer === destroyed_ship
 
     if (destroyer.kills >= App.vars.skull_kills) {
@@ -1210,7 +1200,6 @@ module.exports = (io, App) => {
         }
 
         ship.check_boost_lock()
-
         let og_boost = ship.boost
 
         if (ship.shift_press) {

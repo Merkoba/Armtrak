@@ -33,7 +33,6 @@ App.on_join = (data) => {
   App.show_intro()
   App.update_name()
   App.start_safe_zone_loop()
-
   createjs.Ticker.framerate = App.vars.game_fps
   createjs.Ticker.on(`tick`, App.handle_tick)
 
@@ -51,7 +50,6 @@ App.handle_tick = (e) => {
     }
 
     let delta = e.delta / 1000
-
     App.send_activity()
     App.update_stage()
     App.update_simulation(delta)
@@ -75,6 +73,7 @@ App.send_activity = () => {
     }
 
     let prev = App.last_sent_activity
+
     let changed = !prev ||
       (prev.up_arrow !== state.up_arrow) ||
       (prev.down_arrow !== state.down_arrow) ||
@@ -224,21 +223,16 @@ App.show_credits = () => {
     })
 
     let c = DOM.create(`div`, ``, `credits_container`)
-
     let title = DOM.create(`div`, ``, `credits_title`)
     title.textContent = `${App.vars.name} v${App.vars.version}`
-
     let s = `Developed by Merkoba / madprops<br>Initial version in 2015. Big improvements in 2025<br>Lots of feedback and suggestions from whale the playtester<br>Also su, lolcat, ai, and others`
     let el = DOM.create(`div`, ``, `credits_text`)
     el.innerHTML = s
-
     let img = DOM.create(`img`, ``, `credits_image`)
     img.src = `img/whale.png`
-
     c.append(title)
     c.append(img)
     c.append(el)
-
     App.msg_credits.set(c)
   }
 

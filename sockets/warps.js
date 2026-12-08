@@ -10,12 +10,9 @@ module.exports = (io, App) => {
       super()
       this.name = `Warp ${n}`
       this.number = n
-
       let coords = App.get_random_coords()
-
       this.x = coords[0]
       this.y = coords[1]
-
       this.width = App.vars.warp_size
       this.height = App.vars.warp_size
       this.health = WARP_HEALTH
@@ -286,7 +283,6 @@ module.exports = (io, App) => {
     let minD = Math.min(dLeft, dRight, dTop, dBottom)
     let tol = 0.0001 // tiny tolerance for corner ties
     let push = 2 // how far to push outside the face
-
     let flipX = false
     let flipY = false
 
@@ -305,6 +301,7 @@ module.exports = (io, App) => {
     else if (near_vertical) {
       // Left or right face
       flipX = true
+
       if (Math.abs(dLeft - minD) <= tol) {
         laser.x = xMin - push
       }
@@ -315,6 +312,7 @@ module.exports = (io, App) => {
     else {
       // Top or bottom face
       flipY = true
+
       if (Math.abs(dTop - minD) <= tol) {
         laser.y = yMin - push
       }

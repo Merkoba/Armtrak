@@ -203,7 +203,6 @@ App.format_msg = (args = {}) => {
 
     let colons = DOM.create(`span`, ``, `chat_username_colons`)
     colons.textContent = `: `
-
     ucont.append(uc)
     ucont.append(colons)
     content_container.append(ucont)
@@ -212,13 +211,10 @@ App.format_msg = (args = {}) => {
   let mc = DOM.create(`span`, `chat_message`)
   App.chat_urlize(mc, App.clean_string(args.msg))
   content_container.append(mc)
-
   el.append(content_container)
-
   let counter = DOM.create(`div`, `chat_counter`)
   counter.textContent = ``
   el.append(counter)
-
   return el
 }
 

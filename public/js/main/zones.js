@@ -13,6 +13,7 @@ App.show_safe_zone = () => {
   let circle_radius = radius + App.vars.safe_zone_border
 
   let circle = new createjs.Shape()
+
   // The circle's registration point is its center (0, 0)
   circle.graphics.beginFill(color).drawCircle(0, 0, circle_radius)
 
@@ -31,7 +32,6 @@ App.show_safe_zone = () => {
   App.safe_zone.image.onload = () => {
     let scaleX = image_width / App.safe_zone.image.width
     let scaleY = image_height / App.safe_zone.image.height
-
     App.safe_zone.scaleX = scaleX
     App.safe_zone.scaleY = scaleY
 

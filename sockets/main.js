@@ -7,13 +7,13 @@ module.exports = (io, App) => {
   App.image_instance = ``
   App.image_scraper = ``
   App.scores = []
-
   let sockets_dir = path.join(__dirname, `../sockets`)
   let priority = [`thing.js`]
 
   // Load priority files first
   priority.forEach(file => {
     let file_path = path.join(sockets_dir, file)
+
     if (fs.existsSync(file_path)) {
       require(file_path)(io, App)
     }
@@ -36,6 +36,7 @@ module.exports = (io, App) => {
     // Load priority shared files first
     shared_files.forEach(file => {
       let file_path = path.join(shared_dir, file)
+
       if (fs.existsSync(file_path)) {
         require(file_path)(io, App)
       }
