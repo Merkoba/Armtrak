@@ -249,6 +249,8 @@ module.exports = (io, App) => {
   }
 
   App.list_banned_ips = () => {
+    // Reload from disk so manual edits to bans.txt are picked up
+    App.load_bans()
     if (App.bans.length === 0) {
       console.info(`No banned IPs`)
     }

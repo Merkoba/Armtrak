@@ -95,12 +95,12 @@ function shared_funcs(App, io) {
 
   App.create_debouncer = (func, delay) => {
     if (typeof func !== `function`) {
-      App.error(`Invalid debouncer function`)
+      console.error(`Invalid debouncer function`)
       return
     }
 
     if ((typeof delay !== `number`) || (delay < 1)) {
-      App.error(`Invalid debouncer delay`)
+      console.error(`Invalid debouncer delay`)
       return
     }
 

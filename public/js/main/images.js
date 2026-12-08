@@ -386,6 +386,8 @@ App.change_images_opacity = (opacity) => {
   if (opacity > 0) {
     App.image_layer.visible = true
     App.image_layer.alpha = App.config.opacity / 100
+    // Culling is skipped while at 0%, refresh it
+    App.cull_images()
   }
   else {
     App.image_layer.visible = false
