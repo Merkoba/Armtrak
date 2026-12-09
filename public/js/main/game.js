@@ -1,6 +1,7 @@
 const tps = (t) => 1000 / t
 const UPDATE_GAME_FPS = 30
 const STATS_PANEL_DELAY = 1 * App.SECOND
+const STATS_INTERVAL = 1 * App.SECOND
 
 App.prepare_game = async () => {
   await App.create_stage()
@@ -46,8 +47,19 @@ App.on_join = (data) => {
 App.start_ticker = () => {
   App.ticker = PIXI.Ticker.shared
   App.ticker.maxFPS = App.vars.game_fps
-  App.tick_count = 0
+  App.fps_ticks = 0
+  App.fps_since = performance.now()
   App.ticker.add(App.handle_tick)
+}
+
+// Average frame rate since the last call. The ticker's own FPS only reflects the last frame
+App.measure_fps = () => {
+  let now = performance.now()
+  let elapsed = (now - App.fps_since) / 1000
+  let fps = elapsed > 0 ? App.fps_ticks / elapsed : 0
+  App.fps_ticks = 0
+  App.fps_since = now
+  return fps
 }
 
 App.handle_tick = (ticker) => {
@@ -56,15 +68,15 @@ App.handle_tick = (ticker) => {
   }
 
   let delta = ticker.deltaMS / 1000
-  App.tick_count += 1
+  App.fps_ticks += 1
   App.send_activity()
 
   // Move things first so the frame shows this tick's positions
   App.update_simulation(delta)
   App.update_stage()
 
-  // Update stats roughly every second
-  if ((App.tick_count % App.vars.game_fps) === 0) {
+  // Update stats every second of real time, so the readout keeps going even at low frame rates
+  if ((performance.now() - App.fps_since) >= STATS_INTERVAL) {
     App.update_stats()
   }
 }

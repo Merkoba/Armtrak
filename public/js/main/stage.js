@@ -24,6 +24,9 @@ App.create_stage = async () => {
     resolution: 1,
     autoDensity: false,
     gcActive: false,
+
+    // Input uses DOM events, so Pixi's own pointer handling would only add work
+    eventFeatures: {move: false, globalMove: false, click: false, wheel: false},
   })
 
   App.watch_context()
@@ -215,12 +218,14 @@ App.refresh_stage = () => {
 
 App.add_to_stage = (what, layer = ``) => {
   if (layer) {
-    // Ships are drawn in order of their y position when they were added
-    if (layer === `ship`) {
-      what.zIndex = what.y
-    }
-
     App[`${layer}_layer`].addChild(what)
+
+    // Like before, adding a ship re-sorts all ships by their current y position
+    if (layer === `ship`) {
+      for (let child of App.ship_layer.children) {
+        child.zIndex = child.y
+      }
+    }
   }
   else {
     App.stage.addChild(what)

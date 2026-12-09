@@ -101,9 +101,10 @@ App.toggle_blur = (thing, enable, blur = 2, quality = 2) => {
     return
   }
 
-  // Pixi blurs in screen pixels, while the old blur was in source-frame pixels.
-  // Convert so the strength matches whatever the sprite and zoom scales are
-  let strength = blur * sprite.scale.x * App.stage.scale.x
+  // Pixi blurs in screen pixels. The blur is defined in pixels of the original 96px frame,
+  // so convert through the sprite's on-screen size to look the same at any raster size or zoom
+  let screen_width = sprite.texture.width * sprite.scale.x * App.stage.scale.x
+  let strength = blur * (screen_width / 96)
   sprite.filters = [new PIXI.BlurFilter({strength, quality})]
 }
 
