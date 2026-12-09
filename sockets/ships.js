@@ -15,8 +15,8 @@ const BOOM_INC = 0.5
 const BOOM_ATTACK = 200
 const MAX_MAX_HEALTH = 200
 const HEALTH_UPGRADE_STEP = 10
-const MAX_MAX_SPEED = 1.8
-const SPEED_UPGRADE_STEP = 0.1
+const MAX_MAX_SPEED = 2.2
+const SPEED_UPGRADE_STEP = 0.14
 const RESPAWN_TIME = 5 * 1000
 const BOOST_LOCK_TIME = 250
 const BURNING_TIME = 1 * 1000
@@ -617,7 +617,9 @@ module.exports = (io, App) => {
         return
       }
 
-      this.max_speed += SPEED_UPGRADE_STEP
+      // Round to avoid float drift (e.g. 2.1999) granting an extra step past the cap
+      this.max_speed = Math.min(MAX_MAX_SPEED, round2(this.max_speed + SPEED_UPGRADE_STEP))
+
       this.get_speed_level()
       this.on_upgrade(`speed`)
     }

@@ -64,23 +64,12 @@ module.exports = (io, App) => {
         username: data.username,
         date: Date.now(),
         name: data.name,
-        color: data.color,
       }
 
       let ship = socket.ak_ship
 
       if (!ship) {
         return
-      }
-
-      if (data.color === `red`) {
-        ship.increase_max_health()
-      }
-      else if (data.color === `green`) {
-        ship.change_laser_type()
-      }
-      else if (data.color === `blue`) {
-        ship.increase_max_speed()
       }
 
       App.add_image(obj)

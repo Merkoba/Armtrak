@@ -6,9 +6,9 @@ New Look:
 
 ![Armtrak](screenshots/screenshot.jpg)
 
-**An original multiplayer 2D space shooter built with Node.js, Socket.IO, and PixiJS — featuring a lockable Safe Zone, color-coded map images that upgrade your ship, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
+**An original multiplayer 2D space shooter built with Node.js, Socket.IO, and PixiJS — featuring a lockable Safe Zone, a shared image canvas, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
 
-Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Destroying enemies (or placing images on the map) powers you up—while getting destroyed resets your stats back to baseline.
+Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Destroying enemies and warps powers you up (`+10` max health up to `200`, `+0.14` max speed up to `2.2`, or a new laser)—while getting destroyed resets your stats back to baseline.
 
 ---
 
@@ -16,10 +16,7 @@ Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fig
 
 Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original multiplayer sandbox mechanics:
 
-- **Color-Coded Map Images** — Drop images directly onto the shared map via drag-and-drop, file upload, direct URL, or `img <query>` search. A background Sharp worker optimizes images and analyzes their **predominant RGB color** to grant you an instant upgrade:
-  - **Red** → Max Health upgrade
-  - **Green** → Random Laser change
-  - **Blue** → Max Speed upgrade
+- **Shared Image Canvas** — Drop images directly onto the shared map via drag-and-drop, file upload, direct URL, or `img <query>` search. A background Sharp worker optimizes them before they appear for everyone.
 - **Lockable Safe Zone** — The center of the map shields ships from damage and doubles health regeneration—but **shooting the Safe Zone toggles its lock** (green = open, red = locked). Locked zones bounce ships away, `charge` and `bomb` shots ricochet off the perimeter, **Skull** players are barred from entering, and fleeing inside at low health (`≤ 30%`) downgrades your weapon to a `single` laser.
 - **16 Distinct Laser Types** — From `double`, `triple`, `quad`, and `mirror` shots to `ripple` waves, `freeze` beams, steering-inverting `confusion` shots, size-doubling `big` beams, proximity `mines`, exploding `bomb`s, nose-mounted `flame`throwers, spinning leap-attack `blade`s, and warp-traveling `spores`.
 - **Speed Boost & Laser Reflection** — Hold `Shift` to burn booster energy for extra speed and a **66% chance to reflect** incoming non-static lasers right back into the arena.

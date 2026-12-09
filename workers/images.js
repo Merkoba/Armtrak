@@ -26,22 +26,10 @@ if (parentPort) {
         data.data.name = await download_image(url)
       }
 
-      // Compute predominant color if we have a processed image name
-      if (data.data.name) {
-        let render_path = path.join(RENDER_DIR, data.data.name)
-        data.data.color = await get_predominant_rgb(render_path)
-      }
-
       parentPort.postMessage({type: `result`, data: data.data})
     }
     else if (data.type === `process`) {
       data.data.name = await process_image(data.data.name)
-
-      if (data.data.name) {
-        let render_path = path.join(RENDER_DIR, data.data.name)
-        data.data.color = await get_predominant_rgb(render_path)
-      }
-
       parentPort.postMessage({type: `result`, data: data.data})
     }
   })
@@ -319,73 +307,6 @@ function unlink_file(file_path) {
   }
 }
 
-async function get_predominant_rgb(path) {
-  try {
-    // Downsample for speed while preserving overall color balance
-    let sample_size = 64
-    let image = sharp(path).ensureAlpha()
-    let meta = await image.metadata()
-
-    // If extremely small, skip resize to avoid upscaling bias
-    let needs_resize = ((meta.width || 0) > sample_size) || ((meta.height || 0) > sample_size)
-
-    let pipeline = needs_resize
-      ? image.resize({width: sample_size, height: sample_size, fit: `inside`})
-      : image
-
-    let {data, info} = await pipeline.raw().toBuffer({resolveWithObject: true})
-
-    // info.channels should be 4 due to ensureAlpha()
-    let channels = info.channels || 4
-    let has_alpha = channels === 4
-    let rSum = 0
-    let gSum = 0
-    let bSum = 0
-
-    if (has_alpha) {
-      for (let i = 0; i < data.length; i += 4) {
-        let r = data[i]
-        let g = data[i + 1]
-        let b = data[i + 2]
-        let a = data[i + 3] / 255
-        rSum += r * a
-        gSum += g * a
-        bSum += b * a
-      }
-    }
-    else if (channels >= 3) {
-      for (let i = 0; i < data.length; i += channels) {
-        rSum += data[i]
-        gSum += data[i + 1]
-        bSum += data[i + 2]
-      }
-    }
-    else if (channels === 1) {
-      // Grayscale: all equal
-      return null
-    }
-
-    if ((rSum >= gSum) && (rSum >= bSum)) {
-      return `red`
-    }
-
-    if ((gSum >= rSum) && (gSum >= bSum)) {
-      return `green`
-    }
-
-    if ((bSum >= rSum) && (bSum >= gSum)) {
-      return `blue`
-    }
-
-    return null
-  }
-  catch (err) {
-    console.warn(`get_predominant_rgb failed for ${path}: ${err.message}`)
-    return null
-  }
-}
-
 module.exports = {
   get_temp_path,
-  get_predominant_rgb,
 }
