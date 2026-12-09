@@ -54,9 +54,9 @@ App.refresh_warps = (data) => {
 
 // Visual style of the animated frame for each warp state
 App.warp_frame_styles = {
-  active: {color: `#5b5bff`, glow_color: `#3ddc6a`, speed: 0.8, glow: 0.45, breathe: 3},
-  deadly: {color: `#e05050`, glow_color: `#e05050`, speed: 2.2, glow: 0.55, breathe: 4},
-  inactive: {color: `#6a6a80`, glow_color: `#6a6a80`, speed: 0, glow: 0, breathe: 0},
+  active: {color: `#5b5bff`, speed: 0.8, breathe: 3},
+  deadly: {color: `#e05050`, speed: 2.2, breathe: 4},
+  inactive: {color: `#6a6a80`, speed: 0, breathe: 0},
 }
 
 App.get_warp_state = (warp) => {
@@ -101,7 +101,7 @@ App.update_warps = () => {
   App.update_minimap()
 }
 
-// Redraw the warp frames: corner brackets that breathe outward plus a pulsing glow.
+// Redraw the warp frames: corner brackets that breathe outward.
 // Called every tick, it's only a handful of lines per warp
 App.animate_warps = () => {
   let graphics = App.warp_frames
@@ -115,7 +115,6 @@ App.animate_warps = () => {
   let half_size = App.vars.warp_size / 2
   let bracket_len = App.vars.warp_size * 0.28
   let bracket_width = 4
-  let glow_rings = 3
 
   for (let warp of App.warps) {
     let style = App.warp_frame_styles[App.get_warp_state(warp)]
@@ -126,18 +125,6 @@ App.animate_warps = () => {
 
     let x = warp.x
     let y = warp.y
-
-    // Glow: expanding rings that fade with distance and brighten with the pulse
-    if (style.glow > 0) {
-      for (let i = 1; i <= glow_rings; i++) {
-        let spread = half_size + (i * 3) + (pulse * 3)
-        let alpha = style.glow * (1 - (i / (glow_rings + 1))) * (0.3 + (0.7 * pulse))
-
-        graphics
-          .rect(x - spread, y - spread, spread * 2, spread * 2)
-          .stroke({width: 2, color: style.glow_color, alpha})
-      }
-    }
 
     // Corner brackets, pushed outward by the breathing pulse
     let edge = half_size - (bracket_width / 2) + (pulse * style.breathe)
