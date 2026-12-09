@@ -1,10 +1,11 @@
 {
   "name": "armtrak",
-  "version": "25.0.0",
+  "version": "26.0.0",
   "private": true,
   "scripts": {
     "start": "node --stack-trace-limit=3 ./bin/www",
     "prod": "NODE_ENV=production node --stack-trace-limit=3 ./bin/www",
+    "console": "node ./bin/console",
 		"lint":	"eslint --cache -c eslint.config.mjs",
 		"fix": "eslint --fix -c eslint.config.mjs"
   },

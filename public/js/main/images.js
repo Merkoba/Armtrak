@@ -19,6 +19,7 @@ class PlacedImage {
   constructor(data) {
     this.id = PlacedImage.id
     this.url = data.url
+    this.name = data.name
     this.date = data.date
     this.username = data.username
     this.title = data.title
@@ -120,8 +121,12 @@ App.add_image = (data) => {
   image.bitmap = new PIXI.Sprite()
   App.stage_image(image)
 
+  // Tracked until it loads so clears/removals can also catch it while it's loading
+  App.loading_images.add(image)
+
   img_obj.onerror = () => {
     // Otherwise the bitmap stays on the stage, untracked by App.images
+    App.loading_images.delete(image)
     App.unstage_image(image)
   }
 
@@ -141,6 +146,8 @@ App.add_image = (data) => {
       pixels = img_obj
       alpha_mode = `premultiply-alpha-on-upload`
     }
+
+    App.loading_images.delete(image)
 
     // Cleared or replaced while decoding
     if (!image.bitmap.parent) {
@@ -254,12 +261,55 @@ App.img_search = (q) => {
 }
 
 App.clear_images = () => {
-  for (let image of App.images) {
+  for (let image of [...App.images, ...App.loading_images]) {
     App.unstage_image(image)
   }
 
   App.images = []
+  App.loading_images.clear()
   App.refresh_stage()
+}
+
+// Removes the images with these names (sent by the server when an admin takes images down)
+App.remove_images = (names) => {
+  if (!Array.isArray(names)) {
+    return
+  }
+
+  let to_remove = new Set(names)
+
+  for (let image of App.loading_images) {
+    if (to_remove.has(image.name)) {
+      App.loading_images.delete(image)
+      App.unstage_image(image)
+    }
+  }
+
+  App.images = App.images.filter(image => {
+    if (to_remove.has(image.name)) {
+      App.unstage_image(image)
+      return false
+    }
+
+    return true
+  })
+
+  App.refresh_stage()
+
+  // Don't keep showing a removed image in the viewer
+  if (App.msg_image_viewer.is_open()) {
+    let shown = DOM.el(`#image_viewer_image`).src
+
+    if (names.some(name => shown.endsWith(`/${name}`))) {
+      if (App.images.length) {
+        App.image_viewer_image = 0
+        App.load_image_viewer()
+      }
+      else {
+        App.hide_image_viewer()
+      }
+    }
+  }
 }
 
 App.image_is_visible = (image, cull_box) => {

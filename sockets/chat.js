@@ -16,6 +16,11 @@ module.exports = (io, App) => {
       return
     }
 
+    // Login and admin commands are handled privately, never broadcast
+    if (App.check_admin_chat(socket, msg)) {
+      return
+    }
+
     if (data.mode === `local`) {
       for (let socc of io.sockets.sockets.values()) {
         let ship_2 = socc.ak_ship

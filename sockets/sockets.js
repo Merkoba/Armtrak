@@ -117,6 +117,10 @@ module.exports = (io, App) => {
         return
       }
 
+      if (!App.check_media_grace(socket)) {
+        return
+      }
+
       App.media_level += 1
       let x = Number.isFinite(Number(data.x)) ? Number(data.x) : ship.x
       let y = Number.isFinite(Number(data.y)) ? Number(data.y) : ship.y
@@ -142,13 +146,17 @@ module.exports = (io, App) => {
 
     socket.on(`youtube_search`, (data) => {
       if (socket.ak_ship && is_obj(data) && ((typeof data.query === `string`) || (typeof data.video_id === `string`))) {
-        App.do_youtube_search(socket, data)
+        if (App.check_media_grace(socket)) {
+          App.do_youtube_search(socket, data)
+        }
       }
     })
 
     socket.on(`image_search`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.query === `string`) && data.query) {
-        App.do_image_search(socket, data)
+        if (App.check_media_grace(socket)) {
+          App.do_image_search(socket, data)
+        }
       }
     })
 

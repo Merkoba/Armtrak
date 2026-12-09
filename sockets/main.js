@@ -56,6 +56,7 @@ module.exports = (io, App) => {
     App.read_file(`youtube`, `json`)
     App.read_file(`nsfw`)
     App.load_bans()
+    App.start_control_socket()
 
     if (!App.nsfw) {
       App.write_file(`nsfw`, `no`)

@@ -98,6 +98,9 @@ App.start_socket = () => {
     else if (data.type === `clear_images`) {
       App.clear_images()
     }
+    else if (data.type === `remove_images`) {
+      App.remove_images(data.names)
+    }
     else if (data.type === `stop_youtube`) {
       App.stop_youtube()
     }

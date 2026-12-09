@@ -178,6 +178,10 @@ module.exports = (App) => {
       return res.status(403).json({error: `Banned`})
     }
 
+    if (!App.check_media_grace(socket)) {
+      return res.status(403).json({error: `Too new to share media`})
+    }
+
     if (App.media_level >= App.max_media_level) {
       return res.status(429).json({error: `Media limit reached`})
     }

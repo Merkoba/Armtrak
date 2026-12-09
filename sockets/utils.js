@@ -221,7 +221,7 @@ module.exports = (io, App) => {
     }
   }
 
-  App.ban_ip = (ip) => {
+  App.ban_ip = (ip, out = console.info) => {
     if (!ip) {
       return
     }
@@ -229,13 +229,13 @@ module.exports = (io, App) => {
     if (!App.bans.includes(ip)) {
       App.bans.push(ip)
       App.write_file(`bans`, JSON.stringify(App.bans), false)
-      console.info(`Banned IP: ${ip}`)
+      out(`Banned IP: ${ip}`)
     }
   }
 
-  App.unban_ip = (ip) => {
+  App.unban_ip = (ip, out = console.info) => {
     if (!ip) {
-      console.info(`No IP provided`)
+      out(`No IP provided`)
       return
     }
 
@@ -244,27 +244,37 @@ module.exports = (io, App) => {
     if (index !== -1) {
       App.bans.splice(index, 1)
       App.write_file(`bans`, JSON.stringify(App.bans), false)
-      console.info(`Unbanned IP: ${ip}`)
+      out(`Unbanned IP: ${ip}`)
     }
     else {
-      console.info(`IP not found in ban list: ${ip}`)
+      out(`IP not found in ban list: ${ip}`)
     }
   }
 
-  App.list_banned_ips = () => {
+  App.list_banned_ips = (out = console.info) => {
     // Reload from disk so manual edits to bans.txt are picked up
     App.load_bans()
 
     if (App.bans.length === 0) {
-      console.info(`No banned IPs`)
+      out(`No banned IPs`)
     }
     else {
-      console.info(`Banned IPs (${App.bans.length}):`)
+      out(`Banned IPs (${App.bans.length}):`)
 
       for (let ip of App.bans) {
-        console.info(`  ${ip}`)
+        out(`  ${ip}`)
       }
     }
+  }
+
+  // Behind the reverse proxy a loopback address means the real client IP wasn't forwarded,
+  // every player would share it, so banning it would ban everyone
+  App.is_loopback_ip = (ip) => {
+    if (typeof ip !== `string`) {
+      return false
+    }
+
+    return (ip === `::1`) || ip.startsWith(`127.`) || ip.startsWith(`::ffff:127.`)
   }
 
   App.is_ip_banned = (ip) => {

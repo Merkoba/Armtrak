@@ -111,22 +111,36 @@ function on_error(error) {
   }
 }
 
-let rl = readline.createInterface({
-  input: process.stdin,
-  output: process.stdout,
-  prompt: `Cmd > `,
-})
+// Interactive console, only when attached to a terminal.
+// When running as a daemon use bin/console, which talks to the control socket.
+let rl = null
 
-rl.on(`line`, (input) => {
-  let cmd = input.trim()
+if (process.stdin.isTTY) {
+  rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    prompt: `Cmd > `,
+  })
 
-  if (!cmd) {
-    return
-  }
+  rl.on(`line`, async (input) => {
+    let cmd = input.trim()
 
-  App.run_command(cmd)
-  rl.prompt()
-})
+    if (cmd) {
+      try {
+        await App.run_command(cmd)
+      }
+      catch (err) {
+        console.error(`Command failed:`, err.message)
+      }
+    }
+
+    rl.prompt()
+  })
+
+  rl.on(`SIGINT`, () => {
+    process.exit(0)
+  })
+}
 
 function on_listening() {
   let addr = server.address()
@@ -143,5 +157,8 @@ function on_listening() {
   console.info(`${colors.bright}${colors.blue}⚓ Port ${colors.yellow}${addr.port}${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}🚀 Models ${colors.yellow}${App.vars.num_models}${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}👾 Max Players ${colors.yellow}${App.vars.max_players}${colors.reset}`)
-  rl.prompt()
+
+  if (rl) {
+    rl.prompt()
+  }
 }

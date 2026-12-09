@@ -497,6 +497,36 @@ module.exports = (io, App) => {
     })
   }
 
+  // Removes the placed images matching `filter`, for everyone. Their files are deleted
+  // right away (not left to clean_unused_images) since this is used to take down bad content.
+  // Returns the removed images.
+  App.remove_images = (filter) => {
+    let removed = App.images.filter(filter)
+
+    if (!removed.length) {
+      return removed
+    }
+
+    App.images = App.images.filter(image => !removed.includes(image))
+    App.write_file(`images`, JSON.stringify(App.images), false)
+    let render_dir = path.join(__dirname, `../public/images/render`)
+
+    for (let image of removed) {
+      fs.unlink(path.join(render_dir, path.basename(image.name)), (err) => {
+        if (err && (err.code !== `ENOENT`)) {
+          console.error(`Failed to delete image ${image.name}:`, err)
+        }
+      })
+    }
+
+    App.emit_all(`update`, {
+      type: `remove_images`,
+      names: removed.map(image => image.name),
+    })
+
+    return removed
+  }
+
   App.clear_images = () => {
     App.write_file(`images`, ``, false)
     App.images = []

@@ -49,5 +49,6 @@
     "rotation_step": 2.8,
     "bounce_times": 4,
     "local_area": 150,
-    "space_units": "🔷"
+    "space_units": "🔷",
+    "media_grace_minutes": 5
 }

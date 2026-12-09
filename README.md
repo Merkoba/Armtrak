@@ -75,6 +75,8 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `afk` | Toggle AFK mode (requires full health to enter) |
 | `/prev` | Repeat your previous chat message or command |
 
+> New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Admins are exempt.
+
 ---
 
 ## Screenshots
@@ -134,7 +136,11 @@ The server listens on `http://localhost:3000` by default (override with `PORT`).
 
 ## Server Console Commands
 
-While the server is running, you can type commands directly into the `Cmd >` prompt:
+Commands can be run from three places, all sharing the same command set:
+
+- **Terminal** — when the server is started from a terminal, type into its `Cmd >` prompt.
+- **`bin/console`** — when the server runs as a daemon/service, `npm run console` (or `bin/console`) opens a prompt connected to it through a local control socket (`data/admin.sock`, only accessible to the user running the server). Run a single command with `bin/console ban someone`. Unix socket paths are limited to ~107 characters, so for deep install directories set `ARMTRAK_CONTROL_SOCKET` to a shorter path (for both the server and `bin/console`).
+- **In-game** — set a password with `admin_password <password>`, then log in from the game chat with `/login <password>` and run commands with `/a <command>` (e.g. `/a kick someone`, `/a help`). `/logout` drops admin rights. Login messages are never broadcast, failed attempts are logged, and 5 failures lock that IP out for 15 minutes. Admin status lasts for the connection only.
 
 | Command | Description |
 | :--- | :--- |
@@ -143,15 +149,21 @@ While the server is running, you can type commands directly into the `Cmd >` pro
 | `stop_youtube` | Stop and clear the current YouTube track |
 | `instance [url]` | View or set the 4get image search instance |
 | `scraper [name]` | View or set the 4get image search scraper (e.g. `ddg`, `brave`, `google`) |
+| `images` | List placed images (newest first) with their names, titles, owners and age |
+| `rmimage <name> [name...]` | Remove specific images for everyone and delete their files (extension optional) |
+| `rmimages <username>` | Remove every image placed under that name |
 | `clear_images` | Remove all placed images from the map |
 | `enable_nsfw` / `disable_nsfw` | Toggle NSFW filtering for image search results |
 | `kick <username>` | Disconnect a player |
-| `ban <username>` | Ban a player's IP and disconnect them |
+| `ban <username>` | Ban a player's IP and disconnect everyone on it (alts/other tabs included) |
 | `unban <ip>` | Remove an IP from the ban list |
 | `bans` | List all banned IPs |
 | `picker <username>` | Open the laser picker for a player |
 | `laser <username> [type]` | Give a player a specific (or random) laser type |
 | `skull <username>` | Turn a player into a Skull |
+| `admin_password <password>` | Set the in-game admin password (logs out current admins) |
+| `admin_disable` | Disable in-game admin login |
+| `help` | List the commands |
 | `prev` | Re-run the previous console command |
 
 ---

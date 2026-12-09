@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+// Sends admin commands to a running server through its control socket,
+// so a daemonized server can be managed without its terminal.
+//   bin/console             interactive prompt
+//   bin/console ban bob     run one command and exit
+const net = require(`net`)
+const path = require(`path`)
+const readline = require(`readline`)
+const END_OF_OUTPUT = `\u0004`
+
+// Must match App.control_path in sockets/admin.js
+const control_path = process.env.ARMTRAK_CONTROL_SOCKET || (process.platform === `win32`
+  ? `\\\\.\\pipe\\armtrak-admin`
+  : path.join(__dirname, `../data/admin.sock`))
+
+let one_shot = process.argv.slice(2).join(` `).trim()
+let conn = net.createConnection(control_path)
+let prompt = null
+let pending = 0
+let input_closed = false
+
+conn.on(`error`, (err) => {
+  console.error(`Can't reach the server at ${control_path} (${err.code}). Is it running?`)
+
+  if (err.code === `EINVAL`) {
+    console.error(`The path is probably too long, set ARMTRAK_CONTROL_SOCKET to a shorter one (for both the server and this)`)
+  }
+
+  process.exit(1)
+})
+
+conn.on(`close`, () => {
+  if (!one_shot) {
+    console.info(`Connection closed`)
+  }
+
+  process.exit(0)
+})
+
+// Print the server's output, the end marker means a command finished
+readline.createInterface({input: conn}).on(`line`, (line) => {
+  if (line !== END_OF_OUTPUT) {
+    console.info(line)
+  }
+  else if (one_shot) {
+    conn.end()
+  }
+  else {
+    pending -= 1
+
+    // With piped input, stdin may close before the replies arrive
+    if (input_closed) {
+      if (pending <= 0) {
+        conn.end()
+      }
+    }
+    else {
+      prompt.prompt()
+    }
+  }
+})
+
+conn.on(`connect`, () => {
+  if (one_shot) {
+    conn.write(`${one_shot}\n`)
+    return
+  }
+
+  prompt = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    prompt: `Cmd > `,
+  })
+
+  prompt.on(`line`, (input) => {
+    pending += 1
+    conn.write(`${input}\n`)
+  })
+
+  prompt.on(`close`, () => {
+    input_closed = true
+
+    if (pending <= 0) {
+      conn.end()
+    }
+  })
+
+  prompt.prompt()
+})

@@ -53,6 +53,13 @@ module.exports = (io, App) => {
 
     session.ak_id = ship.id
     session.ak_username = ship.username
+
+    // Kept in the session so page reloads don't restart the media grace period
+    if (!session.ak_first_seen) {
+      session.ak_first_seen = Date.now()
+    }
+
+    socket.ak_first_seen = session.ak_first_seen
     session.save()
 
     App.emit(socket, `update`, {
