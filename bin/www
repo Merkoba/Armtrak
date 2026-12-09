@@ -6,6 +6,10 @@ const readline = require(`readline`)
 const path = require(`path`)
 App.vars = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
 
+// package.json is the single source of truth for the semver version
+App.vars.version = require(`../package.json`).version
+
+
 try {
   let audio_dir = path.join(__dirname, `../public/audio`)
   App.vars.sounds = fs.readdirSync(audio_dir).filter(file => file.endsWith(`.mp3`))
@@ -135,7 +139,7 @@ function on_listening() {
     yellow: `\x1b[33m`,
   }
 
-  console.info(`${colors.bright}${colors.green}✈ ${App.vars.name} ${App.vars.version} ready${colors.reset}`)
+  console.info(`${colors.bright}${colors.green}✈ ${App.vars.name} v${App.vars.version} ready${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}⚓ Port ${colors.yellow}${addr.port}${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}🚀 Models ${colors.yellow}${App.vars.num_models}${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}👾 Max Players ${colors.yellow}${App.vars.max_players}${colors.reset}`)
