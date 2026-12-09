@@ -1,39 +1,38 @@
 // Pixi's animation speed is measured in frames per 60fps tick
 const PIXI_BASE_FPS = 60
 
-// Ship and weapon frames are drawn at sprite_size and scaled down to their in-game size when displayed.
-// Frames are laid out left to right, top to bottom. Animation fps is how many frames advance per second
+// Sprites are SVGs rasterized in the browser. Small sprites get extra detail on HiDPI screens.
+// The explosion keeps a fixed size since it has 72 frames to hold in memory
+const SPRITE_DETAIL = Math.min(window.devicePixelRatio || 1, 2)
+
+// Each sheet is a list of SVG frames rasterized at `size` pixels and scaled down to their
+// in-game size when displayed. Animation fps is how many frames advance per second
 App.setup_sheets = async () => {
   let sheets = [
     {
       key: `ship_sheet`,
-      url: `/img/ships/sheet.png`,
-      size: App.vars.sprite_size,
-      count: App.vars.num_models,
+      urls: App.svg_urls(`ships`, App.range(1, App.vars.num_models).map(n => `ship${n}`)),
+      size: 96 * SPRITE_DETAIL,
     },
     {
       key: `laser_sheet`,
-      url: `/img/lasers/sheet.png`,
-      size: App.vars.sprite_size,
-      count: 2,
+      urls: App.svg_urls(`lasers`, [`laser_1`, `laser_2`]),
+      size: 96 * SPRITE_DETAIL,
     },
     {
       key: `big_sheet`,
-      url: `/img/bigs/sheet.png`,
-      size: App.vars.sprite_size,
-      count: 1,
+      urls: App.svg_urls(`bigs`, [`big_1`]),
+      size: 96 * SPRITE_DETAIL,
     },
     {
       key: `charge_sheet`,
-      url: `/img/charges/sheet.png`,
-      size: App.vars.sprite_size,
-      count: 2,
+      urls: App.svg_urls(`charges`, [`charge_1`, `charge_2`]),
+      size: 96 * SPRITE_DETAIL,
     },
     {
       key: `explosion_sheet`,
-      url: `/img/explosions/sheet.png`,
-      size: App.vars.explosion_sprite_size,
-      count: 72,
+      urls: App.svg_urls(`explosions`, App.range(1, 72).map(n => `explosion${n}`)),
+      size: 192,
       animations: {
         // One frame per game tick, like the original EaselJS timing
         explode: {frames: App.range(0, 71), fps: App.vars.game_fps, loop: false},
@@ -41,15 +40,13 @@ App.setup_sheets = async () => {
     },
     {
       key: `mine_sheet`,
-      url: `/img/mines/sheet.png`,
-      size: App.vars.sprite_size,
-      count: 1,
+      urls: App.svg_urls(`mines`, [`mine`]),
+      size: 96 * SPRITE_DETAIL,
     },
     {
       key: `warp_sheet`,
-      url: `/img/warps/sheet.png`,
-      size: App.vars.warp_sprite_size,
-      count: 7,
+      urls: App.svg_urls(`warps`, App.range(1, 7).map(n => `warp${n}`)),
+      size: 256 * SPRITE_DETAIL,
       // Frames 0-3: active vortex loop. Frames 4-6: destroyed (cracked, flickering) loop
       animations: {
         cycle_normal: {frames: [0, 1, 2, 3], fps: 2.4, loop: true},
@@ -59,16 +56,16 @@ App.setup_sheets = async () => {
   ]
 
   try {
-    let loading = sheets.map(sheet => App.load_texture(sheet.url))
+    let loading = sheets.map(sheet => App.rasterize_svgs(sheet.urls, sheet.size))
     let loaded = await Promise.all(loading)
-
     App.sheets = []
 
-    loaded.forEach((texture, index) => {
+    loaded.forEach((canvas, index) => {
       let sheet = sheets[index]
+      let texture = PIXI.Texture.from(canvas, true)
 
       App[sheet.key] = {
-        frames: App.slice_sheet(texture, sheet.size, sheet.count),
+        frames: App.slice_sheet(texture, sheet.size, sheet.urls.length),
         animations: sheet.animations || {},
       }
 
@@ -76,8 +73,12 @@ App.setup_sheets = async () => {
     })
   }
   catch (error) {
-    console.error(`💥 Failed to load one or more spritesheets:`, error)
+    console.error(`💥 Failed to load one or more sprites:`, error)
   }
+}
+
+App.svg_urls = (dir, names) => {
+  return names.map(name => `/img/${dir}/${name}.svg`)
 }
 
 // Inclusive list of integers, used for animation frame lists
@@ -91,9 +92,8 @@ App.range = (start, end) => {
   return list
 }
 
-// Load an image into a fresh, uncached texture.
-// A plain <img> is used as the resource so its pixels can be read back for tinting
-App.load_texture = (url) => {
+// Load and decode an image
+App.load_image = (url) => {
   return new Promise((resolve, reject) => {
     let img = new Image()
 
@@ -105,7 +105,7 @@ App.load_texture = (url) => {
         // Already usable through onload
       }
 
-      resolve(PIXI.Texture.from(img, true))
+      resolve(img)
     }
 
     img.onerror = () => {
@@ -116,15 +116,37 @@ App.load_texture = (url) => {
   })
 }
 
-// Cut a sheet texture into square frame textures that share its GPU source.
-// Without a count, every full frame in the image is used
-App.slice_sheet = (texture, size, count) => {
-  let columns = Math.max(1, Math.floor(texture.width / size))
+// Rasterize SVGs into one atlas canvas, frames of size x size laid out left to right, top to bottom.
+// Drawing an SVG at a given size renders its vectors at that resolution, so it stays crisp.
+// One atlas per sheet keeps its frames in a single GPU texture, and the canvas
+// doubles as the pixel source for tinting and context restores
+App.rasterize_svgs = async (urls, size) => {
+  let images = await Promise.all(urls.map(url => App.load_image(url)))
+  let columns = Math.ceil(Math.sqrt(images.length))
+  let rows = Math.ceil(images.length / columns)
+  let canvas = document.createElement(`canvas`)
+  canvas.width = columns * size
+  canvas.height = rows * size
+  let context = canvas.getContext(`2d`)
 
-  if (!count) {
-    count = columns * Math.floor(texture.height / size)
+  for (let [i, img] of images.entries()) {
+    let x = (i % columns) * size
+    let y = Math.floor(i / columns) * size
+    context.drawImage(img, x, y, size, size)
   }
 
+  return canvas
+}
+
+// Uncached texture of a single SVG rasterized at size x size
+App.load_svg_texture = async (url, size) => {
+  let canvas = await App.rasterize_svgs([url], size)
+  return PIXI.Texture.from(canvas, true)
+}
+
+// Cut a sheet texture into square frame textures that share its GPU source
+App.slice_sheet = (texture, size, count) => {
+  let columns = Math.max(1, Math.floor(texture.width / size))
   let frames = []
 
   for (let i = 0; i < count; i++) {

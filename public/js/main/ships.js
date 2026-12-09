@@ -114,7 +114,7 @@ App.show_explosion = (x, y) => {
   let explosion_animation = App.create_animation(App.explosion_sheet, `explode`)
 
   // Frames are centered and drawn at high resolution, so scale down to the in-game explosion size
-  let scale = App.vars.explosion_size / App.vars.explosion_sprite_size
+  let scale = App.vars.explosion_size / App.explosion_sheet.frames[0].width
   explosion_animation.scale.set(scale)
 
   explosion_animation.x = x

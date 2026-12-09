@@ -1,8 +1,9 @@
 """
 Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions, safe zones) as SVGs
-and renders them to PNGs next to the other sources. Everything points "up" (nose/head at the top).
+straight into public/img/<kind>/, where the game loads and rasterizes them. Everything points "up"
+(nose/head at the top). Also renders the favicon set into public/ (this part needs ImageMagick).
 
-Usage: python3 sources/generate.py   (then ./make_sprites.sh to rebuild public sheets)
+Usage: python3 sources/generate.py
 """
 
 import math
@@ -11,6 +12,7 @@ import random
 import subprocess
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+PUBLIC = os.path.join(ROOT, "..", "public")
 C = 48
 
 PAL = {
@@ -875,9 +877,9 @@ def favicon(rounded=True):
 
 def write_favicon():
     # favicon.svg (modern browsers), favicon.png (fallback), favicon.ico (legacy /favicon.ico requests)
-    # and apple-touch-icon.png (iOS draws its own rounded corners, so it gets a square background)
-    out_dir = os.path.join(ROOT, "favicon")
-    os.makedirs(out_dir, exist_ok=True)
+    # and apple-touch-icon.png (iOS draws its own rounded corners, so it gets a square background).
+    # The square variant is only an intermediate, so it's removed afterwards
+    out_dir = PUBLIC
     svg_path = os.path.join(out_dir, "favicon.svg")
     square_path = os.path.join(out_dir, "favicon_square.svg")
 
@@ -899,25 +901,33 @@ def write_favicon():
     ico_parts = [os.path.join(out_dir, f"ico_{size}.png") for size in (16, 32, 48)]
     subprocess.run(["magick", *ico_parts, os.path.join(out_dir, "favicon.ico")], check=True)
 
-    for part in ico_parts:
+    for part in ico_parts + [square_path]:
         os.remove(part)
 
 
+def clear_outputs():
+    # Remove previously generated sprites so renamed or dropped ones don't linger
+    for kind in ("ships", "lasers", "charges", "bigs", "mines", "warps", "zones", "explosions"):
+        out_dir = os.path.join(PUBLIC, "img", kind)
+        os.makedirs(out_dir, exist_ok=True)
+
+        for name in os.listdir(out_dir):
+            if name.endswith((".svg", ".png")):
+                os.remove(os.path.join(out_dir, name))
+
+
 def write(rel_dir, name, body, size=96):
-    # Write one SVG into sources/<dir>/svg/ and render it as a size x size PNG into sources/<dir>/
-    svg_dir = os.path.join(ROOT, rel_dir, "svg")
-    os.makedirs(svg_dir, exist_ok=True)
-    svg_path = os.path.join(svg_dir, f"{name}.svg")
-    png_path = os.path.join(ROOT, rel_dir, f"{name}.png")
+    # Write one SVG into public/img/<dir>/. The size is only its natural size,
+    # the game picks the resolution it rasterizes at
+    svg_path = os.path.join(PUBLIC, "img", rel_dir, f"{name}.svg")
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="{size}" height="{size}">{DEFS}{body}</svg>\n'
 
     with open(svg_path, "w") as f:
         f.write(svg)
 
-    subprocess.run(["magick", "-background", "none", svg_path, f"PNG32:{png_path}"], check=True)
-
 
 DEFS = defs().replace("</defs>", WARP_DEFS + "</defs>")
+clear_outputs()
 
 for n, body in ships.items():
     write("ships", f"ship{n}", body)
@@ -930,7 +940,7 @@ for key, body in weapons.items():
 for i in range(7):
     write("warps", f"warp{i + 1}", warp(i, dead=i >= 4), WARP_SIZE)
 
-# Safe zones: safe_zone_N.png (open) and safe_zone_N_locked.png, N = 1 (Sunday) .. 7 (Saturday)
+# Safe zones: safe_zone_N.svg (open) and safe_zone_N_locked.svg, N = 1 (Sunday) .. 7 (Saturday)
 for day in range(7):
     write("zones", f"safe_zone_{day + 1}", safe_zone(day, False), ZONE_SIZE)
     write("zones", f"safe_zone_{day + 1}_locked", safe_zone(day, True), ZONE_SIZE)

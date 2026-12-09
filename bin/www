@@ -11,7 +11,7 @@ try {
   App.vars.sounds = fs.readdirSync(audio_dir).filter(file => file.endsWith(`.mp3`))
   let ships_dir = path.join(__dirname, `../public/img/ships`)
   let files = fs.readdirSync(ships_dir)
-  App.vars.num_models = files.filter(x => x.startsWith(`ship`)).length
+  App.vars.num_models = files.filter(x => x.startsWith(`ship`) && x.endsWith(`.svg`)).length
 }
 catch (err) {
   console.error(`Error reading directory: ${err}`)

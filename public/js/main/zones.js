@@ -1,5 +1,8 @@
 const SAFE_ZONE_DELAY = 30 * App.SECOND
 
+// Raster size of the safe zone SVGs (shown at safe_zone_width world units)
+const SAFE_ZONE_RASTER = 768
+
 App.show_safe_zone = () => {
   // 1. Get predefined dimensions
   let image_height = App.vars.safe_zone_height
@@ -44,7 +47,7 @@ App.get_safe_zone_day = () => {
 // Image for the current day and lock state
 App.get_safe_zone_src = (locked = App.safe_zone_locked) => {
   let suffix = locked ? `_locked` : ``
-  return `img/zones/safe_zone_${App.safe_zone_num}${suffix}.png`
+  return `/img/zones/safe_zone_${App.safe_zone_num}${suffix}.svg`
 }
 
 // Texture loads by image path, shared by every request for the same image
@@ -52,7 +55,7 @@ App.safe_zone_textures = {}
 
 App.get_safe_zone_texture = (src) => {
   if (!App.safe_zone_textures[src]) {
-    App.safe_zone_textures[src] = App.load_texture(src)
+    App.safe_zone_textures[src] = App.load_svg_texture(src, SAFE_ZONE_RASTER)
   }
 
   return App.safe_zone_textures[src]
