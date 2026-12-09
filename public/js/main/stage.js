@@ -94,9 +94,11 @@ App.create_stage = async () => {
 
   App.warp_markers = new PIXI.Graphics()
   App.warp_layer_fill.addChild(App.warp_markers)
+  App.warp_frames = new PIXI.Graphics()
+  App.warp_layer_image.addChild(App.warp_frames)
   App.warp_sprites = []
 
-  // Warp art fills the inside of the square status border (warp_size minus the 4px border on each side)
+  // Warp art fills the inside of the animated frame (warp_size minus 4px on each side)
   let warp_scale = (App.vars.warp_size - 8) / App.warp_sheet.frames[0].width
 
   for (let n = 1; n <= App.vars.num_warps; n++) {

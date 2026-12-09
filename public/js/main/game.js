@@ -74,6 +74,7 @@ App.handle_tick = (ticker) => {
   // Move things first so the frame shows this tick's positions
   App.update_simulation(delta)
   App.update_stage()
+  App.animate_warps()
 
   // Update stats every second of real time, so the readout keeps going even at low frame rates
   if ((performance.now() - App.fps_since) >= STATS_INTERVAL) {
