@@ -16,6 +16,7 @@ module.exports = (io, App) => {
     pick_laser: `pick_laser`,
     afk: `afk`,
     self_destruct: `self_destruct`,
+    admin_remove_image: `admin_action`,
   }
 
   function is_obj(val) {
@@ -199,6 +200,12 @@ module.exports = (io, App) => {
     socket.on(`pick_laser`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.laser === `string`)) {
         App.pick_laser(socket, data)
+      }
+    })
+
+    socket.on(`admin_remove_image`, (data) => {
+      if (socket.ak_ship && is_obj(data) && (typeof data.name === `string`)) {
+        App.admin_remove_image(socket, data.name)
       }
     })
 

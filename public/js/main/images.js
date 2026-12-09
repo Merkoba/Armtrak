@@ -92,6 +92,10 @@ App.setup_images = () => {
     }
   })
 
+  DOM.ev(`#image_viewer_delete`, `click`, () => {
+    App.delete_viewer_image()
+  })
+
   App.image_loader = App.create_debouncer(() => {
     DOM.el(`#image_viewer_text`).textContent = `Loading...`
   }, App.SECOND)
@@ -421,6 +425,9 @@ App.load_image_viewer = (image) => {
     image = images[i]
   }
 
+  // What the admin Delete button acts on
+  App.image_viewer_current = image
+
   let url = image.url
   let len = images.length
   let el = DOM.el(`#image_viewer_image`)
@@ -468,6 +475,33 @@ App.image_viewer_next = () => {
   }
 
   App.load_image_viewer()
+}
+
+// The server tells the client when it gains or loses admin rights
+App.on_admin_status = (data) => {
+  App.is_admin = Boolean(data.admin)
+
+  if (App.is_admin) {
+    DOM.show(`#image_viewer_delete`)
+  }
+  else {
+    DOM.hide(`#image_viewer_delete`)
+  }
+}
+
+// Asks the server to delete the image shown in the viewer, for everyone (admins only)
+App.delete_viewer_image = () => {
+  let image = App.image_viewer_current
+
+  if (!App.is_admin || !image || !image.name) {
+    return
+  }
+
+  if (!confirm(`Delete "${image.title || `Image`}" by ${image.username} for everyone?`)) {
+    return
+  }
+
+  App.emit(App.socket, `admin_remove_image`, {name: image.name})
 }
 
 App.hide_image_viewer = () => {

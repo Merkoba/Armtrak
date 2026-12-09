@@ -101,6 +101,9 @@ App.start_socket = () => {
     else if (data.type === `remove_images`) {
       App.remove_images(data.names)
     }
+    else if (data.type === `admin_status`) {
+      App.on_admin_status(data)
+    }
     else if (data.type === `stop_youtube`) {
       App.stop_youtube()
     }

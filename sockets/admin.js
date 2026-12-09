@@ -14,6 +14,10 @@ const LOGIN_LOCKOUT = 15 * MINUTE
 // Chat words that are never broadcast, they're handled as admin actions instead
 const ADMIN_CHAT_WORDS = [`/login`, `/logout`, `/admin`, `/a`]
 
+// A slipped "/login <password>" (missing or wrong prefix) or a password command typed
+// without "/a". Only a single word after it counts, so normal sentences still go through.
+const LOOKS_LIKE_SECRET = /^[^\w\s]{0,2}(?:login|admin_password)\s+\S+$/i
+
 module.exports = (io, App) => {
   // IP -> {fails, until, last}, failed login attempts tracked per IP so reconnecting
   // (which resets the per-socket rate limit buckets) doesn't help brute forcing
@@ -97,10 +101,16 @@ module.exports = (io, App) => {
     return Boolean(App.admin_hash)
   }
 
+  // Changes a socket's admin status and tells its client (to show admin-only UI)
+  App.set_admin = (socket, admin) => {
+    socket.ak_admin = admin
+    App.emit(socket, `update`, {type: `admin_status`, admin})
+  }
+
   App.logout_all_admins = () => {
     for (let socket of io.sockets.sockets.values()) {
       if (socket.ak_admin) {
-        socket.ak_admin = false
+        App.set_admin(socket, false)
         App.emit(socket, `update`, {type: `error`, message: `You were logged out of admin`})
       }
     }
@@ -177,7 +187,7 @@ module.exports = (io, App) => {
     }
 
     login_fails.delete(ip)
-    socket.ak_admin = true
+    App.set_admin(socket, true)
     console.info(`Admin login: ${ship.username} (${ip})`)
     reply(`Logged in as admin. Use "/a <command>", "/a help" lists them`)
   }
@@ -187,15 +197,20 @@ module.exports = (io, App) => {
     let split = msg.split(` `)
     let word = split[0].toLowerCase()
 
+    let reply = (message) => {
+      App.emit(socket, `update`, {type: `success`, message})
+    }
+
     if (!ADMIN_CHAT_WORDS.includes(word)) {
+      if (LOOKS_LIKE_SECRET.test(msg)) {
+        reply(`Not sent, that looks like a password. To log in use: /login <password>`)
+        return true
+      }
+
       return false
     }
 
     let rest = split.slice(1).join(` `).trim()
-
-    let reply = (message) => {
-      App.emit(socket, `update`, {type: `success`, message})
-    }
 
     if (word === `/login`) {
       App.admin_login(socket, rest).catch(err => {
@@ -204,7 +219,7 @@ module.exports = (io, App) => {
     }
     else if (word === `/logout`) {
       if (socket.ak_admin) {
-        socket.ak_admin = false
+        App.set_admin(socket, false)
         reply(`Logged out of admin`)
       }
     }
@@ -225,6 +240,21 @@ module.exports = (io, App) => {
     }
 
     return true
+  }
+
+  // Delete button of the image viewer, admins only
+  App.admin_remove_image = (socket, name) => {
+    if (!socket.ak_admin) {
+      return
+    }
+
+    let removed = App.remove_images(image => image.name === name)
+    let reply = removed.length ? `Removed ${name} (${removed[0].username})` : `Image not found: ${name}`
+    App.emit(socket, `update`, {type: `success`, message: reply})
+
+    if (removed.length) {
+      console.info(`Admin command by ${socket.ak_ship.username}: rmimage ${name} (${removed[0].username})`)
+    }
   }
 
   // Local control socket so a daemonized server can still take console commands (see bin/console).

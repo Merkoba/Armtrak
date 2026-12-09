@@ -140,7 +140,7 @@ Commands can be run from three places, all sharing the same command set:
 
 - **Terminal** — when the server is started from a terminal, type into its `Cmd >` prompt.
 - **`bin/console`** — when the server runs as a daemon/service, `npm run console` (or `bin/console`) opens a prompt connected to it through a local control socket (`data/admin.sock`, only accessible to the user running the server). Run a single command with `bin/console ban someone`. Unix socket paths are limited to ~107 characters, so for deep install directories set `ARMTRAK_CONTROL_SOCKET` to a shorter path (for both the server and `bin/console`).
-- **In-game** — set a password with `admin_password <password>`, then log in from the game chat with `/login <password>` and run commands with `/a <command>` (e.g. `/a kick someone`, `/a help`). `/logout` drops admin rights. Login messages are never broadcast, failed attempts are logged, and 5 failures lock that IP out for 15 minutes. Admin status lasts for the connection only.
+- **In-game** — set a password with `admin_password <password>`, then log in from the game chat with `/login <password>` and run commands with `/a <command>` (e.g. `/a kick someone`, `/a help`). `/logout` drops admin rights. Admins also get a **Delete** button in the image viewer to remove the shown image for everyone. As a safety net, a password-looking message such as `login <password>` (missing the `/`) is never sent to chat. Login messages are never broadcast, failed attempts are logged, and 5 failures lock that IP out for 15 minutes. Admin status lasts for the connection only.
 
 | Command | Description |
 | :--- | :--- |

@@ -621,6 +621,7 @@ iframe {
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	gap: 1rem;
 	font-weight: bold;
 }
 
@@ -641,6 +642,14 @@ iframe {
 .image_viewer_button:hover {
 	background-color: var(--accent_soft);
 	border-color: var(--accent);
+}
+
+.image_viewer_button.danger {
+	color: var(--bad);
+}
+
+.image_viewer_button.danger:hover {
+	border-color: var(--bad);
 }
 
 #image_viewer_image {

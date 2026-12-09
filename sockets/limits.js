@@ -16,6 +16,7 @@ const LIMITS = {
   pick_laser: {max: 6, window: 5 * SECOND},
   afk: {max: 6, window: 10 * SECOND},
   self_destruct: {max: 6, window: 5 * SECOND},
+  admin_action: {max: 10, window: 10 * SECOND},
 }
 
 module.exports = (io, App) => {

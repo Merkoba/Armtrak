@@ -57,18 +57,67 @@ App.start_chat = () => {
   App.goto_bottom()
 }
 
+// File extensions that look like TLDs, so "photo.jpg" isn't linked as a domain
+const FILE_EXTENSIONS = `jpe?g|png|gif|webp|avif|bmp|svg|txt|pdf|mp3|mp4|webm`
+const FILE_EXT_REGEX = new RegExp(`\\.(?:${FILE_EXTENSIONS})$`, `i`)
+
+// Matches, in order of priority: a bare image file name (like the names listed by the
+// "images" admin command), a URL with a scheme, or a bare domain with an optional path
+const URLIZE_REGEX = new RegExp([
+  `(?<!\\S)[\\w-]+\\.(?:jpe?g|png|gif|webp|avif)(?![\\w-])`,
+  `https?:\\/\\/[^\\s"'<>]+`,
+  `(?<!\\S)(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}(?:\\/[^\\s"'<>]*)?`,
+].join(`|`), `g`)
+
+// Link for a placed image's name, opens it in the viewer (or a new tab with ctrl/middle click)
+App.image_name_link = (image, text) => {
+  let link = DOM.create(`a`, `chat`)
+  link.href = image.url
+  link.target = `_blank`
+  link.rel = `noopener noreferrer`
+  link.textContent = text
+
+  DOM.ev(link, `click`, (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      return
+    }
+
+    e.preventDefault()
+    App.show_image_viewer(image)
+  })
+
+  return link
+}
+
 App.chat_urlize = (container, msg) => {
-  let url_regex = /https?:\/\/[^\s"'<>]+|(?<!\S)(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:\/[^\s"'<>]*)?/g
   let last_index = 0
   let match
+  URLIZE_REGEX.lastIndex = 0
 
-  while ((match = url_regex.exec(msg)) !== null) {
+  while ((match = URLIZE_REGEX.exec(msg)) !== null) {
     if (match.index > last_index) {
       container.append(document.createTextNode(msg.slice(last_index, match.index)))
     }
 
     let raw = match[0]
-    let href = raw.startsWith(`http://`) || raw.startsWith(`https://`) ? raw : `https://${raw}`
+    last_index = URLIZE_REGEX.lastIndex
+    let has_scheme = raw.startsWith(`http://`) || raw.startsWith(`https://`)
+
+    // An image on the map, by its file name
+    let image = has_scheme ? null : App.images.find(img => img.name === raw)
+
+    if (image) {
+      container.append(App.image_name_link(image, raw))
+      continue
+    }
+
+    // Other file names aren't domains, keep them as text
+    if (!has_scheme && FILE_EXT_REGEX.test(raw.split(`/`)[0])) {
+      container.append(document.createTextNode(raw))
+      continue
+    }
+
+    let href = has_scheme ? raw : `https://${raw}`
     let safe_url = null
 
     try {
@@ -93,8 +142,6 @@ App.chat_urlize = (container, msg) => {
     else {
       container.append(document.createTextNode(raw))
     }
-
-    last_index = url_regex.lastIndex
   }
 
   if (last_index < msg.length) {

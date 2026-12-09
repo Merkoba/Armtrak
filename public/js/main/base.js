@@ -13,6 +13,7 @@ App.last_fired = Date.now()
 App.ships = []
 App.images = []
 App.loading_images = new Set()
+App.is_admin = false
 App.dot_radius = 45
 App.dot_radius_small = 28
 App.label_size = 8
