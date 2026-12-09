@@ -29,14 +29,16 @@ module.exports = (io, App) => {
           continue
         }
 
-        if (Math.abs(ship.x - ship_2.x) <= App.vars.local_area) {
-          if (Math.abs(ship.y - ship_2.y) <= App.vars.local_area) {
-            App.emit(socc, `update`, {
-              type: `local_chat_msg`,
-              username: ship.username,
-              msg,
-            })
-          }
+        // Measure across the map edges too, since the arena wraps around
+        let dx = App.wrap_delta(ship.x, ship_2.x, App.vars.bg_width)
+        let dy = App.wrap_delta(ship.y, ship_2.y, App.vars.bg_height)
+
+        if ((dx <= App.vars.local_area) && (dy <= App.vars.local_area)) {
+          App.emit(socc, `update`, {
+            type: `local_chat_msg`,
+            username: ship.username,
+            msg,
+          })
         }
       }
     }

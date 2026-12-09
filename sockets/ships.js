@@ -1145,6 +1145,12 @@ module.exports = (io, App) => {
     }
   }
 
+  // Shortest distance between two coordinates on a wrap-around axis of the given size
+  App.wrap_delta = (a, b, size) => {
+    let d = Math.abs(a - b) % size
+    return Math.min(d, size - d)
+  }
+
   App.destroyed = (destroyed_ship, destroyer, mode) => {
     if (destroyed_ship.destroyed) {
       return
