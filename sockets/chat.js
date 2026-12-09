@@ -29,9 +29,14 @@ module.exports = (io, App) => {
           continue
         }
 
-        // Measure across the map edges too, since the arena wraps around
-        let dx = App.wrap_delta(ship.x, ship_2.x, App.vars.bg_width)
-        let dy = App.wrap_delta(ship.y, ship_2.y, App.vars.bg_height)
+        // Local chat is a whisper: local_area (vars.json) is deliberately small,
+        // so hidden spots are hard to find and only nearby ships can listen in.
+        // Distance is intentionally measured WITHOUT wrapping around the map edges,
+        // even though ships themselves wrap. This makes each corner of the arena its
+        // own secret place: ships in different corners never hear each other, even
+        // when they appear right next to each other across an edge.
+        let dx = Math.abs(ship.x - ship_2.x)
+        let dy = Math.abs(ship.y - ship_2.y)
 
         if ((dx <= App.vars.local_area) && (dy <= App.vars.local_area)) {
           App.emit(socc, `update`, {

@@ -22,7 +22,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 - **Speed Boost & Laser Reflection** — Hold `Shift` to burn booster energy for extra speed and a **66% chance to reflect** incoming non-static lasers right back into the arena.
 - **Moving, Destructible Warps** — Four warps relocate across the arena every 5 minutes. Fly through an active warp to teleport away, or shoot it down (`300 HP`) for an upgrade or a **25% chance at the Laser Picker**. Destroyed warps bounce lasers—and destroying a warp with a `confusion` laser turns it into a **deadly trap** that zaps ships on contact.
 - **Skull Mode & Kamikaze Self-Destruct** — Rack up **10 kills** to become a **Skull** (triple high-damage skull blasts, barred from the Safe Zone, worth **3 upgrades** to whoever takes you down). When critically damaged (`≤ 30 HP`), hold `Enter` to overload your ship in a `200`-damage blast against nearby ships and warps.
-- **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and proximity **Local Chat** (`150 🔷`) with `Tab`.
+- **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and whisper-range **Local Chat** (only ships within a small `300 × 300` area around you can hear it) with `Tab`.
 
 ---
 
