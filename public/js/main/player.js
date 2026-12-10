@@ -108,6 +108,12 @@ App.prompt_username = (required = true) => {
     })
 
     c.append(title)
+
+    // Only first-time pilots get the controls primer
+    if (required) {
+      c.append(App.create_controls_guide())
+    }
+
     c.append(hint)
     c.append(input)
     c.append(error)
@@ -115,6 +121,42 @@ App.prompt_username = (required = true) => {
     App.msg_username.set(c)
     App.msg_username.show()
   })
+}
+
+// Build a compact key -> action reference shown in the welcome modal.
+App.create_controls_guide = () => {
+  let low = App.vars.low_health
+
+  let controls = [
+    [`↑`, `Thrust forward`],
+    [`↓`, `Brake / reverse`],
+    [`← →`, `Turn`],
+    [`Space`, `Tap to fire your laser`],
+    [`Hold Space`, `Charged shot (100 dmg, not while boosting)`],
+    [`Shift`, `Boost: extra speed, uses booster, may reflect lasers`],
+    [`Hold Enter`, `Self-destruct blast (only at ≤ ${low} HP)`],
+    [`Type`, `Chat — Enter sends, Esc cancels`],
+    [`Tab`, `Switch Global / Local chat`],
+    [`Mouse`, `Drag to pan, wheel to zoom, middle-click resets`],
+  ]
+
+  let guide = DOM.create(`div`, ``, `username_guide`)
+  let grid = DOM.create(`div`, ``, `username_controls`)
+
+  for (let [key, action] of controls) {
+    let k = DOM.create(`div`, `username_key`)
+    k.textContent = key
+    let a = DOM.create(`div`, `username_action`)
+    a.textContent = action
+    grid.append(k)
+    grid.append(a)
+  }
+
+  let tips = DOM.create(`div`, ``, `username_tips`)
+  tips.textContent = `The glowing center is the Safe Zone: no damage and faster healing. Shoot warps for upgrades, get 10 kills to become a Skull.`
+  guide.append(grid)
+  guide.append(tips)
+  return guide
 }
 
 App.change_name = async () => {

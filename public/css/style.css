@@ -720,6 +720,51 @@ iframe {
 	text-align: center;
 }
 
+/* Welcome modal is wider to fit the controls guide */
+#username_container:has(#username_guide) {
+	width: 460px;
+}
+
+#username_guide {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 0.7rem 0.8rem;
+	background-color: var(--surface_1);
+	border: 1px solid var(--line_strong);
+	border-radius: var(--radius);
+	margin-bottom: 0.3rem;
+}
+
+#username_controls {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.35rem 0.8rem;
+	align-items: center;
+	font-size: 0.85rem;
+}
+
+.username_key {
+	justify-self: end;
+	white-space: nowrap;
+	padding: 0.1rem 0.45rem;
+	font-size: 0.8rem;
+	color: var(--accent);
+	background-color: var(--surface_3);
+	border: 1px solid var(--line_strong);
+	border-radius: var(--radius);
+}
+
+.username_action {
+	color: var(--text);
+}
+
+#username_tips {
+	font-size: 0.8rem;
+	color: var(--text_muted);
+	line-height: 1.35;
+}
+
 #username_hint {
 	font-size: 0.85rem;
 	color: var(--text_muted);
