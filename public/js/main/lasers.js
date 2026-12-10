@@ -319,6 +319,27 @@ App.move_lasers = (delta) => {
       }
     }
 
+    // The server lays blades out around its own ship position, but the ship is
+    // drawn smoothed (it trails during the blade leap). Keep each blade's offset
+    // from the server ship, rotated to the drawn angle, and anchor it to the drawn
+    // ship so the ship always sits at the triangle's center
+    if (laser.type === `blade`) {
+      let owner = App.get_ship_by_username(laser.username)
+
+      if (owner && owner.visible && owner.container && owner.image) {
+        let ox = App.wrap_delta(laser.x - owner.x, mw)
+        let oy = App.wrap_delta(laser.y - owner.y, mh)
+        let turn = App.angle_diff(owner.rotation, owner.image.angle)
+        let rad = App.to_radians(turn)
+        let cos = Math.cos(rad)
+        let sin = Math.sin(rad)
+        laser.image.x = owner.container.x + (ox * cos) - (oy * sin)
+        laser.image.y = owner.container.y + (ox * sin) + (oy * cos)
+        laser.image.angle = laser.rotation + turn
+        continue
+      }
+    }
+
     if (laser.is_static()) {
       laser.image.x = laser.x
       laser.image.y = laser.y

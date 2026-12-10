@@ -714,15 +714,9 @@ module.exports = (io, App) => {
       this.blade_leap = 0
       this.blade_ease_ms = 0
 
-      // Unlock controls and restore speed
+      // Unlock controls and go back to normal velocities
       if (this.blade_controls_locked) {
         this.blade_controls_locked = false
-
-        if (typeof this.blade_prev_speed === `number`) {
-          this.speed = this.blade_prev_speed
-        }
-
-        this.blade_prev_speed = null
         this.calc_velocities()
       }
     }
@@ -771,6 +765,11 @@ module.exports = (io, App) => {
       this.check_freeze()
       this.check_confuse()
       this.check_big()
+
+      // The blade leap drives the ship's position, its vx/vy is only reported
+      if (this.blading()) {
+        return
+      }
 
       if (!this.moving()) {
         return
@@ -856,7 +855,6 @@ module.exports = (io, App) => {
       this.blade_controls_locked = false
       this.blade_until = 0
       this.blade_last = 0
-      this.blade_prev_speed = null
       this.stop_freeze()
       this.stop_big()
       this.reset_arrows(true)
@@ -1137,19 +1135,21 @@ module.exports = (io, App) => {
     let mw = App.vars.bg_width
 
     // Check both axes independently, an else-if chain skipped
-    // the y wrap whenever x wrapped on the same tick
-    if (thing.x <= 0) {
-      thing.x = mw
+    // the y wrap whenever x wrapped on the same tick.
+    // Shift by the map size instead of snapping to the edge so the
+    // overshoot is kept, otherwise things jump back a bit after wrapping
+    if (thing.x < 0) {
+      thing.x += mw
     }
     else if (thing.x >= mw) {
-      thing.x = 0
+      thing.x -= mw
     }
 
-    if (thing.y <= 0) {
-      thing.y = mh
+    if (thing.y < 0) {
+      thing.y += mh
     }
     else if (thing.y >= mh) {
-      thing.y = 0
+      thing.y -= mh
     }
   }
 

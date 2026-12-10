@@ -54,6 +54,19 @@ function shared_funcs(App, io) {
     return App.normalize_angle(to - from + 180) - 180
   }
 
+  // Shortest signed distance along a wrapping axis of the given size
+  App.wrap_delta = (delta, size) => {
+    if (delta > (size / 2)) {
+      return delta - size
+    }
+
+    if (delta < -(size / 2)) {
+      return delta + size
+    }
+
+    return delta
+  }
+
   App.random_int = (min, max) => {
     return App.random_number({min, max})
   }
