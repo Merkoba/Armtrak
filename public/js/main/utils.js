@@ -93,21 +93,6 @@ App.get_time = () => {
   return `${hours}:${minutes}:${seconds}`
 }
 
-App.toggle_blur = (thing, enable, blur = 2, quality = 2) => {
-  let sprite = thing.image
-
-  if (!enable) {
-    sprite.filters = null
-    return
-  }
-
-  // Pixi blurs in screen pixels. The blur is defined in pixels of the original 96px frame,
-  // so convert through the sprite's on-screen size to look the same at any raster size or zoom
-  let screen_width = sprite.texture.width * sprite.scale.x * App.stage.scale.x
-  let strength = blur * (screen_width / 96)
-  sprite.filters = [new PIXI.BlurFilter({strength, quality})]
-}
-
 App.setup_context = () => {
   NeedContext.init()
 }

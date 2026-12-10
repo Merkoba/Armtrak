@@ -248,10 +248,6 @@ App.copy_ship = (src, ship = App.ship) => {
     App.update_label(ship)
   }
 
-  if (boost) {
-    App.toggle_blur(ship, ship.boost > 0)
-  }
-
   return changed
 }
 

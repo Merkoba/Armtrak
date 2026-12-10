@@ -43,6 +43,7 @@ App.create_stage = async () => {
   App.zone_layer = new PIXI.Container()
   App.warp_layer_image = new PIXI.Container()
   App.warp_layer_fill = new PIXI.Container()
+  App.trail_layer = new PIXI.Container()
   App.ship_layer = new PIXI.Container()
   App.laser_layer = new PIXI.Container()
   App.explosion_layer = new PIXI.Container()
@@ -53,6 +54,7 @@ App.create_stage = async () => {
     App.zone_layer,
     App.warp_layer_fill,
     App.warp_layer_image,
+    App.trail_layer,
     App.ship_layer,
     App.laser_layer,
     App.explosion_layer,

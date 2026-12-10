@@ -268,4 +268,5 @@ App.stopper = () => {
 App.update_simulation = (delta) => {
   App.move_ships(delta)
   App.move_lasers(delta)
+  App.update_trails(delta)
 }
