@@ -96,7 +96,10 @@ App.activate_key_detection = () => {
       if (enabled) {
         App.up_arrow = true
       }
-      // Allow normal caret navigation when input is focused
+      else {
+        e.preventDefault()
+        App.cycle_input_history(-1)
+      }
     }
     else if (e.key === `ArrowLeft`) {
       if (App.msg_image_viewer.is_open()) {
@@ -111,7 +114,10 @@ App.activate_key_detection = () => {
       if (enabled) {
         App.down_arrow = true
       }
-      // Allow normal caret navigation when input is focused
+      else {
+        e.preventDefault()
+        App.cycle_input_history(1)
+      }
     }
     else if (e.key === `ArrowRight`) {
       if (App.msg_image_viewer.is_open()) {

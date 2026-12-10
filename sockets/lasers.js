@@ -131,8 +131,8 @@ module.exports = (io, App) => {
       },
       blade: {
         damage: 7,
-        width: BIG_LASER * 1.5,
-        height: BIG_LASER * 1.5,
+        width: BIG_LASER,
+        height: BIG_LASER,
         duration: 1.25 * SECOND,
       },
       spores: {

@@ -2,8 +2,79 @@ App.send_to_chat = () => {
   let input = DOM.el(`#chat_input`)
   let msg = App.clean_string(input.value)
   input.value = ``
+  App.add_to_input_history(msg)
   input.focus()
   App.check_chat(msg)
+}
+
+const MAX_INPUT_HISTORY = 100
+
+App.input_history = []
+App.input_history_index = -1
+App.input_history_draft = ``
+
+// Remember sent messages/commands so Up/Down can recall them
+App.add_to_input_history = (msg) => {
+  App.input_history_index = -1
+  App.input_history_draft = ``
+
+  if (!msg) {
+    return
+  }
+
+  // Skip consecutive duplicates
+  if (App.input_history.at(-1) !== msg) {
+    App.input_history.push(msg)
+  }
+
+  if (App.input_history.length > MAX_INPUT_HISTORY) {
+    App.input_history.shift()
+  }
+}
+
+// Move through the input history, dir = -1 is older (Up), 1 is newer (Down).
+// Index -1 means "not browsing", which restores whatever was being typed
+App.cycle_input_history = (dir) => {
+  let history = App.input_history
+
+  if (!history.length) {
+    return
+  }
+
+  let input = DOM.el(`#chat_input`)
+  let index = App.input_history_index
+
+  if (index === -1) {
+    if (dir > 0) {
+      return
+    }
+
+    App.input_history_draft = input.value
+    index = history.length - 1
+  }
+  else {
+    index += dir
+
+    if (index < 0) {
+      index = 0
+    }
+    else if (index >= history.length) {
+      index = -1
+    }
+  }
+
+  App.input_history_index = index
+
+  if (index === -1) {
+    input.value = App.input_history_draft
+  }
+  else {
+    input.value = history[index]
+  }
+
+  // Put the caret at the end
+  let end = input.value.length
+  input.setSelectionRange(end, end)
 }
 
 App.check_chat = (msg) => {
@@ -298,6 +369,8 @@ App.show_intro = () => {
 
 App.clear_chat_input = () => {
   DOM.el(`#chat_input`).value = ``
+  App.input_history_index = -1
+  App.input_history_draft = ``
 }
 
 App.searching = () => {

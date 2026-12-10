@@ -60,6 +60,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Speed Boost (+ Reflection) | Hold `Shift` |
 | Self-Destruct (at `≤ 30 HP`) | Hold `Enter` |
 | Type in Chat / Send | Start typing any character / `Enter` |
+| Recall Previous / Next Sent Message | `ArrowUp` / `ArrowDown` (while typing in chat) |
 | Clear Chat & Focus Game | `Escape` |
 | Switch Global / Local Chat | `Tab` |
 | Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap) |
