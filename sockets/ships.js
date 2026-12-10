@@ -193,6 +193,7 @@ module.exports = (io, App) => {
 
     on_destroyed() {
       this.cancel_blade()
+      this.remove_attached_lasers()
       this.destroyed = true
       this.visible = false
       this.deaths += 1
@@ -676,6 +677,16 @@ module.exports = (io, App) => {
       return this.blade_controls_locked
     }
 
+    // Remove flames and blades, they are attached to the ship and
+    // would otherwise linger (frozen in place) until their duration ends
+    remove_attached_lasers() {
+      for (let laser of App.lasers) {
+        if ((laser.ship === this) && [`flame`, `blade`].includes(laser.type)) {
+          laser.remove()
+        }
+      }
+    }
+
     cancel_blade() {
       // Remove all blade lasers belonging to this ship
       for (let laser of App.lasers) {
@@ -914,6 +925,7 @@ module.exports = (io, App) => {
       }
 
       this.cancel_blade()
+      this.remove_attached_lasers()
       this.health = 0
       this.visible = false
       this.deaths += 1
@@ -1114,11 +1126,7 @@ module.exports = (io, App) => {
     }
 
     // Flames and blades are attached to the ship, don't leave them orphaned
-    for (let laser of App.lasers) {
-      if ((laser.ship === ship) && [`flame`, `blade`].includes(laser.type)) {
-        laser.remove()
-      }
-    }
+    ship.remove_attached_lasers()
 
     ship.burner = null
     ship.socket = null
