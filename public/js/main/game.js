@@ -36,6 +36,12 @@ App.on_join = (data) => {
   App.start_safe_zone_loop()
   App.start_ticker()
 
+  // Late joiners only hear the current song if it was picked recently (join_music_minutes).
+  // If autoplay is blocked it resumes on the first input
+  if (data.youtube_recent) {
+    App.play_youtube(true)
+  }
+
   setTimeout(() => {
     App.refresh_stage()
     App.focus_canvas()

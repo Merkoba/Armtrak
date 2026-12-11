@@ -62,10 +62,15 @@ module.exports = (io, App) => {
     socket.ak_first_seen = session.ak_first_seen
     session.save()
 
+    // Only songs picked recently start for players joining, judged on the server's clock
+    let join_music_ms = (Number(App.vars.join_music_minutes) || 0) * 60 * 1000
+    let youtube_recent = Boolean(App.youtube) && ((Date.now() - App.youtube.date) <= join_music_ms)
+
     App.emit(socket, `update`, {
       type: `on_join`,
       username: ship.username,
       youtube: App.youtube,
+      youtube_recent,
       safe_zone_locked: App.safe_zone.locked,
       warps: App.warp_objs(),
       ship: ship.to_obj(),

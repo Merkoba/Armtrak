@@ -1,5 +1,8 @@
 App.volume_step = 5
 
+// How long a freshly loaded video may sit "unstarted" before it is treated as autoplay-blocked
+const YT_BLOCKED_CHECK_DELAY = 4 * 1000
+
 // YouTube command configuration
 const YT_CMD_BASES = [`yt`]
 const YT_CMD_PREFIXES = [``, `.`, `/`]
@@ -23,6 +26,9 @@ App.setup_music = () => {
     App.save_config()
   }
 
+  // Songs picked by others start without a user gesture, so retry blocked ones on the next one
+  DOM.ev(document, `keydown`, App.resume_blocked_yt)
+  DOM.ev(document, `mousedown`, App.resume_blocked_yt)
   App.check_music()
 }
 
@@ -75,14 +81,47 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => {
         console.info(`YouTube player ready.`)
+        App.yt_ready = true
 
         if (App.youtube_to_play) {
-          App.play_yt(App.youtube_to_play)
+          let id = App.youtube_to_play
           App.youtube_to_play = null
+          App.play_yt(id)
         }
+      },
+      onStateChange: (e) => {
+        if (e.data === YT.PlayerState.PLAYING) {
+          App.yt_blocked = false
+        }
+      },
+      onAutoplayBlocked: () => {
+        App.on_yt_blocked()
       },
     },
   })
+}
+
+// The browser refused to start the video with sound, wait for a gesture to retry
+App.on_yt_blocked = () => {
+  if (App.yt_blocked || !App.config.music) {
+    return
+  }
+
+  App.yt_blocked = true
+  App.chat_msg({icon: App.radio_icon, msg: `Music was blocked by the browser, click or press a key to play it`})
+}
+
+// Called on any key or click, restarts a video the browser blocked
+App.resume_blocked_yt = () => {
+  if (!App.yt_blocked) {
+    return
+  }
+
+  App.yt_blocked = false
+
+  if (App.config.music && App.yt_ready && App.loaded_youtube) {
+    App.yt_player.playVideo()
+  }
 }
 
 App.volume_wheel = (e) => {
@@ -104,6 +143,8 @@ App.toggle_music = () => {
   }
   else {
     App.loaded_youtube = null
+    App.youtube_to_play = null
+    App.yt_blocked = false
     App.stop_yt_player()
   }
 
@@ -127,7 +168,8 @@ App.play_yt = (id) => {
     return
   }
 
-  if (!App.youtube_loaded) {
+  // Until the player is ready only the latest requested id is kept, onReady plays it
+  if (!App.yt_ready) {
     App.youtube_to_play = id
     App.load_youtube()
     return
@@ -138,19 +180,32 @@ App.play_yt = (id) => {
   }
 
   App.loaded_youtube = id
+  App.yt_blocked = false
+  App.set_youtube_volume()
+  App.yt_player.loadVideoById(id)
 
-  if (App.yt_player && App.yt_player.loadVideoById) {
-    App.set_youtube_volume()
-    App.yt_player.loadVideoById(id)
-  }
-  else {
-    console.error(`YouTube Player is not initialized`)
-  }
+  // Fallback for when onAutoplayBlocked doesn't fire, a blocked video stays "unstarted"
+  setTimeout(() => {
+    if (App.loaded_youtube !== id) {
+      return
+    }
+
+    if (App.yt_player.getPlayerState() === YT.PlayerState.UNSTARTED) {
+      App.on_yt_blocked()
+    }
+  }, YT_BLOCKED_CHECK_DELAY)
 }
 
 App.youtube_msg = () => {
   let data = App.youtube
-  App.chat_msg({icon: App.radio_icon, msg: `${data.title} (${data.username})`})
+  let msg = `${data.title} (${data.username})`
+
+  // Otherwise the line suggests the song is playing for this player too
+  if (!App.config.music) {
+    msg += ` (Music is off)`
+  }
+
+  App.chat_msg({icon: App.radio_icon, msg})
 }
 
 App.play_youtube = (msg = false) => {
@@ -170,6 +225,8 @@ App.play_youtube = (msg = false) => {
 App.stop_youtube = () => {
   App.youtube = undefined
   App.loaded_youtube = undefined
+  App.youtube_to_play = null
+  App.yt_blocked = false
   App.stop_yt_player()
 }
 
@@ -196,10 +253,20 @@ App.check_yt_command = (msg) => {
 }
 
 App.load_youtube = () => {
-  if (!window.YT) {
-    let script = document.createElement(`script`)
-    script.src = `https://www.youtube.com/iframe_api`
-    document.head.appendChild(script)
-    App.youtube_loaded = true
+  if (window.YT || App.youtube_loading) {
+    return
   }
+
+  let script = document.createElement(`script`)
+  script.src = `https://www.youtube.com/iframe_api`
+
+  // If it's blocked or the network fails, allow a later song to try loading it again
+  script.onerror = () => {
+    console.error(`Failed to load the YouTube API`)
+    script.remove()
+    App.youtube_loading = false
+  }
+
+  document.head.appendChild(script)
+  App.youtube_loading = true
 }

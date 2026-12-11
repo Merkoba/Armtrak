@@ -50,5 +50,6 @@
     "bounce_times": 4,
     "local_area": 150,
     "space_units": "🔷",
-    "media_grace_minutes": 5
+    "media_grace_minutes": 5,
+    "join_music_minutes": 30
 }

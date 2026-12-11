@@ -78,6 +78,8 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 
 > New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Admins are exempt.
 
+> Players joining only hear the current track if it was picked within the last `join_music_minutes` (`vars.json`, 30 by default). Older tracks stay silent until someone picks a new one.
+
 ---
 
 ## Screenshots
