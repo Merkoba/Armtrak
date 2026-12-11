@@ -766,8 +766,10 @@ module.exports = (io, App) => {
       this.check_confuse()
       this.check_big()
 
-      // The blade leap drives the ship's position, its vx/vy is only reported
+      // The blade leap drives the ship's position, its vx/vy is only reported.
+      // The leap still has to respect the safe zone rules and keep the flag fresh
       if (this.blading()) {
+        this.update_safe_zone()
         return
       }
 
@@ -801,15 +803,44 @@ module.exports = (io, App) => {
       App.wrap_coords(this)
       this.vx = vx
       this.vy = vy
+      this.update_safe_zone()
+    }
+
+    // Refresh the safe zone flag and apply the entry rules when crossing into it:
+    // a locked zone (or being a skull) bounces the ship out, and retreating at low health
+    // downgrades the weapon. A blade leap gets cut short at the border
+    update_safe_zone() {
+      let outside = !this.in_safe_zone
       this.check_safe_zone()
 
-      if (this.in_safe_zone && outside) {
-        if (App.safe_zone.locked || this.skull) {
-          this.bounce(App.safe_zone)
+      if (!this.in_safe_zone || !outside) {
+        return
+      }
+
+      if (App.safe_zone.locked || this.skull) {
+        let was_blading = this.blading()
+
+        // Bounce with the leap velocity, cancelling restores the normal one,
+        // which is zero if the ship used the blade while standing still
+        if (was_blading) {
+          let leap_vx = this.blade_vx
+          let leap_vy = this.blade_vy
+          this.cancel_blade()
+          this.vx = leap_vx
+          this.vy = leap_vy
         }
-        else if (this.health_percentage() <= App.vars.low_health) {
-          this.change_laser_type(true, SAFE_ZONE_LASER)
+
+        this.bounce(App.safe_zone)
+
+        // Leave at normal pace along the reflected heading
+        if (was_blading) {
+          this.calc_velocities()
         }
+
+        this.check_safe_zone()
+      }
+      else if (this.health_percentage() <= App.vars.low_health) {
+        this.change_laser_type(true, SAFE_ZONE_LASER)
       }
     }
 
