@@ -248,8 +248,8 @@ App.start_laser_charge = () => {
     return
   }
 
-  // Holding fire keeps the flame burning instead of charging a shot
-  if ((App.ship.laser_type === `flame`) && !App.ship.skull) {
+  // Holding fire keeps a flame or blade going instead of charging a shot
+  if ([`flame`, `blade`].includes(App.ship.laser_type) && !App.ship.skull) {
     App.charge_press_date = Date.now()
     return
   }

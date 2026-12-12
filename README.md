@@ -18,8 +18,9 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 
 - **Shared Image Canvas** — Drop images directly onto the shared map via drag-and-drop, file upload, direct URL, or `img <query>` search. A background Sharp worker optimizes them before they appear for everyone.
 - **Lockable Safe Zone** — The center of the map shields ships from damage and doubles health regeneration—but **shooting the Safe Zone toggles its lock** (green = open, red = locked). Locked zones bounce ships away, `charge` and `bomb` shots ricochet off the perimeter, **Skull** players are barred from entering, and fleeing inside at low health (`≤ 30%`) downgrades your weapon to a `single` laser.
-- **16 Distinct Laser Types** — From `double`, `triple`, `quad`, and `mirror` shots to `ripple` waves, `freeze` beams, steering-inverting `confusion` shots, size-doubling `big` beams, proximity `mines`, exploding `bomb`s, nose-mounted `flame`throwers, spinning leap-attack `blade`s, and warp-traveling `spores`.
+- **16 Distinct Laser Types** — From `double`, `triple`, `quad`, and `mirror` shots to `ripple` waves, `freeze` beams, steering-inverting `confusion` shots, size-doubling `big` beams, proximity `mines`, exploding `bomb`s, nose-mounted `flame`throwers, spinning `blade` shields, and warp-traveling `spores`.
 - **Speed Boost & Laser Reflection** — Hold `Shift` to burn booster energy for extra speed and a **66% chance to reflect** incoming non-static lasers right back into the arena.
+- **Laser Fuel** — `flame` and `blade` last while `Space` is held, draining a fuel tank (shown next to the laser name) that refills when released. An emptied tank can't relight until it's back to 25%.
 - **Moving, Destructible Warps** — Four warps relocate across the arena every 5 minutes. Fly through an active warp to teleport away, or shoot it down (`300 HP`) for an upgrade or a **25% chance at the Laser Picker**. Destroyed warps bounce lasers—and destroying a warp with a `confusion` laser turns it into a **deadly trap** that zaps ships on contact.
 - **Skull Mode & Kamikaze Self-Destruct** — Rack up **10 kills** to become a **Skull** (triple high-damage skull blasts, barred from the Safe Zone, worth **3 upgrades** to whoever takes you down). When critically damaged (`≤ 30 HP`), hold `Enter` to overload your ship in a `200`-damage blast against nearby ships and warps.
 - **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and whisper-range **Local Chat** (only ships within a small `300 × 300` area around you can hear it) with `Tab` or the **Global Chat** / **Local Chat** tabs under the minimap; a pulsing dot on a tab means players wrote there while you weren't looking. The Local tab opens with a short note on using it as a hidden room: meet at an agreed image or corner, then go `afk` to stay out of sight. Every player gets a stable color tint (derived from their name) on their chat name, chat notices (joins, leaves, renames, images, songs, warps), kill feed entries, leaderboard row and the name chip in the top right corner; ship labels on the map stay white.
@@ -41,8 +42,8 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `mines` | Stationary proximity mines (60s lifetime, up to 20 per player: laying more removes the oldest) that can also be shot to detonate |
 | `freeze` | Slows hit ships for 5s |
 | `confusion` | Reverses target steering for 5s; turns destroyed warps deadly |
-| `flame` | Close-range flamethrower attached to your ship's nose with burn damage over time. Hold `Space` to keep it burning: it drains a fuel tank (shown next to the laser name) that refills when released, and an emptied tank can't relight until it's back to 25% |
-| `blade` | Spinning triangular energy shield that leaps forward and reflects lasers |
+| `flame` | Close-range flamethrower attached to your ship's nose with burn damage over time. Hold `Space` to keep it burning |
+| `blade` | Triangle of blades spinning around your ship that burns on contact and reflects lasers, while you keep full control. Hold `Space` to keep it spinning |
 | `spores` | 3 chaotic drifting shards that teleport through active warps |
 | `charge` | Hold `Space` to fire a `100`-damage charged shot (ricochets off the Safe Zone) |
 | `skull` | Unlocked at 10 kills — triple `80`-damage skull volley |
@@ -56,7 +57,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Action | Input |
 | :--- | :--- |
 | Thrust / Reverse / Turn | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` |
-| Fire Laser / Charged Shot | Tap `Space` / Hold `Space` (with `flame`, holding keeps it burning instead) |
+| Fire Laser / Charged Shot | Tap `Space` / Hold `Space` (with `flame` or `blade`, holding keeps it going instead) |
 | Speed Boost (+ Reflection) | Hold `Shift` |
 | Self-Destruct (at `≤ 30 HP`) | Hold `Enter` |
 | Type in Chat / Send | Start typing any character / `Enter` |

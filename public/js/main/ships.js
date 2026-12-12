@@ -44,27 +44,45 @@ class Ship {
 App.update_ships = (data) => {
   let some_changed = false
 
+  // Ship updates are deltas too, a field like visibility may only be sent once.
+  // One ship failing (say, a HUD error on our own) must not skip the ships after it
   for (let item of data.ships) {
-    let ship = App.get_or_create_ship(item)
-    let changed = App.copy_ship(item, ship)
-
-    if (changed.length) {
-      ship.updated = true
+    try {
+      if (App.update_ship(item)) {
+        some_changed = true
+      }
+    }
+    catch (err) {
+      // Its fields were likely copied before the failure, so refresh the stats anyway
+      console.error(`💥 Ship update failed for ${item.username}:`, err)
       some_changed = true
-
-      if (changed.includes(`model`)) {
-        App.update_model(ship)
-      }
-
-      if (changed.includes(`width`) || changed.includes(`height`)) {
-        ship.update_size()
-      }
-
-      App.check_ship_color(ship)
     }
   }
 
   App.new_stats = some_changed
+}
+
+// Apply one ship's update, returns whether anything changed
+App.update_ship = (item) => {
+  let ship = App.get_or_create_ship(item)
+  let changed = App.copy_ship(item, ship)
+
+  if (!changed.length) {
+    return false
+  }
+
+  ship.updated = true
+
+  if (changed.includes(`model`)) {
+    App.update_model(ship)
+  }
+
+  if (changed.includes(`width`) || changed.includes(`height`)) {
+    ship.update_size()
+  }
+
+  App.check_ship_color(ship)
+  return true
 }
 
 App.get_or_create_ship = (data) => {
@@ -212,7 +230,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let slowdown = changed.includes(`slowdown`)
   let afk = changed.includes(`afk`)
   let boosted = boost || changed.includes(`booster`)
-  let fueled = changed.includes(`flame_fuel`) || changed.includes(`flame_locked`) || changed.includes(`laser_type`)
+  let fueled = changed.includes(`laser_fuel`) || changed.includes(`fuel_locked`) || changed.includes(`laser_type`)
 
   if (ship === App.ship) {
     if (upgraded || boosted || fueled || afk || !App.hud_updated) {

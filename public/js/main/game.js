@@ -155,11 +155,25 @@ App.on_disconnection = (data) => {
   App.remove_ship(data.username)
 }
 
+// Updates are deltas: a removed laser's id is only sent once. If one step threw,
+// the steps after it never saw this update, and a removed flame stayed drawn
+// forever. Run each step on its own so one failure can't drop the others
 App.on_game_update = (data) => {
-  App.update_ships(data)
-  App.update_lasers(data)
-  App.refresh_warps(data)
-  App.refresh_stage()
+  let steps = [
+    [`ships`, () => App.update_ships(data)],
+    [`lasers`, () => App.update_lasers(data)],
+    [`warps`, () => App.refresh_warps(data)],
+    [`stage`, () => App.refresh_stage()],
+  ]
+
+  for (let [name, step] of steps) {
+    try {
+      step()
+    }
+    catch (err) {
+      console.error(`💥 Game update failed at ${name}:`, err)
+    }
+  }
 }
 
 App.on_destroyed = (data) => {

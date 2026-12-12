@@ -54,6 +54,45 @@ function shared_funcs(App, io) {
     return App.normalize_angle(to - from + 180) - 180
   }
 
+  // Blades sit on the edges of an equilateral triangle around their ship, this
+  // many ship widths per side. Shared so clients can spin them smoothly by themselves
+  App.blade_side_scale = 4.4
+
+  // Center and angle of one blade (index 1 to 3) on the triangle around (x, y)
+  // whose top vertex points at `spin` degrees (0 is up)
+  App.blade_layout = (x, y, ship_width, spin, index) => {
+    let rad = App.to_radians(spin)
+    let f_x = Math.sin(rad)
+    let f_y = -Math.cos(rad)
+    let s_x = Math.cos(rad)
+    let s_y = Math.sin(rad)
+    let side = ship_width * App.blade_side_scale
+    let height = side * Math.sqrt(3) / 2
+    let top_dist = (2 / 3) * height
+    let base_dist = (1 / 3) * height
+    let half_base = side / 2
+    let top = [x + (f_x * top_dist), y + (f_y * top_dist)]
+    let base_x = x - (f_x * base_dist)
+    let base_y = y - (f_y * base_dist)
+    let bl = [base_x + (s_x * half_base), base_y + (s_y * half_base)]
+    let br = [base_x - (s_x * half_base), base_y - (s_y * half_base)]
+
+    // Each blade runs along its edge, from the first corner to the second
+    let edges = {
+      1: [top, bl],
+      2: [bl, br],
+      3: [br, top],
+    }
+
+    let [a, b] = edges[index] || edges[1]
+
+    return {
+      x: (a[0] + b[0]) / 2,
+      y: (a[1] + b[1]) / 2,
+      rotation: App.normalize_angle(Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI),
+    }
+  }
+
   // Shortest signed distance along a wrapping axis of the given size
   App.wrap_delta = (delta, size) => {
     if (delta > (size / 2)) {

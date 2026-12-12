@@ -159,7 +159,7 @@ App.create_controls_guide = () => {
     [`← →`, `Turn`],
     [`Space`, `Tap to fire your laser`],
     [`Hold Space`, `Charged shot (100 dmg, not while boosting)`],
-    [`Hold Space`, `With Flame: burn while fuel lasts, refills when released`],
+    [`Hold Space`, `With Flame or Blade: keep it going while fuel lasts, refills when released`],
     [`Shift`, `Boost: extra speed, uses booster, may reflect lasers`],
     [`Hold Enter`, `Self-destruct blast (only at ≤ ${low} HP)`],
     [`Type`, `Chat — Enter sends, Esc cancels`],
@@ -216,12 +216,19 @@ App.update_hud = () => {
   DOM.el(`#booster_bar`).style.width = `${booster_ratio * 100}%`
   DOM.el(`#laser_type`).innerText = `Laser: ${App.laser_name(App.ship.laser_type)}`
 
-  // The fuel gauge only matters while the flame is equipped
-  let fuel_ratio = Math.min(1, Math.max(0, (App.ship.flame_fuel ?? App.vars.max_flame_fuel) / App.vars.max_flame_fuel))
-  let fuel = DOM.el(`#flame_fuel`)
-  fuel.classList.toggle(`hidden`, App.ship.laser_type !== `flame`)
-  fuel.classList.toggle(`locked`, Boolean(App.ship.flame_locked))
-  DOM.el(`#flame_fuel_bar`).style.width = `${fuel_ratio * 100}%`
+  // The fuel gauge only matters while a flame or blade is equipped
+  let max_fuel = App.vars.max_laser_fuel
+  let fuel_ratio = Math.min(1, Math.max(0, (App.ship.laser_fuel ?? max_fuel) / max_fuel))
+  let fuel = DOM.el(`#laser_fuel`)
+  let fuel_bar = DOM.el(`#laser_fuel_bar`)
+
+  // A page loaded before the gauge existed lacks it, the rest of the HUD still updates
+  if (fuel && fuel_bar) {
+    fuel.classList.toggle(`hidden`, ![`flame`, `blade`].includes(App.ship.laser_type))
+    fuel.classList.toggle(`locked`, Boolean(App.ship.fuel_locked))
+    fuel.classList.toggle(`blade`, App.ship.laser_type === `blade`)
+    fuel_bar.style.width = `${fuel_ratio * 100}%`
+  }
 
   // Red at self-destruct range, amber below 60%
   let container = DOM.el(`#health_container`)

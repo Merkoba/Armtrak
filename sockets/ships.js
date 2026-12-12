@@ -35,12 +35,12 @@ const SHIP_SYNC_FIELDS = new Set([
   `model`, `visible`, `destroyed`, `in_safe_zone`, `laser_type`, `kills`,
   `deaths`, `upgrades`, `lasers_fired`, `lasers_hit`, `self_destructs`,
   `crashes`, `boom_charging`, `about_to_explode`, `slowdown`, `skull`,
-  `confused`, `burning`, `afk`, `flame_fuel`, `flame_locked`,
+  `confused`, `burning`, `afk`, `laser_fuel`, `fuel_locked`,
 ])
 
-// Flame fuel is synced in steps of this size, so a burning or refilling
+// Laser fuel is synced in steps of this size, so a draining or refilling
 // tank doesn't mark the ship as changed on every tick
-const FLAME_FUEL_STEP = 5
+const FUEL_STEP = 5
 
 function round2(n) {
   return Math.round(n * 100) / 100
@@ -76,10 +76,12 @@ module.exports = (io, App) => {
       this.fire_press = false
       this.boost_locked = false
       this.boost_lock_date = 0
-      this.flame_tank = App.vars.max_flame_fuel
-      this.flame_fuel = App.vars.max_flame_fuel
-      this.flame_locked = false
-      this.flame_tick = 0
+      this.fuel_tank = App.vars.max_laser_fuel
+      this.laser_fuel = App.vars.max_laser_fuel
+      this.fuel_locked = false
+      this.fuel_tick = 0
+      this.blade_spin = 0
+      this.blade_last = 0
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
       this.max_speed = App.vars.min_max_speed
@@ -186,25 +188,26 @@ module.exports = (io, App) => {
         confused: this.confused,
         burning: this.burning,
         afk: this.afk,
-        flame_fuel: this.flame_fuel,
-        flame_locked: this.flame_locked,
+        laser_fuel: this.laser_fuel,
+        fuel_locked: this.fuel_locked,
       }
     }
 
     // The precise tank level stays on the server, clients get it rounded to a step
-    set_flame_tank(value) {
-      let max = App.vars.max_flame_fuel
-      this.flame_tank = Math.min(max, Math.max(0, value))
-      this.flame_fuel = Math.round(this.flame_tank / FLAME_FUEL_STEP) * FLAME_FUEL_STEP
+    set_fuel_tank(value) {
+      let max = App.vars.max_laser_fuel
+      this.fuel_tank = Math.min(max, Math.max(0, value))
+      this.laser_fuel = Math.round(this.fuel_tank / FUEL_STEP) * FUEL_STEP
     }
 
-    get_flame() {
-      return App.lasers.find(laser => !laser.removed && (laser.ship === this) && (laser.type === `flame`))
+    // The flame or (first) blade this ship has going, if any
+    get_fueled_laser() {
+      return App.lasers.find(laser => !laser.removed && (laser.ship === this) && laser.fueled())
     }
 
-    // One flame at a time, and none from an empty or locked tank
-    can_ignite_flame() {
-      return !this.flame_locked && (this.flame_tank > 0) && !this.get_flame()
+    // One flame or blade set at a time, and none from an empty or locked tank
+    can_ignite() {
+      return !this.fuel_locked && (this.fuel_tank > 0) && !this.get_fueled_laser()
     }
 
     update_model() {
@@ -222,7 +225,6 @@ module.exports = (io, App) => {
     }
 
     on_destroyed() {
-      this.cancel_blade()
       this.remove_attached_lasers()
       this.destroyed = true
       this.visible = false
@@ -410,21 +412,11 @@ module.exports = (io, App) => {
 
     accel() {
       if (this.up_arrow) {
-        if (this.blading()) {
-          return true
-        }
-
         this.increase_speed()
       }
       else {
-        if (this.blading()) {
-          return true
-        }
-
         this.decrease_speed()
       }
-
-      return false
     }
 
     confuse() {
@@ -521,7 +513,6 @@ module.exports = (io, App) => {
 
       // A flame or blade left behind kept burning other ships while its owner was
       // hidden and untouchable, death and disconnects already clear them
-      this.cancel_blade()
       this.remove_attached_lasers()
       this.afk = true
       this.visible = false
@@ -667,10 +658,6 @@ module.exports = (io, App) => {
     }
 
     on_left_arrow() {
-      if (this.blading()) {
-        return
-      }
-
       if (this.confused) {
         this.turn_right()
       }
@@ -680,10 +667,6 @@ module.exports = (io, App) => {
     }
 
     on_right_arrow() {
-      if (this.blading()) {
-        return
-      }
-
       if (this.confused) {
         this.turn_left()
       }
@@ -714,69 +697,14 @@ module.exports = (io, App) => {
       this.calc_velocities()
     }
 
-    blading() {
-      return this.blade_controls_locked
-    }
-
     // Remove flames and blades, they are attached to the ship and
-    // would otherwise linger (frozen in place) until their duration ends
+    // would otherwise linger (frozen in place) while fire is held
     remove_attached_lasers() {
       for (let laser of App.lasers) {
         if ((laser.ship === this) && [`flame`, `blade`].includes(laser.type)) {
           laser.remove()
         }
       }
-    }
-
-    cancel_blade() {
-      // Remove all blade lasers belonging to this ship
-      for (let laser of App.lasers) {
-        if ((laser.type === `blade`) && (laser.ship === this)) {
-          laser.remove()
-        }
-      }
-
-      this.end_blade_leap()
-    }
-
-    // Clear the leap state and hand control back. If a leap was running, the ship
-    // returns to the heading it leapt from and to its normal velocities.
-    // Safe to call more than once, later calls only re-clear the fields
-    end_blade_leap() {
-      let was_blading = this.blading()
-
-      if (was_blading) {
-        this.rotation = this.blade_origin_rot || this.rotation
-      }
-
-      this.blade_until = 0
-      this.blade_last = 0
-      this.blade_rot_spin = 0
-      this.blade_origin_x = 0
-      this.blade_origin_y = 0
-      this.blade_origin_rot = 0
-      this.blade_end_x = 0
-      this.blade_end_y = 0
-      this.blade_leap = 0
-      this.blade_ease_ms = 0
-      this.blade_controls_locked = false
-
-      if (was_blading) {
-        this.calc_velocities()
-      }
-    }
-
-    // Cut a blade leap short and bounce off something with the leap's velocity
-    // (cancelling restores the normal one, which is zero if the blade was used
-    // standing still), then leave at normal pace along the reflected heading
-    bounce_out_of_leap(thing) {
-      let leap_vx = this.blade_vx
-      let leap_vy = this.blade_vy
-      this.cancel_blade()
-      this.vx = leap_vx
-      this.vy = leap_vy
-      this.bounce(thing)
-      this.calc_velocities()
     }
 
     movetick() {
@@ -804,10 +732,6 @@ module.exports = (io, App) => {
       let warp = App.at_warp(this)
 
       if (warp) {
-        if (this.blading()) {
-          this.cancel_blade()
-        }
-
         if (App.warp(this, warp)) {
           return
         }
@@ -825,13 +749,6 @@ module.exports = (io, App) => {
       this.check_freeze()
       this.check_confuse()
       this.check_big()
-
-      // The blade leap drives the ship's position, its vx/vy is only reported.
-      // The leap still has to respect the safe zone rules and keep the flag fresh
-      if (this.blading()) {
-        this.update_safe_zone()
-        return
-      }
 
       if (!this.moving()) {
         return
@@ -867,8 +784,7 @@ module.exports = (io, App) => {
     }
 
     // Refresh the safe zone flag and apply the entry rules when crossing into it:
-    // a locked zone (or being a skull) bounces the ship out, cutting a blade leap
-    // short at the border, and retreating at low health downgrades the weapon
+    // a locked zone (or being a skull) bounces the ship out, and retreating at low health downgrades the weapon
     update_safe_zone() {
       let outside = !this.in_safe_zone
       this.check_safe_zone()
@@ -878,24 +794,13 @@ module.exports = (io, App) => {
       }
 
       if (App.safe_zone.locked || this.skull) {
-        if (this.blading()) {
-          this.bounce_out_of_leap(App.safe_zone)
-        }
-        else {
-          this.bounce(App.safe_zone)
-        }
+        this.bounce(App.safe_zone)
 
         // The bounce normally leaves the ship outside, but it bails early at the exact
         // center or when not heading inward, so read the real position again
         this.check_safe_zone()
       }
       else if (this.health_percentage() <= App.vars.low_health) {
-        // Losing the blade mid-leap would leave the blades spinning without a shield,
-        // so end the leap here at the border
-        if (this.blading()) {
-          this.cancel_blade()
-        }
-
         this.change_laser_type(true, SAFE_ZONE_LASER)
       }
     }
@@ -930,8 +835,8 @@ module.exports = (io, App) => {
       this.max_speed = App.vars.min_max_speed
       this.speed = 0
       this.booster = App.vars.max_booster
-      this.set_flame_tank(App.vars.max_flame_fuel)
-      this.flame_locked = false
+      this.set_fuel_tank(App.vars.max_laser_fuel)
+      this.fuel_locked = false
       this.kills = 0
       this.boom_charge = 0
       this.boom_charging = false
@@ -940,8 +845,7 @@ module.exports = (io, App) => {
       this.confused = false
       this.burning = false
       this.burner = null
-      this.blade_controls_locked = false
-      this.blade_until = 0
+      this.blade_spin = 0
       this.blade_last = 0
       this.stop_freeze()
       this.stop_big()
@@ -1011,7 +915,6 @@ module.exports = (io, App) => {
         return
       }
 
-      this.cancel_blade()
       this.remove_attached_lasers()
       this.health = 0
       this.visible = false

@@ -30,6 +30,7 @@ class Laser {
     this.target_x = data.x
     this.target_y = data.y
     this.spin_speed = data.spin_speed || 0
+    this.blade_index = data.blade_index || 1
     this.last_server_update = Date.now()
     this.color_change = 0
     this.color_timeout = null
@@ -196,7 +197,7 @@ class Laser {
     this.color_timeout = null
     this.image.destroy()
 
-    if (this.type === `flame`) {
+    if ([`flame`, `blade`].includes(this.type)) {
       App.check_flame_sound()
     }
   }
@@ -234,71 +235,77 @@ App.on_lasers_fired = (data) => {
     return
   }
 
-  let origins = []
-  let fired_charge = false
-
-  for (let laser_data of data.lasers) {
-    let laser = App.get_or_create_laser(laser_data)
-
-    if (!laser.updated && !origins.some(origin => origin.group === laser.group)) {
-      origins.push({group: laser.group, laser})
-    }
-
-    if ((laser.type === `charge`) && !laser.updated) {
-      fired_charge = App.my_thing(laser)
-    }
-
-    laser.updated = true
-  }
-
-  if (fired_charge) {
-    App.stop_audio(`charge`)
-  }
-
-  for (let origin of origins) {
-    App.laser_sound(origin.laser)
-  }
+  let applied = App.apply_lasers(data.lasers)
+  App.after_lasers_applied(applied)
 }
 
 // Game updates only carry new or changed lasers, plus the ids of removed ones.
 // A full update (full_lasers) carries all of them, anything missing is gone
 App.update_lasers = (data) => {
-  let laser_ids = new Set()
   let removed_ids = new Set(data.removed_lasers || [])
+  let applied = App.apply_lasers(data.lasers)
+
+  App.lasers = App.lasers.filter(laser => {
+    let gone = removed_ids.has(laser.id) || (data.full_lasers && !applied.ids.has(laser.id))
+
+    if (!gone) {
+      return true
+    }
+
+    // Drop it from the list even if its cleanup fails, or it lingers as a ghost
+    try {
+      laser.cleanup()
+    }
+    catch (err) {
+      console.error(`💥 Laser cleanup failed for ${laser.type}:`, err)
+    }
+
+    return false
+  })
+
+  App.after_lasers_applied(applied)
+}
+
+// Create or update each laser on its own, so one failing (say, a sprite sheet that
+// didn't load) can't skip the rest, nor the removals that follow in the same update.
+// Returns the ids seen, new lasers to play a sound for, and whether our charge shot fired
+App.apply_lasers = (list) => {
+  let ids = new Set()
   let origins = []
   let fired_charge = false
 
-  for (let laser_data of data.lasers) {
-    let laser = App.get_or_create_laser(laser_data)
+  for (let laser_data of list) {
+    // A failed laser still counts as present, a full update must not remove its old copy
+    ids.add(laser_data.id)
 
-    if (!laser.updated && !origins.some(origin => origin.group === laser.group)) {
-      origins.push({group: laser.group, laser})
+    try {
+      let laser = App.get_or_create_laser(laser_data)
+
+      if (!laser.updated && !origins.some(origin => origin.group === laser.group)) {
+        origins.push({group: laser.group, laser})
+      }
+
+      if ((laser.type === `charge`) && !laser.updated) {
+        fired_charge = App.my_thing(laser)
+      }
+
+      laser.updated = true
     }
-
-    if ((laser.type === `charge`) && !laser.updated) {
-      fired_charge = App.my_thing(laser)
+    catch (err) {
+      console.error(`💥 Laser update failed for ${laser_data.type}:`, err)
     }
-
-    laser_ids.add(laser.id)
-    laser.updated = true
   }
 
-  App.lasers = App.lasers.filter(laser => {
-    let gone = removed_ids.has(laser.id) || (data.full_lasers && !laser_ids.has(laser.id))
+  return {ids, origins, fired_charge}
+}
 
-    if (gone) {
-      laser.cleanup()
-      return false
-    }
-
-    return true
-  })
-
-  if (fired_charge) {
+// Sounds for newly fired lasers, once per group
+App.after_lasers_applied = (applied) => {
+  if (applied.fired_charge) {
     App.stop_audio(`charge`)
   }
 
-  for (let origin of origins) {
+  for (let origin of applied.origins) {
     App.laser_sound(origin.laser)
   }
 }
@@ -367,23 +374,21 @@ App.move_lasers = (delta) => {
       }
     }
 
-    // The server lays blades out around its own ship position, but the ship is
-    // drawn smoothed (it trails during the blade leap). Keep each blade's offset
-    // from the server ship, rotated to the drawn angle, and anchor it to the drawn
-    // ship so the ship always sits at the triangle's center
+    // Blades spin around the ship on their own. The server's last angle (read back
+    // from the blade's rotation) is carried forward at the spin speed, and the
+    // triangle is laid out around the drawn ship so it always sits at the center
     if (laser.type === `blade`) {
       let owner = App.get_ship_by_username(laser.username)
 
       if (owner && owner.visible && owner.container && owner.image) {
-        let ox = App.wrap_delta(laser.x - owner.x, mw)
-        let oy = App.wrap_delta(laser.y - owner.y, mh)
-        let turn = App.angle_diff(owner.rotation, owner.image.angle)
-        let rad = App.to_radians(turn)
-        let cos = Math.cos(rad)
-        let sin = Math.sin(rad)
-        laser.image.x = owner.container.x + (ox * cos) - (oy * sin)
-        laser.image.y = owner.container.y + (ox * sin) + (oy * cos)
-        laser.image.angle = laser.rotation + turn
+        let edge_angle = App.blade_layout(0, 0, 1, 0, laser.blade_index).rotation
+        let elapsed = now - laser.last_server_update
+        let spin = laser.rotation - edge_angle + ((App.vars.blade_spin_speed * elapsed) / 1000)
+        let width = owner.width || App.vars.ship_width
+        let spot = App.blade_layout(owner.container.x, owner.container.y, width, spin, laser.blade_index)
+        laser.image.x = spot.x
+        laser.image.y = spot.y
+        laser.image.angle = spot.rotation
         continue
       }
     }
@@ -590,7 +595,7 @@ App.hide_laser_picker = () => {
   DOM.show(`#chat_main`)
 }
 
-// Flames now burn for as long as fire is held, so the sound shouldn't outlast them.
+// Flames and blades last for as long as fire is held, so the sound shouldn't outlast them.
 // Blades share the sound, so it only stops once neither is left
 App.check_flame_sound = () => {
   let burning = App.lasers.some(laser => laser.active && [`flame`, `blade`].includes(laser.type))

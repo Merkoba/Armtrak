@@ -8,10 +8,6 @@ const BIG_LASER = 60
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const BERSERK_MS = 1 * SECOND
-const BLADE_ROT_SPIN = 1080
-const BLADE_EASE_MS = 320
-const BLADE_LEAP = 160
-const BLADE_SIDE_SCALE = 4.4
 const SPEED_1 = 4
 const SPEED_2 = 5
 const RIPPLE_MIN_SEPARATION = 0.2
@@ -22,18 +18,22 @@ const MAX_MINES = 20
 const FLAME_HIT_LENGTH = 0.85
 const FLAME_HIT_WIDTH = 0.25
 
-// A full tank burns for FLAME_BURN_MS and refills from empty in FLAME_REFILL_MS.
-// An emptied tank stays locked until it's back to FLAME_UNLOCK_RATIO
-const FLAME_BURN_MS = 3 * SECOND
-const FLAME_REFILL_MS = 5 * SECOND
-const FLAME_UNLOCK_RATIO = 0.25
-const FLAME_MIN_BURN = 250
+// Flames and blades burn laser fuel while fire is held. A full tank lasts this long
+// for each, and refills from empty in FUEL_REFILL_MS. An emptied tank stays
+// locked until it's back to FUEL_UNLOCK_RATIO. Taps still burn for FUEL_MIN_BURN
+const FUEL_BURN_MS = {flame: 3 * SECOND, blade: 2 * SECOND}
+const FUEL_REFILL_MS = 5 * SECOND
+const FUEL_UNLOCK_RATIO = 0.25
+const FUEL_MIN_BURN = 250
 
 function round2(n) {
   return Math.round(n * 100) / 100
 }
 
 module.exports = (io, App) => {
+  // Laser types that last while fire is held and drain the ship's laser fuel
+  App.fueled_lasers = [`flame`, `blade`]
+
   App.Laser = class extends App.Thing {
     static id = 1
     static group = 1
@@ -135,18 +135,19 @@ module.exports = (io, App) => {
         width: BIG_LASER,
         height: BIG_LASER,
       },
-      // Burns while fire is held, drawing from the ship's flame fuel (see App.check_flames)
+      // Burns while fire is held, drawing from the ship's laser fuel (see App.check_fuel)
       flame: {
         lock: 300,
         damage: 7,
         width: MID_LASER,
         height: MID_LASER * 4,
       },
+      // Spins around the ship while fire is held, also drawing laser fuel
       blade: {
+        lock: 300,
         damage: 7,
         width: BIG_LASER,
         height: BIG_LASER,
-        duration: 1.25 * SECOND,
       },
       spores: {
         lock: 500,
@@ -263,6 +264,11 @@ module.exports = (io, App) => {
         obj.spin_speed = round2(this.spin_speed)
       }
 
+      // Clients spin blades on their own and need to know which edge each one is
+      if (this.type === `blade`) {
+        obj.blade_index = this.blade_index
+      }
+
       return obj
     }
 
@@ -346,6 +352,11 @@ module.exports = (io, App) => {
 
     burns() {
       return [`flame`, `blade`].includes(this.type)
+    }
+
+    // Lasers that last while fire is held and drain the ship's laser fuel
+    fueled() {
+      return App.fueled_lasers.includes(this.type)
     }
 
     on_hit(ship) {
@@ -463,8 +474,8 @@ module.exports = (io, App) => {
       }
     }
 
-    // Place this blade on its edge of an equilateral triangle
-    // whose centroid is the ship's center, pointing where the ship faces
+    // Place this blade on its edge of the triangle around the ship. The triangle
+    // spins on its own (ship.blade_spin), the ship keeps its heading and controls
     position_blade() {
       let ship = this.ship
 
@@ -472,48 +483,10 @@ module.exports = (io, App) => {
         return
       }
 
-      let d_rad = App.to_radians(ship.rotation)
-      let f_x = Math.sin(d_rad)
-      let f_y = -Math.cos(d_rad)
-      let s_x = Math.cos(d_rad)
-      let s_y = Math.sin(d_rad)
-      let side = ship.width * BLADE_SIDE_SCALE
-      let height = side * Math.sqrt(3) / 2
-      let top_dist = (2 / 3) * height
-      let base_dist = (1 / 3) * height
-      let half_base = side / 2
-      let x_top = ship.x + f_x * top_dist
-      let y_top = ship.y + f_y * top_dist
-      let x_base = ship.x - f_x * base_dist
-      let y_base = ship.y - f_y * base_dist
-      let x_bl = x_base + s_x * half_base
-      let y_bl = y_base + s_y * half_base
-      let x_br = x_base - s_x * half_base
-      let y_br = y_base - s_y * half_base
-
-      let edge_rotation = (dx, dy) => {
-        return (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
-      }
-
-      if (!this.blade_index) {
-        this.blade_index = 1
-      }
-
-      if (this.blade_index === 1) {
-        this.x = (x_top + x_bl) / 2
-        this.y = (y_top + y_bl) / 2
-        this.rotation = edge_rotation(x_bl - x_top, y_bl - y_top)
-      }
-      else if (this.blade_index === 2) {
-        this.x = (x_bl + x_br) / 2
-        this.y = (y_bl + y_br) / 2
-        this.rotation = edge_rotation(x_br - x_bl, y_br - y_bl)
-      }
-      else if (this.blade_index === 3) {
-        this.x = (x_br + x_top) / 2
-        this.y = (y_br + y_top) / 2
-        this.rotation = edge_rotation(x_top - x_br, y_top - y_br)
-      }
+      let spot = App.blade_layout(ship.x, ship.y, ship.width, ship.blade_spin || 0, this.blade_index || 1)
+      this.x = spot.x
+      this.y = spot.y
+      this.rotation = spot.rotation
     }
 
     do_move() {
@@ -524,103 +497,23 @@ module.exports = (io, App) => {
           this.reposition_flame()
         }
         else if (this.type === `blade`) {
-          if (this.ship && this.ship.visible) {
-            let ship = this.ship
-            let is_master = this.blade_index === 1
+          let ship = this.ship
 
-            // Only one (master) blade laser performs movement / rotation updates each tick.
-            if (is_master) {
-              // During blade duration, ship auto-rotates while leaping forward along original heading
-              if (!ship.blade_until) {
-                ship.blade_until = this.date + this.duration
-                ship.blade_origin_rot = ship.rotation
-                ship.blade_origin_x = ship.x
-                ship.blade_origin_y = ship.y
-                ship.blade_rot_spin = BLADE_ROT_SPIN
-                ship.blade_ease_ms = BLADE_EASE_MS
-                let f0 = App.to_radians(ship.blade_origin_rot)
-                let fdx0 = Math.sin(f0)
-                let fdy0 = -Math.cos(f0)
-
-                // Keep the ship's momentum: leap at its current speed (boost included),
-                // or at the base leap pace if it's slower than that. Speed is left
-                // untouched so nothing has to be restored when the blade ends
-                let ticks = (this.duration / 1000) * App.vars.simulation_fps
-                let leap_speed = Math.max(ship.full_speed(), BLADE_LEAP / ticks)
-                ship.blade_leap = leap_speed * ticks
-                ship.blade_vx = fdx0 * leap_speed
-                ship.blade_vy = fdy0 * leap_speed
-                ship.blade_end_x = ship.blade_origin_x + fdx0 * ship.blade_leap
-                ship.blade_end_y = ship.blade_origin_y + fdy0 * ship.blade_leap
-                ship.blade_last = now
-                ship.blade_controls_locked = true
-              }
-
-              if (now <= ship.blade_until) {
-                let dt = Math.min(60, now - (ship.blade_last || now))
-                ship.blade_last = now
-                let dt_sec = dt / 1000
-                let ms_left = ship.blade_until - now
-                let easing = 0
-
-                if (ms_left <= (ship.blade_ease_ms || BLADE_EASE_MS)) {
-                  let ease_ms = ship.blade_ease_ms || BLADE_EASE_MS
-                  let t = Math.max(0, Math.min(1, 1 - (ms_left / ease_ms)))
-                  easing = 1 - Math.pow(1 - t, 3)
-                }
-
-                let spin_rate = ship.blade_rot_spin * (1 - easing)
-                let spin_rot = (ship.rotation + spin_rate * dt_sec) % 360
-
-                if (easing > 0) {
-                  let a = spin_rot
-                  let b = ship.blade_origin_rot
-                  let diff = ((b - a + 540) % 360) - 180
-                  ship.rotation = (a + diff * easing + 360) % 360
-                }
-                else {
-                  ship.rotation = spin_rot
-                }
-
-                let total = this.duration || 1
-                let elapsed = Math.max(0, Math.min(total, now - this.date))
-                let p = total > 0 ? elapsed / total : 1
-                let target_px = ship.blade_origin_x + (ship.blade_end_x - ship.blade_origin_x) * p
-                let target_py = ship.blade_origin_y + (ship.blade_end_y - ship.blade_origin_y) * p
-
-                // The leap path is unwrapped while the ship is kept inside the map,
-                // so step along the shortest wrapped distance and wrap after moving
-                let mx = App.wrap_delta(target_px - ship.x, App.vars.bg_width)
-                let my = App.wrap_delta(target_py - ship.y, App.vars.bg_height)
-                ship.move([mx, my])
-                App.wrap_coords(ship)
-                ship.update_box()
-
-                // Report the real leap velocity, clients dead-reckon with it.
-                // A zero velocity here made the ship stall then rubber-band
-                ship.vx = ship.blade_vx
-                ship.vy = ship.blade_vy
-              }
-              else {
-                ship.end_blade_leap()
-              }
+          if (ship && ship.visible) {
+            // Only the first live blade advances the shared spin, so it turns once per
+            // tick, and keeps turning even if the set somehow lost a blade
+            if (ship.get_fueled_laser() === this) {
+              let dt = Math.min(60, now - (ship.blade_last || now))
+              ship.blade_last = now
+              ship.blade_spin = App.normalize_angle((ship.blade_spin || 0) + ((App.vars.blade_spin_speed * dt) / 1000))
             }
 
             this.position_blade()
           }
         }
 
-        // Flames have no duration, they burn until their fuel runs out or fire is released
-        if ((this.type !== `flame`) && ((now - this.date) >= this.duration)) {
-          if (this.type === `blade`) {
-            // Only the first (master) blade laser performs cleanup to avoid triple execution
-            if (this.blade_index === 1) {
-              if (this.ship) {
-                this.ship.end_blade_leap()
-              }
-            }
-          }
-
+        // Flames and blades have no duration, they last until their fuel runs out or fire is released
+        if (!this.fueled() && ((now - this.date) >= this.duration)) {
           this.remove()
           return
         }
@@ -777,8 +670,14 @@ module.exports = (io, App) => {
       if (laser_hit) {
         if (laser_hit.type === `mines`) {
           laser_hit.explode()
-          laser.remove()
           laser_hit.remove()
+
+          // Flames and blades set the mine off and keep going. Removing one blade
+          // left a gap in the triangle while fire was still held
+          if (!laser.fueled()) {
+            laser.remove()
+          }
+
           continue
         }
       }
@@ -829,12 +728,10 @@ module.exports = (io, App) => {
           continue
         }
 
-        let has_static = ship.has_lasers() && [`flame`, `blade`].includes(ship.laser_type)
+        // Holding fire with a flame or blade equipped burns fuel, it never charges a shot
+        let fuel_held = App.fueled_lasers.includes(ship.laser_type) && !ship.skull
 
-        // Holding fire with the flame equipped burns fuel, it never charges a shot
-        let flame_held = (ship.laser_type === `flame`) && !ship.skull
-
-        if (ship.charge_unloaded || has_static || flame_held) {
+        if (ship.charge_unloaded || fuel_held) {
           ship.laser_charge = 0
           continue
         }
@@ -856,54 +753,54 @@ module.exports = (io, App) => {
     }
   }
 
-  // The flame works like boost: it burns while fire is held, draining fuel, and the
-  // fuel refills while it's out. Running dry puts it out and locks it until the tank
-  // is back to FLAME_UNLOCK_RATIO, and fire has to be pressed again like boost's Shift
-  App.check_flames = () => {
+  // Flames and blades work like boost: they last while fire is held, draining laser fuel,
+  // and the fuel refills while they're off. Running dry ends them and locks the tank
+  // until it's back to FUEL_UNLOCK_RATIO, and fire has to be pressed again like boost's Shift
+  App.check_fuel = () => {
     let now = Date.now()
-    let max = App.vars.max_flame_fuel
+    let max = App.vars.max_laser_fuel
 
     for (let ship of App.ships) {
-      let dt = now - (ship.flame_tick || now)
-      ship.flame_tick = now
-      let flame = ship.get_flame()
+      let dt = now - (ship.fuel_tick || now)
+      ship.fuel_tick = now
+      let active = ship.get_fueled_laser()
 
-      // Switching away from the flame (or getting the skull) puts it out
-      if (flame && ((ship.laser_type !== `flame`) || ship.skull || !ship.visible)) {
-        flame.remove()
-        flame = null
+      // Switching to another laser (or getting the skull) ends it
+      if (active && ((ship.laser_type !== active.type) || ship.skull || !ship.visible)) {
+        ship.remove_attached_lasers()
+        active = null
       }
 
       // The skull replaces every shot, holding fire must not turn into a skull stream
-      let wants_flame = ship.fire_press && ship.visible && !ship.skull && (ship.laser_type === `flame`)
+      let wants = ship.fire_press && ship.visible && !ship.skull && App.fueled_lasers.includes(ship.laser_type)
 
-      if (!flame && wants_flame) {
+      if (!active && wants) {
         App.fire_laser(ship)
-        flame = ship.get_flame()
+        active = ship.get_fueled_laser()
       }
 
-      if (flame) {
-        ship.set_flame_tank(ship.flame_tank - ((max / FLAME_BURN_MS) * dt))
+      if (active) {
+        ship.set_fuel_tank(ship.fuel_tank - ((max / FUEL_BURN_MS[active.type]) * dt))
 
-        if (ship.flame_tank <= 0) {
-          ship.flame_locked = true
+        if (ship.fuel_tank <= 0) {
+          ship.fuel_locked = true
           ship.fire_press = false
-          flame.remove()
+          ship.remove_attached_lasers()
         }
-        else if (!ship.fire_press && ((now - flame.date) >= FLAME_MIN_BURN)) {
-          // Quick taps still give a short burst before going out
-          flame.remove()
+        else if (!ship.fire_press && ((now - active.date) >= FUEL_MIN_BURN)) {
+          // Quick taps still give a short burst before it ends
+          ship.remove_attached_lasers()
         }
 
         continue
       }
 
-      if (ship.flame_tank < max) {
-        ship.set_flame_tank(ship.flame_tank + ((max / FLAME_REFILL_MS) * dt))
+      if (ship.fuel_tank < max) {
+        ship.set_fuel_tank(ship.fuel_tank + ((max / FUEL_REFILL_MS) * dt))
       }
 
-      if (ship.flame_locked && (ship.flame_tank >= (max * FLAME_UNLOCK_RATIO))) {
-        ship.flame_locked = false
+      if (ship.fuel_locked && (ship.fuel_tank >= (max * FUEL_UNLOCK_RATIO))) {
+        ship.fuel_locked = false
       }
     }
   }
@@ -925,7 +822,7 @@ module.exports = (io, App) => {
       laser_type = ship.laser_type
     }
 
-    if ((laser_type === `flame`) && !ship.can_ignite_flame()) {
+    if (App.fueled_lasers.includes(laser_type) && !ship.can_ignite()) {
       return false
     }
 
@@ -1244,8 +1141,11 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `blade`) {
-      // Use the same layout as the per-tick update so the
-      // first frame is already centered on the ship
+      // The triangle starts out pointing where the ship faces, then spins from there.
+      // Laying it out like the per-tick update centers the first frame on the ship
+      ship.blade_spin = ship.rotation
+      ship.blade_last = Date.now()
+
       for (let index = 1; index <= 3; index++) {
         let laser = App.Laser.build(laser_type, source, ship, ship.rotation, ship.x, ship.y)
         laser.blade_index = index
@@ -1317,11 +1217,6 @@ module.exports = (io, App) => {
     App.Laser.group += 1
     ship.last_fired = Date.now()
     let lock = lasers[0].laser_obj().lock || 0
-
-    if (lasers[0].type === `blade`) {
-      lock = Math.max(lock, lasers[0].duration || 0)
-    }
-
     ship.laser_lock = ship.last_fired + lock
 
     App.emit_all(`update`, {
