@@ -81,6 +81,9 @@ App.start_socket = () => {
     else if (data.type === `kicked`) {
       App.on_kicked()
     }
+    else if (data.type === `replaced`) {
+      App.on_replaced()
+    }
     else if (data.type === `crash`) {
       App.on_crash(data)
     }
@@ -134,19 +137,23 @@ App.start_socket = () => {
     }
   })
 
-  App.socket.on(`disconnect`, () => {
-    if (!App.started) {
+  // Also handled before joining, a server restart at the name prompt left the page stuck
+  App.socket.on(`disconnect`, (reason) => {
+    if (App.reconnecting || (reason === `io client disconnect`)) {
       return
     }
 
     App.started = false
     DOM.el(`#canvas_container`).classList.add(`disabled`)
 
-    // Kicked or banned players stay out
-    if (App.kicked) {
+    // Only reconnect when the connection was lost (server restart, network drop).
+    // A disconnect done by the server on purpose (kick, ban, rejected name, replaced
+    // by another tab) would otherwise reload forever
+    if (App.kicked || (reason === `io server disconnect`)) {
       return
     }
 
+    App.reconnecting = true
     DOM.el(`#canvas_container`).classList.add(`reconnecting`)
     App.chat_msg({icon: `⛓️‍💥`, msg: `Connection lost. Reconnecting...`})
     App.start_reconnect()
@@ -182,7 +189,8 @@ App.start_reconnect = () => {
 
 App.save_rejoin_name = () => {
   try {
-    sessionStorage.setItem(REJOIN_KEY, App.ship.username || ``)
+    // Only a confirmed join is resumed, a name the server never accepted could loop
+    sessionStorage.setItem(REJOIN_KEY, App.joined ? App.ship.username : ``)
   }
   catch {
     // Storage blocked, the reload will just show the name prompt

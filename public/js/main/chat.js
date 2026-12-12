@@ -343,6 +343,12 @@ App.on_kicked = () => {
   DOM.el(`#canvas_container`).classList.add(`kicked`)
 }
 
+// Our ship was taken over by a reconnect from another tab or window of this browser
+App.on_replaced = () => {
+  App.kicked = true
+  App.chat_msg({icon: `🪟`, msg: `You joined from another tab or window`})
+}
+
 App.intro_msg = (msg) => {
   let icon = `👨🏻‍🚀`
   App.chat_msg({icon, msg})

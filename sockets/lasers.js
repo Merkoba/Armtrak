@@ -1172,10 +1172,17 @@ module.exports = (io, App) => {
     }
 
     let laser_objs = []
+    let now = Date.now()
 
     for (let laser of lasers) {
       laser.group = App.Laser.group
-      laser_objs.push(laser.to_obj())
+      let obj = laser.to_obj()
+      laser_objs.push(obj)
+
+      // Clients learn about the laser from this event, so count it as sent. Otherwise
+      // one removed before the next network tick (a point blank hit) never gets its
+      // removal sent, and clients keep a ghost laser
+      laser.net_sent = {obj, date: now}
       ship.lasers_fired += 1
       ship.lasers_fired_total += 1
       App.lasers.push(laser)

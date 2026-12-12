@@ -23,6 +23,41 @@ module.exports = (io, App) => {
     socket.disconnect()
   }
 
+  // A reconnecting player's old ship can still be here when the server hasn't noticed
+  // the dropped connection yet. Replace it (same browser session and name) so they keep
+  // their name instead of coming back as name2. The old socket is told why, so a tab
+  // that is still open doesn't try to reconnect and take the name back
+  App.replace_stale_ship = (socket, username) => {
+    let session = socket.request.session
+
+    let stale = App.ships.find(ship => {
+      return (ship.username === username) && (ship.id === session.ak_id)
+    })
+
+    if (!stale) {
+      return
+    }
+
+    let old_socket = stale.socket
+
+    if (old_socket && (old_socket !== socket)) {
+      App.emit(old_socket, `update`, {
+        type: `replaced`,
+      })
+
+      // Its disconnect handler would remove the ship again, it's done here instead
+      old_socket.ak_ship = null
+      old_socket.disconnect(true)
+    }
+
+    App.remove_ship(stale)
+
+    App.emit_all(`update`, {
+      type: `disconnection`,
+      username: stale.username,
+    })
+  }
+
   App.on_add_user = (socket, data) => {
     if (socket.ak_ship) {
       return
@@ -33,6 +68,21 @@ module.exports = (io, App) => {
 
     if (!username || (username.length > App.vars.max_username_length)) {
       socket.disconnect()
+      return
+    }
+
+    if (data.rejoin === true) {
+      App.replace_stale_ship(socket, username)
+    }
+
+    // Checked after a stale ship is replaced, so a rejoin isn't refused by its own old ship.
+    // Tell the player, a silent refusal looked like the game hanging
+    if (App.ships.length >= App.vars.max_players) {
+      App.emit(socket, `update`, {
+        type: `error`,
+        message: `The server is full, try again later`,
+      })
+
       return
     }
 

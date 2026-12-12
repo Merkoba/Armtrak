@@ -1,6 +1,8 @@
 App.get_username = async () => {
   // After a reconnect reload, rejoin with the same name instead of prompting
-  let username = App.take_rejoin_name() || await App.prompt_username()
+  let rejoin_name = App.take_rejoin_name()
+  let rejoin = Boolean(rejoin_name)
+  let username = rejoin_name || await App.prompt_username()
 
   if (!username) {
     return
@@ -8,7 +10,7 @@ App.get_username = async () => {
 
   App.ship.username = username
   let model = App.config.model
-  App.emit(App.socket, `add_user`, {username, model})
+  App.emit(App.socket, `add_user`, {username, model, rejoin})
 }
 
 // Show a styled modal asking for a username.

@@ -150,7 +150,7 @@ module.exports = (App) => {
     }
 
     let secret = crypto.randomBytes(32).toString(`hex`)
-    fs.writeFileSync(secret_path, secret)
+    fs.writeFileSync(secret_path, secret, {mode: 0o600})
     return secret
   }
 

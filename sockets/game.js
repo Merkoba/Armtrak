@@ -151,15 +151,17 @@ module.exports = (io, App) => {
       return true
     }
 
-    // Flames and blades follow their ship, so they can't be predicted on their own
-    if ([`flame`, `blade`].includes(laser.type)) {
+    // Flames and blades follow their ship, and ripples weave around their base
+    // velocity, so none of them can be predicted from x/y and velocity alone
+    if ([`flame`, `blade`, `ripple`].includes(laser.type)) {
       return true
     }
 
     let prev = last.obj
 
-    for (let key of [`vx`, `vy`, `rotation`, `width`, `height`, `spin_speed`]) {
-      if (obj[key] !== prev[key]) {
+    // Any change besides the position (velocity, rotation, size, owner) is sent right away
+    for (let key in obj) {
+      if ((key !== `x`) && (key !== `y`) && (obj[key] !== prev[key])) {
         return true
       }
     }

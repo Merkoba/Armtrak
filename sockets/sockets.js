@@ -62,10 +62,6 @@ module.exports = (io, App) => {
         return
       }
 
-      if (App.ships.length >= App.vars.max_players) {
-        return
-      }
-
       App.on_add_user(socket, data)
     })
 
