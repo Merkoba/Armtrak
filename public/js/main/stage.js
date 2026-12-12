@@ -390,8 +390,15 @@ App.resize_stage = () => {
   let center = DOM.el(`#center`)
   let width = center.clientWidth
 
-  // The footer shares the column and can wrap onto a second row on narrow windows
-  let height = center.clientHeight - DOM.el(`#stats`).offsetHeight
+  // The footer shares the column and can wrap onto a second row on narrow windows;
+  // expose its current height so bottom-right overlays stay docked just above it
+  let stats_height = DOM.el(`#stats`).offsetHeight
+
+  if (stats_height > 0) {
+    center.style.setProperty(`--stats_height`, `${stats_height}px`)
+  }
+
+  let height = center.clientHeight - stats_height
   let canvas = DOM.el(`#canvas`)
 
   let aspect_ratio = App.canvas_aspect_ratio

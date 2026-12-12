@@ -453,10 +453,6 @@ App.empty_input = () => {
   return DOM.el(`#chat_input`).value.trim() === ``
 }
 
-App.uploading = () => {
-  App.chat_msg({icon: `📤`, msg: `Uploading...`})
-}
-
 App.check_prev_cmd = (msg) => {
   return (msg === `/prev`) && App.prev_cmd
 }

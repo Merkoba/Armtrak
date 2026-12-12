@@ -1,6 +1,15 @@
 const OVERLAP_DELAY = 500
 const OVERLAP_MIN = 0.15
 const CULL_BOX_MARGIN = 0.2
+const UPLOAD_MAX_ITEMS = 4
+const UPLOAD_DONE_DELAY = 1800
+const UPLOAD_ERROR_DELAY = 4500
+const UPLOAD_LEAVE_DELAY = 240
+
+// Crisp inline icons for the upload progress popup states
+const UPLOAD_ICON_ARROW = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>`
+const UPLOAD_ICON_CHECK = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>`
+const UPLOAD_ICON_ERROR = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5h.01"></path></svg>`
 
 // Image command configuration
 const IMAGE_CMD_BASES = [`img`]
@@ -367,60 +376,328 @@ App.cull_images = () => {
   }
 }
 
+// Format a byte count into a compact human-readable label (B, KB, MB)
+App.format_upload_bytes = (bytes) => {
+  let n = Math.max(0, Number(bytes) || 0)
+
+  if (n < 1024) {
+    return `${Math.round(n)} B`
+  }
+
+  if (n < (1024 * 1024)) {
+    return `${Math.round(n / 1024)} KB`
+  }
+
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`
+}
+
+// Create a floating upload progress card inside #upload_progress and return its state controller
+App.create_upload_popup = (filename, opts = {}) => {
+  let tray = DOM.el(`#upload_progress`)
+
+  if (!tray) {
+    return null
+  }
+
+  let label = filename || `Image`
+  let item = DOM.create(`div`, `upload_item`)
+  let header = DOM.create(`div`, `upload_header`)
+  let icon = DOM.create(`span`, `upload_icon`)
+  icon.innerHTML = UPLOAD_ICON_ARROW
+  let name = DOM.create(`span`, `upload_name`)
+  name.textContent = label
+  name.title = label
+  let close_btn = DOM.create(`button`, `upload_close`)
+  close_btn.type = `button`
+  close_btn.tabIndex = -1
+  close_btn.textContent = `×`
+  close_btn.title = opts.on_cancel ? `Cancel upload` : `Dismiss`
+  header.append(icon, name, close_btn)
+  let bar = DOM.create(`div`, `upload_bar`)
+  let fill = DOM.create(`div`, `upload_bar_fill`)
+  bar.append(fill)
+  let meta = DOM.create(`div`, `upload_meta`)
+  let status = DOM.create(`span`, `upload_status`)
+  let percent = DOM.create(`span`, `upload_percent`)
+  meta.append(status, percent)
+  item.append(header, bar, meta)
+
+  // Keep the stack bounded if several uploads happen back-to-back, dropping leaving/finished cards first
+  while (tray.children.length >= UPLOAD_MAX_ITEMS) {
+    let children = Array.from(tray.children)
+
+    let target = children.find(el => el.classList.contains(`leaving`)) ||
+      children.find(el => el.classList.contains(`done`) || el.classList.contains(`error`)) ||
+      tray.firstElementChild
+
+    if (target.upload_dismiss) {
+      target.upload_dismiss(true)
+    }
+    else {
+      target.remove()
+    }
+  }
+
+  tray.append(item)
+  let state = `uploading`
+  let dismissed = false
+  let dismiss_timer = null
+  let leave_timer = null
+
+  let clear_timers = () => {
+    if (dismiss_timer) {
+      clearTimeout(dismiss_timer)
+      dismiss_timer = null
+    }
+
+    if (leave_timer) {
+      clearTimeout(leave_timer)
+      leave_timer = null
+    }
+  }
+
+  let dismiss = (immediate = false) => {
+    if (dismissed) {
+      return
+    }
+
+    dismissed = true
+    clear_timers()
+
+    if (immediate) {
+      item.remove()
+      return
+    }
+
+    item.classList.add(`leaving`)
+
+    leave_timer = setTimeout(() => {
+      item.remove()
+    }, UPLOAD_LEAVE_DELAY)
+  }
+
+  let schedule_dismiss = (delay) => {
+    clear_timers()
+
+    dismiss_timer = setTimeout(() => {
+      dismiss()
+    }, delay)
+  }
+
+  item.upload_dismiss = dismiss
+
+  // Prevent mousedown from taking keyboard focus off the canvas or chat input
+  DOM.ev(close_btn, `mousedown`, (e) => {
+    e.preventDefault()
+  })
+
+  DOM.ev(close_btn, `click`, (e) => {
+    e.stopPropagation()
+
+    if (((state === `uploading`) || (state === `processing`)) && opts.on_cancel) {
+      opts.on_cancel()
+    }
+
+    dismiss()
+    close_btn.blur()
+    let typing_in_chat = (typeof document !== `undefined`) && (document.activeElement?.id === `chat_input`)
+
+    if (App.focus_canvas && !typing_in_chat) {
+      App.focus_canvas()
+    }
+  })
+
+  return {
+    el: item,
+
+    set_progress(loaded, total) {
+      if (dismissed || (state !== `uploading`)) {
+        return
+      }
+
+      let safe_loaded = Number(loaded) || 0
+      let safe_total = Number(total) || 0
+
+      if (safe_total > 0) {
+        let clamped = Math.min(Math.max(0, safe_loaded), safe_total)
+        let pct = Math.min(100, Math.round((clamped / safe_total) * 100))
+        fill.style.width = `${pct}%`
+        percent.textContent = `${pct}%`
+        status.textContent = `Uploading · ${App.format_upload_bytes(clamped)} / ${App.format_upload_bytes(safe_total)}`
+      }
+      else {
+        fill.style.width = `0%`
+        percent.textContent = `0%`
+        status.textContent = `Uploading…`
+      }
+    },
+
+    set_processing() {
+      if (dismissed || (state !== `uploading`)) {
+        return
+      }
+
+      state = `processing`
+      item.classList.add(`processing`)
+      fill.style.width = `100%`
+      percent.textContent = `100%`
+      status.textContent = `Processing…`
+    },
+
+    set_done() {
+      if (dismissed) {
+        return
+      }
+
+      state = `done`
+      item.classList.remove(`processing`, `error`)
+      item.classList.add(`done`)
+      icon.innerHTML = UPLOAD_ICON_CHECK
+      fill.style.width = `100%`
+      percent.textContent = `100%`
+      status.textContent = `Uploaded`
+      close_btn.title = `Dismiss`
+      schedule_dismiss(UPLOAD_DONE_DELAY)
+    },
+
+    set_error(msg) {
+      if (dismissed) {
+        return
+      }
+
+      state = `error`
+      item.classList.remove(`processing`, `done`)
+      item.classList.add(`error`)
+      icon.innerHTML = UPLOAD_ICON_ERROR
+      fill.style.width = `100%`
+      status.textContent = msg || `Upload failed`
+      close_btn.title = `Dismiss`
+      schedule_dismiss(UPLOAD_ERROR_DELAY)
+    },
+
+    dismiss,
+  }
+}
+
+// Show a standalone upload error in the popup (falling back to chat if the tray is absent)
+App.show_upload_error = (filename, msg) => {
+  let popup = App.create_upload_popup(filename)
+
+  if (popup) {
+    popup.set_error(msg)
+  }
+  else {
+    App.chat_msg({icon: `😩`, msg})
+  }
+}
+
 App.upload_image = (files) => {
   // Drops can happen at the name prompt, the server would just refuse them
-  if (!files || !App.joined) {
+  if (!files || !App.joined || !files.length) {
     return
   }
 
-  if ((files.length > 0) && App.check_image_lock()) {
+  if (App.check_image_lock()) {
     return
   }
 
-  if (files.length > 0) {
-    let file = files[0]
-    let max_bytes = App.vars.max_image_size * 1024 * 1024
+  let file = files[0]
+  let name = file.name || `Image`
+  let max_bytes = App.vars.max_image_size * 1024 * 1024
 
-    // These used to fail silently, only logging to the console
-    if (file.size > max_bytes) {
-      App.chat_msg({icon: `😩`, msg: `Image is too big (max ${App.vars.max_image_size} MB)`})
-      return
-    }
+  if (file.size > max_bytes) {
+    App.show_upload_error(name, `Image is too big (max ${App.vars.max_image_size} MB)`)
+    return
+  }
 
-    if (!file.type.startsWith(`image/`)) {
-      App.chat_msg({icon: `😩`, msg: `That file is not an image`})
-      return
-    }
+  if (!file.type || !file.type.startsWith(`image/`)) {
+    App.show_upload_error(name, `That file is not an image`)
+    return
+  }
 
-    let form_data = new FormData()
-    form_data.append(`image`, file)
-    form_data.append(`x`, App.ship.x)
-    form_data.append(`y`, App.ship.y)
+  let form_data = new FormData()
+  form_data.append(`image`, file)
+  form_data.append(`x`, App.ship.x)
+  form_data.append(`y`, App.ship.y)
+  let xhr = new XMLHttpRequest()
 
-    // The server checks this ship belongs to our session, tabs share the session
-    fetch(`/upload?ship_id=${encodeURIComponent(App.ship.id)}`, {
-      method: `POST`,
-      body: form_data,
+  let popup = App.create_upload_popup(name, {
+    on_cancel: () => {
+      xhr.abort()
+    },
+  })
+
+  if (popup) {
+    popup.set_progress(0, file.size || 0)
+  }
+
+  if (xhr.upload) {
+    xhr.upload.addEventListener(`progress`, (e) => {
+      if (popup && e.lengthComputable && (e.total > 0)) {
+        popup.set_progress(e.loaded, e.total)
+      }
     })
-      .then(async (response) => {
-        if (response.ok) {
-          console.info(`File uploaded successfully`)
-        }
-        else {
-          let payload = await response.json().catch(() => null)
-          let msg = payload?.error || `Upload failed`
-          let icon = response.status === 429 ? `⏳` : `😩`
-          console.error(`Failed to upload file:`, msg)
-          App.chat_msg({icon, msg})
-        }
-      })
-      .catch((error) => {
-        console.error(`Error uploading file:`, error)
-        App.chat_msg({icon: `😩`, msg: `Upload failed`})
-      })
 
-    App.uploading()
+    // Bytes have reached the server; show processing while it writes the temp file
+    xhr.upload.addEventListener(`load`, () => {
+      if (popup && (xhr.readyState !== 4)) {
+        popup.set_processing()
+      }
+    })
   }
+
+  xhr.addEventListener(`load`, () => {
+    if ((xhr.status >= 200) && (xhr.status < 300)) {
+      console.info(`File uploaded successfully`)
+
+      if (popup) {
+        popup.set_done()
+      }
+
+      return
+    }
+
+    let payload = null
+
+    try {
+      payload = JSON.parse(xhr.responseText)
+    }
+    catch {
+      // Non-JSON error body
+    }
+
+    let msg = payload?.error || `Upload failed`
+    console.error(`Failed to upload file:`, msg)
+
+    if (popup) {
+      popup.set_error(msg)
+    }
+    else {
+      let icon = xhr.status === 429 ? `⏳` : `😩`
+      App.chat_msg({icon, msg})
+    }
+  })
+
+  xhr.addEventListener(`error`, () => {
+    console.error(`Error uploading file`)
+
+    if (popup) {
+      popup.set_error(`Upload failed`)
+    }
+    else {
+      App.chat_msg({icon: `😩`, msg: `Upload failed`})
+    }
+  })
+
+  xhr.addEventListener(`abort`, () => {
+    if (popup) {
+      popup.dismiss()
+    }
+  })
+
+  // The server checks this ship belongs to our session, tabs share the session
+  xhr.open(`POST`, `/upload?ship_id=${encodeURIComponent(App.ship.id)}`)
+  xhr.send(form_data)
 }
 
 App.show_image_viewer = (image) => {
