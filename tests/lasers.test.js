@@ -732,4 +732,15 @@ test(`safe zone reflects charge shots and bounces blocked ships at the outer rim
   App.fire_laser(outward, `single`)
   game.tick(3)
   assert.equal(game.live(`single`).length, 1, `outward shot near rim should not be absorbed`)
+
+  // Large-width shots like bomb and big use hitbox radius (width / 4), not half sprite width,
+  // so they don't bounce or vanish far out in empty space outside the safe zone
+  let [bx2, by2] = game.outside_zone(25)
+  let bomber = game.add_ship(`bomber`, bx2, by2, 0)
+  App.fire_laser(bomber, `bomb`)
+  let bomb = game.live(`bomb`)[0]
+  assert.ok(bomb)
+  assert.equal(bomb.safe_zone_margin(), bomb.width / 4)
+  game.tick(1)
+  assert.ok(bomb.vy < 0, `bomb should travel toward the rim instead of bouncing 30px outside`)
 })

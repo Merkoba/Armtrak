@@ -346,9 +346,9 @@ module.exports = (io, App) => {
 
       let socket = this.get_socket()
 
-      // Throttle bounce events on warps so pressing against one doesn't spam sound effects
-      if (socket && (!is_warp || !recent)) {
-        if (is_warp) {
+      // Throttle bounce events on warps and safe zones so pressing against one doesn't spam sound effects
+      if (socket && (!(is_warp || is_safe_zone) || !recent)) {
+        if (is_warp || is_safe_zone) {
           this.bounce_dates.set(thing, now)
         }
 

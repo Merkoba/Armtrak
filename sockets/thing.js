@@ -173,9 +173,9 @@ function thing_funcs(App, io) {
       this.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
     }
 
-    // Distance from center to the thing's outer edge for safe-zone rim contact
+    // Distance from center to the thing's hitbox edge for safe-zone rim contact
     safe_zone_margin() {
-      return Math.min(this.width || 0, this.height || 0) / 2
+      return Math.min(this.width || 0, this.height || 0) / HITBOX_SCALE_FACTOR
     }
 
     // Whether this thing's outer body edge is crossing into the safe zone

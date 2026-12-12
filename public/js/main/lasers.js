@@ -425,7 +425,7 @@ App.get_or_create_laser = (data) => {
       if ((prev_speed > MIN_VEL_LASER) && (next_speed > MIN_VEL_LASER)) {
         let dot = ((prev_vx * laser.vx) + (prev_vy * laser.vy)) / (prev_speed * next_speed)
 
-        if (dot < 0.85) {
+        if (dot < 0.99) {
           laser.image.x = laser.x
           laser.image.y = laser.y
           laser.image.angle = laser.rotation
@@ -784,13 +784,17 @@ App.move_lasers = (delta) => {
     if (((laser.type === `charge`) || (laser.type === `bomb`)) && App.safe_zone_center && App.safe_zone_border_radius) {
       let zdx = laser.image.x - App.safe_zone_center.x
       let zdy = laser.image.y - App.safe_zone_center.y
-      let margin = Math.min(laser.width || 0, laser.height || 0) / 2
+      let margin = Math.min(laser.width || 0, laser.height || 0) / 4
       let min_dist = App.safe_zone_border_radius + margin
       let zdist = Math.hypot(zdx, zdy)
 
       if ((zdist > 0) && (zdist < min_dist) && (((zdx * vx) + (zdy * vy)) < 0)) {
-        laser.image.x = App.safe_zone_center.x + ((zdx / zdist) * min_dist)
-        laser.image.y = App.safe_zone_center.y + ((zdy / zdist) * min_dist)
+        let clamped_x = App.safe_zone_center.x + ((zdx / zdist) * min_dist)
+        let clamped_y = App.safe_zone_center.y + ((zdy / zdist) * min_dist)
+        laser.image.x = clamped_x
+        laser.image.y = clamped_y
+        laser.target_x = clamped_x
+        laser.target_y = clamped_y
       }
     }
 

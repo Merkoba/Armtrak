@@ -649,9 +649,28 @@ test(`client charge shot snaps on bounce and clamps dead-reckoning at the safe z
 
   // Dead-reckoning before the server's bounce packet arrives cannot push the sprite inside the rim
   App.move_lasers(0.05)
-  assert.ok(laser.image.y >= (1500 + 80 + 14 - 0.001), `expected clamped y >= 1594, got ${laser.image.y}`)
+  assert.ok(laser.image.y >= (1500 + 80 + 7 - 0.001), `expected clamped y >= 1587, got ${laser.image.y}`)
+  assert.ok(laser.target_y >= (1500 + 80 + 7 - 0.001), `expected clamped target_y >= 1587, got ${laser.target_y}`)
 
-  // When the server sends the reflected velocity, the sprite snaps immediately to the bounced state
+  // Shallow grazing bounces (e.g. 20° deflection) also snap immediately instead of lerping
+  App.get_or_create_laser({
+    id: 77,
+    type: `charge`,
+    username: `pilot`,
+    x: 1505,
+    y: 1592,
+    vx: 1.37,
+    vy: -3.76,
+    rotation: 20,
+    width: 28,
+    height: 28,
+  })
+
+  assert.equal(laser.image.x, 1505)
+  assert.equal(laser.image.y, 1592)
+  assert.equal(laser.image.angle, 20)
+
+  // Head-on reflected velocity also snaps immediately to the bounced state
   App.get_or_create_laser({
     id: 77,
     type: `charge`,
