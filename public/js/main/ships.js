@@ -214,7 +214,7 @@ App.copy_ship = (src, ship = App.ship) => {
   let boosted = boost || changed.includes(`booster`)
 
   if (ship === App.ship) {
-    if (upgraded || boosted || !App.hud_updated) {
+    if (upgraded || boosted || afk || !App.hud_updated) {
       App.update_hud()
     }
 

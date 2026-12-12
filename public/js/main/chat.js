@@ -411,9 +411,10 @@ App.get_help_tips = () => [
   `Drag to move the camera, mousewheel to zoom, middle click to reset`,
   `On the minimap, green dots are images and white dots are warps`,
   `The Image button (or "img something") searches images to place on the map for everyone. Image urls and drag and drop work too`,
-  `The Play Song button (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
+  `The + in the top bar music player (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
+  `The music player can pause a song just for you, show its video (click the title) or turn music off`,
   `Tab switches between Global and Local chat. "afk" toggles AFK mode`,
-  `Click your name in the top right corner to change it. The icon next to it (or "about") shows the credits`,
+  `Click your name in the top right corner to change it, pick your ship and adjust settings. The icon next to it (or "about") shows the credits`,
 ]
 
 App.check_help_cmd = (msg) => {

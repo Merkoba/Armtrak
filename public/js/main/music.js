@@ -313,8 +313,13 @@ App.on_yt_blocked = () => {
 }
 
 // Called on any key or click, restarts a video the browser blocked
-App.resume_blocked_yt = () => {
+App.resume_blocked_yt = (e) => {
   if (!App.yt_blocked) {
+    return
+  }
+
+  // The play button starts it itself, resuming here first would make its click pause it again
+  if (e?.target?.closest?.(`#player_toggle`)) {
     return
   }
 
