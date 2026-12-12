@@ -16,6 +16,64 @@ test(`new and reset ships default to single laser`, (t) => {
   assert.equal(ship.laser_type, `single`)
 })
 
+test(`upgrades follow double -> health -> speed -> laser cycle and skip capped or disallowed steps`, (t) => {
+  let game = create_game(t)
+  let [x, y] = game.outside_zone(120)
+  let ship = game.add_ship(`pilot`, x, y)
+  let kinds = []
+
+  // Capture each upgrade event kind in order
+  let record_upgrade = (include_laser = true) => {
+    let before = game.events.length
+    let ok = ship.upgrade(include_laser)
+
+    if (ok) {
+      let ev = game.events.slice(before).find(e => e.type === `upgrade`)
+      kinds.push(ev.data.what)
+    }
+
+    return ok
+  }
+
+  for (let i = 0; i < 7; i++) {
+    assert.equal(record_upgrade(), true)
+  }
+
+  assert.deepEqual(kinds, [`laser`, `health`, `speed`, `laser`, `health`, `speed`, `laser`])
+  assert.equal(ship.max_health, 120)
+  assert.equal(ship.max_speed, 1.78)
+  assert.notEqual(ship.laser_type, `single`)
+  assert.notEqual(ship.laser_type, `double`)
+
+  // Reset restores both default single laser and the start of the upgrade cycle
+  ship.reset()
+  kinds.length = 0
+  assert.equal(ship.laser_type, `single`)
+  assert.equal(record_upgrade(), true)
+  assert.equal(ship.laser_type, `double`)
+  assert.equal(record_upgrade(), true)
+  assert.deepEqual(kinds, [`laser`, `health`])
+
+  // Once speed is capped, the cycle skips speed and alternates health -> laser
+  ship.max_speed = 2.2
+  kinds.length = 0
+
+  for (let i = 0; i < 4; i++) {
+    assert.equal(record_upgrade(), true)
+  }
+
+  assert.deepEqual(kinds, [`laser`, `health`, `laser`, `health`])
+
+  // Once health is also capped, upgrades keep granting lasers; skull/stat-only returns false
+  ship.max_health = 200
+  kinds.length = 0
+  assert.equal(record_upgrade(), true)
+  assert.deepEqual(kinds, [`laser`])
+  assert.equal(record_upgrade(false), false)
+  ship.skull = true
+  assert.equal(record_upgrade(), false)
+})
+
 test(`first upgrade from single is always double unless lasers are excluded`, (t) => {
   let game = create_game(t)
   let [x, y] = game.outside_zone(120)

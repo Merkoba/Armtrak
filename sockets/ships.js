@@ -29,6 +29,7 @@ const BOUNCE_LOCK = 200
 const DEFAULT_LASER = `single`
 const FIRST_UPGRADE_LASER = `double`
 const EXCLUDED_UPGRADE_LASERS = [`charge`, `skull`, DEFAULT_LASER, FIRST_UPGRADE_LASER]
+const UPGRADE_CYCLE = [`health`, `speed`, `laser`]
 
 const SHIP_SYNC_FIELDS = new Set([
   `id`, `username`, `x`, `y`, `vx`, `vy`, `rotation`, `speed`, `speed_level`,
@@ -96,6 +97,7 @@ module.exports = (io, App) => {
       this.width = App.vars.ship_width
       this.height = App.vars.ship_height
       this.upgrades = 0
+      this.upgrade_step = 0
       this.spawn_time = now
       this.laser_lock = 0
       this.lasers_fired = 0
@@ -560,46 +562,37 @@ module.exports = (io, App) => {
     }
 
     upgrade(include_laser = true) {
-      // A ship on single always gets double as its first upgrade, then normal rolls resume
+      // A ship on single always gets double as its first upgrade, then follows the cycle
       if (include_laser && !this.skull && (this.laser_type === DEFAULT_LASER)) {
         this.change_laser_type()
         return true
       }
 
-      let nums = []
+      // Follow health -> speed -> laser in order, skipping capped or disallowed steps
+      for (let i = 0; i < UPGRADE_CYCLE.length; i++) {
+        let index = (this.upgrade_step + i) % UPGRADE_CYCLE.length
+        let kind = UPGRADE_CYCLE[index]
 
-      if (include_laser && !this.skull) {
-        nums.push(1)
-      }
+        if ((kind === `health`) && (this.max_health < MAX_MAX_HEALTH)) {
+          this.upgrade_step = (index + 1) % UPGRADE_CYCLE.length
+          this.increase_max_health()
+          return true
+        }
 
-      if (this.max_health < MAX_MAX_HEALTH) {
-        nums.push(2)
-      }
+        if ((kind === `speed`) && (this.max_speed < MAX_MAX_SPEED)) {
+          this.upgrade_step = (index + 1) % UPGRADE_CYCLE.length
+          this.increase_max_speed()
+          return true
+        }
 
-      if (this.max_speed < MAX_MAX_SPEED) {
-        nums.push(3)
-      }
-
-      if (nums.length === 0) {
-        return false
-      }
-
-      let num = nums.sort(function(){return 0.5 - Math.random()})[0]
-
-      if (num === 1) {
-        this.change_laser_type()
-      }
-      else if (num === 2) {
-        this.increase_max_health()
-      }
-      else if (num === 3) {
-        this.increase_max_speed()
-      }
-      else {
-        return false
+        if ((kind === `laser`) && include_laser && !this.skull) {
+          this.upgrade_step = (index + 1) % UPGRADE_CYCLE.length
+          this.change_laser_type()
+          return true
+        }
       }
 
-      return true
+      return false
     }
 
     pick_laser() {
@@ -866,6 +859,7 @@ module.exports = (io, App) => {
       this.lasers_hit = 0
       this.crashes = 0
       this.upgrades = 0
+      this.upgrade_step = 0
       this.max_health = MIN_MAX_HEALTH
       this.max_speed = App.vars.min_max_speed
       this.speed = 0

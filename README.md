@@ -8,7 +8,7 @@ New Look:
 
 **An original multiplayer 2D space shooter built with Node.js, Socket.IO, and PixiJS — featuring a lockable Safe Zone, a shared image canvas, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
 
-Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Your first upgrade steps your laser from `single` to `double`, and subsequent upgrades from enemies and warps power you up (`+10` max health up to `200`, `+0.14` max speed up to `2.2`, or a random laser)—while getting destroyed resets your stats back to baseline.
+Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Your first upgrade steps your laser from `single` to `double`, and subsequent upgrades cycle in order through `+10` max health (up to `200`), `+0.14` max speed (up to `2.2`), and a random laser—while getting destroyed resets your stats back to baseline.
 
 ---
 
