@@ -45,7 +45,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `confusion` | Reverses target steering for 5s; turns destroyed warps deadly |
 | `flame` | Close-range flamethrower attached to your ship's nose with burn damage over time. Hold `Space` to keep it burning |
 | `blade` | Triangle of blades spinning around your ship that burns on contact and reflects lasers, while you keep full control. Hold `Space` to keep it spinning |
-| `spores` | 3 chaotic drifting shards that teleport through active warps |
+| `spores` | 3 fast-swooping bioluminescent orbs that seek nearby targets and burst through active warps |
 | `charge` | Hold `Space` to fire a `100`-damage charged shot (ricochets off the Safe Zone). Not available with the melee lasers (`flame`, `blade`), where holding `Space` keeps them going instead |
 | `skull` | Unlocked at 10 kills — triple `80`-damage skull volley |
 

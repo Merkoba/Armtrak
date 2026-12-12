@@ -163,12 +163,16 @@ module.exports = (io, App) => {
         (obj.blade_index !== prev.blade_index)
     }
 
-    // Clients simulate spore drift and spin locally from rng_state and spore_step,
-    // so only resend on warps, bounces/reflections (course_seq/velocity), or 1s resync
+    // Clients simulate spore swoop, spin, and constant-rate seeking arcs locally from
+    // rng_state, spore_step, and seek_turn — so only resend on warps, bounces/reflections,
+    // seek-state or turn-rate transitions, or the 1s resync heartbeat
     if (laser.type === `spores`) {
-      return (obj.base_vx !== prev.base_vx) ||
-        (obj.base_vy !== prev.base_vy) ||
-        (obj.course_seq !== prev.course_seq) ||
+      let seeking_arc = (obj.seek_turn || 0) !== 0
+
+      return (obj.course_seq !== prev.course_seq) ||
+        ((obj.seek_turn || 0) !== (prev.seek_turn || 0)) ||
+        (Boolean(obj.seeking) !== Boolean(prev.seeking)) ||
+        (!seeking_arc && ((obj.base_vx !== prev.base_vx) || (obj.base_vy !== prev.base_vy))) ||
         (obj.width !== prev.width) ||
         (obj.height !== prev.height) ||
         (obj.username !== prev.username)

@@ -202,6 +202,19 @@ module.exports = (io, App) => {
     laser.y = warp.ry
     laser.course_seq = (laser.course_seq || 0) + 1
     laser.calc_velocities()
+
+    // Refresh a spore's range and launch surge on exit (up to twice) so warp ambushes burst out strong
+    if (laser.type === `spores`) {
+      laser.warps = (laser.warps || 0) + 1
+      laser.seek_turn = 0
+      laser.seeking = false
+
+      if (laser.warps <= 2) {
+        laser.distance = Math.min(laser.distance, Math.floor((laser.max_distance || 130) * 0.2))
+        laser.spore_step = 0
+      }
+    }
+
     laser.update_box()
     warp.warps += 1
     return true
@@ -378,6 +391,8 @@ module.exports = (io, App) => {
     if (laser.type === `spores`) {
       laser.drift_vx = hit.drift_vx
       laser.drift_vy = hit.drift_vy
+      laser.seek_turn = 0
+      laser.seeking = false
     }
     else {
       laser.rotation = hit.rotation

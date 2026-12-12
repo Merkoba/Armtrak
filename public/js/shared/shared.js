@@ -122,40 +122,80 @@ function shared_funcs(App, io) {
     return [cx, cy]
   }
 
-  // Chaotic random-walk drift parameters for spores, shared so clients simulate
-  // the exact same trajectory smoothly without 20Hz position resends
+  // Organic lateral swoop and launch-surge parameters for spores, shared so clients
+  // simulate the exact same trajectory smoothly without 20Hz position resends
   App.spore_config = {
-    berserk_ticks: 60,
-    jitter: 0.35,
-    max_drift: 3.2,
+    berserk_ticks: 70,
+    launch_ticks: 22,
+    launch_boost: 0.45,
+    jitter: 0.42,
+    max_drift: 2.4,
+    spring: 0.04,
     damp: 0.9,
   }
 
-  // Advance one simulation tick of a spore's seeded random-walk drift without allocations
-  App.step_spore = (base_vx, base_vy, drift_vx, drift_vy, rng_state, spore_step) => {
-    let {berserk_ticks, jitter, max_drift, damp} = App.spore_config
+  // Advance one simulation tick of a spore's seeded lateral swoop and optional seeking arc
+  // without allocations. Drift stays perpendicular to base velocity so spores never stall
+  // backward, while the early launch boost gives each volley a snappy burst out of the ship
+  App.step_spore = (base_vx, base_vy, drift_vx, drift_vy, rng_state, spore_step, seek_turn = 0) => {
+    let {berserk_ticks, launch_ticks, launch_boost, jitter, max_drift, spring, damp} = App.spore_config
     let [r1, s1] = App.SeededRNG.step(rng_state >>> 0)
     let [r2, s2] = App.SeededRNG.step(s1)
-    drift_vx += ((r1 * 2) - 1) * jitter
-    drift_vy += ((r2 * 2) - 1) * jitter
-    let dv = Math.hypot(drift_vx, drift_vy)
 
-    if (dv > max_drift) {
-      drift_vx *= max_drift / dv
-      drift_vy *= max_drift / dv
+    if (seek_turn) {
+      let c = Math.cos(seek_turn)
+      let s = Math.sin(seek_turn)
+      let next_bvx = (base_vx * c) - (base_vy * s)
+      let next_bvy = (base_vx * s) + (base_vy * c)
+      base_vx = next_bvx
+      base_vy = next_bvy
+      drift_vx *= 0.92
+      drift_vy *= 0.92
     }
 
-    let vx = base_vx + drift_vx
-    let vy = base_vy + drift_vy
+    let base_speed = Math.hypot(base_vx, base_vy)
 
-    if (spore_step >= berserk_ticks) {
+    if (base_speed > 0.001) {
+      let fx = base_vx / base_speed
+      let fy = base_vy / base_speed
+      let px = -fy
+      let py = fx
+
+      // Project drift onto the perpendicular axis so spores swoop smoothly side-to-side
+      // instead of canceling out forward speed
+      let lat = (drift_vx * px) + (drift_vy * py)
+
+      if (spore_step < berserk_ticks) {
+        lat += (((r1 * 2) - 1) * jitter) - (lat * spring)
+
+        if (lat > max_drift) {
+          lat = max_drift
+        }
+        else if (lat < -max_drift) {
+          lat = -max_drift
+        }
+      }
+      else {
+        lat *= damp
+      }
+
+      drift_vx = px * lat
+      drift_vy = py * lat
+    }
+    else {
       drift_vx *= damp
       drift_vy *= damp
     }
 
+    let surge = spore_step < launch_ticks ? launch_boost * (1 - (spore_step / launch_ticks)) : 0
+    let vx = (base_vx * (1 + surge)) + drift_vx
+    let vy = (base_vy * (1 + surge)) + drift_vy
+
     return {
       vx,
       vy,
+      base_vx,
+      base_vy,
       drift_vx,
       drift_vy,
       rng_state: s2,

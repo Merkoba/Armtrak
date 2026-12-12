@@ -49,6 +49,15 @@ App.setup_sheets = async () => {
       },
     },
     {
+      // Animated bioluminescent spore balls with swaying tendrils and pulsing cores
+      key: `spore_sheet`,
+      urls: App.svg_urls(`spores`, App.range(1, 6).map(n => `spore_${n}`)),
+      size: 128 * SPRITE_DETAIL,
+      animations: {
+        pulse: {frames: App.range(0, 5), fps: 10, loop: true},
+      },
+    },
+    {
       key: `mine_sheet`,
       urls: App.svg_urls(`mines`, [`mine`]),
       size: 96 * SPRITE_DETAIL,

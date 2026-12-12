@@ -995,3 +995,281 @@ test(`grazing safe-zone and warp reflections match across 60fps and 120fps steps
   assert.equal(spore.prev_sim_x, 2200)
   assert.equal(spore.prev_sim_y, 2200)
 })
+
+test(`trails emit drifting bio-mist, pollen motes, and pop bursts for spores`, () => {
+  let added = []
+
+  class FakeSprite {
+    constructor() {
+      this.x = 0
+      this.y = 0
+      this.alpha = 1
+      this.tint = 0xffffff
+      this.visible = true
+      this.anchor = {set() {}}
+      this.scale = {set: (v) => { this.scale_val = v }}
+    }
+  }
+
+  let App = {
+    vars: {ship_width: 24, laser_width: 24, laser_height: 24},
+    ships: [],
+    lasers: [
+      {
+        type: `spores`,
+        active: true,
+        width: 32,
+        height: 32,
+        image: {x: 400, y: 400, angle: 0, visible: true},
+      },
+    ],
+    trail_layer: {addChild: (s) => added.push(s)},
+    to_radians: (deg) => (deg * Math.PI) / 180,
+  }
+
+  let context = vm.createContext({
+    App,
+    PIXI: {Sprite: FakeSprite, Texture: {from: () => ({})}},
+    document: {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          createRadialGradient: () => ({addColorStop() {}}),
+          fillRect() {},
+        }),
+      }),
+    },
+    Math,
+  })
+
+  let source = fs.readFileSync(path.join(root, `public/js/main/trails.js`), `utf8`)
+  vm.runInContext(source, context)
+
+  App.update_trails(0.08)
+  let emitted = App.trail_particles.length
+  assert.ok(emitted >= 2, `expected spore bio-mist and pollen motes, got ${emitted}`)
+  let first = App.trail_particles[0]
+  let start_x = first.sprite.x
+  let start_y = first.sprite.y
+
+  // Stalled spore stops piling up bio-particles, while existing particles continue drifting
+  App.update_trails(0.08)
+  assert.equal(App.trail_particles.length, emitted)
+  assert.ok(Math.hypot(first.sprite.x - start_x, first.sprite.y - start_y) > 0)
+
+  // Moving the spore resumes emission
+  App.lasers[0].image.x += 12
+  App.update_trails(0.08)
+  assert.ok(App.trail_particles.length > emitted)
+
+  // Pop burst spawns expanding bio-glow + 8 pollen motes
+  let before_burst = App.trail_particles.length
+  App.spawn_spore_burst(420, 400, 32)
+  assert.equal(App.trail_particles.length, before_burst + 9)
+
+  // Launch puff spawns nose bio-glow + 6 forward pollen motes
+  let before_launch = App.trail_particles.length
+  App.spawn_spore_launch(380, 400, 90, 32)
+  assert.equal(App.trail_particles.length, before_launch + 7)
+
+  // Aging past particle lifetime returns all sprites cleanly to the pool
+  App.lasers[0].active = false
+
+  for (let i = 0; i < 14; i++) {
+    App.update_trails(0.1)
+  }
+
+  assert.equal(App.trail_particles.length, 0)
+  assert.equal(App.trail_pool.length, added.length)
+})
+
+test(`spore lasers use animated spore_sheet, pulse organically, and burst on normal removal only`, () => {
+  let {App} = load_client()
+  let bursts = []
+  let created_anim = null
+  App.vars = {bg_width: 3000, bg_height: 3000, simulation_fps: 60, laser_width: 24}
+  App.spore_sheet = {frames: [0, 1, 2, 3, 4, 5]}
+  App.lasers = []
+  App.add_to_stage = () => undefined
+  App.spawn_spore_burst = (x, y, size) => bursts.push({x, y, size})
+  App.normalize_angle = (a) => ((a % 360) + 360) % 360
+
+  App.create_animation = (sheet, name) => {
+    created_anim = {sheet, name}
+
+    return {
+      x: 0,
+      y: 0,
+      angle: 0,
+      alpha: 1,
+      visible: true,
+      totalFrames: 6,
+      texture: {width: 128, height: 128},
+      scale: {
+        x: 1,
+        y: 1,
+        set(sx, sy = sx) {
+          this.x = sx
+          this.y = sy
+        },
+      },
+      gotoAndPlay() {},
+      destroy() {},
+    }
+  }
+
+  let spore_a = App.get_or_create_laser({
+    id: 201,
+    type: `spores`,
+    username: `pilot`,
+    x: 500,
+    y: 500,
+    vx: 4,
+    vy: 0,
+    rotation: 90,
+    spin_speed: 300,
+    width: 32,
+    height: 32,
+  })
+
+  let spore_b = App.get_or_create_laser({
+    id: 202,
+    type: `spores`,
+    username: `pilot`,
+    x: 600,
+    y: 600,
+    vx: 4,
+    vy: 0,
+    rotation: 90,
+    spin_speed: -280,
+    width: 32,
+    height: 32,
+  })
+
+  assert.equal(created_anim.sheet, App.spore_sheet)
+  assert.equal(created_anim.name, `pulse`)
+  assert.equal(spore_a.color, `original`)
+
+  // Organic squish-breathe modulates scale smoothly on move_lasers
+  App.move_lasers(1 / 60)
+  assert.ok((spore_a.image.scale.x > 0) && (spore_a.image.scale.y > 0))
+  assert.ok((spore_a.image.alpha >= 0.8) && (spore_a.image.alpha <= 1))
+
+  // Normal removal triggers a bio-burst at the spore's drawn position
+  App.update_lasers({lasers: [], removed_lasers: [201]})
+  assert.equal(bursts.length, 1)
+  assert.equal(bursts[0].size, 32)
+
+  // Full snapshot drop (reconnect resync) stays silent
+  App.update_lasers({lasers: [], full_lasers: true})
+  assert.equal(bursts.length, 1)
+  assert.equal(spore_b.active, false)
+})
+
+test(`multi-client spore parity: 60fps and lagged 144fps clients match server across free flight and seek arcs`, () => {
+  let make_client = () => {
+    let {App} = load_client()
+    App.vars = {bg_width: 3000, bg_height: 3000, simulation_fps: 60, laser_width: 32}
+    require(path.join(root, `public/js/shared/shared.js`))(null, App)
+    App.copy_obj = (src, dst) => Object.assign(dst, src)
+    App.lasers = []
+    return App
+  }
+
+  let client_a = make_client()
+  let client_b = make_client()
+  let rng = new client_a.SeededRNG(`parity_spore`)
+  let round2 = (n) => Math.round(n * 100) / 100
+  let round3 = (n) => Math.round(n * 1000) / 1000
+
+  let srv = {
+    x: 1000,
+    y: 1000,
+    bvx: 0,
+    bvy: -4.6,
+    dvx: 1.1,
+    dvy: 0,
+    rng: rng.state,
+    step: 0,
+    seek_turn: 0,
+    seeking: false,
+  }
+
+  let snap = () => ({
+    id: 501,
+    type: `spores`,
+    username: `pilot`,
+    x: round2(srv.x),
+    y: round2(srv.y),
+    base_vx: round3(srv.bvx),
+    base_vy: round3(srv.bvy),
+    drift_vx: round3(srv.dvx),
+    drift_vy: round3(srv.dvy),
+    rng_state: srv.rng,
+    spore_step: srv.step,
+    seek_turn: round3(srv.seek_turn),
+    seeking: srv.seeking,
+    course_seq: 0,
+    spin_speed: 300,
+    max_distance: 130,
+    width: 32,
+    height: 32,
+    rotation: 0,
+  })
+
+  let spawn = snap()
+  let spore_a = {...spawn, is_static: () => false, image: {x: spawn.x, y: spawn.y, angle: 0}}
+  let spore_b = {...spawn, is_static: () => false, image: {x: spawn.x, y: spawn.y, angle: 0}}
+  client_a.lasers = [spore_a]
+  client_b.lasers = [spore_b]
+
+  // Delayed delivery queue for Client B (3 server ticks = 50ms latency)
+  let delayed_b = []
+
+  // Run 50 server ticks: free flight (0..11), seek right (12..29), aligned straight (30..49)
+  // Only transmit packets on the 2 seek_turn transitions (zero 20Hz spam in between)
+  for (let t = 0; t < 50; t++) {
+    let prev_turn = srv.seek_turn
+    srv.seek_turn = (t >= 12) && (t < 30) ? 0.055 : 0
+    srv.seeking = t >= 12
+
+    let next = client_a.step_spore(srv.bvx, srv.bvy, srv.dvx, srv.dvy, srv.rng, srv.step, srv.seek_turn)
+    srv.x += next.vx
+    srv.y += next.vy
+    srv.bvx = next.base_vx
+    srv.bvy = next.base_vy
+    srv.dvx = next.drift_vx
+    srv.dvy = next.drift_vy
+    srv.rng = next.rng_state
+    srv.step = next.spore_step
+
+    // Advance Client A at 60fps (1 frame per server tick)
+    client_a.move_lasers(1 / 60)
+
+    // Advance Client B at 120fps (2 frames per server tick)
+    client_b.move_lasers(1 / 120)
+    client_b.move_lasers(1 / 120)
+
+    if (srv.seek_turn !== prev_turn) {
+      let pkt = snap()
+      client_a.get_or_create_laser(pkt)
+      delayed_b.push({deliver_at: t + 3, pkt})
+    }
+
+    while (delayed_b.length && (delayed_b[0].deliver_at <= t)) {
+      let {pkt} = delayed_b.shift()
+      client_b.get_or_create_laser(pkt)
+    }
+  }
+
+  let err_a = Math.hypot(spore_a.image.x - srv.x, spore_a.image.y - srv.y)
+  let err_b = Math.hypot(spore_b.image.x - srv.x, spore_b.image.y - srv.y)
+  let pair_err = Math.hypot(spore_a.image.x - spore_b.image.x, spore_a.image.y - spore_b.image.y)
+
+  assert.ok(err_a < 0.25, `Client A diverged from server by ${err_a}px`)
+  assert.ok(err_b < 0.25, `Client B (lagged 120fps) diverged from server by ${err_b}px`)
+  assert.ok(pair_err < 0.25, `Client A and Client B diverged by ${pair_err}px`)
+  assert.equal(spore_a.sim_rng_state, spore_b.sim_rng_state)
+  assert.equal(spore_a.sim_spore_step, spore_b.sim_spore_step)
+})

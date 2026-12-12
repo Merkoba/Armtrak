@@ -632,15 +632,76 @@ test(`spores skip 20Hz resends during flight, damp drift after berserk, and sync
   assert.equal(s.spore_step, 5)
   assert.equal(App.laser_needs_sync(s, s.to_obj(), game.clock.now), false)
 
-  // Warping increments course_seq and triggers immediate sync
+  // Warping increments course_seq, refreshes launch surge/range (up to twice), and triggers sync
+  s.distance = 90
   let warp = {active: true, rx: 1200, ry: 1200, warps: 0}
   App.warp_laser(s, warp)
   assert.equal(s.course_seq, 1)
+  assert.equal(s.spore_step, 0)
+  assert.ok(s.distance < 40, `expected warp exit to refresh spore range, got ${s.distance}`)
   assert.equal(App.laser_needs_sync(s, s.to_obj(), game.clock.now), true)
 
-  // After berserk_ticks (60 ticks), drift damps cleanly down near zero
-  game.tick(90)
+  // After berserk_ticks (70 ticks), lateral drift damps cleanly down near zero
+  game.tick(100)
   assert.ok(Math.hypot(s.drift_vx, s.drift_vy) < 0.25, `expected damped drift, got ${s.drift_vx},${s.drift_vy}`)
+})
+
+test(`spores never stall backward, launch fast, and gently seek nearby exposed enemies`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(600)
+  let shooter = game.add_ship(`sporer`, x, y, 0)
+  shooter.laser_type = `spores`
+  App.fire_laser(shooter)
+
+  // Verify step_spore maintains forward speed >= base speed and surges early
+  let s = game.live(`spores`)[1]
+  let base_speed = Math.hypot(s.vx, s.vy)
+  let fx = s.vx / base_speed
+  let fy = s.vy / base_speed
+  let first_step = App.step_spore(s.vx, s.vy, s.drift_vx, s.drift_vy, s.rng.state, 0)
+  let first_fwd = (first_step.vx * fx) + (first_step.vy * fy)
+  assert.ok(first_fwd > (base_speed * 1.3), `expected launch surge, got ${first_fwd} vs ${base_speed}`)
+
+  let cur_dvx = first_step.drift_vx
+  let cur_dvy = first_step.drift_vy
+  let cur_rng = first_step.rng_state
+
+  for (let step = 1; step < 80; step++) {
+    let next = App.step_spore(s.vx, s.vy, cur_dvx, cur_dvy, cur_rng, step)
+    let fwd = (next.vx * fx) + (next.vy * fy)
+    assert.ok(fwd >= (base_speed - 0.01), `spore stalled backward at step ${step}: ${fwd}`)
+    cur_dvx = next.drift_vx
+    cur_dvy = next.drift_vy
+    cur_rng = next.rng_state
+  }
+
+  // Place an exposed enemy slightly ahead and to the right of the volley; spores should lock and curve right
+  let target = game.add_ship(`prey`, x + 75, y - 110, 180)
+  target.invulnerable_date = 0
+  let start_vx = s.vx
+  game.tick(12)
+  assert.equal(s.seeking, true, `expected spore to seek nearby enemy`)
+  assert.ok(s.vx > start_vx, `expected spore to curve right toward enemy: ${s.vx} vs ${start_vx}`)
+  assert.ok((s.seek_turn === 0.042) || (s.seek_turn === 0), `expected discrete seek_turn, got ${s.seek_turn}`)
+
+  // While curving at constant seek_turn, laser_needs_sync skips 20Hz resends
+  if (s.seek_turn !== 0) {
+    let locked_turn = s.seek_turn
+    s.net_sent = {obj: s.to_obj(), date: game.clock.now}
+    game.tick(3)
+
+    if (s.seek_turn === locked_turn) {
+      assert.equal(App.laser_needs_sync(s, s.to_obj(), game.clock.now), false)
+    }
+  }
+
+  // Reflecting a spore clears seeking state and prevents it from re-seeking the reflecting ship
+  target.reflect_laser(s)
+  assert.equal(s.seeking, false)
+  assert.equal(s.seek_turn, 0)
+  s.seek_spore_target()
+  assert.equal(s.seeking, false)
 })
 
 test(`all ship models share the exact same hitbox dimensions`, (t) => {

@@ -1120,6 +1120,10 @@ module.exports = (io, App) => {
       if (laser.type === `ripple`) {
         laser.sync_ripple_wave()
       }
+      else if (laser.type === `spores`) {
+        laser.seek_turn = 0
+        laser.seeking = false
+      }
 
       laser.movetimes(amount)
     }

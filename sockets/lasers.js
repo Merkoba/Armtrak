@@ -9,6 +9,13 @@ const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const SPEED_1 = 4
 const SPEED_2 = 5.5
+const SPORE_SPEED = 4.6
+const SPORE_DISTANCE = 130
+const SPORE_SEEK_RANGE = 135
+const SPORE_SEEK_TURN = 0.042
+const SPORE_SEEK_DEADZONE = 0.036
+const SPORE_SEEK_MIN_DOT = -0.25
+const SPORE_SEEK_MIN_STEP = 6
 const RIPPLE_SPEED = 3.2
 const RIPPLE_DISTANCE = 155
 const MAX_MINES = 20
@@ -37,6 +44,10 @@ const MELEE_WARP_MS = 200
 
 function round2(n) {
   return Math.round(n * 100) / 100
+}
+
+function round3(n) {
+  return Math.round(n * 1000) / 1000
 }
 
 module.exports = (io, App) => {
@@ -158,10 +169,10 @@ module.exports = (io, App) => {
       spores: {
         lock: 500,
         damage: 12,
-        speed: SPEED_1,
-        max_distance: MORE_DISTANCE,
-        width: BIG_LASER * 1.2,
-        height: BIG_LASER * 1.2,
+        speed: SPORE_SPEED,
+        max_distance: SPORE_DISTANCE,
+        width: MID_LASER,
+        height: MID_LASER,
       },
       mines: {
         lock: 600,
@@ -224,6 +235,9 @@ module.exports = (io, App) => {
       laser.drift_vx = 0
       laser.drift_vy = 0
       laser.spore_step = 0
+      laser.seek_turn = 0
+      laser.seeking = false
+      laser.warps = 0
       laser.course_seq = 0
       laser.last_tick = laser.date
       laser.prepare()
@@ -290,12 +304,14 @@ module.exports = (io, App) => {
 
       if (is_spores) {
         obj.spin_speed = round2(this.spin_speed)
-        obj.base_vx = round2(this.vx)
-        obj.base_vy = round2(this.vy)
-        obj.drift_vx = round2(this.drift_vx)
-        obj.drift_vy = round2(this.drift_vy)
+        obj.base_vx = round3(this.vx)
+        obj.base_vy = round3(this.vy)
+        obj.drift_vx = round3(this.drift_vx)
+        obj.drift_vy = round3(this.drift_vy)
         obj.rng_state = this.rng ? this.rng.state : 0
         obj.spore_step = this.spore_step
+        obj.seek_turn = round3(this.seek_turn || 0)
+        obj.seeking = Boolean(this.seeking)
       }
 
       // Clients evaluate the exact sine wave at render fps from the base velocity and step
@@ -321,12 +337,95 @@ module.exports = (io, App) => {
       if ([`spores`].includes(this.type)) {
         this.rng = new App.SeededRNG(`${this.date}_${this.id}`)
         this.spin_speed = (240 + (this.rng.random() * (420 - 240))) * (this.rng.random() < 0.5 ? 1 : -1)
-        let drift_speed = 1.2 + (this.rng.random() * (2.2 - 1.2))
-        let drift_angle = this.rng.random() * 360
-        let dr = App.to_radians(drift_angle)
-        this.drift_vx = Math.sin(dr) * drift_speed
-        this.drift_vy = -Math.cos(dr) * drift_speed
+        let base_speed = Math.hypot(this.vx, this.vy)
+        let lat = (0.7 + (this.rng.random() * 1.1)) * (this.rng.random() < 0.5 ? 1 : -1)
+
+        if (base_speed > 0.001) {
+          this.drift_vx = (-this.vy / base_speed) * lat
+          this.drift_vy = (this.vx / base_speed) * lat
+        }
       }
+    }
+
+    // Select a discrete seek_turn (-SPORE_SEEK_TURN, 0, or +SPORE_SEEK_TURN) toward the
+    // nearest exposed enemy ship within close range. Keeping turn rate discrete lets clients
+    // simulate the exact same seeking arc via App.step_spore without 20Hz velocity resends
+    seek_spore_target() {
+      if (this.spore_step < SPORE_SEEK_MIN_STEP) {
+        this.seek_turn = 0
+        this.seeking = false
+        return
+      }
+
+      let base_speed = Math.hypot(this.vx, this.vy)
+
+      if (base_speed <= 0.001) {
+        this.seek_turn = 0
+        this.seeking = false
+        return
+      }
+
+      let fx = this.vx / base_speed
+      let fy = this.vy / base_speed
+      let mw = App.vars.bg_width
+      let mh = App.vars.bg_height
+      let best_dx = 0
+      let best_dy = 0
+      let best_dist = SPORE_SEEK_RANGE
+
+      for (let ship of App.ships) {
+        if ((ship === this.ship) || (ship === this.reflected_by) || !ship.visible || ship.in_safe_zone || ship.is_invulnerable()) {
+          continue
+        }
+
+        let dx = App.wrap_delta(ship.x - this.x, mw)
+        let dy = App.wrap_delta(ship.y - this.y, mh)
+        let dist = Math.hypot(dx, dy)
+
+        if ((dist <= 1) || (dist >= best_dist)) {
+          continue
+        }
+
+        let dot = ((dx * fx) + (dy * fy)) / dist
+
+        if (dot < SPORE_SEEK_MIN_DOT) {
+          continue
+        }
+
+        best_dist = dist
+        best_dx = dx
+        best_dy = dy
+      }
+
+      if (best_dist >= SPORE_SEEK_RANGE) {
+        this.seek_turn = 0
+        this.seeking = false
+        return
+      }
+
+      let cur_ang = Math.atan2(this.vy, this.vx)
+      let tgt_ang = Math.atan2(best_dy, best_dx)
+      let diff = tgt_ang - cur_ang
+
+      while (diff > Math.PI) {
+        diff -= Math.PI * 2
+      }
+
+      while (diff < -Math.PI) {
+        diff += Math.PI * 2
+      }
+
+      if (diff > SPORE_SEEK_DEADZONE) {
+        this.seek_turn = SPORE_SEEK_TURN
+      }
+      else if (diff < -SPORE_SEEK_DEADZONE) {
+        this.seek_turn = -SPORE_SEEK_TURN
+      }
+      else {
+        this.seek_turn = 0
+      }
+
+      this.seeking = true
     }
 
     laser_obj() {
@@ -601,14 +700,17 @@ module.exports = (io, App) => {
           this.sync_ripple_wave()
         }
 
-        // Apply deterministic chaotic movement for spore shards (shared with clients)
+        // Apply deterministic organic swoop and close-range bio-seeking for spores
         if (this.type === `spores`) {
           let dt = Math.min(60, now - (this.last_tick || now))
           this.last_tick = now
           this.rotation = (this.rotation + (this.spin_speed * (dt / 1000)) + 360) % 360
-          let next = App.step_spore(this.vx, this.vy, this.drift_vx, this.drift_vy, this.rng.state, this.spore_step)
+          this.seek_spore_target()
+          let next = App.step_spore(this.vx, this.vy, this.drift_vx, this.drift_vy, this.rng.state, this.spore_step, this.seek_turn)
           vx = next.vx
           vy = next.vy
+          this.vx = next.base_vx
+          this.vy = next.base_vy
           this.drift_vx = next.drift_vx
           this.drift_vy = next.drift_vy
           this.rng.state = next.rng_state
@@ -1289,8 +1391,9 @@ module.exports = (io, App) => {
     else if (laser_type === `spores`) {
       let base_rot = ship.rotation
       let offsets = [-18, 0, 18]
+      let leads = [0, 2, 0]
 
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < offsets.length; k++) {
         let rot = base_rot + offsets[k]
 
         let l = App.Laser.build(
@@ -1302,7 +1405,8 @@ module.exports = (io, App) => {
           y_1,
         )
 
-        l.movetimes(k * 2)
+        l.movetimes(leads[k])
+        App.wrap_coords(l)
         lasers.push(l)
       }
     }

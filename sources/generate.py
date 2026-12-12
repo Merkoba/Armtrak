@@ -1,6 +1,6 @@
 """
-Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions, flames, safe zones) as SVGs
-straight into public/img/<kind>/, where the game loads and rasterizes them. Everything points "up"
+Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions, flames, spores, safe zones)
+as SVGs straight into public/img/<kind>/, where the game loads and rasterizes them. Everything points "up"
 (nose/head at the top). Also renders the favicon set into public/ (this part needs ImageMagick).
 
 Usage: python3 sources/generate.py
@@ -619,6 +619,189 @@ def flame(n):
     return "".join(out)
 
 
+# --- Spores ----------------------------------------------------------------
+# Looping bioluminescent spore ball frames: gelatinous glowing sphere with swirling
+# bio-tendrils, pulsing lime-aqua nucleus, internal organelles, and orbiting motes.
+
+SPORE_FRAMES = 6
+
+SPORE_DEFS = (
+    '<defs>'
+    '<filter id="spore_blur" x="-0.5" y="-0.5" width="2" height="2"><feGaussianBlur stdDeviation="2.8"/></filter>'
+    '<filter id="spore_soft" x="-0.5" y="-0.5" width="2" height="2"><feGaussianBlur stdDeviation="1.0"/></filter>'
+    '<radialGradient id="spore_halo">'
+    '<stop offset="0" stop-color="#a7f3d0" stop-opacity="0.6"/>'
+    '<stop offset="0.48" stop-color="#2dd4bf" stop-opacity="0.34"/>'
+    '<stop offset="0.82" stop-color="#0d9488" stop-opacity="0.12"/>'
+    '<stop offset="1" stop-color="#083344" stop-opacity="0"/>'
+    '</radialGradient>'
+    '<radialGradient id="spore_body" cx="0.37" cy="0.33" r="0.68">'
+    '<stop offset="0" stop-color="#ecfeff"/>'
+    '<stop offset="0.24" stop-color="#5eead4"/>'
+    '<stop offset="0.62" stop-color="#0f766e"/>'
+    '<stop offset="0.9" stop-color="#063b42"/>'
+    '<stop offset="1" stop-color="#022026"/>'
+    '</radialGradient>'
+    '<radialGradient id="spore_rim">'
+    '<stop offset="0.64" stop-color="#5eead4" stop-opacity="0"/>'
+    '<stop offset="0.9" stop-color="#99f6e4" stop-opacity="0.48"/>'
+    '<stop offset="1" stop-color="#ccfbf1" stop-opacity="0.82"/>'
+    '</radialGradient>'
+    '<radialGradient id="spore_core">'
+    '<stop offset="0" stop-color="#ffffff"/>'
+    '<stop offset="0.34" stop-color="#d9f99d"/>'
+    '<stop offset="0.7" stop-color="#2dd4bf" stop-opacity="0.72"/>'
+    '<stop offset="1" stop-color="#0d9488" stop-opacity="0"/>'
+    '</radialGradient>'
+    '<radialGradient id="spore_bud">'
+    '<stop offset="0" stop-color="#ffffff"/>'
+    '<stop offset="0.42" stop-color="#bef264"/>'
+    '<stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/>'
+    '</radialGradient>'
+    '</defs>'
+)
+
+# Internal organelle vesicles: (base_angle, radius, size, color, orbit_speed, phase_offset)
+SPORE_ORGANELLES = [
+    (0.4, 11.2, 2.5, "#d9f99d", 1, 0.0),
+    (1.7, 13.0, 2.1, "#7dd3fc", -1, 1.1),
+    (2.9, 10.4, 2.4, "#bef264", 1, 2.3),
+    (4.3, 13.4, 1.9, "#a7f3d0", -1, 3.6),
+    (5.5, 11.6, 2.2, "#67e8f9", 1, 4.9),
+]
+
+# Tiny free-floating bio-motes and pollen droplets hovering around the spore ball
+SPORE_MOTES = [
+    (0.45, 29.5, 2.2, "#d9f99d", 0.2),
+    (1.35, 34.5, 1.6, "#7dd3fc", 1.1),
+    (2.15, 28.0, 2.0, "#a7f3d0", 2.0),
+    (3.10, 36.0, 1.5, "#bef264", 3.1),
+    (3.95, 30.0, 2.1, "#67e8f9", 4.0),
+    (4.90, 35.0, 1.7, "#d9f99d", 4.9),
+    (5.70, 28.8, 1.9, "#99f6e4", 5.7),
+]
+
+
+def spore_membrane_path(phase, base_r=20.8, steps=24):
+    # Smooth closed organic sphere with gentle breathing undulation
+    pts = []
+
+    for i in range(steps):
+        ang = (i / steps) * math.tau
+
+        wobble = (
+            0.65 * math.sin(phase)
+            + 0.48 * math.sin(3 * ang - phase)
+            + 0.3 * math.sin(5 * ang + phase)
+        )
+
+        r = base_r + wobble
+        pts.append((C + math.cos(ang) * r, C + math.sin(ang) * r))
+
+    # Build a smooth closed quadratic spline through edge midpoints
+    mids = [((pts[i][0] + pts[(i + 1) % steps][0]) / 2, (pts[i][1] + pts[(i + 1) % steps][1]) / 2) for i in range(steps)]
+    parts = [f"M{mids[-1][0]:.2f} {mids[-1][1]:.2f}"]
+
+    for i in range(steps):
+        parts.append(f"Q{pts[i][0]:.2f} {pts[i][1]:.2f} {mids[i][0]:.2f} {mids[i][1]:.2f}")
+
+    return " ".join(parts) + " Z"
+
+
+def spore(n):
+    # One animated bioluminescent spore frame (n = 0..SPORE_FRAMES-1)
+    phase = (n / SPORE_FRAMES) * math.tau
+    pulse = math.sin(phase)
+    out = [SPORE_DEFS]
+
+    # Soft breathing bioluminescent halo around the orb
+    halo_r = 38.5 + (2.4 * pulse)
+    halo_op = 0.68 + (0.12 * pulse)
+    out.append(f'<circle cx="{C}" cy="{C}" r="{halo_r:.2f}" fill="url(#spore_halo)" opacity="{halo_op:.2f}" filter="url(#spore_blur)"/>')
+
+    # Translucent wispy bio-veil ring softly pulsing just outside the membrane
+    veil_d = spore_membrane_path(phase + 1.1, base_r=26.2 + (0.9 * pulse))
+    out.append(f'<path d="{veil_d}" fill="none" stroke="#5eead4" stroke-width="1.6" opacity="{0.22 + (0.08 * pulse):.2f}" filter="url(#spore_soft)"/>')
+
+    # 6 delicate, tangentially curving bio-tendrils hugging and swirling around the orb
+    tendril_count = 6
+
+    for i in range(tendril_count):
+        base_ang = (i / tendril_count) * math.tau + 0.15
+        wave = math.sin(phase + (i * 1.55)) * 0.16
+        sweep = 0.68 + wave
+        r0 = 19.6
+        r1 = 25.4 + (1.1 * math.cos(phase + i))
+        r2 = 29.8 + (1.4 * math.sin(phase + (i * 1.3)))
+        x0 = C + math.cos(base_ang) * r0
+        y0 = C + math.sin(base_ang) * r0
+        cx = C + math.cos(base_ang + (sweep * 0.48)) * r1
+        cy = C + math.sin(base_ang + (sweep * 0.48)) * r1
+        x1 = C + math.cos(base_ang + sweep) * r2
+        y1 = C + math.sin(base_ang + sweep) * r2
+        wisp = f"M{x0:.2f} {y0:.2f} Q{cx:.2f} {cy:.2f} {x1:.2f} {y1:.2f}"
+        tip_r = 1.45 + (0.25 * math.sin(phase + i))
+        out.append(f'<path d="{wisp}" fill="none" stroke="#2dd4bf" stroke-width="3.0" stroke-linecap="round" opacity="0.34" filter="url(#spore_soft)"/>')
+        out.append(f'<path d="{wisp}" fill="none" stroke="#99f6e4" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>')
+        out.append(f'<circle cx="{x1:.2f}" cy="{y1:.2f}" r="{tip_r * 2.0:.2f}" fill="url(#spore_bud)" opacity="0.75"/>')
+        out.append(f'<circle cx="{x1:.2f}" cy="{y1:.2f}" r="{tip_r * 0.65:.2f}" fill="#ecfccb" opacity="0.9"/>')
+
+    # Translucent gelatinous outer sphere with Fresnel bio-rim
+    body_d = spore_membrane_path(phase)
+    out.append(f'<path d="{body_d}" fill="url(#spore_body)" stroke="#03262d" stroke-width="1.6"/>')
+    out.append(f'<path d="{body_d}" fill="url(#spore_rim)" stroke="#99f6e4" stroke-width="1.15" stroke-opacity="0.72"/>')
+
+    # Delicate subsurface bio-filaments drifting inside the cytoplasm
+    for k in range(3):
+        a0 = (k * (math.tau / 3)) + (0.25 * math.sin(phase + k))
+        a1 = a0 + 1.15
+        am = (a0 + a1) / 2
+        vx0 = C + math.cos(a0) * 14.2
+        vy0 = C + math.sin(a0) * 14.2
+        vxm = C + math.cos(am) * (9.0 + (1.4 * math.sin(phase + (k * 2))))
+        vym = C + math.sin(am) * (9.0 + (1.4 * math.sin(phase + (k * 2))))
+        vx1 = C + math.cos(a1) * 13.8
+        vy1 = C + math.sin(a1) * 13.8
+        out.append(f'<path d="M{vx0:.2f} {vy0:.2f} Q{vxm:.2f} {vym:.2f} {vx1:.2f} {vy1:.2f}" fill="none" stroke="#a7f3d0" stroke-width="1.0" stroke-linecap="round" opacity="0.28"/>')
+
+    # Pulsing bioluminescent nucleus floating gently near the center
+    nx = C + (1.0 * math.cos(phase))
+    ny = C + (1.0 * math.sin(phase))
+    core_r = 13.2 + (1.5 * math.sin(phase + 0.6))
+    inner_r = 5.5 + (0.7 * math.sin(phase + 0.6))
+    out.append(f'<circle cx="{nx:.2f}" cy="{ny:.2f}" r="{core_r:.2f}" fill="url(#spore_core)" filter="url(#spore_soft)"/>')
+    out.append(f'<circle cx="{nx:.2f}" cy="{ny:.2f}" r="{inner_r:.2f}" fill="#f0fdfa" opacity="0.94"/>')
+    out.append(f'<circle cx="{nx - 0.8:.2f}" cy="{ny - 0.8:.2f}" r="{inner_r * 0.48:.2f}" fill="#ffffff"/>')
+
+    # Internal glowing organelle vesicles drifting softly inside the membrane
+    for base_ang, rad, sz, color, direction, offset in SPORE_ORGANELLES:
+        ang = base_ang + (direction * 0.16 * math.sin(phase + offset))
+        r = rad + (0.9 * math.cos(phase + offset))
+        ox = C + math.cos(ang) * r
+        oy = C + math.sin(ang) * r
+        op = 0.68 + (0.24 * math.sin(phase + offset))
+        out.append(f'<circle cx="{ox:.2f}" cy="{oy:.2f}" r="{sz * 1.65:.2f}" fill="{color}" opacity="{op * 0.35:.2f}" filter="url(#spore_soft)"/>')
+        out.append(f'<circle cx="{ox:.2f}" cy="{oy:.2f}" r="{sz:.2f}" fill="{color}" opacity="{op:.2f}"/>')
+        out.append(f'<circle cx="{ox - 0.5:.2f}" cy="{oy - 0.5:.2f}" r="{sz * 0.38:.2f}" fill="#ffffff" opacity="0.8"/>')
+
+    # Glossy wet specular highlights to reinforce the spherical jelly-ball form
+    out.append('<ellipse cx="39.8" cy="37.5" rx="6.8" ry="3.6" fill="#ffffff" opacity="0.6" transform="rotate(-32 39.8 37.5)"/>')
+    out.append('<circle cx="35.6" cy="43.8" r="1.6" fill="#ffffff" opacity="0.48"/>')
+
+    # Free-floating bio-motes and pollen droplets hovering around the orb
+    for base_ang, rad, sz, color, offset in SPORE_MOTES:
+        ang = base_ang + (0.16 * math.sin(phase + offset))
+        r = rad + (1.8 * math.cos(phase + offset))
+        mx = C + math.cos(ang) * r
+        my = C + math.sin(ang) * r
+        op = 0.5 + (0.42 * (0.5 + (0.5 * math.sin(phase + offset))))
+        out.append(f'<circle cx="{mx:.2f}" cy="{my:.2f}" r="{sz * 2.2:.2f}" fill="{color}" opacity="{op * 0.4:.2f}" filter="url(#spore_soft)"/>')
+        out.append(f'<circle cx="{mx:.2f}" cy="{my:.2f}" r="{sz:.2f}" fill="{color}" opacity="{op:.2f}"/>')
+        out.append(f'<circle cx="{mx - 0.35:.2f}" cy="{my - 0.35:.2f}" r="{sz * 0.38:.2f}" fill="#ffffff" opacity="{op * 0.85:.2f}"/>')
+
+    return "".join(out)
+
+
 # --- Explosion -------------------------------------------------------------
 # 72-frame procedural explosion: white flash -> shockwave ring -> turbulent fireball that cools
 # from white through orange and red to smoke, with sparks flying out and embers lingering
@@ -988,7 +1171,7 @@ def write_favicon():
 
 def clear_outputs():
     # Remove previously generated sprites so renamed or dropped ones don't linger
-    for kind in ("ships", "lasers", "charges", "bigs", "mines", "warps", "zones", "explosions", "flames"):
+    for kind in ("ships", "lasers", "charges", "bigs", "mines", "warps", "zones", "explosions", "flames", "spores"):
         out_dir = os.path.join(PUBLIC, "img", kind)
         os.makedirs(out_dir, exist_ok=True)
 
@@ -1033,9 +1216,13 @@ for n in range(EXPLOSION_FRAMES):
 for n in range(FLAME_FRAMES):
     write("flames", f"flame_{n + 1}", flame(n))
 
+# Spore laser animation: spore_1-6 loop
+for n in range(SPORE_FRAMES):
+    write("spores", f"spore_{n + 1}", spore(n))
+
 write_favicon()
 
 print(
     f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames, {EXPLOSION_FRAMES} explosion frames, "
-    f"{FLAME_FRAMES} flame frames, 14 safe zones and the favicon"
+    f"{FLAME_FRAMES} flame frames, {SPORE_FRAMES} spore frames, 14 safe zones and the favicon"
 )

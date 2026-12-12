@@ -42,6 +42,86 @@ const TRAIL_STYLES = {
     offset: 0.12,
     count: 1,
   },
+  spore_mist: {
+    interval: 0.055,
+    life: 0.58,
+    size: 0.52,
+    end_size: 0.16,
+    alpha: 0.24,
+    tint: 0x2dd4bf,
+    jitter: 0.22,
+    drift: 9,
+    drag: 2.2,
+    wobble: 7,
+  },
+  spore_mote: {
+    interval: 0.045,
+    life: 0.85,
+    size: 0.17,
+    end_size: 0.04,
+    alpha: 0.8,
+    tints: [0xd9f99d, 0x5eead4, 0x7dd3fc, 0xa7f3d0],
+    jitter: 0.1,
+    ring: 0.28,
+    drift: 16,
+    drag: 1.8,
+    wobble: 14,
+    shimmer: true,
+  },
+  spore_seek_mote: {
+    interval: 0.032,
+    life: 0.65,
+    size: 0.2,
+    end_size: 0.04,
+    alpha: 0.92,
+    tints: [0xd9f99d, 0xbef264, 0x5eead4],
+    jitter: 0.08,
+    ring: 0.26,
+    drift: 20,
+    drag: 2.0,
+    wobble: 12,
+    shimmer: true,
+  },
+  spore_launch_glow: {
+    life: 0.22,
+    size: 0.72,
+    end_size: 1.0,
+    alpha: 0.42,
+    tint: 0x5eead4,
+    jitter: 0.04,
+  },
+  spore_launch_mote: {
+    life: 0.45,
+    size: 0.18,
+    end_size: 0.03,
+    alpha: 0.88,
+    tints: [0xd9f99d, 0x5eead4, 0x7dd3fc],
+    jitter: 0.08,
+    drift: 68,
+    drag: 3.6,
+    wobble: 12,
+    shimmer: true,
+  },
+  spore_pop_glow: {
+    life: 0.34,
+    size: 0.82,
+    end_size: 1.25,
+    alpha: 0.4,
+    tint: 0x5eead4,
+    jitter: 0.06,
+  },
+  spore_pop_mote: {
+    life: 0.72,
+    size: 0.2,
+    end_size: 0.035,
+    alpha: 0.88,
+    tints: [0xd9f99d, 0x5eead4, 0x7dd3fc, 0xa7f3d0],
+    jitter: 0.08,
+    drift: 34,
+    drag: 2.8,
+    wobble: 16,
+    shimmer: true,
+  },
 }
 
 App.trail_particles = []
@@ -84,28 +164,40 @@ App.get_trail_sprite = () => {
   return sprite
 }
 
-App.spawn_trail_particle = (x, y, style, ref_size = App.vars.ship_width) => {
+App.spawn_trail_particle = (x, y, style, ref_size = App.vars.ship_width, motion = null) => {
   if (App.trail_particles.length >= TRAIL_MAX_PARTICLES) {
     return
   }
 
   let sprite = App.get_trail_sprite()
-  let jitter = style.jitter * ref_size
+  let jitter = (style.jitter || 0) * ref_size
+  let tint = style.tints ? style.tints[Math.floor(Math.random() * style.tints.length)] : style.tint
   sprite.x = x + ((Math.random() - 0.5) * jitter)
   sprite.y = y + ((Math.random() - 0.5) * jitter)
-  sprite.tint = style.tint
+  sprite.tint = tint
   sprite.alpha = style.alpha
 
-  App.trail_particles.push({
+  let particle = {
     sprite,
     age: 0,
     life: style.life * (0.8 + (Math.random() * 0.4)),
     alpha: style.alpha,
     start_scale: (style.size * ref_size) / TRAIL_TEXTURE_SIZE,
     end_scale: (style.end_size * ref_size) / TRAIL_TEXTURE_SIZE,
-  })
+  }
 
-  sprite.scale.set(App.trail_particles.at(-1).start_scale)
+  if (motion) {
+    particle.vx = motion.vx || 0
+    particle.vy = motion.vy || 0
+    particle.drag = motion.drag || 0
+    particle.wobble = motion.wobble || 0
+    particle.wobble_freq = motion.wobble_freq || 6
+    particle.phase = motion.phase || 0
+    particle.shimmer = Boolean(motion.shimmer)
+  }
+
+  App.trail_particles.push(particle)
+  sprite.scale.set(particle.start_scale)
 }
 
 // Drop new particles behind each moving ship at its style's rate
@@ -147,7 +239,129 @@ App.emit_trails = (delta) => {
   }
 }
 
-// Drop glowing plasma wakes behind weaving ripple bolts so their wave ribbons linger in space
+// Emit a soft bioluminescent mist puff and floating pollen motes around a drifting spore
+App.emit_spore_bio = (laser, delta) => {
+  let x = laser.image.x
+  let y = laser.image.y
+  let ref_size = laser.width || App.vars.laser_width
+  let prev_x = laser.last_trail_x
+  let prev_y = laser.last_trail_y
+  let dist = prev_x !== undefined ? Math.hypot(x - prev_x, y - prev_y) : Infinity
+
+  // Skip if the spore stalled past max range (lost removal packet) so bio-glow doesn't pile up
+  if (dist < 0.05) {
+    return
+  }
+
+  let mist_style = TRAIL_STYLES.spore_mist
+  let mote_style = laser.seeking ? TRAIL_STYLES.spore_seek_mote : TRAIL_STYLES.spore_mote
+  let launching = (laser.sim_spore_step !== undefined) && (laser.sim_spore_step < 22)
+  let mist_interval = launching ? mist_style.interval * 0.6 : mist_style.interval
+  laser.mist_time = (laser.mist_time || 0) + delta
+  laser.mote_time = (laser.mote_time || 0) + delta
+
+  if (laser.mist_time >= mist_interval) {
+    let steps = Math.min(3, Math.floor(laser.mist_time / mist_interval))
+    laser.mist_time -= steps * mist_interval
+
+    for (let i = 0; i < steps; i++) {
+      let ang = Math.random() * Math.PI * 2
+      let speed = mist_style.drift * (0.4 + (Math.random() * 0.6))
+
+      App.spawn_trail_particle(x, y, mist_style, ref_size, {
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        drag: mist_style.drag,
+        wobble: mist_style.wobble,
+        wobble_freq: 4.5 + (Math.random() * 2.5),
+        phase: Math.random() * Math.PI * 2,
+      })
+    }
+  }
+
+  if (laser.mote_time >= mote_style.interval) {
+    let steps = Math.min(3, Math.floor(laser.mote_time / mote_style.interval))
+    laser.mote_time -= steps * mote_style.interval
+    let ring_r = mote_style.ring * ref_size
+
+    for (let i = 0; i < steps; i++) {
+      let ang = Math.random() * Math.PI * 2
+      let r = ring_r * (0.7 + (Math.random() * 0.55))
+      let speed = mote_style.drift * (0.55 + (Math.random() * 0.7))
+
+      App.spawn_trail_particle(x + (Math.cos(ang) * r), y + (Math.sin(ang) * r), mote_style, ref_size, {
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        drag: mote_style.drag,
+        wobble: mote_style.wobble,
+        wobble_freq: 5.5 + (Math.random() * 3.5),
+        phase: Math.random() * Math.PI * 2,
+        shimmer: mote_style.shimmer,
+      })
+    }
+  }
+
+  laser.last_trail_x = x
+  laser.last_trail_y = y
+}
+
+// Release a forward pollen puff at the ship's nose when launching a spore volley
+App.spawn_spore_launch = (x, y, rotation = 0, ref_size = 32) => {
+  if (!App.trail_layer) {
+    return
+  }
+
+  let glow_style = TRAIL_STYLES.spore_launch_glow
+  let mote_style = TRAIL_STYLES.spore_launch_mote
+  App.spawn_trail_particle(x, y, glow_style, ref_size)
+  let base_rad = App.to_radians((rotation || 0) - 90)
+
+  for (let i = 0; i < 6; i++) {
+    let spread = (Math.random() - 0.5) * 1.1
+    let ang = base_rad + spread
+    let speed = mote_style.drift * (0.55 + (Math.random() * 0.6))
+
+    App.spawn_trail_particle(x, y, mote_style, ref_size, {
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      drag: mote_style.drag,
+      wobble: mote_style.wobble,
+      wobble_freq: 6 + (Math.random() * 3),
+      phase: Math.random() * Math.PI * 2,
+      shimmer: mote_style.shimmer,
+    })
+  }
+}
+
+// Release a soft bioluminescent pollen burst when a spore pops on impact or expiry
+App.spawn_spore_burst = (x, y, ref_size = App.vars.laser_width) => {
+  if (!App.trail_layer) {
+    return
+  }
+
+  let glow_style = TRAIL_STYLES.spore_pop_glow
+  let mote_style = TRAIL_STYLES.spore_pop_mote
+  App.spawn_trail_particle(x, y, glow_style, ref_size)
+  let count = 8
+
+  for (let i = 0; i < count; i++) {
+    let ang = ((i / count) * Math.PI * 2) + ((Math.random() - 0.5) * 0.45)
+    let speed = mote_style.drift * (0.55 + (Math.random() * 0.65))
+    let r = ref_size * (0.1 + (Math.random() * 0.12))
+
+    App.spawn_trail_particle(x + (Math.cos(ang) * r), y + (Math.sin(ang) * r), mote_style, ref_size, {
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      drag: mote_style.drag,
+      wobble: mote_style.wobble,
+      wobble_freq: 6 + (Math.random() * 3),
+      phase: Math.random() * Math.PI * 2,
+      shimmer: mote_style.shimmer,
+    })
+  }
+}
+
+// Drop glowing plasma wakes behind weaving ripple bolts and living bio-clouds around spores
 App.emit_laser_trails = (delta) => {
   if (!App.lasers) {
     return
@@ -156,7 +370,16 @@ App.emit_laser_trails = (delta) => {
   let style = TRAIL_STYLES.ripple
 
   for (let laser of App.lasers) {
-    if (!laser.active || (laser.type !== `ripple`) || !laser.image || !laser.image.visible) {
+    if (!laser.active || !laser.image || !laser.image.visible) {
+      continue
+    }
+
+    if (laser.type === `spores`) {
+      App.emit_spore_bio(laser, delta)
+      continue
+    }
+
+    if (laser.type !== `ripple`) {
       continue
     }
 
@@ -218,7 +441,22 @@ App.age_trails = (delta) => {
     }
 
     let t = p.age / p.life
-    p.sprite.alpha = p.alpha * (1 - t) * (1 - t)
+
+    if (p.vx || p.vy || p.wobble) {
+      if (p.drag) {
+        let damp = Math.exp(-p.drag * delta)
+        p.vx *= damp
+        p.vy *= damp
+      }
+
+      let wx = p.wobble ? Math.sin((p.age * p.wobble_freq) + p.phase) * p.wobble : 0
+      let wy = p.wobble ? Math.cos((p.age * p.wobble_freq) + p.phase) * p.wobble : 0
+      p.sprite.x += (p.vx + wx) * delta
+      p.sprite.y += (p.vy + wy) * delta
+    }
+
+    let shimmer = p.shimmer ? 0.72 + (0.28 * Math.sin((p.age * 16) + p.phase)) : 1
+    p.sprite.alpha = p.alpha * (1 - t) * (1 - t) * shimmer
     p.sprite.scale.set(p.start_scale + ((p.end_scale - p.start_scale) * t))
   }
 }

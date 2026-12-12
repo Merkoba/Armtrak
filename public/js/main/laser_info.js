@@ -7,6 +7,7 @@ const ACTION_Y = 92
 const SPRITE_SIZE = 128
 const CONFUSION_CYCLE_MS = 200
 const FLAME_FPS = 18
+const SPORE_FPS = 10
 
 // Display order for browsing the arsenal, matching App.laser_names
 App.laser_info_order = [
@@ -200,16 +201,16 @@ App.laser_info = {
   },
   spores: {
     category: `Swarm`,
-    color: `#7dd3fc`,
-    tagline: `Chaotic drifting warp-jumping shards`,
-    description: `Releases three oversized spinning shards that fan out and drift unpredictably over extended range. Unlike other lasers, spores teleport through active warps.`,
-    tip: `Fire into an active warp to ambush ships on the other side of the arena.`,
+    color: `#5eead4`,
+    tagline: `Bio-seeking swarm of warp-jumping orbs`,
+    description: `Launches three nimble bioluminescent orbs that surge outward in smooth organic curves and gently home in on nearby enemies. Spores teleport through active warps and burst out refreshed.`,
+    tip: `Aim near dodging pilots to let the swarm curve onto them, or fire through an active warp to ambush across the map.`,
     still_time: 0.62,
     stats: [
       {label: `Damage`, value: `12 × 3`, accent: true},
       {label: `Cooldown`, value: `0.5s`},
       {label: `Range`, value: `Extended`},
-      {label: `Special`, value: `Warps`, accent: true},
+      {label: `Special`, value: `Seeks · Warps`, accent: true},
     ],
   },
   charge: {
@@ -580,6 +581,11 @@ App.preload_laser_sprites = (type) => {
   else if (type === `flame`) {
     for (let n = 1; n <= 6; n++) {
       App.load_preview_sprite(`flame_${n}`, `/img/flames/flame_${n}.svg`)
+    }
+  }
+  else if (type === `spores`) {
+    for (let n = 1; n <= 6; n++) {
+      App.load_preview_sprite(`spore_${n}`, `/img/spores/spore_${n}.svg`)
     }
   }
   else {
@@ -1295,55 +1301,82 @@ function draw_scene_blade(ctx, t) {
   }
 }
 
-// 3 spinning oversized light-blue shards fanning out with chaotic curved drift
+// 3 pulsing bioluminescent spore orbs surging out in smooth curves with bio-mist and pollen motes
 function draw_scene_spores(ctx, t) {
   let ship_x = 84
   let sy = draw_preview_ship(ctx, ship_x, ACTION_Y, 90, t)
-  let sprite = App.get_tinted_preview_sprite(`laser_1`, `light_blue`)
-  let period = 1.3
-  let shards = [
-    {angle: -17, spin: 340, wob_f: 5.2, wob_a: 11, delay: 0.0},
-    {angle: 0, spin: -290, wob_f: 4.3, wob_a: 14, delay: 0.05},
-    {angle: 17, spin: 380, wob_f: 6.1, wob_a: 10, delay: 0.1},
+  let period = 1.25
+  let mote_colors = [`#d9f99d`, `#5eead4`, `#7dd3fc`, `#a7f3d0`]
+  let orbs = [
+    {angle: -18, spin: 280, wob_f: 5.0, wob_a: 10, lead: 0, frame_off: 0, seed: 1.1},
+    {angle: 0, spin: -240, wob_f: 4.5, wob_a: 9, lead: 10, frame_off: 2, seed: 3.4},
+    {angle: 18, spin: 300, wob_f: 5.5, wob_a: 10, lead: 0, frame_off: 4, seed: 5.8},
   ]
 
+  // Distance traveled with the early launch surge matching App.step_spore
+  let travel = (age) => (age * 245) + (38 * (1 - Math.exp(-age * 5.2)))
+
   for (let volley = 0; volley < 2; volley++) {
-    let base_age = (t + (volley * period)) % (period * 2)
+    let age = (t + (volley * period)) % (period * 2)
 
-    for (let s of shards) {
-      let age = base_age - s.delay
+    // Brief bioluminescent nose puff right when each volley launches
+    if (age < 0.22) {
+      let mf = 1 - (age / 0.22)
+      draw_glow(ctx, ship_x + 24, sy, 18 + (age * 60), `#5eead4`, 0.42 * mf)
+    }
 
-      if (age < 0) {
-        continue
-      }
+    for (let s of orbs) {
+      let dist = travel(age) + s.lead
 
-      let dist = age * 210
-
-      if (dist > 390) {
+      if (dist > 395) {
         continue
       }
 
       let rad = (s.angle * Math.PI) / 180
-      let drift_x = Math.sin(age * s.wob_f) * 8
-      let drift_y = Math.cos(age * s.wob_f) * s.wob_a * Math.min(1, age * 2)
-      let x = ship_x + 26 + (Math.cos(rad) * dist) + drift_x
-      let y = sy + (Math.sin(rad) * dist) + drift_y
-      let fade = Math.min(1, Math.max(0, (390 - dist) / 70))
+      let perp_x = -Math.sin(rad)
+      let perp_y = Math.cos(rad)
+      let sway = Math.sin((age * s.wob_f) + s.seed) * s.wob_a * Math.min(1, age * 2.5)
+      let x = ship_x + 24 + (Math.cos(rad) * dist) + (perp_x * sway)
+      let y = sy + (Math.sin(rad) * dist) + (perp_y * sway)
+      let fade = Math.min(1, Math.max(0, (395 - dist) / 70))
 
-      // Subtle glowing spore trail dots
-      for (let d = 1; d <= 3; d++) {
-        let pa = Math.max(0, age - (d * 0.07))
-        let pd = pa * 210
-        let px = ship_x + 26 + (Math.cos(rad) * pd) + (Math.sin(pa * s.wob_f) * 8)
-        let py = sy + (Math.sin(rad) * pd) + (Math.cos(pa * s.wob_f) * s.wob_a * Math.min(1, pa * 2))
-        ctx.fillStyle = hex_rgba(`#7dd3fc`, (0.35 - (d * 0.09)) * fade)
+      // Drifting bioluminescent mist puffs and floating pollen motes behind each orb
+      for (let d = 1; d <= 5; d++) {
+        let pa = Math.max(0, age - (d * 0.055))
+        let pd = travel(pa) + s.lead
+        let psway = Math.sin((pa * s.wob_f) + s.seed) * s.wob_a * Math.min(1, pa * 2.5)
+        let px = ship_x + 24 + (Math.cos(rad) * pd) + (perp_x * psway)
+        let py = sy + (Math.sin(rad) * pd) + (perp_y * psway)
+        let trail_fade = (1 - (d / 6)) * fade
+
+        if (d <= 3) {
+          draw_glow(ctx, px, py, 14 - (d * 2.2), `#2dd4bf`, 0.24 * trail_fade)
+        }
+
+        let spread_ang = (d * 2.3) + s.seed + (age * 1.4)
+        let spread_r = 4 + (d * 2.4)
+        let mx = px + (Math.cos(spread_ang) * spread_r)
+        let my = py + (Math.sin(spread_ang) * spread_r)
+        let shimmer = 0.68 + (0.32 * Math.sin((t * 10) + d + s.seed))
+        let color = mote_colors[(d + s.frame_off) % mote_colors.length]
+        ctx.fillStyle = hex_rgba(color, 0.75 * trail_fade * shimmer)
         ctx.beginPath()
-        ctx.arc(px, py, 2.2, 0, Math.PI * 2)
+        ctx.arc(mx, my, 2.1 - (d * 0.2), 0, Math.PI * 2)
         ctx.fill()
       }
 
-      draw_glow(ctx, x, y, 26, `#7dd3fc`, 0.34 * fade)
-      draw_sprite(ctx, sprite, x, y, 46, 46, (age * s.spin) % 360, fade)
+      // Organic squish-breathe and spawn bloom matching Laser.prototype.spore_pulse
+      let bloom = Math.min(1, age / 0.16)
+      let grow = 1 - Math.pow(1 - bloom, 3)
+      let pop = bloom < 1 ? (0.45 + (0.55 * grow)) * (1 + (0.12 * Math.sin(bloom * Math.PI))) : 1
+      let breathe = 1 + (0.045 * Math.sin((t * 5.4) + s.seed))
+      let squish = 0.04 * Math.sin((t * 8.7) + s.seed + 1.1)
+      let w = 36 * pop * (breathe + squish)
+      let h = 36 * pop * (breathe - squish)
+      let frame = ((Math.floor(t * SPORE_FPS) + s.frame_off) % 6) + 1
+      let sprite = preview_sprites.get(`spore_${frame}`)
+      draw_glow(ctx, x, y, 20 * pop, `#2dd4bf`, 0.34 * fade)
+      draw_sprite(ctx, sprite, x, y, w, h, (age * s.spin) % 360, fade)
     }
   }
 }

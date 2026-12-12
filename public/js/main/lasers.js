@@ -34,11 +34,14 @@ function ripple_center_from_data(data, mw, mh) {
 
 // Apply destroyed-warp reflection to a spore simulator step so lookahead and loop ticks stay aligned
 function apply_spore_warp_reflect(laser, mw, mh, now) {
+  let bvx = laser.sim_base_vx !== undefined ? laser.sim_base_vx : laser.base_vx || 0
+  let bvy = laser.sim_base_vy !== undefined ? laser.sim_base_vy : laser.base_vy || 0
+
   let warp_hit = reflect_off_destroyed_warps(
     laser.sim_x,
     laser.sim_y,
-    laser.base_vx || 0,
-    laser.base_vy || 0,
+    bvx,
+    bvy,
     laser.width,
     laser.height,
     laser.prev_sim_x,
@@ -55,38 +58,66 @@ function apply_spore_warp_reflect(laser, mw, mh, now) {
   laser.sim_y = wrap_coord(warp_hit.y, mh)
   laser.base_vx = warp_hit.vx
   laser.base_vy = warp_hit.vy
+  laser.sim_base_vx = warp_hit.vx
+  laser.sim_base_vy = warp_hit.vy
   laser.sim_drift_vx = warp_hit.drift_vx
   laser.sim_drift_vy = warp_hit.drift_vy
+  laser.seek_turn = 0
+  laser.seeking = false
   laser.vx = warp_hit.vx + warp_hit.drift_vx
   laser.vy = warp_hit.vy + warp_hit.drift_vy
   laser.local_course_seq = (laser.local_course_seq ?? laser.course_seq ?? 0) + 1
   laser.local_reflect_time = now
 }
 
-// Initialize or reset a spore's deterministic simulator with one lookahead tick
-// so sub-frame interpolation smoothly glides between consecutive server ticks
-function init_spore_sim(laser, data, mw, mh, now = Date.now()) {
+// Initialize or reset a spore's deterministic simulator with optional lag catch-up
+// plus one lookahead tick so sub-frame interpolation glides smoothly between ticks
+function init_spore_sim(laser, data, mw, mh, now = Date.now(), catchup_steps = 0, keep_frac = false) {
+  let x = data.x
+  let y = data.y
   let bvx = data.base_vx || 0
   let bvy = data.base_vy || 0
+  let dvx = data.drift_vx || 0
+  let dvy = data.drift_vy || 0
+  let rng = data.rng_state || 0
+  let step = data.spore_step || 0
+  let seek_turn = data.seek_turn || 0
+  laser.seek_turn = seek_turn
 
-  let next = App.step_spore(
-    bvx,
-    bvy,
-    data.drift_vx || 0,
-    data.drift_vy || 0,
-    data.rng_state || 0,
-    data.spore_step || 0,
-  )
+  for (let i = 0; i < catchup_steps; i++) {
+    let cur = App.step_spore(bvx, bvy, dvx, dvy, rng, step, seek_turn)
+    laser.prev_sim_x = x
+    laser.prev_sim_y = y
+    laser.sim_x = wrap_coord(x + cur.vx, mw)
+    laser.sim_y = wrap_coord(y + cur.vy, mh)
+    laser.sim_base_vx = cur.base_vx
+    laser.sim_base_vy = cur.base_vy
+    laser.sim_drift_vx = cur.drift_vx
+    laser.sim_drift_vy = cur.drift_vy
+    apply_spore_warp_reflect(laser, mw, mh, now)
+    x = laser.sim_x
+    y = laser.sim_y
+    bvx = laser.sim_base_vx
+    bvy = laser.sim_base_vy
+    dvx = laser.sim_drift_vx
+    dvy = laser.sim_drift_vy
+    rng = cur.rng_state
+    step = cur.spore_step
+    seek_turn = laser.seek_turn || 0
+  }
 
-  laser.prev_sim_x = data.x
-  laser.prev_sim_y = data.y
-  laser.sim_x = wrap_coord(data.x + next.vx, mw)
-  laser.sim_y = wrap_coord(data.y + next.vy, mh)
+  let next = App.step_spore(bvx, bvy, dvx, dvy, rng, step, seek_turn)
+  laser.prev_sim_x = x
+  laser.prev_sim_y = y
+  laser.sim_x = wrap_coord(x + next.vx, mw)
+  laser.sim_y = wrap_coord(y + next.vy, mh)
+  laser.sim_base_vx = next.base_vx
+  laser.sim_base_vy = next.base_vy
   laser.sim_drift_vx = next.drift_vx
   laser.sim_drift_vy = next.drift_vy
   laser.sim_rng_state = next.rng_state
   laser.sim_spore_step = next.spore_step
-  laser.sim_frac = 0
+  laser.sim_frac = keep_frac ? laser.sim_frac || 0 : 0
   apply_spore_warp_reflect(laser, mw, mh, now)
 }
 
@@ -132,8 +163,9 @@ function reflect_off_destroyed_warps(x, y, vx, vy, width, height, prev_x, prev_y
   return null
 }
 
-// How long a new flame takes to shoot out to full length
+// How long a new flame takes to shoot out to full length, and a spore to bloom in
 const FLAME_IGNITE_MS = 180
+const SPORE_BLOOM_MS = 160
 
 // The server skips lasers whose path is predictable and resends them at least
 // once a second, so keep dead-reckoning a bit longer than that
@@ -189,6 +221,15 @@ class Laser {
       this.flicker_seed = Math.random() * 1000
       this.born = Date.now()
     }
+    else if ([`spores`].includes(data.type)) {
+      this.image = App.create_animation(App.spore_sheet, `pulse`)
+
+      // Seed starting frame and pulse phase from laser id so all clients see the same cadence
+      let frames = Math.max(1, this.image.totalFrames || 1)
+      this.image.gotoAndPlay((this.id || 0) % frames)
+      this.pulse_seed = ((this.id || 0) * 1.6180339) % 100
+      this.born = Date.now()
+    }
     else {
       this.image = App.create_sprite(App.laser_sheet, 0)
     }
@@ -218,6 +259,8 @@ class Laser {
       this.drift_vy = data.drift_vy || 0
       this.rng_state = data.rng_state
       this.spore_step = data.spore_step || 0
+      this.seek_turn = data.seek_turn || 0
+      this.seeking = Boolean(data.seeking)
       init_spore_sim(this, data, App.vars.bg_width, App.vars.bg_height)
     }
 
@@ -244,6 +287,26 @@ class Laser {
     return {
       length: length * (0.35 + (0.65 * grow)),
       width: width * (0.6 + (0.4 * grow)),
+      alpha,
+    }
+  }
+
+  // Soft organic squish-and-breathe modulation on top of the frame loop, plus a quick
+  // elastic pop-in when a spore first buds out of the ship and a livelier flare when seeking
+  spore_pulse(now) {
+    let t = (now / 1000) + (this.pulse_seed || 0)
+    let bloom = Math.min(1, (now - (this.born || now)) / SPORE_BLOOM_MS)
+    let grow = 1 - Math.pow(1 - bloom, 3)
+    let pop = bloom < 1 ? (0.45 + (0.55 * grow)) * (1 + (0.12 * Math.sin(bloom * Math.PI))) : 1
+    let seek_boost = this.seeking ? 1.1 : 1
+    let speed = this.seeking ? 1.45 : 1
+    let breathe = 1 + (0.045 * Math.sin(t * 5.4 * speed))
+    let squish = 0.04 * Math.sin((t * 8.7 * speed) + 1.1)
+    let alpha = this.seeking ? 0.96 + (0.04 * Math.sin(t * 9)) : 0.92 + (0.08 * Math.sin(t * 6.3))
+
+    return {
+      scale_x: pop * seek_boost * (breathe + squish),
+      scale_y: pop * seek_boost * (breathe - squish),
       alpha,
     }
   }
@@ -312,8 +375,7 @@ class Laser {
       this.color = `gray`
     }
     else if (this.type === `spores`) {
-      App.colorize(this, App.colors.light_blue)
-      this.color = `light_blue`
+      this.color = `original`
     }
   }
 
@@ -349,10 +411,15 @@ class Laser {
   }
 
   // Stop the color cycle and take the sprite off the stage for good
-  cleanup() {
+  cleanup(silent = false) {
     this.active = false
     clearTimeout(this.color_timeout)
     this.color_timeout = null
+
+    if (!silent && (this.type === `spores`) && this.image && (this.image.visible !== false) && App.spawn_spore_burst) {
+      App.spawn_spore_burst(this.image.x, this.image.y, this.width || App.vars.laser_width)
+    }
+
     this.image.destroy()
 
     if (App.melee_lasers.includes(this.type)) {
@@ -411,8 +478,10 @@ App.update_lasers = (data) => {
     }
 
     // Drop it from the list even if its cleanup fails, or it lingers as a ghost
+    let silent = Boolean(data.full_lasers && !removed_ids.has(laser.id))
+
     try {
-      laser.cleanup()
+      laser.cleanup(silent)
     }
     catch (err) {
       console.error(`💥 Laser cleanup failed for ${laser.type}:`, err)
@@ -470,6 +539,20 @@ App.after_lasers_applied = (applied, full_snapshot = false) => {
     if (!full_snapshot && (origin.laser.type === `charge`) && App.trigger_charge_flash && App.get_ship_by_username) {
       App.trigger_charge_flash(App.get_ship_by_username(origin.laser.username))
     }
+
+    if (!full_snapshot && (origin.laser.type === `spores`) && App.spawn_spore_launch) {
+      let owner = App.get_ship_by_username && App.get_ship_by_username(origin.laser.username)
+
+      if (owner && owner.visible && owner.container && owner.container.visible && owner.image) {
+        let rot = owner.image.angle
+        let rad = App.to_radians(rot)
+        let nose = (owner.height || 24) * 0.52
+        App.spawn_spore_launch(owner.container.x + (Math.sin(rad) * nose), owner.container.y - (Math.cos(rad) * nose), rot, origin.laser.width)
+      }
+      else {
+        App.spawn_spore_launch(origin.laser.x, origin.laser.y, origin.laser.rotation, origin.laser.width)
+      }
+    }
   }
 }
 
@@ -504,6 +587,7 @@ App.get_or_create_laser = (data) => {
     let prev_vy = laser.vy
     let prev_bvx = laser.base_vx
     let prev_bvy = laser.base_vy
+    let prev_seek_turn = laser.seek_turn || 0
     let prev_seq = laser.course_seq
     App.copy_obj(data, laser)
     laser.local_course_seq = incoming_seq !== undefined ? incoming_seq : laser.course_seq || 0
@@ -586,13 +670,18 @@ App.get_or_create_laser = (data) => {
       }
     }
 
-    // Resync spore simulation immediately on warps or bounces, ignore normal transit lag
+    // Resync spore simulation immediately on warps/bounces, fast-forward cleanly on
+    // discrete seek_turn transitions without backwards jumps, and ignore normal transit lag
     if ((laser.type === `spores`) && App.step_spore && (data.rng_state !== undefined)) {
-      let turned = (prev_bvx !== undefined) &&
+      let next_seek_turn = data.seek_turn || 0
+      let seek_changed = next_seek_turn !== prev_seek_turn
+      let turned = !prev_seek_turn && !next_seek_turn && (prev_bvx !== undefined) &&
         ((Math.abs(data.base_vx - prev_bvx) > 0.05) || (Math.abs(data.base_vy - prev_bvy) > 0.05))
 
       let mw = App.vars.bg_width
       let mh = App.vars.bg_height
+      let old_x = laser.image ? laser.image.x : laser.sim_x
+      let old_y = laser.image ? laser.image.y : laser.sim_y
 
       let drift_turned = predicted_match &&
         (Math.hypot((data.drift_vx || 0) - (laser.sim_drift_vx || 0), (data.drift_vy || 0) - (laser.sim_drift_vy || 0)) > 1.5)
@@ -606,6 +695,29 @@ App.get_or_create_laser = (data) => {
 
       if (turned || drift_turned || pos_snapped || course_changed || (laser.sim_x === undefined)) {
         init_spore_sim(laser, data, mw, mh, now)
+
+        // Pop bioluminescent bursts at both ends when a spore teleports through a warp
+        if (pos_snapped && course_changed && App.spawn_spore_burst) {
+          if (old_x !== undefined) {
+            App.spawn_spore_burst(old_x, old_y, laser.width || App.vars.laser_width)
+          }
+
+          App.spawn_spore_burst(data.x, data.y, laser.width || App.vars.laser_width)
+        }
+      }
+      else if (seek_changed) {
+        // Re-anchor to the server's exact turn-transition state and fast-forward by transit
+        // lag so high-latency clients stay on the exact same curve without snapping backwards
+        let client_step = (laser.sim_spore_step - 1) + laser.sim_frac
+        let incoming_step = data.spore_step || 0
+        let lag = client_step - incoming_step
+
+        if ((lag > 0) && (lag <= SPORE_JITTER_STEPS)) {
+          init_spore_sim(laser, data, mw, mh, now, Math.floor(lag), true)
+        }
+        else {
+          init_spore_sim(laser, data, mw, mh, now)
+        }
       }
       else {
         let client_step = (laser.sim_spore_step - 1) + laser.sim_frac
@@ -803,16 +915,19 @@ App.move_lasers = (delta) => {
         laser.prev_sim_y = laser.sim_y
 
         let next = App.step_spore(
-          laser.base_vx || 0,
-          laser.base_vy || 0,
+          laser.sim_base_vx !== undefined ? laser.sim_base_vx : laser.base_vx || 0,
+          laser.sim_base_vy !== undefined ? laser.sim_base_vy : laser.base_vy || 0,
           laser.sim_drift_vx,
           laser.sim_drift_vy,
           laser.sim_rng_state,
           laser.sim_spore_step,
+          laser.seek_turn || 0,
         )
 
         laser.sim_x = wrap_coord(laser.sim_x + next.vx, mw)
         laser.sim_y = wrap_coord(laser.sim_y + next.vy, mh)
+        laser.sim_base_vx = next.base_vx
+        laser.sim_base_vy = next.base_vy
         laser.sim_drift_vx = next.drift_vx
         laser.sim_drift_vy = next.drift_vy
         laser.sim_rng_state = next.rng_state
@@ -827,6 +942,12 @@ App.move_lasers = (delta) => {
 
       if (laser.spin_speed) {
         laser.image.angle = App.normalize_angle(laser.image.angle + (laser.spin_speed * dt))
+      }
+
+      if (laser.spore_pulse && laser.image.scale && laser.base_scale_x) {
+        let pulse = laser.spore_pulse(now)
+        laser.image.scale.set(laser.base_scale_x * pulse.scale_x, laser.base_scale_y * pulse.scale_y)
+        laser.image.alpha = pulse.alpha
       }
 
       laser.distance += step_inc
@@ -998,6 +1119,12 @@ App.move_lasers = (delta) => {
     // 4. Rotation: continuous spin for spores, smooth shortest-arc for other projectiles
     if ((laser.type === `spores`) && laser.spin_speed) {
       laser.image.angle = (laser.image.angle + (laser.spin_speed * dt) + 360) % 360
+
+      if (laser.spore_pulse && laser.image.scale && laser.base_scale_x) {
+        let pulse = laser.spore_pulse(now)
+        laser.image.scale.set(laser.base_scale_x * pulse.scale_x, laser.base_scale_y * pulse.scale_y)
+        laser.image.alpha = pulse.alpha
+      }
     }
     else {
       let rot_diff = App.angle_diff(laser.image.angle, laser.rotation)
