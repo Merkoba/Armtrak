@@ -246,6 +246,7 @@ App.on_destroyed = (data) => {
     App.update_label(des)
   }
 
+  App.new_stats = true
   App.update_minimap()
 }
 

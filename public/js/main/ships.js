@@ -60,7 +60,10 @@ App.update_ships = (data) => {
     }
   }
 
-  App.new_stats = some_changed
+  // Sticky flag: don't clear true on updates that only carried lasers or warps
+  if (some_changed) {
+    App.new_stats = true
+  }
 }
 
 // Apply one ship's update, returns whether anything changed
@@ -106,6 +109,7 @@ App.remove_ship = (uname) => {
     }
   }
 
+  App.new_stats = true
   App.update_minimap()
 }
 
@@ -125,6 +129,7 @@ App.create_ship = (data) => {
   ship.update_size()
   App.add_to_stage(ship.container, `ship`)
   App.ships.push(ship)
+  App.new_stats = true
   App.update_minimap()
   return ship
 }

@@ -1,4 +1,4 @@
-const STATS_DELAY = 2 * App.SECOND
+const STATS_DELAY = 500
 
 App.setup_stats = () => {
   let stats = DOM.el(`#ship_stats`)
@@ -33,8 +33,7 @@ App.setup_stats = () => {
         uname = undefined
       }
 
-      App.show_ship_stats(uname)
-      App.new_stats = false
+      App.show_ship_stats(uname, true)
     }
   }, STATS_DELAY)
 }
@@ -62,7 +61,7 @@ App.get_hit_rate = (ship, pad = true) => {
   return hit_rate
 }
 
-App.show_ship_stats = (uname) => {
+App.show_ship_stats = (uname, refresh = false) => {
   // Created on join, names in chat can be clicked before that
   if (!App.msg_ship_stats || !App.ships.length) {
     return
@@ -74,9 +73,13 @@ App.show_ship_stats = (uname) => {
     return
   }
 
+  let was_open = App.stats_open()
+  let keep_scroll = was_open && refresh && (uname === App.ship_stats_uname)
+  let scroller = App.msg_ship_stats.content_container
+  let scroll_top = keep_scroll && scroller ? scroller.scrollTop : 0
   App.ship_stats_uname = uname
   let c = DOM.el(`#ship_stats_container`)
-  c.innerHTML = ``
+  let items = []
 
   for (let ship of App.ships) {
     if (uname) {
@@ -122,10 +125,19 @@ App.show_ship_stats = (uname) => {
 
     item.append(uname_el)
     item.append(info_el)
-    c.appendChild(item)
+    items.push(item)
   }
 
-  App.msg_ship_stats.show()
+  // Swap items in one step so the modal doesn't collapse and jump on live refreshes
+  c.replaceChildren(...items)
+  App.new_stats = false
+
+  if (!was_open) {
+    App.msg_ship_stats.show()
+  }
+  else if (scroller) {
+    scroller.scrollTop = keep_scroll ? scroll_top : 0
+  }
 }
 
 App.stats_open = () => {
