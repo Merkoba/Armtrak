@@ -166,9 +166,10 @@ module.exports = (io, App) => {
     App.emit(socket, `update`, {
       type: `on_join`,
       username: ship.username,
-      youtube: App.youtube,
+      youtube: App.public_youtube ? App.public_youtube(App.youtube) : App.youtube,
       youtube_recent,
       media_grace_left: App.media_grace_left(socket),
+      media_state: App.media_state_for ? App.media_state_for(socket) : undefined,
       safe_zone_locked: App.safe_zone.locked,
       warps: App.warp_objs(),
       ship: ship.to_obj(),
@@ -181,9 +182,14 @@ module.exports = (io, App) => {
 
     if (App.images.length) {
       for (let image of App.images) {
-        // Don't mutate the stored image objects
-        App.emit(socket, `update`, {...image, silent: true})
+        // Don't mutate the stored image objects or expose server-only owner keys
+        let pub = App.public_image ? App.public_image(image) : image
+        App.emit(socket, `update`, {...pub, silent: true})
       }
+    }
+
+    if (App.broadcast_media_state) {
+      App.broadcast_media_state(socket)
     }
 
     App.emit_game_state(true)

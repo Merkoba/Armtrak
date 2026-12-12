@@ -10,9 +10,9 @@ module.exports = (io, App) => {
     sendchat: `sendchat`,
     change_name: `change_name`,
     model_change: `model_change`,
-    image_url: `media`,
-    image_search: `media`,
-    youtube_search: `media`,
+    image_url: `image_place`,
+    image_search: `image_place`,
+    youtube_search: `youtube_play`,
     media_results: `media_search`,
     get_images: `get_images`,
     pick_laser: `pick_laser`,
@@ -94,6 +94,10 @@ module.exports = (io, App) => {
         type: `disconnection`,
         username: ship.username,
       })
+
+      if (App.broadcast_media_state) {
+        App.broadcast_media_state()
+      }
     })
 
     socket.on(`add_user`, (data) => {
@@ -142,10 +146,6 @@ module.exports = (io, App) => {
         return
       }
 
-      if (App.media_level >= App.max_media_level) {
-        return
-      }
-
       let url = data.url.trim()
 
       if (!url.startsWith(`http://`) && !url.startsWith(`https://`)) {
@@ -156,7 +156,13 @@ module.exports = (io, App) => {
         return
       }
 
-      App.media_level += 1
+      let reserve = App.try_reserve_image(socket)
+
+      if (!reserve.ok) {
+        App.emit(socket, `update`, {type: `error`, message: reserve.message})
+        return
+      }
+
       let x = Number.isFinite(Number(data.x)) ? Number(data.x) : ship.x
       let y = Number.isFinite(Number(data.y)) ? Number(data.y) : ship.y
       let title = typeof data.title === `string` ? data.title.slice(0, 100) : `Image`
@@ -170,13 +176,18 @@ module.exports = (io, App) => {
           title,
           username: ship.username,
           ship_id: ship.id,
+          owner: reserve.owner,
+          spent: reserve.spent,
+          global_spent: reserve.global_spent,
+          is_admin: reserve.is_admin,
         },
       })
     })
 
     socket.on(`get_images`, () => {
       if (socket.ak_ship) {
-        App.emit(socket, `update`, {type: `images`, images: App.images})
+        let images = App.images.map(image => (App.public_image ? App.public_image(image) : image))
+        App.emit(socket, `update`, {type: `images`, images})
       }
     })
 

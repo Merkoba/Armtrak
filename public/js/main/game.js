@@ -23,6 +23,11 @@ App.on_join = (data) => {
   App.youtube = data.youtube
   App.update_player()
   App.set_media_grace(data.media_grace_left)
+
+  if (data.media_state) {
+    App.set_media_state(data.media_state)
+  }
+
   App.warps = data.warps
   App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()

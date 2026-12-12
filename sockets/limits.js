@@ -10,7 +10,9 @@ const LIMITS = {
   sendchat: {max: 6, window: 6 * SECOND, notify: `You're sending messages too fast`},
   change_name: {max: 3, window: 30 * SECOND, notify: `You're changing names too fast`},
   model_change: {max: 6, window: 10 * SECOND},
-  media: {max: 3, window: 30 * SECOND, notify: `Too many media requests, wait a bit`},
+  // Flood guards; session-backed image/YouTube cooldowns and locks live in sockets/media.js
+  image_place: {max: 6, window: 10 * SECOND},
+  youtube_play: {max: 4, window: 20 * SECOND, notify: `Too many song requests, wait a bit`},
   // Searches only show results to the searcher, so they get more room than placing or playing
   media_search: {max: 8, window: 30 * SECOND, notify: `Too many searches, wait a bit`},
   get_images: {max: 3, window: 10 * SECOND},

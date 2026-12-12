@@ -249,7 +249,7 @@ App.check_img_command = (msg) => {
   if (token) {
     let q = msg.slice(token.length).trim()
 
-    if ((q !== ``) && App.check_media_lock()) {
+    if ((q !== ``) && App.check_image_lock()) {
       return true
     }
 
@@ -373,7 +373,7 @@ App.upload_image = (files) => {
     return
   }
 
-  if ((files.length > 0) && App.check_media_lock()) {
+  if ((files.length > 0) && App.check_image_lock()) {
     return
   }
 
@@ -402,13 +402,16 @@ App.upload_image = (files) => {
       method: `POST`,
       body: form_data,
     })
-      .then((response) => {
+      .then(async (response) => {
         if (response.ok) {
           console.info(`File uploaded successfully`)
         }
         else {
-          console.error(`Failed to upload file`)
-          App.chat_msg({icon: `😩`, msg: `Upload failed`})
+          let payload = await response.json().catch(() => null)
+          let msg = payload?.error || `Upload failed`
+          let icon = response.status === 429 ? `⏳` : `😩`
+          console.error(`Failed to upload file:`, msg)
+          App.chat_msg({icon, msg})
         }
       })
       .catch((error) => {
@@ -517,6 +520,10 @@ App.image_viewer_next = () => {
 App.on_admin_status = (data) => {
   App.is_admin = Boolean(data.admin)
   App.set_media_grace(data.media_grace_left)
+
+  if (data.media_state) {
+    App.set_media_state(data.media_state)
+  }
 
   if (App.is_admin) {
     DOM.show(`#image_viewer_delete`)

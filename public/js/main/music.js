@@ -437,7 +437,7 @@ App.check_yt_command = (msg) => {
   if (token) {
     let q = msg.slice(token.length).trim()
 
-    if ((q !== ``) && App.check_media_lock()) {
+    if ((q !== ``) && App.check_youtube_lock()) {
       return true
     }
 

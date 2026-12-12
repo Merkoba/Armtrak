@@ -26,51 +26,162 @@ App.setup_media = () => {
   }
 }
 
+// Format a remaining wait in ms as "42s" or "1m 15s"
+App.format_media_wait = (ms) => {
+  let total = Math.max(1, Math.ceil(ms / App.SECOND))
+  let mins = Math.floor(total / 60)
+  let secs = total % 60
+  return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`
+}
+
+// Keep a 1s UI tick running only while at least one media timer or charge refill is active
+App.sync_media_timer = () => {
+  clearInterval(App.media_grace_interval)
+  let refilling = (App.image_max > 0) && (App.image_charges < App.image_max) && (App.image_next_date > 0)
+  let active = (App.media_grace_left() > 0) || (App.image_wait_left() > 0) || (App.youtube_wait_left() > 0) || refilling
+
+  if (active) {
+    App.media_grace_interval = setInterval(App.update_media_lock, App.SECOND)
+  }
+}
+
 // New players wait a few minutes before sharing media (media_grace_minutes).
 // The server sends the remaining ms on join and when admin status changes (admins skip it).
 // The server still enforces it, this only keeps the UI honest about it
 App.set_media_grace = (ms) => {
   let left = Math.max(0, Number(ms) || 0)
   App.media_unlock_date = Date.now() + left
-  clearInterval(App.media_grace_interval)
-  App.update_media_lock()
 
   if (left > 0) {
     App.media_was_locked = true
-    App.media_grace_interval = setInterval(App.update_media_lock, App.SECOND)
   }
+
+  App.update_media_lock()
+  App.sync_media_timer()
+}
+
+// Sync per-button cooldowns and song lock state from the server
+App.set_media_state = (state) => {
+  if (!state) {
+    return
+  }
+
+  let now = Date.now()
+  let img_wait = Math.max(0, Number(state.image_wait_ms) || 0)
+  let img_next = Math.max(0, Number(state.image_next_ms) || 0)
+  let yt_wait = Math.max(0, Number(state.youtube_wait_ms) || 0)
+  App.image_unlock_date = img_wait > 0 ? now + img_wait : 0
+  App.image_next_date = img_next > 0 ? now + img_next : 0
+  App.image_refill_ms = Math.max(0, Number(state.image_refill_ms) || 0)
+  App.image_charges = Math.max(0, Number(state.image_charges) || 0)
+  App.image_max = Math.max(0, Number(state.image_max) || 0)
+  App.youtube_unlock_date = yt_wait > 0 ? now + yt_wait : 0
+  App.youtube_lock_reason = state.youtube_reason || ``
+  App.youtube_lock_picker = state.youtube_picker || ``
+  App.update_media_lock()
+  App.sync_media_timer()
 }
 
 App.media_grace_left = () => {
   return Math.max(0, (App.media_unlock_date || 0) - Date.now())
 }
 
+App.image_wait_left = () => {
+  return Math.max(0, (App.image_unlock_date || 0) - Date.now())
+}
+
+App.youtube_wait_left = () => {
+  return Math.max(0, (App.youtube_unlock_date || 0) - Date.now())
+}
+
 App.media_wait_text = () => {
-  let total = Math.ceil(App.media_grace_left() / App.SECOND)
-  let mins = Math.floor(total / 60)
-  let secs = total % 60
-  let time = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`
-  return `New players can share images and music in ${time}`
+  return `New players can share images and music in ${App.format_media_wait(App.media_grace_left())}`
+}
+
+App.image_wait_text = () => {
+  return `Wait ${App.format_media_wait(App.image_wait_left())} before placing another image`
+}
+
+App.youtube_wait_text = () => {
+  let time = App.format_media_wait(App.youtube_wait_left())
+
+  if (App.youtube_lock_reason === `lock`) {
+    return App.youtube_lock_picker
+      ? `Current song is locked for ${time} (picked by ${App.youtube_lock_picker})`
+      : `Current song is locked for ${time}`
+  }
+
+  return `You can pick another song in ${time}`
 }
 
 // Dim the media buttons and show the countdown in their tooltips while locked
 App.update_media_lock = () => {
-  let locked = App.media_grace_left() > 0
+  let now = Date.now()
 
-  for (let sel of MEDIA_BUTTONS) {
-    let el = DOM.el(sel)
-    el.classList.toggle(`media_locked`, locked)
-    el.title = locked ? App.media_wait_text() : el.dataset.title
+  // Advance local image charges as each refill completes so the tooltip never stays stale
+  while ((App.image_max > 0) && (App.image_charges < App.image_max) && (App.image_next_date > 0) && (now >= App.image_next_date)) {
+    App.image_charges += 1
+
+    if ((App.image_charges < App.image_max) && (App.image_refill_ms > 0)) {
+      App.image_next_date += App.image_refill_ms
+    }
+    else {
+      App.image_next_date = 0
+    }
   }
 
-  if (!locked) {
-    clearInterval(App.media_grace_interval)
+  let grace_locked = App.media_grace_left() > 0
+  let img_locked = App.image_wait_left() > 0
+  let yt_locked = App.youtube_wait_left() > 0
+  let img_el = DOM.el(`#image_button`)
+  let yt_el = DOM.el(`#play_song`)
 
-    // Only announce it to players that actually had to wait
-    if (App.media_was_locked) {
-      App.media_was_locked = false
-      App.chat_msg({icon: `🔓`, msg: `You can now share images and music`})
+  if (!img_locked && (App.image_max > 0) && (App.image_charges === 0)) {
+    App.image_charges = 1
+  }
+
+  if (img_el) {
+    let base = img_el.dataset.title ?? ``
+    img_el.classList.toggle(`media_locked`, grace_locked || img_locked)
+
+    if (grace_locked) {
+      img_el.title = App.media_wait_text()
     }
+    else if (img_locked) {
+      img_el.title = App.image_wait_text()
+    }
+    else if ((App.image_max > 0) && (App.image_charges < App.image_max)) {
+      img_el.title = `${base} (${App.image_charges}/${App.image_max} ready)`
+    }
+    else {
+      img_el.title = base
+    }
+  }
+
+  if (yt_el) {
+    let base = yt_el.dataset.title ?? ``
+    yt_el.classList.toggle(`media_locked`, grace_locked || yt_locked)
+
+    if (grace_locked) {
+      yt_el.title = App.media_wait_text()
+    }
+    else if (yt_locked) {
+      yt_el.title = App.youtube_wait_text()
+    }
+    else {
+      yt_el.title = base
+    }
+  }
+
+  if (!grace_locked && App.media_was_locked) {
+    App.media_was_locked = false
+    App.chat_msg({icon: `🔓`, msg: `You can now share images and music`})
+  }
+
+  let refilling = (App.image_max > 0) && (App.image_charges < App.image_max) && (App.image_next_date > 0)
+
+  if (!grace_locked && !img_locked && !yt_locked && !refilling) {
+    clearInterval(App.media_grace_interval)
   }
 }
 
@@ -81,6 +192,34 @@ App.check_media_lock = () => {
   }
 
   App.chat_msg({icon: `⏳`, msg: App.media_wait_text()})
+  return true
+}
+
+// Returns true (and explains the wait) when placing an image is currently on cooldown
+App.check_image_lock = () => {
+  if (App.check_media_lock()) {
+    return true
+  }
+
+  if (App.image_wait_left() <= 0) {
+    return false
+  }
+
+  App.chat_msg({icon: `⏳`, msg: App.image_wait_text()})
+  return true
+}
+
+// Returns true (and explains the wait) when YouTube is currently locked or on cooldown
+App.check_youtube_lock = () => {
+  if (App.check_media_lock()) {
+    return true
+  }
+
+  if (App.youtube_wait_left() <= 0) {
+    return false
+  }
+
+  App.chat_msg({icon: `⏳`, msg: App.youtube_wait_text()})
   return true
 }
 
@@ -496,7 +635,7 @@ App.song_result_item = (item) => {
 // Search for an image, fetch an image URL, or upload a file, placed at the ship for everyone.
 // A query opens the popup with its results already loading
 App.show_image_prompt = (query = ``) => {
-  if (App.check_media_lock()) {
+  if (App.check_image_lock()) {
     return
   }
 
@@ -534,7 +673,7 @@ App.show_image_prompt = (query = ``) => {
 
 // Search YouTube or play a YouTube URL for everyone
 App.show_song_prompt = (query = ``) => {
-  if (App.check_media_lock()) {
+  if (App.check_youtube_lock()) {
     return
   }
 

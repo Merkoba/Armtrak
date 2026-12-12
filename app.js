@@ -318,42 +318,56 @@ module.exports = (App) => {
       return res.status(403).json({error: `Too new to share media`})
     }
 
-    if (App.media_level >= App.max_media_level) {
-      return res.status(429).json({error: `Media limit reached`})
+    if (!App.rate_limit(socket, `image_place`)) {
+      return res.status(429).json({error: `Too many image requests, wait a bit`})
     }
 
-    // Shares the per-player media bucket with image/youtube searches
-    if (!App.rate_limit(socket, `media`)) {
-      return res.status(429).json({error: `Too many requests`})
+    let reserve = App.try_reserve_image(socket)
+
+    if (!reserve.ok) {
+      return res.status(429).json({error: reserve.message})
     }
 
     req.ak_ship = socket.ak_ship
-    App.media_level += 1
+    req.ak_socket = socket
+    req.ak_image_reserve = reserve
     next()
   }, (req, res, next) => {
     upload.single(`image`)(req, res, (err) => {
       if (err) {
-        App.media_level = Math.max(0, App.media_level - 1)
+        App.refund_image_slot(req.ak_image_reserve.owner, {
+          spent: req.ak_image_reserve.spent,
+          global_spent: req.ak_image_reserve.global_spent,
+          socket: req.ak_socket,
+        })
 
         if (err instanceof multer.MulterError) {
-          return res.status(400).send(`File size exceeds limit.`)
+          return res.status(400).json({error: `File size exceeds limit`})
         }
 
-        return res.status(400).send(`Invalid upload.`)
+        return res.status(400).json({error: `Invalid upload`})
       }
 
       next()
     })
   }, async (req, res) => {
+    let refund = () => {
+      App.refund_image_slot(req.ak_image_reserve.owner, {
+        spent: req.ak_image_reserve.spent,
+        global_spent: req.ak_image_reserve.global_spent,
+        socket: req.ak_socket,
+      })
+    }
+
     try {
       if (!req.file) {
-        App.media_level = Math.max(0, App.media_level - 1)
-        return res.status(400).send(`No file uploaded.`)
+        refund()
+        return res.status(400).json({error: `No file uploaded`})
       }
 
       if (req.file.size > MAX_IMAGE_BYTES) {
-        App.media_level = Math.max(0, App.media_level - 1)
-        return res.status(400).send(`File size exceeds limit.`)
+        refund()
+        return res.status(400).json({error: `File size exceeds limit`})
       }
 
       let temp_path = get_temp_path(req.file.originalname)
@@ -372,6 +386,10 @@ module.exports = (App) => {
           name: temp_name,
           username: req.ak_ship.username,
           ship_id: req.ak_ship.id,
+          owner: req.ak_image_reserve.owner,
+          spent: req.ak_image_reserve.spent,
+          global_spent: req.ak_image_reserve.global_spent,
+          is_admin: req.ak_image_reserve.is_admin,
           x,
           y,
           title,
@@ -379,11 +397,11 @@ module.exports = (App) => {
       })
     }
     catch (error) {
-      App.media_level = Math.max(0, App.media_level - 1)
+      refund()
       console.error(`Error saving image:`, error)
 
       if (!res.headersSent) {
-        res.status(500).send(`Failed to save image.`)
+        res.status(500).json({error: `Failed to save image`})
       }
     }
   })

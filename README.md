@@ -87,6 +87,10 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 
 > New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Until then the **Image** and music player **＋** buttons are dimmed, with the time left in their tooltips. Admins are exempt.
 
+> **Media Pacing** — Images and YouTube have separate, session-backed limits that scale with the number of active human players (bots don't count, and admins are exempt):
+> - **YouTube** — Each song is locked for other players for `youtube_lock_seconds` (default `60s`, `90s` with 6+ humans, capped to the video's duration for short clips, and `0s` when playing solo). The player who picked the song gets one free self-override to fix a mistake, followed by a per-player DJ cooldown (`youtube_cooldown_seconds`, default `120s`, `180s` with 6+ humans).
+> - **Images** — Players get a burst of `image_burst` charges (default `3`, refilling 1 every `image_refill_seconds` = `30s`; solo gets `5` / `10s`, busy rooms of 6+ humans get `2` / `45s`), with failed uploads/downloads automatically refunded. Each player can hold up to `max_images_per_player` active images on the map (default `8`, `6` with 6+ humans, unlimited solo)—placing more replaces *their* oldest image instead of pushing out everyone else's. Button tooltips show live countdowns and ready charges.
+
 > Players joining only hear the current track if it was picked within the last `join_music_minutes` (`vars.json`, 30 by default). Older tracks stay silent until someone picks a new one.
 
 ---

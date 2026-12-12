@@ -110,6 +110,7 @@ module.exports = (io, App) => {
       type: `admin_status`,
       admin,
       media_grace_left: App.media_grace_left(socket),
+      media_state: App.media_state_for ? App.media_state_for(socket) : undefined,
     })
   }
 
