@@ -374,6 +374,17 @@ test(`ship filter matches name, laser, hull, tags, handles empty state and Escap
   assert.equal(input.value, ``)
   assert.deepEqual(names(), [`Ace`, `Nyx`, `Vex`])
 
+  // Header count still refreshes when a non-matching ship joins while a filter is active
+  input.value = `ve`
+  input.dispatch(`input`)
+  let summary = find_all(App.ship_stats_el, `#ship_stats_summary`)[0]
+  let summary_text = () => summary.children.map(p => p.children.map(ch => typeof ch === `string` ? ch : ch.textContent).join(``) || p.textContent).join(` `)
+  assert.match(summary_text(), /1 \/ 3 Shown/)
+  App.ships.push(fake_ship({id: 4, username: `Zed`, skull: true}))
+  App.show_ship_stats(undefined, true)
+  assert.match(summary_text(), /1 \/ 4 Shown/)
+  assert.match(summary_text(), /2 Skulls/)
+
   // First Escape clears a non-empty filter; second Escape closes the modal
   input.value = `bot`
   input.dispatch(`input`)

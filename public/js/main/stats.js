@@ -320,7 +320,7 @@ App.ship_status_badges = (ship) => {
 }
 
 // Snapshot of the fields actually displayed in the roster, so pure ship movement skips DOM rebuilds
-App.stats_signature = (list, uname, sort_key, filter_query = ``) => {
+App.stats_signature = (list, all_ships, uname, sort_key, filter_query = ``) => {
   let rows = list.map(s => [
     s.id, s.username, s.model, App.effective_hp(s), s.max_health,
     Number(s.max_speed ?? 0).toFixed(2), s.laser_type, s.kills, s.deaths,
@@ -329,7 +329,9 @@ App.stats_signature = (list, uname, sort_key, filter_query = ``) => {
     s.in_safe_zone ? 1 : 0,
   ].join(`,`))
 
-  return `${uname || ``}|${sort_key}|${filter_query}|${rows.join(`;`)}`
+  let bots = all_ships.filter(s => s.is_bot).length
+  let skulls = all_ships.filter(s => s.skull).length
+  return `${uname || ``}|${sort_key}|${filter_query}|${all_ships.length}:${bots}:${skulls}|${rows.join(`;`)}`
 }
 
 // Build a single ship card element for the Fleet Roster / Pilot Dossier
@@ -589,7 +591,7 @@ App.show_ship_stats = (uname, refresh = false) => {
     ? App.ships.filter(s => s.username === uname)
     : App.sort_stats_ships(App.filter_stats_ships(App.ships, filter_query))
 
-  let sig = App.stats_signature(list, uname, App.ship_stats_sort, filter_query)
+  let sig = App.stats_signature(list, App.ships, uname, App.ship_stats_sort, filter_query)
 
   // Skip DOM rebuilds on 500ms ticks when only ship positions changed
   if (was_open && refresh && (sig === App.ship_stats_sig)) {

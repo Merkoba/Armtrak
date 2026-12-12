@@ -305,6 +305,8 @@ App.show_laser_info = (type) => {
     App.msg_laser_info.set(App.make_laser_info())
   }
 
+  // Release any focused input (e.g. Fleet Roster filter) so Esc and arrows act on this modal
+  document.activeElement?.blur()
   App.set_laser_info(target)
   App.msg_laser_info.show()
 }
