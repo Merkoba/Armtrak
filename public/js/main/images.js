@@ -282,6 +282,11 @@ App.clear_images = () => {
   App.images = []
   App.loading_images.clear()
   App.refresh_stage()
+
+  // Nothing left to show, browsing an empty viewer used to throw
+  if (App.msg_image_viewer.is_open()) {
+    App.hide_image_viewer()
+  }
 }
 
 // Removes the images with these names (sent by the server when an admin takes images down)
@@ -363,6 +368,11 @@ App.cull_images = () => {
 }
 
 App.upload_image = (files) => {
+  // Drops can happen at the name prompt, the server would just refuse them
+  if (!files || !App.joined) {
+    return
+  }
+
   if ((files.length > 0) && App.check_media_lock()) {
     return
   }
@@ -371,40 +381,41 @@ App.upload_image = (files) => {
     let file = files[0]
     let max_bytes = App.vars.max_image_size * 1024 * 1024
 
+    // These used to fail silently, only logging to the console
     if (file.size > max_bytes) {
-      console.info(`Image is too big.`)
+      App.chat_msg({icon: `😩`, msg: `Image is too big (max ${App.vars.max_image_size} MB)`})
       return
     }
 
-    if (file.type.startsWith(`image/`)) {
-      let form_data = new FormData()
-      form_data.append(`image`, file)
-      form_data.append(`x`, App.ship.x)
-      form_data.append(`y`, App.ship.y)
+    if (!file.type.startsWith(`image/`)) {
+      App.chat_msg({icon: `😩`, msg: `That file is not an image`})
+      return
+    }
 
-      fetch(`/upload`, {
-        method: `POST`,
-        body: form_data,
-      })
-        .then((response) => {
-          if (response.ok) {
-            console.info(`File uploaded successfully`)
-          }
-          else {
-            console.error(`Failed to upload file`)
-            App.chat_msg({icon: `😩`, msg: `Upload failed`})
-          }
-        })
-        .catch((error) => {
-          console.error(`Error uploading file:`, error)
+    let form_data = new FormData()
+    form_data.append(`image`, file)
+    form_data.append(`x`, App.ship.x)
+    form_data.append(`y`, App.ship.y)
+
+    fetch(`/upload`, {
+      method: `POST`,
+      body: form_data,
+    })
+      .then((response) => {
+        if (response.ok) {
+          console.info(`File uploaded successfully`)
+        }
+        else {
+          console.error(`Failed to upload file`)
           App.chat_msg({icon: `😩`, msg: `Upload failed`})
-        })
+        }
+      })
+      .catch((error) => {
+        console.error(`Error uploading file:`, error)
+        App.chat_msg({icon: `😩`, msg: `Upload failed`})
+      })
 
-      App.uploading()
-    }
-    else {
-      console.warn(`Dropped file is not an image`)
-    }
+    App.uploading()
   }
 }
 
@@ -421,6 +432,16 @@ App.show_image_viewer = (image) => {
 App.load_image_viewer = (image) => {
   let images = [...App.images].sort((a, b) => b.date - a.date)
   let i
+
+  if (!images.length) {
+    App.hide_image_viewer()
+    return
+  }
+
+  // The list can shrink while the viewer is open (max_images trims old ones), keep the index in range
+  if ((App.image_viewer_image < 0) || (App.image_viewer_image >= images.length)) {
+    App.image_viewer_image = 0
+  }
 
   if (image) {
     i = images.indexOf(image)

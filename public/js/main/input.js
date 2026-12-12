@@ -39,6 +39,12 @@ App.activate_key_detection = () => {
   let enter_hold_timeout = null
 
   DOM.ev(document, `keydown`, (e) => {
+    // The image viewer is a modal, and open modals block the game keys below,
+    // so its arrow key navigation has to be handled first
+    if (App.check_viewer_keys(e)) {
+      return
+    }
+
     if (!App.started || e.ctrlKey || e.altKey || NeedContext.open ||
       App.any_modal_open() || (e.key === `Control`)) {
       return
@@ -102,10 +108,7 @@ App.activate_key_detection = () => {
       }
     }
     else if (e.key === `ArrowLeft`) {
-      if (App.msg_image_viewer.is_open()) {
-        App.image_viewer_prev()
-      }
-      else if (enabled) {
+      if (enabled) {
         App.left_arrow = true
       }
       // Allow normal caret navigation when input is focused
@@ -120,10 +123,7 @@ App.activate_key_detection = () => {
       }
     }
     else if (e.key === `ArrowRight`) {
-      if (App.msg_image_viewer.is_open()) {
-        App.image_viewer_next()
-      }
-      else if (enabled) {
+      if (enabled) {
         App.right_arrow = true
       }
       // Allow normal caret navigation when input is focused
@@ -206,6 +206,33 @@ App.activate_key_detection = () => {
     App.activity = true
     App.play_audio(`charge`)
   }, LASER_CHARGE_DEB_DELAY)
+}
+
+// Left / Right browse the image viewer while it's the top window. Returns true if handled
+App.check_viewer_keys = (e) => {
+  let viewer = App.msg_image_viewer
+
+  if (!viewer || !viewer.is_open() || !viewer.is_highest()) {
+    return false
+  }
+
+  if (e.ctrlKey || e.altKey || e.metaKey) {
+    return false
+  }
+
+  if (e.key === `ArrowLeft`) {
+    e.preventDefault()
+    App.image_viewer_prev()
+    return true
+  }
+
+  if (e.key === `ArrowRight`) {
+    e.preventDefault()
+    App.image_viewer_next()
+    return true
+  }
+
+  return false
 }
 
 App.start_laser_charge = () => {

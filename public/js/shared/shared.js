@@ -150,7 +150,7 @@ function shared_funcs(App, io) {
         return
       }
 
-      obj.call(args)
+      obj.call(...args)
     }
 
     obj.now = (...args) => {

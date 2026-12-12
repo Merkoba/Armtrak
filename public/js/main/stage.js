@@ -150,8 +150,13 @@ App.create_stage = async () => {
   let handle_camera_move = (e) => {
     if (App.mouse_down) {
       App.camera_dragging = true
-      let dx = e.clientX - App.drag_start_x
-      let dy = e.clientY - App.drag_start_y
+
+      // Mouse deltas are in CSS pixels, convert them to world units so the map
+      // follows the cursor at any zoom level or canvas size
+      let canvas_width = App.renderer.canvas.clientWidth || App.view.width
+      let world_per_px = App.view.width / canvas_width
+      let dx = (e.clientX - App.drag_start_x) * world_per_px
+      let dy = (e.clientY - App.drag_start_y) * world_per_px
       let new_reg_x = App.stage.pivot.x - dx
       let new_reg_y = App.stage.pivot.y - dy
 
@@ -256,7 +261,7 @@ App.refresh_camera = () => {
 }
 
 App.update_camera = () => {
-  if (!App.ship) {
+  if (!App.ship_ready()) {
     return
   }
 
@@ -329,7 +334,7 @@ App.viewport_bounds = () => {
 }
 
 App.is_ship_visible = () => {
-  if (!App.ship || !App.ship.visible) {
+  if (!App.ship_ready() || !App.ship.visible) {
     return false
   }
 
@@ -491,7 +496,7 @@ App.reset_stage = () => {
 }
 
 App.smooth_camera = () => {
-  if (!App.ship) {
+  if (!App.ship_ready()) {
     return
   }
 

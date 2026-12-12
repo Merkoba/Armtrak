@@ -278,6 +278,12 @@ App.update_model = (ship) => {
   App.set_sprite_frame(ship.image, ship.model - 1)
 }
 
+// App.ship is an empty placeholder object until the server confirms the join,
+// so a plain truthiness check doesn't tell whether it has a container yet
+App.ship_ready = () => {
+  return Boolean(App.ship && App.ship.container && !App.ship.container.destroyed)
+}
+
 App.get_ship_coords = () => {
   let x = App.ship.container.x + (App.ship.width / 2)
   let y = App.ship.container.y + (App.ship.height / 2)

@@ -79,7 +79,10 @@ App.update_float_texts = (delta) => {
   App.float_texts = App.float_texts.filter(item => {
     item.elapsed += delta
 
-    if ((item.elapsed >= FLOAT_TEXT_DURATION) || !item.ship.container) {
+    // A destroyed container (ship left) has no position to read anymore
+    let container = item.ship.container
+
+    if ((item.elapsed >= FLOAT_TEXT_DURATION) || !container || container.destroyed) {
       item.label.destroy()
       return false
     }

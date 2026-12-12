@@ -2,6 +2,7 @@ const tps = (t) => 1000 / t
 const UPDATE_GAME_FPS = 30
 const STATS_PANEL_DELAY = 1 * App.SECOND
 const STATS_INTERVAL = 1 * App.SECOND
+const TICK_ERROR_LOG_DELAY = 5 * App.SECOND
 
 App.prepare_game = async () => {
   await App.create_stage()
@@ -70,7 +71,30 @@ App.measure_fps = () => {
   return fps
 }
 
+// Pixi's ticker stops scheduling frames for good if a listener throws, which froze the
+// whole game (rendering and sprite animations) over a single bad frame. Log and keep going
 App.handle_tick = (ticker) => {
+  try {
+    App.game_tick(ticker)
+  }
+  catch (err) {
+    App.report_tick_error(err)
+  }
+}
+
+// Log tick errors at most once every few seconds, a persistent one would flood the console
+App.report_tick_error = (err) => {
+  let now = Date.now()
+
+  if ((now - (App.last_tick_error || 0)) < TICK_ERROR_LOG_DELAY) {
+    return
+  }
+
+  App.last_tick_error = now
+  console.error(`Game tick failed:`, err)
+}
+
+App.game_tick = (ticker) => {
   if (!App.started) {
     return
   }
