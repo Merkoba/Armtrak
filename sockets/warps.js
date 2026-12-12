@@ -283,11 +283,12 @@ module.exports = (io, App) => {
   // the warp. Without snapping and outward-only reflection, a ship that fails to clear
   // the warp (or gets pushed inside) stayed trapped bouncing inside it forever
   App.warp_bounce = (ship, warp) => {
-    let half = warp.width / 2
+    let half_x = warp.width / 2
+    let half_y = warp.height / 2
     let ship_hx = ship.box ? (ship.box.x2 - ship.box.x1) / 2 : ship.width / 4
     let ship_hy = ship.box ? (ship.box.y2 - ship.box.y1) / 2 : ship.height / 4
-    let clear_x = half + ship_hx
-    let clear_y = half + ship_hy
+    let clear_x = half_x + ship_hx
+    let clear_y = half_y + ship_hy
     let push = 2
     let corner_threshold = 5
     let delta_x = ship.x - warp.x
@@ -340,84 +341,60 @@ module.exports = (io, App) => {
     ship.check_safe_zone()
   }
 
+  // Reflect a moving laser off a destroyed warp using the shared box math:
+  // respects hitbox margins, swept face entry, and outward-only reflection
   App.bounce_from_warp = (warp, laser) => {
-    laser.hits += 1
+    let hx = laser.box ? (laser.box.x2 - laser.box.x1) / 2 : (laser.width || 0) / 4
+    let hy = laser.box ? (laser.box.y2 - laser.box.y1) / 2 : (laser.height || 0) / 4
+    let drift_vx = laser.type === `spores` ? laser.drift_vx || 0 : 0
+    let drift_vy = laser.type === `spores` ? laser.drift_vy || 0 : 0
 
-    // Axis-aligned bounce off a square warp (centered at warp.x/warp.y)
-    // Reflect velocity against the nearest face and push the laser just
-    // outside so it won't remain inside on the next tick.
-    let half = warp.width / 2
-    let xMin = warp.x - half
-    let xMax = warp.x + half
-    let yMin = warp.y - half
-    let yMax = warp.y + half
+    let hit = App.reflect_off_box(
+      laser.x,
+      laser.y,
+      laser.vx,
+      laser.vy,
+      warp.x,
+      warp.y,
+      warp.width / 2,
+      warp.height / 2,
+      hx,
+      hy,
+      laser.prev_x,
+      laser.prev_y,
+      drift_vx,
+      drift_vy,
+    )
 
-    // Distances to each face from current laser position
-    let dLeft = Math.abs(laser.x - xMin)
-    let dRight = Math.abs(xMax - laser.x)
-    let dTop = Math.abs(laser.y - yMin)
-    let dBottom = Math.abs(yMax - laser.y)
-
-    let minD = Math.min(dLeft, dRight, dTop, dBottom)
-    let tol = 0.0001 // tiny tolerance for corner ties
-    let push = 2 // how far to push outside the face
-    let flipX = false
-    let flipY = false
-
-    // Determine which face we hit (nearest penetration). If it's a corner
-    // tie within tolerance, flip both components.
-    let near_vertical = (Math.abs(dLeft - minD) <= tol) || (Math.abs(dRight - minD) <= tol)
-    let near_horizontal = (Math.abs(dTop - minD) <= tol) || (Math.abs(dBottom - minD) <= tol)
-
-    if (near_vertical && near_horizontal) {
-      // Corner bounce: flip both and snap outside diagonally
-      flipX = true
-      flipY = true
-      laser.x = laser.x < warp.x ? xMin - push : xMax + push
-      laser.y = laser.y < warp.y ? yMin - push : yMax + push
+    if (!hit) {
+      return
     }
-    else if (near_vertical) {
-      // Left or right face
-      flipX = true
 
-      if (Math.abs(dLeft - minD) <= tol) {
-        laser.x = xMin - push
-      }
-      else {
-        laser.x = xMax + push
-      }
+    laser.x = hit.x
+    laser.y = hit.y
+    laser.vx = hit.vx
+    laser.vy = hit.vy
+
+    if (laser.type === `spores`) {
+      laser.drift_vx = hit.drift_vx
+      laser.drift_vy = hit.drift_vy
     }
     else {
-      // Top or bottom face
-      flipY = true
-
-      if (Math.abs(dTop - minD) <= tol) {
-        laser.y = yMin - push
-      }
-      else {
-        laser.y = yMax + push
-      }
+      laser.rotation = hit.rotation
     }
 
-    // Reflect velocity components
-    if (flipX) {
-      laser.vx = -laser.vx
+    if (hit.reflected) {
+      laser.hits += 1
     }
 
-    if (flipY) {
-      laser.vy = -laser.vy
-    }
-
-    // Update rotation to match new velocity vector, with 0°=north, 90°=east
-    // Map (vx, vy) to this compass-style angle (y+ is down):
-    let angle_deg = (Math.atan2(laser.vx, -laser.vy) * 180 / Math.PI + 360) % 360
-    laser.rotation = angle_deg
     laser.course_seq = (laser.course_seq || 0) + 1
 
     if (laser.type === `ripple`) {
       laser.sync_ripple_wave()
     }
 
-    laser.movetimes(App.vars.bounce_times)
+    App.wrap_coords(laser)
+    laser.update_box()
+    laser.check_safe_zone()
   }
 }

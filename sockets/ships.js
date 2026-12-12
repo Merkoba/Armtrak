@@ -823,21 +823,8 @@ module.exports = (io, App) => {
         }
       }
 
-      let warp = App.at_warp(this)
-
-      if (warp) {
-        if (App.warp(this, warp)) {
-          return
-        }
-
-        if (warp.deadly) {
-          App.destroyed(this, warp.destroyer, `warp`)
-        }
-        else {
-          this.bounce(warp)
-        }
-
-        return
+      if (this.check_warp()) {
+        return !this.visible
       }
 
       this.check_freeze()
@@ -875,6 +862,33 @@ module.exports = (io, App) => {
       this.vx = vx
       this.vy = vy
       this.update_safe_zone()
+
+      if (this.check_warp()) {
+        return !this.visible
+      }
+    }
+
+    // Handle contact with any warp: teleport on active warps, kill on deadly warps,
+    // or bounce cleanly off destroyed warps on the same tick contact happens
+    check_warp() {
+      let warp = App.at_warp(this)
+
+      if (!warp) {
+        return false
+      }
+
+      if (App.warp(this, warp)) {
+        return true
+      }
+
+      if (warp.deadly) {
+        App.destroyed(this, warp.destroyer, `warp`)
+      }
+      else {
+        this.bounce(warp)
+      }
+
+      return true
     }
 
     // Refresh the safe zone flag and apply the entry rules when crossing into it:

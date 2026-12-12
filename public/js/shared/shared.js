@@ -352,6 +352,244 @@ function shared_funcs(App, io) {
     return App.normalize_angle(360 - heading)
   }
 
+  // Reflect a moving projectile off a circular obstacle (safe zone) at its outer hitbox rim.
+  // Solves exact ray-circle contact from (prev_x, prev_y) when available so 60fps server and
+  // higher-fps clients get identical reflection normals and positions
+  App.reflect_off_circle = (x, y, vx, vy, cx, cy, radius, margin = 0, prev_x = undefined, prev_y = undefined) => {
+    let dx = x - cx
+    let dy = y - cy
+    let dist = Math.hypot(dx, dy)
+    let reach = radius + margin
+
+    if ((dist <= 0) || (dist >= reach)) {
+      return null
+    }
+
+    let snap = reach + 0.05
+    let nx = dx / dist
+    let ny = dy / dist
+    let hit_x = cx + (nx * reach)
+    let hit_y = cy + (ny * reach)
+    let rem = 0
+
+    // Exact ray-circle entry when the previous position was outside the contact rim
+    if ((prev_x !== undefined) && (prev_y !== undefined)) {
+      let pdx = prev_x - cx
+      let pdy = prev_y - cy
+      let pdist_sq = (pdx * pdx) + (pdy * pdy)
+      let step_x = x - prev_x
+      let step_y = y - prev_y
+      let step_len_sq = (step_x * step_x) + (step_y * step_y)
+
+      if ((pdist_sq >= (reach * reach)) && (step_len_sq > 0.000001) && (step_len_sq < 40000)) {
+        let b = 2 * ((pdx * step_x) + (pdy * step_y))
+        let c = pdist_sq - (reach * reach)
+        let disc = (b * b) - (4 * step_len_sq * c)
+
+        if (disc >= 0) {
+          let t = (-b - Math.sqrt(disc)) / (2 * step_len_sq)
+
+          if ((t >= 0) && (t <= 1)) {
+            hit_x = prev_x + (t * step_x)
+            hit_y = prev_y + (t * step_y)
+            let hdx = hit_x - cx
+            let hdy = hit_y - cy
+            let hdist = Math.hypot(hdx, hdy)
+
+            if (hdist > 0) {
+              nx = hdx / hdist
+              ny = hdy / hdist
+              rem = (1 - t) * Math.sqrt(step_len_sq)
+            }
+          }
+        }
+      }
+    }
+
+    let dot = (vx * nx) + (vy * ny)
+    let inside_core = dist < radius
+
+    // Outward-moving shots grazing the outer contact shell pass by untouched
+    if (!inside_core && (dot >= 0)) {
+      return null
+    }
+
+    let new_x = cx + (nx * snap)
+    let new_y = cy + (ny * snap)
+    let new_vx = vx
+    let new_vy = vy
+    let reflected = false
+
+    if (dot < 0) {
+      let speed = Math.hypot(vx, vy)
+      let rvx = vx - (2 * dot * nx)
+      let rvy = vy - (2 * dot * ny)
+      let rlen = Math.hypot(rvx, rvy)
+
+      if (rlen > 0) {
+        new_vx = (rvx / rlen) * speed
+        new_vy = (rvy / rlen) * speed
+
+        if ((rem > 0) && (speed > 0)) {
+          new_x = hit_x + ((new_vx / speed) * rem)
+          new_y = hit_y + ((new_vy / speed) * rem)
+          let out_dx = new_x - cx
+          let out_dy = new_y - cy
+          let out_dist = Math.hypot(out_dx, out_dy)
+
+          if ((out_dist > 0) && (out_dist < snap)) {
+            new_x = cx + ((out_dx / out_dist) * snap)
+            new_y = cy + ((out_dy / out_dist) * snap)
+          }
+        }
+      }
+
+      reflected = true
+    }
+
+    let rotation = App.normalize_angle((Math.atan2(new_vx, -new_vy) * 180) / Math.PI)
+    return {x: new_x, y: new_y, vx: new_vx, vy: new_vy, rotation, reflected}
+  }
+
+  // Reflect a moving projectile off an axis-aligned box (destroyed warp) using hitbox margins,
+  // swept face entry from the previous position, and outward-only velocity reflection.
+  // Shared between server and client so both resolve identical faces and angles
+  App.reflect_off_box = (x, y, vx, vy, bx, by, half_w, half_h, hx = 0, hy = 0, prev_x = undefined, prev_y = undefined, drift_vx = 0, drift_vy = 0) => {
+    let clear_x = half_w + hx
+    let clear_y = half_h + hy
+    let dx = x - bx
+    let dy = y - by
+    let pen_x = clear_x - Math.abs(dx)
+    let pen_y = clear_y - Math.abs(dy)
+
+    if ((pen_x <= 0) || (pen_y <= 0)) {
+      return null
+    }
+
+    let total_vx = vx + drift_vx
+    let total_vy = vy + drift_vy
+    let sx = dx !== 0 ? dx > 0 ? 1 : -1 : total_vx < 0 ? 1 : -1
+    let sy = dy !== 0 ? dy > 0 ? 1 : -1 : total_vy < 0 ? 1 : -1
+    let tol = 0.0001
+    let hit_x = false
+    let hit_y = false
+    let swept_x = false
+    let swept_y = false
+
+    // Prefer the face actually crossed since the previous step so fast or wide shots
+    // grazing near a corner reflect off the entry face instead of the shallower side
+    if ((prev_x !== undefined) && (prev_y !== undefined) && (Math.abs(x - prev_x) < 200) && (Math.abs(y - prev_y) < 200)) {
+      let pdx = prev_x - bx
+      let pdy = prev_y - by
+      let was_out_x = Math.abs(pdx) >= clear_x
+      let was_out_y = Math.abs(pdy) >= clear_y
+
+      if (was_out_x && !was_out_y) {
+        hit_x = true
+        swept_x = true
+        sx = pdx >= 0 ? 1 : -1
+      }
+      else if (was_out_y && !was_out_x) {
+        hit_y = true
+        swept_y = true
+        sy = pdy >= 0 ? 1 : -1
+      }
+      else if (was_out_x && was_out_y) {
+        let step_x = x - prev_x
+        let step_y = y - prev_y
+        let tx = Math.abs(step_x) > tol ? (Math.abs(pdx) - clear_x) / Math.abs(step_x) : -1
+        let ty = Math.abs(step_y) > tol ? (Math.abs(pdy) - clear_y) / Math.abs(step_y) : -1
+        sx = pdx >= 0 ? 1 : -1
+        sy = pdy >= 0 ? 1 : -1
+
+        if (Math.abs(tx - ty) <= tol) {
+          hit_x = true
+          hit_y = true
+          swept_x = true
+          swept_y = true
+        }
+        else if (tx > ty) {
+          hit_x = true
+          swept_x = true
+        }
+        else {
+          hit_y = true
+          swept_y = true
+        }
+      }
+    }
+
+    // Fallback when already inside both axes (e.g. spawned or warped inside)
+    if (!hit_x && !hit_y) {
+      if (Math.abs(pen_x - pen_y) <= tol) {
+        hit_x = true
+        hit_y = true
+      }
+      else if (pen_x < pen_y) {
+        hit_x = true
+      }
+      else {
+        hit_y = true
+      }
+    }
+
+    let heading_in_x = hit_x && ((total_vx * sx) < 0)
+    let heading_in_y = hit_y && ((total_vy * sy) < 0)
+    let inside_core = (Math.abs(dx) < half_w) && (Math.abs(dy) < half_h)
+
+    // Outward-moving shots whose hitbox merely brushes the warp edge pass untouched
+    if (!inside_core && !heading_in_x && !heading_in_y) {
+      return null
+    }
+
+    let snap = 0.05
+    let new_x = x
+    let new_y = y
+    let new_vx = vx
+    let new_vy = vy
+    let new_drift_vx = drift_vx
+    let new_drift_vy = drift_vy
+
+    if (hit_x) {
+      let bounce_x = swept_x && heading_in_x ? Math.max(snap, pen_x) : snap
+      new_x = bx + (sx * (clear_x + bounce_x))
+
+      if ((new_vx * sx) < 0) {
+        new_vx = -new_vx
+      }
+
+      if ((new_drift_vx * sx) < 0) {
+        new_drift_vx = -new_drift_vx
+      }
+    }
+
+    if (hit_y) {
+      let bounce_y = swept_y && heading_in_y ? Math.max(snap, pen_y) : snap
+      new_y = by + (sy * (clear_y + bounce_y))
+
+      if ((new_vy * sy) < 0) {
+        new_vy = -new_vy
+      }
+
+      if ((new_drift_vy * sy) < 0) {
+        new_drift_vy = -new_drift_vy
+      }
+    }
+
+    let rotation = App.normalize_angle((Math.atan2(new_vx, -new_vy) * 180) / Math.PI)
+
+    return {
+      x: new_x,
+      y: new_y,
+      vx: new_vx,
+      vy: new_vy,
+      drift_vx: new_drift_vx,
+      drift_vy: new_drift_vy,
+      rotation,
+      reflected: heading_in_x || heading_in_y,
+    }
+  }
+
   App.my_thing = (thing) => {
     if (!App.ship) {
       return false

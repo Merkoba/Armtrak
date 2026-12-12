@@ -743,4 +743,11 @@ test(`safe zone reflects charge shots and bounces blocked ships at the outer rim
   assert.equal(bomb.safe_zone_margin(), bomb.width / 4)
   game.tick(1)
   assert.ok(bomb.vy < 0, `bomb should travel toward the rim instead of bouncing 30px outside`)
+
+  // An ultra-grazing charge shot that crosses the equator mid-tick still reflects on the server
+  let graze = App.Laser.build(`charge`, `ship`, bomber, 0, zone.centerX + 87.95, zone.centerY + 3.5)
+  App.lasers.push(graze)
+  game.tick(1)
+  assert.equal(graze.course_seq, 1, `grazing equatorial chord should reflect off the safe zone`)
+  assert.ok(graze.vx > 0, `grazing chord on right rim should deflect outward (+x)`)
 })

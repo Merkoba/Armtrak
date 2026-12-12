@@ -404,9 +404,43 @@ module.exports = (io, App) => {
     return coords
   }
 
+  // Reflect a projectile off the safe zone rim using the shared circle math so client
+  // prediction matches the server without a multi-tick jump away from the border.
+  // Returns true when the laser contacted the zone and was reflected or ejected
   App.safe_zone_reflect = (laser) => {
-    App.safe_zone_bounce(laser)
-    laser.source = `zone`
+    let margin = laser.safe_zone_margin ? laser.safe_zone_margin() : 0
+
+    let hit = App.reflect_off_circle(
+      laser.x,
+      laser.y,
+      laser.vx,
+      laser.vy,
+      App.safe_zone.centerX,
+      App.safe_zone.centerY,
+      App.safe_zone.radius,
+      margin,
+      laser.prev_x,
+      laser.prev_y,
+    )
+
+    if (!hit) {
+      return false
+    }
+
+    laser.x = hit.x
+    laser.y = hit.y
+    laser.vx = hit.vx
+    laser.vy = hit.vy
+    laser.rotation = hit.rotation
+
+    if (hit.reflected) {
+      laser.source = `zone`
+    }
+
+    laser.course_seq = (laser.course_seq || 0) + 1
+    laser.update_box()
+    laser.check_safe_zone()
+    return true
   }
 
   App.safe_zone_bounce = (thing) => {

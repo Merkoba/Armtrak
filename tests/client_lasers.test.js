@@ -618,13 +618,12 @@ test(`trails emit glowing orange wake particles behind ripple bolts and pool the
   assert.equal(App.trail_pool.length, added.length)
 })
 
-test(`client charge shot snaps on bounce and clamps dead-reckoning at the safe zone rim`, () => {
+test(`client simulates safe-zone reflection locally, ignores stale pre-bounce packets, and snaps on unexpected turns`, () => {
   let {App} = load_client()
   App.vars = {bg_width: 3000, bg_height: 3000, simulation_fps: 60}
+  require(path.join(root, `public/js/shared/shared.js`))(null, App)
   App.safe_zone_center = {x: 1500, y: 1500}
   App.safe_zone_border_radius = 80
-  App.angle_diff = (a, b) => (((b - a) + 540) % 360) - 180
-  App.normalize_angle = (a) => ((a % 360) + 360) % 360
   App.copy_obj = (src, dst) => Object.assign(dst, src)
 
   let laser = {
@@ -638,8 +637,11 @@ test(`client charge shot snaps on bounce and clamps dead-reckoning at the safe z
     vx: 0,
     vy: -4,
     rotation: 0,
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
+    course_seq: 0,
+    local_course_seq: 0,
+    local_reflect_time: 0,
     last_server_update: Date.now(),
     is_static: () => false,
     image: {x: 1500, y: 1598, angle: 0},
@@ -647,12 +649,59 @@ test(`client charge shot snaps on bounce and clamps dead-reckoning at the safe z
 
   App.lasers = [laser]
 
-  // Dead-reckoning before the server's bounce packet arrives cannot push the sprite inside the rim
+  // Crossing the outer rim (1500 + 80 + 8 = 1588) immediately reflects locally without waiting for the server
   App.move_lasers(0.05)
-  assert.ok(laser.image.y >= (1500 + 80 + 7 - 0.001), `expected clamped y >= 1587, got ${laser.image.y}`)
-  assert.ok(laser.target_y >= (1500 + 80 + 7 - 0.001), `expected clamped target_y >= 1587, got ${laser.target_y}`)
+  assert.ok(laser.image.y >= 1588, `expected reflected y >= 1588, got ${laser.image.y}`)
+  assert.ok(laser.target_y >= 1588, `expected reflected target_y >= 1588, got ${laser.target_y}`)
+  assert.equal(laser.vy, 4)
+  assert.equal(laser.rotation, 180)
+  assert.equal(laser.image.angle, 180)
+  assert.equal(laser.local_course_seq, 1)
 
-  // Shallow grazing bounces (e.g. 20° deflection) also snap immediately instead of lerping
+  // Next frame continues flying smoothly away from the safe zone
+  let y_after_bounce = laser.image.y
+  App.move_lasers(1 / 60)
+  assert.ok(laser.image.y > (y_after_bounce + 3.5))
+
+  // A stale pre-bounce packet still in flight (course_seq: 0) must not revert the local reflection
+  let y_before_stale = laser.image.y
+
+  App.get_or_create_laser({
+    id: 77,
+    type: `charge`,
+    username: `pilot`,
+    x: 1500,
+    y: 1592,
+    vx: 0,
+    vy: -4,
+    rotation: 0,
+    width: 32,
+    height: 32,
+    course_seq: 0,
+  })
+
+  assert.equal(laser.vy, 4)
+  assert.equal(laser.image.y, y_before_stale)
+
+  // Server confirmation with matching reflected course glides without snapping backwards
+  App.get_or_create_laser({
+    id: 77,
+    type: `charge`,
+    username: `pilot`,
+    x: 1500,
+    y: 1590,
+    vx: 0,
+    vy: 4,
+    rotation: 180,
+    width: 32,
+    height: 32,
+    course_seq: 1,
+  })
+
+  assert.equal(laser.local_reflect_time, 0)
+  assert.equal(laser.image.y, y_before_stale)
+
+  // Unexpected direction changes (e.g. grazing or ship reflection) still snap immediately
   App.get_or_create_laser({
     id: 77,
     type: `charge`,
@@ -662,28 +711,287 @@ test(`client charge shot snaps on bounce and clamps dead-reckoning at the safe z
     vx: 1.37,
     vy: -3.76,
     rotation: 20,
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
+    course_seq: 2,
   })
 
   assert.equal(laser.image.x, 1505)
   assert.equal(laser.image.y, 1592)
   assert.equal(laser.image.angle, 20)
+})
 
-  // Head-on reflected velocity also snaps immediately to the bounced state
-  App.get_or_create_laser({
-    id: 77,
-    type: `charge`,
+test(`client simulates destroyed-warp reflections locally for straight, ripple, and spore lasers`, () => {
+  let {App} = load_client()
+  App.vars = {bg_width: 3000, bg_height: 3000, simulation_fps: 60, warp_size: 80}
+  require(path.join(root, `public/js/shared/shared.js`))(null, App)
+  App.copy_obj = (src, dst) => Object.assign(dst, src)
+
+  let destroyed_warp = {number: 1, x: 1000, y: 1000, width: 80, height: 80, active: false, health: 0}
+  let active_warp = {number: 2, x: 2000, y: 1000, width: 80, height: 80, active: true, health: 300}
+  App.warps = [destroyed_warp, active_warp]
+
+  // 1. Wide bomb hitting destroyed warp's left face near the top corner reflects horizontally, not vertically
+  let bomb = {
+    id: 80,
+    type: `bomb`,
     username: `pilot`,
-    x: 1500,
-    y: 1610,
-    vx: 0,
-    vy: 4,
-    rotation: 180,
+    x: 943,
+    y: 965,
+    target_x: 943,
+    target_y: 965,
+    vx: 4,
+    vy: 0,
+    rotation: 90,
+    width: 60,
+    height: 60,
+    course_seq: 0,
+    local_course_seq: 0,
+    local_reflect_time: 0,
+    last_server_update: Date.now(),
+    is_static: () => false,
+    image: {x: 943, y: 965, angle: 90},
+  }
+
+  // 2. Shot approaching an active warp is NOT reflected locally
+  let active_shot = {
+    id: 81,
+    type: `single`,
+    username: `pilot`,
+    x: 1951,
+    y: 1000,
+    target_x: 1951,
+    target_y: 1000,
+    vx: 4,
+    vy: 0,
+    rotation: 90,
     width: 28,
     height: 28,
+    course_seq: 0,
+    local_course_seq: 0,
+    local_reflect_time: 0,
+    last_server_update: Date.now(),
+    is_static: () => false,
+    image: {x: 1951, y: 1000, angle: 90},
+  }
+
+  // 3. Ripple bolt reflects off a destroyed warp and updates its centerline and heading
+  let ripple = {
+    id: 82,
+    type: `ripple`,
+    username: `pilot`,
+    x: 951,
+    y: 1000,
+    base_vx: 3.2,
+    base_vy: 0,
+    mode: 1,
+    ripple_step: 0,
+    max_distance: 155,
+    rotation: 90,
+    width: 26,
+    height: 26,
+    course_seq: 0,
+    local_course_seq: 0,
+    local_reflect_time: 0,
+    last_server_update: Date.now(),
+    distance: 0,
+    is_static: () => false,
+    image: {x: 951, y: 1000, angle: 90},
+  }
+
+  // 4. Spore reflects both base velocity and drift off a destroyed warp
+  let rng = new App.SeededRNG(`spore_warp_test`)
+
+  let spore = {
+    id: 83,
+    type: `spores`,
+    username: `pilot`,
+    x: 940,
+    y: 1000,
+    base_vx: 4,
+    base_vy: 0,
+    drift_vx: 1.5,
+    drift_vy: 0,
+    rng_state: rng.state,
+    spore_step: 0,
+    course_seq: 0,
+    local_course_seq: 0,
+    local_reflect_time: 0,
+    spin_speed: 300,
+    max_distance: 120,
+    rotation: 0,
+    width: 72,
+    height: 72,
+    last_server_update: Date.now(),
+    distance: 0,
+    is_static: () => false,
+    image: {x: 940, y: 1000, angle: 0},
+  }
+
+  App.lasers = [bomb, active_shot, ripple, spore]
+  App.move_lasers(1 / 60)
+
+  assert.equal(bomb.vx, -4)
+  assert.equal(bomb.vy, 0)
+  assert.equal(bomb.rotation, 270)
+  assert.ok(bomb.image.x <= (1000 - 40 - 15), `expected bomb snapped outside left face, got ${bomb.image.x}`)
+  assert.equal(active_shot.vx, 4)
+
+  // Ripple bounces after crossing x = 1000 - 40 - 6.5 = 953.5
+  App.move_lasers(1 / 60)
+  assert.equal(ripple.base_vx, -3.2)
+  assert.ok(ripple.image.x <= (1000 - 40 - 6.5), `expected ripple outside left face, got ${ripple.image.x}`)
+
+  // Spore crosses x = 1000 - 40 - 18 = 942 and flips both base and drift away from the warp
+  App.move_lasers(1 / 60)
+  assert.equal(spore.base_vx, -4)
+  assert.ok(spore.sim_drift_vx <= 0, `expected spore drift heading outward, got ${spore.sim_drift_vx}`)
+})
+
+test(`on_warp_destroyed shows popup feed notification instead of chat message`, () => {
+  let feed_calls = []
+  let chat_calls = []
+  let sounds = []
+  let updated = 0
+
+  let App = {
+    vars: {warp_size: 80},
+    ship: {username: `hero`},
+    my_thing: (thing) => thing.username === `hero`,
+    feed: (icon, parts, mine) => feed_calls.push({icon, parts, mine}),
+    chat_msg: (args) => chat_calls.push(args),
+    update_warps: () => { updated += 1 },
+    nearby_sound: (x, y, fn) => fn(),
+    play_audio: (name) => sounds.push(name),
+  }
+
+  let context = vm.createContext({App, performance: {now: () => 0}, Math})
+  let source = fs.readFileSync(path.join(root, `public/js/main/warps.js`), `utf8`)
+  vm.runInContext(source, context)
+  App.update_warps = () => { updated += 1 }
+
+  let warp = {name: `Warp 2`, x: 400, y: 500, active: false, health: 0}
+  App.on_warp_destroyed({warps: [warp], warp, ship: {username: `hero`}})
+
+  assert.equal(chat_calls.length, 0)
+  assert.equal(feed_calls.length, 1)
+  assert.equal(feed_calls[0].icon, `📡`)
+  assert.deepEqual(JSON.parse(JSON.stringify(feed_calls[0].parts)), [`Warp 2 was DESTROYED by `, {uname: `hero`}])
+  assert.equal(feed_calls[0].mine, true)
+  assert.equal(updated, 1)
+  assert.deepEqual(sounds, [`explosion`])
+
+  App.on_warp_destroyed({warps: [warp], warp, ship: {username: `rival`}})
+  assert.equal(feed_calls[1].mine, false)
+})
+
+test(`grazing safe-zone and warp reflections match across 60fps and 120fps steps`, () => {
+  let {App: App60} = load_client()
+  let {App: App120} = load_client()
+
+  for (let App of [App60, App120]) {
+    App.vars = {bg_width: 3000, bg_height: 3000, simulation_fps: 60, warp_size: 80}
+    require(path.join(root, `public/js/shared/shared.js`))(null, App)
+    App.safe_zone_center = {x: 1500, y: 1500}
+    App.safe_zone_border_radius = 80
+    App.warps = [{number: 1, x: 1000, y: 1000, width: 80, height: 80, active: false, health: 0}]
+  }
+
+  let make_pair = (props) => [App60, App120].map((App) => {
+    let laser = {
+      id: 1,
+      username: `pilot`,
+      course_seq: 0,
+      local_course_seq: 0,
+      local_reflect_time: 0,
+      last_server_update: Date.now(),
+      is_static: () => false,
+      target_x: props.x,
+      target_y: props.y,
+      image: {x: props.x, y: props.y, angle: props.rotation},
+      ...props,
+    }
+
+    App.lasers = [laser]
+    return laser
   })
 
-  assert.equal(laser.image.y, 1610)
-  assert.equal(laser.image.angle, 180)
+  // Grazing charge shot hitting the safe zone rim at an oblique angle
+  let [z60, z120] = make_pair({type: `charge`, x: 1555, y: 1580, vx: 0, vy: -4, rotation: 0, width: 32, height: 32})
+
+  for (let i = 0; i < 6; i++) {
+    App60.move_lasers(1 / 60)
+    App120.move_lasers(1 / 120)
+    App120.move_lasers(1 / 120)
+  }
+
+  assert.equal(z60.local_course_seq, 1)
+  assert.equal(z120.local_course_seq, 1)
+  assert.ok(Math.abs(z60.rotation - z120.rotation) < 0.01, `angle drift: ${z60.rotation} vs ${z120.rotation}`)
+  assert.ok(Math.hypot(z60.image.x - z120.image.x, z60.image.y - z120.image.y) < 0.05)
+
+  // Straight laser hitting a destroyed warp at 60fps vs 120fps
+  let [w60, w120] = make_pair({type: `single`, x: 945.5, y: 1000, vx: 4, vy: 0, rotation: 90, width: 28, height: 28})
+
+  for (let i = 0; i < 5; i++) {
+    App60.move_lasers(1 / 60)
+    App120.move_lasers(1 / 120)
+    App120.move_lasers(1 / 120)
+  }
+
+  assert.equal(w60.vx, -4)
+  assert.equal(w120.vx, -4)
+  assert.ok(Math.abs(w60.image.x - w120.image.x) < 0.05, `warp bounce x drift: ${w60.image.x} vs ${w120.image.x}`)
+
+  // Spore resyncs its position even if predicted_match has identical velocity and course_seq (e.g. teleported)
+  let rng = new App60.SeededRNG(`spore_pos_snap`)
+  App60.copy_obj = (src, dst) => Object.assign(dst, src)
+
+  let spore = {
+    id: 99,
+    type: `spores`,
+    username: `pilot`,
+    x: 940,
+    y: 1000,
+    base_vx: 4,
+    base_vy: 0,
+    drift_vx: 1,
+    drift_vy: 0,
+    rng_state: rng.state,
+    spore_step: 5,
+    course_seq: 0,
+    local_course_seq: 1,
+    local_reflect_time: Date.now(),
+    sim_x: 940,
+    sim_y: 1000,
+    prev_sim_x: 936,
+    prev_sim_y: 1000,
+    sim_drift_vx: 1,
+    sim_drift_vy: 0,
+    sim_rng_state: rng.state,
+    sim_spore_step: 6,
+    sim_frac: 0,
+    is_static: () => false,
+    image: {x: 940, y: 1000, angle: 0},
+  }
+
+  App60.lasers = [spore]
+
+  App60.get_or_create_laser({
+    id: 99,
+    type: `spores`,
+    username: `pilot`,
+    x: 2200,
+    y: 2200,
+    base_vx: 4,
+    base_vy: 0,
+    drift_vx: 1,
+    drift_vy: 0,
+    rng_state: rng.state,
+    spore_step: 5,
+    course_seq: 1,
+  })
+
+  assert.equal(spore.prev_sim_x, 2200)
+  assert.equal(spore.prev_sim_y, 2200)
 })

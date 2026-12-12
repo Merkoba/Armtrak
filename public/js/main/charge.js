@@ -90,14 +90,14 @@ App.draw_charge_build = (ship, fx, p, t) => {
   let size = Math.max(ship.width, ship.height)
   let late = p * p
   let pulse = 1 + (Math.sin(t * 28) * 0.08 * late)
-  let halo_diam = size * (0.4 + (0.75 * p)) * pulse
-  let core_diam = size * (0.2 + (0.48 * late)) * pulse
+  let halo_diam = size * (0.45 + (0.85 * p)) * pulse
+  let core_diam = size * (0.22 + (0.54 * late)) * pulse
   fx.halo.tint = CHARGE_FX_HALO_TINT
-  fx.halo.alpha = 0.22 + (0.48 * p)
+  fx.halo.alpha = 0.24 + (0.5 * p)
   fx.halo.scale.set(halo_diam / tex_size)
   fx.core.alpha = 0.35 + (0.55 * p)
   fx.core.scale.set(core_diam / tex_size)
-  let max_dist = size * (0.42 + (0.38 * p))
+  let max_dist = size * (0.48 + (0.44 * p))
   let count = fx.sparks.length
 
   for (let i = 0; i < count; i++) {
@@ -107,7 +107,7 @@ App.draw_charge_build = (ship, fx, p, t) => {
     let ang = ((i / count) * Math.PI * 2) + (t * 2.8) + (cycle * 1.4)
     let fade_in = Math.min(1, cycle / 0.25)
     let fade_out = Math.min(1, (1 - cycle) / 0.15)
-    let spark_diam = size * (0.16 + (0.1 * p)) * (0.5 + (0.5 * cycle))
+    let spark_diam = size * (0.18 + (0.11 * p)) * (0.5 + (0.5 * cycle))
     spark.visible = true
     spark.x = Math.cos(ang) * dist
     spark.y = Math.sin(ang) * dist
@@ -122,8 +122,8 @@ App.draw_charge_flash = (ship, fx, remaining) => {
   let size = Math.max(ship.width, ship.height)
   let fade = remaining / CHARGE_FX_FLASH_TIME
   let expand = 1 - fade
-  let halo_diam = size * (1.05 + (0.55 * expand))
-  let core_diam = size * (0.72 - (0.25 * expand))
+  let halo_diam = size * (1.18 + (0.62 * expand))
+  let core_diam = size * (0.8 - (0.28 * expand))
   fx.halo.tint = CHARGE_FX_FLASH_TINT
   fx.halo.alpha = 0.65 * fade
   fx.halo.scale.set(halo_diam / tex_size)

@@ -119,3 +119,69 @@ test(`warp placement and destinations avoid landing on other warps`, (t) => {
     }
   }
 })
+
+test(`destroyed warp reflects wide, shallow, ripple, and spore lasers cleanly and ignores outward shots`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [wx, wy] = game.outside_zone(500)
+  let warp = make_destroyed_warp(App, wx, wy)
+  App.warps = [warp]
+
+  // Wide bomb hitting the left face near the top corner must bounce left, not enter through the top
+  let bomber = game.add_ship(`bomber`, wx - 80, wy - 35, 90)
+  App.fire_laser(bomber, `bomb`)
+  let bomb = game.live(`bomb`)[0]
+  assert.ok(bomb)
+  let bomb_reflected = false
+
+  for (let i = 0; i < 20; i++) {
+    game.tick(1)
+    assert.equal(App.at_warp(bomb), null, `bomb must not stay inside destroyed warp`)
+
+    if (bomb.vx < 0) {
+      bomb_reflected = true
+      break
+    }
+  }
+
+  assert.equal(bomb_reflected, true)
+  assert.equal(bomb.hits, 1)
+  assert.equal(bomb.course_seq, 1)
+  assert.equal(bomb.rotation, 270)
+
+  // Firing outward right beside a destroyed warp must not bounce the shot back at the shooter
+  let edge_shooter = game.add_ship(`edger`, wx + 48, wy, 90)
+  App.fire_laser(edge_shooter, `bomb`)
+  let outward = game.live(`bomb`).find(l => l !== bomb)
+  assert.ok(outward)
+  game.tick(5)
+  assert.ok(outward.vx > 0, `outward shot near destroyed warp must keep moving away`)
+  assert.equal(outward.hits, 0)
+
+  // Shallow-angle spore and ripple shots reflect without getting trapped inside the warp
+  let sporer = game.add_ship(`sporer`, wx - 110, wy - 20, 80)
+  App.fire_laser(sporer, `spores`)
+  let rippler = game.add_ship(`rippler`, wx - 110, wy + 10, 90)
+  App.fire_laser(rippler, `ripple`)
+  let bounced_ripple = false
+  let bounced_spore = false
+
+  for (let i = 0; i < 40; i++) {
+    game.tick(1)
+
+    for (let laser of [...game.live(`spores`), ...game.live(`ripple`)]) {
+      assert.equal(App.at_warp(laser), null, `${laser.type} stayed overlapping destroyed warp on tick ${i}`)
+    }
+
+    if (game.live(`ripple`).some(l => l.vx < 0)) {
+      bounced_ripple = true
+    }
+
+    if (game.live(`spores`).some(l => l.vx < 0)) {
+      bounced_spore = true
+    }
+  }
+
+  assert.equal(bounced_ripple, true, `ripple should reflect off destroyed warp`)
+  assert.equal(bounced_spore, true, `spores should reflect off destroyed warp`)
+})

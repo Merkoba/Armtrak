@@ -12,6 +12,7 @@ const RIPPLE_EXTRAPOLATION_GRACE = 15
 const SPORE_JITTER_STEPS = 18
 const SPORE_CATCHUP_STEPS = 4
 const SPORE_EXTRAPOLATION_GRACE = 15
+const LOCAL_REFLECT_GRACE_MS = 350
 
 // Wrap a single world coordinate into [0, size)
 function wrap_coord(v, size) {
@@ -31,9 +32,40 @@ function ripple_center_from_data(data, mw, mh) {
   return App.ripple_center(data.x, data.y, data.base_vx, data.base_vy, data.ripple_step, data.mode, mw, mh)
 }
 
+// Apply destroyed-warp reflection to a spore simulator step so lookahead and loop ticks stay aligned
+function apply_spore_warp_reflect(laser, mw, mh, now) {
+  let warp_hit = reflect_off_destroyed_warps(
+    laser.sim_x,
+    laser.sim_y,
+    laser.base_vx || 0,
+    laser.base_vy || 0,
+    laser.width,
+    laser.height,
+    laser.prev_sim_x,
+    laser.prev_sim_y,
+    laser.sim_drift_vx,
+    laser.sim_drift_vy,
+  )
+
+  if (!warp_hit) {
+    return
+  }
+
+  laser.sim_x = wrap_coord(warp_hit.x, mw)
+  laser.sim_y = wrap_coord(warp_hit.y, mh)
+  laser.base_vx = warp_hit.vx
+  laser.base_vy = warp_hit.vy
+  laser.sim_drift_vx = warp_hit.drift_vx
+  laser.sim_drift_vy = warp_hit.drift_vy
+  laser.vx = warp_hit.vx + warp_hit.drift_vx
+  laser.vy = warp_hit.vy + warp_hit.drift_vy
+  laser.local_course_seq = (laser.local_course_seq ?? laser.course_seq ?? 0) + 1
+  laser.local_reflect_time = now
+}
+
 // Initialize or reset a spore's deterministic simulator with one lookahead tick
 // so sub-frame interpolation smoothly glides between consecutive server ticks
-function init_spore_sim(laser, data, mw, mh) {
+function init_spore_sim(laser, data, mw, mh, now = Date.now()) {
   let bvx = data.base_vx || 0
   let bvy = data.base_vy || 0
 
@@ -55,6 +87,49 @@ function init_spore_sim(laser, data, mw, mh) {
   laser.sim_rng_state = next.rng_state
   laser.sim_spore_step = next.spore_step
   laser.sim_frac = 0
+  apply_spore_warp_reflect(laser, mw, mh, now)
+}
+
+// Check if a moving laser hits any destroyed warp on the client and return the reflection
+function reflect_off_destroyed_warps(x, y, vx, vy, width, height, prev_x, prev_y, drift_vx = 0, drift_vy = 0) {
+  if (!App.reflect_off_box || !Array.isArray(App.warps) || !App.warps.length) {
+    return null
+  }
+
+  let hx = (width || 0) / 4
+  let hy = (height || 0) / 4
+
+  for (let warp of App.warps) {
+    if (warp.active || (warp.health > 0)) {
+      continue
+    }
+
+    let half_w = (warp.width || App.vars.warp_size || 80) / 2
+    let half_h = (warp.height || App.vars.warp_size || 80) / 2
+
+    let hit = App.reflect_off_box(
+      x,
+      y,
+      vx,
+      vy,
+      warp.x,
+      warp.y,
+      half_w,
+      half_h,
+      hx,
+      hy,
+      prev_x,
+      prev_y,
+      drift_vx,
+      drift_vy,
+    )
+
+    if (hit) {
+      return hit
+    }
+  }
+
+  return null
 }
 
 // How long a new flame takes to shoot out to full length
@@ -83,6 +158,9 @@ class Laser {
     this.target_y = data.y
     this.spin_speed = data.spin_speed || 0
     this.blade_index = data.blade_index || 1
+    this.course_seq = data.course_seq || 0
+    this.local_course_seq = this.course_seq
+    this.local_reflect_time = 0
     this.last_server_update = Date.now()
     this.color_change = 0
     this.color_timeout = null
@@ -125,7 +203,6 @@ class Laser {
       this.base_vy = data.base_vy
       this.mode = data.mode || 1
       this.ripple_step = data.ripple_step || 0
-      this.course_seq = data.course_seq || 0
       this.wave_step = this.ripple_step
       let [cx, cy] = ripple_center_from_data(data, App.vars.bg_width, App.vars.bg_height)
       this.center_x = cx
@@ -141,7 +218,6 @@ class Laser {
       this.drift_vy = data.drift_vy || 0
       this.rng_state = data.rng_state
       this.spore_step = data.spore_step || 0
-      this.course_seq = data.course_seq || 0
       init_spore_sim(this, data, App.vars.bg_width, App.vars.bg_height)
     }
 
@@ -406,15 +482,35 @@ App.get_or_create_laser = (data) => {
     App.lasers.push(laser)
   }
   else {
+    let now = Date.now()
+    let incoming_seq = data.course_seq
+
+    // Ignore stale pre-bounce snapshots still in flight after a local simulated reflection,
+    // until the server confirms the new course_seq or the grace window expires
+    if (
+      (incoming_seq !== undefined) &&
+      (laser.local_course_seq !== undefined) &&
+      (incoming_seq < laser.local_course_seq) &&
+      ((now - (laser.local_reflect_time || 0)) < LOCAL_REFLECT_GRACE_MS)
+    ) {
+      return laser
+    }
+
+    let predicted_match = (incoming_seq !== undefined) &&
+      (laser.local_reflect_time > 0) &&
+      (incoming_seq === laser.local_course_seq)
+
     let prev_vx = laser.vx
     let prev_vy = laser.vy
     let prev_bvx = laser.base_vx
     let prev_bvy = laser.base_vy
     let prev_seq = laser.course_seq
     App.copy_obj(data, laser)
+    laser.local_course_seq = incoming_seq !== undefined ? incoming_seq : laser.course_seq || 0
+    laser.local_reflect_time = 0
     laser.target_x = laser.x
     laser.target_y = laser.y
-    laser.last_server_update = Date.now()
+    laser.last_server_update = now
 
     // Snap visual position and heading on sharp direction changes (safe zone / warp bounce)
     // so the sprite doesn't slowly lerp out from inside the obstacle
@@ -444,7 +540,7 @@ App.get_or_create_laser = (data) => {
       let turned = (prev_bvx !== undefined) &&
         ((Math.abs(data.base_vx - prev_bvx) > 0.05) || (Math.abs(data.base_vy - prev_bvy) > 0.05))
 
-      let course_changed = (prev_seq !== undefined) && ((data.course_seq || 0) !== prev_seq)
+      let course_changed = !predicted_match && (prev_seq !== undefined) && ((data.course_seq || 0) !== prev_seq)
 
       if (turned || course_changed || (laser.center_x === undefined)) {
         laser.center_x = tcx
@@ -495,10 +591,21 @@ App.get_or_create_laser = (data) => {
       let turned = (prev_bvx !== undefined) &&
         ((Math.abs(data.base_vx - prev_bvx) > 0.05) || (Math.abs(data.base_vy - prev_bvy) > 0.05))
 
-      let course_changed = (prev_seq !== undefined) && ((data.course_seq || 0) !== prev_seq)
+      let mw = App.vars.bg_width
+      let mh = App.vars.bg_height
 
-      if (turned || course_changed || (laser.sim_x === undefined)) {
-        init_spore_sim(laser, data, App.vars.bg_width, App.vars.bg_height)
+      let drift_turned = predicted_match &&
+        (Math.hypot((data.drift_vx || 0) - (laser.sim_drift_vx || 0), (data.drift_vy || 0) - (laser.sim_drift_vy || 0)) > 1.5)
+
+      let pos_err = laser.sim_x !== undefined
+        ? Math.hypot(App.wrap_delta(data.x - laser.sim_x, mw), App.wrap_delta(data.y - laser.sim_y, mh))
+        : 0
+
+      let pos_snapped = pos_err > (predicted_match ? 40 : LASER_SNAP_THRESHOLD)
+      let course_changed = !predicted_match && (prev_seq !== undefined) && ((data.course_seq || 0) !== prev_seq)
+
+      if (turned || drift_turned || pos_snapped || course_changed || (laser.sim_x === undefined)) {
+        init_spore_sim(laser, data, mw, mh, now)
       }
       else {
         let client_step = (laser.sim_spore_step - 1) + laser.sim_frac
@@ -506,7 +613,7 @@ App.get_or_create_laser = (data) => {
         let lag = client_step - incoming_step
 
         if ((lag < -SPORE_CATCHUP_STEPS) || (lag > SPORE_JITTER_STEPS)) {
-          init_spore_sim(laser, data, App.vars.bg_width, App.vars.bg_height)
+          init_spore_sim(laser, data, mw, mh, now)
         }
       }
     }
@@ -626,12 +733,50 @@ App.move_lasers = (delta) => {
           laser.center_y = wrap_coord(laser.center_y + (cdy * pos_lerp), mh)
         }
 
+        let prev_x = laser.image.x
+        let prev_y = laser.image.y
         laser.wave_step += step_inc
         let {offset, slope} = App.ripple_wave(laser.wave_step, laser.mode || 1)
         let perp_x = -bvy / speed
         let perp_y = bvx / speed
         laser.image.x = wrap_coord(laser.center_x + (perp_x * offset), mw)
         laser.image.y = wrap_coord(laser.center_y + (perp_y * offset), mh)
+
+        // Simulate destroyed-warp reflection locally so ripple bolts rebound immediately
+        let warp_hit = reflect_off_destroyed_warps(
+          laser.image.x,
+          laser.image.y,
+          bvx,
+          bvy,
+          laser.width,
+          laser.height,
+          prev_x,
+          prev_y,
+        )
+
+        if (warp_hit) {
+          bvx = warp_hit.vx
+          bvy = warp_hit.vy
+          laser.base_vx = bvx
+          laser.base_vy = bvy
+          let rx = wrap_coord(warp_hit.x, mw)
+          let ry = wrap_coord(warp_hit.y, mh)
+          let [cx, cy] = App.ripple_center(rx, ry, bvx, bvy, laser.wave_step, laser.mode || 1, mw, mh)
+          laser.x = rx
+          laser.y = ry
+          laser.center_x = cx
+          laser.center_y = cy
+          laser.target_cx = cx
+          laser.target_cy = cy
+          laser.image.x = rx
+          laser.image.y = ry
+          speed = Math.hypot(bvx, bvy)
+          perp_x = speed > 0 ? -bvy / speed : 0
+          perp_y = speed > 0 ? bvx / speed : 0
+          laser.local_course_seq = (laser.local_course_seq ?? laser.course_seq ?? 0) + 1
+          laser.local_reflect_time = now
+        }
+
         let tvx = bvx + (perp_x * slope)
         let tvy = bvy + (perp_y * slope)
         laser.image.angle = App.normalize_angle((Math.atan2(tvx, -tvy) * 180) / Math.PI)
@@ -672,6 +817,7 @@ App.move_lasers = (delta) => {
         laser.sim_drift_vy = next.drift_vy
         laser.sim_rng_state = next.rng_state
         laser.sim_spore_step = next.spore_step
+        apply_spore_warp_reflect(laser, mw, mh, now)
       }
 
       let sdx = App.wrap_delta(laser.sim_x - laser.prev_sim_x, mw)
@@ -689,6 +835,8 @@ App.move_lasers = (delta) => {
 
     let vx = laser.vx || 0
     let vy = laser.vy || 0
+    let prev_x = laser.image.x
+    let prev_y = laser.image.y
 
     if (laser.target_x === undefined) {
       laser.target_x = laser.x
@@ -779,22 +927,71 @@ App.move_lasers = (delta) => {
       }
     }
 
-    // Keep safe-zone-bouncing shots from visually dead-reckoning past the outer border
-    // during the brief gap before the server's bounce snapshot arrives
-    if (((laser.type === `charge`) || (laser.type === `bomb`)) && App.safe_zone_center && App.safe_zone_border_radius) {
-      let zdx = laser.image.x - App.safe_zone_center.x
-      let zdy = laser.image.y - App.safe_zone_center.y
-      let margin = Math.min(laser.width || 0, laser.height || 0) / 4
-      let min_dist = App.safe_zone_border_radius + margin
-      let zdist = Math.hypot(zdx, zdy)
+    // Simulate safe-zone reflection for charge and bomb shots locally so they bounce
+    // crisply at the outer rim instead of waiting for the next 20Hz server snapshot
+    let reflected_zone = false
 
-      if ((zdist > 0) && (zdist < min_dist) && (((zdx * vx) + (zdy * vy)) < 0)) {
-        let clamped_x = App.safe_zone_center.x + ((zdx / zdist) * min_dist)
-        let clamped_y = App.safe_zone_center.y + ((zdy / zdist) * min_dist)
-        laser.image.x = clamped_x
-        laser.image.y = clamped_y
-        laser.target_x = clamped_x
-        laser.target_y = clamped_y
+    if (((laser.type === `charge`) || (laser.type === `bomb`)) && App.reflect_off_circle && App.safe_zone_center && App.safe_zone_border_radius) {
+      let margin = Math.min(laser.width || 0, laser.height || 0) / 4
+
+      let hit = App.reflect_off_circle(
+        laser.image.x,
+        laser.image.y,
+        laser.vx || 0,
+        laser.vy || 0,
+        App.safe_zone_center.x,
+        App.safe_zone_center.y,
+        App.safe_zone_border_radius,
+        margin,
+        prev_x,
+        prev_y,
+      )
+
+      if (hit) {
+        reflected_zone = true
+        laser.x = hit.x
+        laser.y = hit.y
+        laser.target_x = hit.x
+        laser.target_y = hit.y
+        laser.image.x = hit.x
+        laser.image.y = hit.y
+        laser.vx = hit.vx
+        laser.vy = hit.vy
+        laser.rotation = hit.rotation
+        laser.image.angle = hit.rotation
+        laser.local_course_seq = (laser.local_course_seq ?? laser.course_seq ?? 0) + 1
+        laser.local_reflect_time = now
+      }
+    }
+
+    // Simulate destroyed-warp reflection locally for all moving projectiles
+    if (!reflected_zone) {
+      let warp_hit = reflect_off_destroyed_warps(
+        laser.image.x,
+        laser.image.y,
+        laser.vx || 0,
+        laser.vy || 0,
+        laser.width,
+        laser.height,
+        prev_x,
+        prev_y,
+      )
+
+      if (warp_hit) {
+        let rx = wrap_coord(warp_hit.x, mw)
+        let ry = wrap_coord(warp_hit.y, mh)
+        laser.x = rx
+        laser.y = ry
+        laser.target_x = rx
+        laser.target_y = ry
+        laser.image.x = rx
+        laser.image.y = ry
+        laser.vx = warp_hit.vx
+        laser.vy = warp_hit.vy
+        laser.rotation = warp_hit.rotation
+        laser.image.angle = warp_hit.rotation
+        laser.local_course_seq = (laser.local_course_seq ?? laser.course_seq ?? 0) + 1
+        laser.local_reflect_time = now
       }
     }
 

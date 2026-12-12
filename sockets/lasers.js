@@ -50,8 +50,8 @@ module.exports = (io, App) => {
         damage: 100,
         speed: SPEED_1,
         max_distance: MORE_DISTANCE,
-        width: SMALL_LASER,
-        height: SMALL_LASER,
+        width: MID_LASER,
+        height: MID_LASER,
       },
       skull: {
         lock: 600,
@@ -237,7 +237,7 @@ module.exports = (io, App) => {
 
           target[property] = value
 
-          if (![`changed`, `box`, `obb`].includes(property)) {
+          if (![`changed`, `box`, `obb`, `prev_x`, `prev_y`].includes(property)) {
             target.changed = true
           }
 
@@ -284,6 +284,10 @@ module.exports = (io, App) => {
         height: this.height,
       }
 
+      if (!this.static()) {
+        obj.course_seq = this.course_seq
+      }
+
       if (is_spores) {
         obj.spin_speed = round2(this.spin_speed)
         obj.base_vx = round2(this.vx)
@@ -292,7 +296,6 @@ module.exports = (io, App) => {
         obj.drift_vy = round2(this.drift_vy)
         obj.rng_state = this.rng ? this.rng.state : 0
         obj.spore_step = this.spore_step
-        obj.course_seq = this.course_seq
       }
 
       // Clients evaluate the exact sine wave at render fps from the base velocity and step
@@ -301,7 +304,6 @@ module.exports = (io, App) => {
         obj.base_vy = round2(this.vy)
         obj.mode = this.mode
         obj.ripple_step = this.ripple_step
-        obj.course_seq = this.course_seq
       }
 
       // Clients spin blades on their own and need to know which edge each one is
@@ -613,6 +615,8 @@ module.exports = (io, App) => {
           this.spore_step = next.spore_step
         }
 
+        this.prev_x = this.x
+        this.prev_y = this.y
         this.move([vx, vy])
         this.distance += LASER_STEP
         App.wrap_coords(this)
@@ -666,6 +670,12 @@ module.exports = (io, App) => {
 
       laser.update_box()
       laser.check_safe_zone()
+
+      // Check reflecting shots through the shared circle test directly so ultra-grazing
+      // chords that cross the equator mid-tick match client reflection behavior
+      if (((laser.type === `charge`) || (laser.type === `bomb`)) && App.safe_zone_reflect(laser)) {
+        continue
+      }
 
       if (laser.in_safe_zone || (!laser.static() && laser.hits_safe_zone_edge())) {
         if (App.on_safe_zone_hit(laser)) {
