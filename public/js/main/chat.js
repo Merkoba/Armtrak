@@ -337,6 +337,7 @@ App.format_msg = (args = {}) => {
 }
 
 App.on_kicked = () => {
+  App.kicked = true
   App.chat_msg({icon: `😭`, msg: `You were disconnected`})
   DOM.el(`#canvas_container`).classList.add(`kicked`)
 }

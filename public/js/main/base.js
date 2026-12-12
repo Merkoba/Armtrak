@@ -39,6 +39,9 @@ App.new_stats = false
 App.fx_volume = 1.0
 App.chat_mode = `global`
 
+// Log incoming socket events to the console, enabled with ?debug in the URL
+App.debug = new URLSearchParams(window.location.search).has(`debug`)
+
 App.init = async () => {
   App.setup_context()
   App.get_config()

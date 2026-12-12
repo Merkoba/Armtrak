@@ -1,4 +1,5 @@
 const fs = require(`fs`)
+const crypto = require(`crypto`)
 const process = require(`process`)
 const fsp = require(`fs`).promises
 const path = require(`path`)
@@ -127,6 +128,32 @@ module.exports = (App) => {
 
   const MAX_IMAGE_BYTES = App.vars.max_image_size * 1024 * 1024
 
+  // Session secret: SESSION_SECRET env var, else data/session_secret.txt.
+  // When neither exists a random one is generated and saved there, so
+  // the secret never lives in the repo and survives restarts
+  function get_session_secret() {
+    if (process.env.SESSION_SECRET) {
+      return process.env.SESSION_SECRET
+    }
+
+    let secret_path = path.join(__dirname, `data`, `session_secret.txt`)
+
+    try {
+      let secret = fs.readFileSync(secret_path, `utf8`).trim()
+
+      if (secret) {
+        return secret
+      }
+    }
+    catch {
+      // Missing file, generate one below
+    }
+
+    let secret = crypto.randomBytes(32).toString(`hex`)
+    fs.writeFileSync(secret_path, secret)
+    return secret
+  }
+
   const upload = multer({
     limits: {
       fileSize: MAX_IMAGE_BYTES,
@@ -138,7 +165,7 @@ module.exports = (App) => {
     store: new MapStore({
       ttl: 86400, // 24 hours in seconds
     }),
-    secret: process.env.SESSION_SECRET || App.vars.session_secret,
+    secret: get_session_secret(),
     resave: false,
     saveUninitialized: true,
     cookie: {
@@ -313,7 +340,7 @@ module.exports = (App) => {
     let shared_dir = path.join(__dirname, `public`, `js`, `shared`)
     bundle_content(main_dir)
     bundle_content(shared_dir, `thing.js`)
-    let {session_secret, allowed_domains, ...client_vars} = App.vars
+    let {allowed_domains, ...client_vars} = App.vars
     contents.push(`App.vars = ${JSON.stringify(client_vars, null, 2)}`)
     let bundle = contents.join(`\n\n`)
     let bundle_path = path.join(__dirname, `public`, `js`, `bundle.main.js`)

@@ -1,5 +1,6 @@
 App.get_username = async () => {
-  let username = await App.prompt_username()
+  // After a reconnect reload, rejoin with the same name instead of prompting
+  let username = App.take_rejoin_name() || await App.prompt_username()
 
   if (!username) {
     return

@@ -127,6 +127,7 @@ body, html {
 
 /* Letterbox area around the 3:2 game canvas */
 #canvas_container {
+	position: relative;
 	flex-grow: 1;
 	flex-shrink: 1;
 	display: flex;
@@ -154,9 +155,30 @@ body, html {
 	box-shadow: 0 0 0 1px var(--line_strong), 0 0 40px rgba(0, 0, 0, 0.6);
 }
 
-#canvas_container.disabled {
+#canvas_container.disabled #canvas {
 	opacity: 0.5;
 	filter: grayscale(0.6);
+}
+
+#canvas_container.reconnecting::after {
+	content: "Connection lost · Reconnecting…";
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	padding: 0.8rem 1.4rem;
+	border: 1px solid var(--line_strong);
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.7);
+	color: var(--text);
+	font-size: 1.1rem;
+	pointer-events: none;
+	animation: reconnect_pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes reconnect_pulse {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.55; }
 }
 
 #canvas_container.kicked {

@@ -7,11 +7,19 @@ const REGEN_COOLDOWN = 2 * SECOND
 const REGEN_KILLS_LIMIT = 5
 const SAFE_ZONE_LOCK = 250
 
+// Lasers are only sent when clients can't predict them: new, changed course,
+// drifted from the dead-reckoned path, or this long since the last send
+const LASER_RESYNC_MS = 1000
+const LASER_DRIFT_PX = 3
+const LASER_DRIFT_TICKS = 1.5
+
 module.exports = (io, App) => {
   App.ships = []
   App.lasers = []
   App.lasers_dirty = false
-  App.had_lasers = false
+
+  // Ids of lasers clients know about that were removed since the last network tick
+  App.removed_laser_ids = []
 
   App.start_game = () => {
     App.setup_safe_zone()
@@ -94,11 +102,19 @@ module.exports = (io, App) => {
     }
 
     let lasers = []
+    let now = Date.now()
 
     for (let laser of App.lasers) {
-      lasers.push(laser.to_obj())
-      laser.changed = false
+      let obj = laser.to_obj()
+
+      if (force || App.laser_needs_sync(laser, obj, now)) {
+        lasers.push(obj)
+        laser.net_sent = {obj, date: now}
+      }
     }
+
+    let removed_lasers = App.removed_laser_ids
+    App.removed_laser_ids = []
 
     let warps = []
 
@@ -109,18 +125,54 @@ module.exports = (io, App) => {
       }
     }
 
-    if (!force && !ships.length && !lasers.length && !warps.length && !App.had_lasers) {
+    if (!force && !ships.length && !lasers.length && !warps.length && !removed_lasers.length) {
       return
     }
 
-    App.had_lasers = lasers.length > 0
-
+    // A forced update carries every laser, so clients drop any they still have
+    // that aren't in it (joins use this to start from a complete list)
     App.emit_all(`update`, {
       type: `game_update`,
       ships,
       lasers,
+      removed_lasers,
+      full_lasers: force,
       warps,
     })
+  }
+
+  // Whether a laser has to be sent this network tick. Clients dead-reckon lasers
+  // from their last x/y and velocity (in simulation steps of wall time), so the same
+  // prediction is made here and the laser is only resent when it no longer holds
+  App.laser_needs_sync = (laser, obj, now) => {
+    let last = laser.net_sent
+
+    if (!last || ((now - last.date) >= LASER_RESYNC_MS)) {
+      return true
+    }
+
+    // Flames and blades follow their ship, so they can't be predicted on their own
+    if ([`flame`, `blade`].includes(laser.type)) {
+      return true
+    }
+
+    let prev = last.obj
+
+    for (let key of [`vx`, `vy`, `rotation`, `width`, `height`, `spin_speed`]) {
+      if (obj[key] !== prev[key]) {
+        return true
+      }
+    }
+
+    let steps = laser.static() ? 0 : ((now - last.date) / 1000) * App.vars.simulation_fps
+    let dx = App.wrap_delta(obj.x - (prev.x + (prev.vx * steps)), App.vars.bg_width)
+    let dy = App.wrap_delta(obj.y - (prev.y + (prev.vy * steps)), App.vars.bg_height)
+
+    // Timer jitter leaves the simulation a tick ahead of or behind the wall clock,
+    // so allow that much movement on top of the base drift. Course changes are
+    // already caught by the velocity check above
+    let tolerance = LASER_DRIFT_PX + (Math.hypot(prev.vx, prev.vy) * LASER_DRIFT_TICKS)
+    return Math.hypot(dx, dy) > tolerance
   }
 
   App.start_regen_loop = () => {

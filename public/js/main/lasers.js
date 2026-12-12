@@ -4,7 +4,10 @@ const LASER_THRESHOLD = 80
 const INTERPOLATION_FACTOR_LASER = 0.3
 const INTERPOLATION_FACTOR_POSITION = 0.25
 const LASER_SNAP_THRESHOLD = 120
-const MAX_LASER_EXTRAPOLATION_MS = 400
+
+// The server skips lasers whose path is predictable and resends them at least
+// once a second, so keep dead-reckoning a bit longer than that
+const MAX_LASER_EXTRAPOLATION_MS = 1500
 
 class Laser {
   constructor(data) {
@@ -223,8 +226,11 @@ App.on_lasers_fired = (data) => {
   }
 }
 
+// Game updates only carry new or changed lasers, plus the ids of removed ones.
+// A full update (full_lasers) carries all of them, anything missing is gone
 App.update_lasers = (data) => {
   let laser_ids = new Set()
+  let removed_ids = new Set(data.removed_lasers || [])
   let origins = []
   let fired_charge = false
 
@@ -244,7 +250,9 @@ App.update_lasers = (data) => {
   }
 
   App.lasers = App.lasers.filter(laser => {
-    if (!laser_ids.has(laser.id)) {
+    let gone = removed_ids.has(laser.id) || (data.full_lasers && !laser_ids.has(laser.id))
+
+    if (gone) {
       laser.cleanup()
       return false
     }

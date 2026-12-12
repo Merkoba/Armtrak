@@ -1,8 +1,12 @@
+const RECONNECT_MIN_DELAY = 1000
+const RECONNECT_MAX_DELAY = 10 * 1000
+const REJOIN_KEY = `armtrak_rejoin`
+
 App.start_socket = () => {
   App.socket = io({reconnection: false})
 
   App.socket.on(`update`, (data) => {
-    if (![
+    if (App.debug && ![
       `chat_msg`,
       `local_chat_msg`,
       `game_update`,
@@ -137,6 +141,62 @@ App.start_socket = () => {
 
     App.started = false
     DOM.el(`#canvas_container`).classList.add(`disabled`)
-    App.chat_msg({icon: `⛓️‍💥`, msg: `You were disconnected. Maybe there's a new version. Try reloading`})
+
+    // Kicked or banned players stay out
+    if (App.kicked) {
+      return
+    }
+
+    DOM.el(`#canvas_container`).classList.add(`reconnecting`)
+    App.chat_msg({icon: `⛓️‍💥`, msg: `Connection lost. Reconnecting...`})
+    App.start_reconnect()
   })
+}
+
+// Poll the server after losing the connection and reload the page once it answers.
+// Reloading (instead of reconnecting the socket) also picks up a new version after
+// a deploy. The name is kept in sessionStorage so the reload rejoins without the prompt
+App.start_reconnect = () => {
+  let delay = RECONNECT_MIN_DELAY
+
+  let attempt = async () => {
+    try {
+      let res = await fetch(`/`, {method: `HEAD`, cache: `no-store`})
+
+      if (res.ok) {
+        App.save_rejoin_name()
+        window.location.reload()
+        return
+      }
+    }
+    catch {
+      // Server still down, try again later
+    }
+
+    delay = Math.min(delay * 2, RECONNECT_MAX_DELAY)
+    setTimeout(attempt, delay)
+  }
+
+  setTimeout(attempt, delay)
+}
+
+App.save_rejoin_name = () => {
+  try {
+    sessionStorage.setItem(REJOIN_KEY, App.ship.username || ``)
+  }
+  catch {
+    // Storage blocked, the reload will just show the name prompt
+  }
+}
+
+// Returns (and clears) the name saved by a reconnect reload, if any
+App.take_rejoin_name = () => {
+  try {
+    let name = sessionStorage.getItem(REJOIN_KEY)
+    sessionStorage.removeItem(REJOIN_KEY)
+    return App.clean_username(name || ``)
+  }
+  catch {
+    return ``
+  }
 }

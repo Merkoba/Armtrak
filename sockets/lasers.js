@@ -674,7 +674,19 @@ module.exports = (io, App) => {
       return
     }
 
-    App.lasers = App.lasers.filter(laser => !laser.removed)
+    App.lasers = App.lasers.filter(laser => {
+      if (!laser.removed) {
+        return true
+      }
+
+      // Clients only need to hear about lasers they were sent
+      if (laser.net_sent) {
+        App.removed_laser_ids.push(laser.id)
+      }
+
+      return false
+    })
+
     App.lasers_dirty = false
   }
 

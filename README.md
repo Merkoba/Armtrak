@@ -121,7 +121,7 @@ Configure optional media integrations (either by editing the files in `data/` or
 
 > If an instance fails (down, timed out, captcha page), `img` falls back to the next one, and the failed instance moves to the back of the line for 5 minutes. Failures are logged to the server console.
 
-> **Note:** Update `session_secret` and `allowed_domains` in `vars.json` before deploying publicly.
+> **Note:** Update `allowed_domains` in `vars.json` before deploying publicly. The session secret is read from the `SESSION_SECRET` env var, or from `data/session_secret.txt`, which is generated with a random value on first start.
 
 ### Start the Server
 

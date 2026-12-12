@@ -5,3 +5,4 @@ data/*
 package-lock.json
 venv/*
 sessions/*
+npm-debug.log*
