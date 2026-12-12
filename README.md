@@ -66,6 +66,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Clear Chat & Focus Game | `Escape` |
 | Switch Global / Local Chat | `Tab`, or click the `Global Chat` / `Local Chat` tabs under the minimap |
 | Change Your Name & Settings (Ship Model, Layout, Image Opacity, Sound Effects Volume) | Click your name chip in the top right corner (mousewheel over a slider nudges it) |
+| Laser Details & Visual Preview | Click your laser name in the top HUD bar (`←` / `→` or footer dots browse all 16 lasers) |
 | About / Credits | Click the game icon in the top right corner, or type `about` |
 | Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap) |
 | Music Player | Top bar: play / pause the current song just for you, click the title to watch its video in a popup (closing it keeps the song playing), speaker toggles music on / off, slider or mousewheel for volume |

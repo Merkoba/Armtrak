@@ -741,6 +741,7 @@ a.chat:hover {
 }
 
 #main.hide_cursor #name_chip,
+#main.hide_cursor #laser_type,
 #main.hide_cursor .chat_tab,
 #main.hide_cursor .player_button,
 #main.hide_cursor #player_title {
@@ -1019,6 +1020,21 @@ a.chat:hover {
 
 #laser_type {
 	color: var(--accent);
+	cursor: pointer;
+	padding: 0.1rem 0.45rem;
+	margin: -0.1rem -0.45rem;
+	border-radius: var(--radius);
+	transition: color 0.15s, background-color 0.15s, text-shadow 0.15s, transform 0.1s;
+}
+
+#laser_type:hover {
+	color: white;
+	background-color: var(--accent_soft);
+	text-shadow: var(--glow);
+}
+
+#laser_type:active {
+	transform: translateY(1px);
 }
 
 #laser_fuel_bar {
@@ -1878,6 +1894,294 @@ a.chat:hover {
 	}
 }
 
+/* Laser info modal */
+#laser_info_container {
+	--laser_color: var(--accent);
+	width: min(480px, calc(100vw - 90px));
+	overflow: hidden;
+	border-radius: 0 0 9px 9px;
+	background-color: var(--surface_2);
+	user-select: none;
+}
+
+#laser_info_hero {
+	position: relative;
+	height: 224px;
+	overflow: hidden;
+	background: radial-gradient(
+		ellipse at 55% 110%,
+		color-mix(in srgb, var(--laser_color) 20%, #101730) 0%,
+		var(--bg) 72%
+	);
+}
+
+/* Faint tactical reticle grid behind the live sprite preview */
+#laser_info_grid {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background-image:
+		linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+		linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+	background-size: 32px 32px;
+	mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 82%);
+}
+
+#laser_info_canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+/* Smoothly blend the preview banner into the modal body */
+#laser_info_hero::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 78px;
+	background: linear-gradient(transparent, var(--surface_2) 92%);
+	pointer-events: none;
+}
+
+#laser_info_badges {
+	position: absolute;
+	top: 12px;
+	left: 14px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+}
+
+#laser_info_category,
+#laser_info_equipped {
+	padding: 0.18rem 0.58rem;
+	border-radius: 999px;
+	font-family: var(--panel_font_family);
+	font-size: 0.66rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	background: rgba(7, 10, 18, 0.72);
+	backdrop-filter: blur(4px);
+}
+
+#laser_info_category {
+	color: var(--laser_color);
+	border: 1px solid color-mix(in srgb, var(--laser_color) 42%, transparent);
+}
+
+#laser_info_equipped {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	color: var(--good);
+	border: 1px solid rgba(134, 239, 172, 0.4);
+}
+
+#laser_info_equipped::before {
+	content: "";
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--good);
+	box-shadow: 0 0 6px var(--good);
+}
+
+#laser_info_heading {
+	position: absolute;
+	left: 1.25rem;
+	right: 1.25rem;
+	bottom: 10px;
+	z-index: 2;
+}
+
+#laser_info_title {
+	font-size: 2.05rem;
+	line-height: 1.05;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: #ffffff;
+	text-shadow: 0 0 18px color-mix(in srgb, var(--laser_color) 55%, transparent);
+}
+
+#laser_info_tagline {
+	margin-top: 0.22rem;
+	font-size: 0.82rem;
+	letter-spacing: 0.03em;
+	color: var(--text_muted);
+}
+
+#laser_info_body {
+	padding: 0.55rem 1.25rem 1.1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+}
+
+#laser_info_desc {
+	margin: 0;
+	font-size: 0.9rem;
+	line-height: 1.5;
+	color: var(--text);
+}
+
+#laser_info_stats {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 0.5rem;
+}
+
+.laser_stat {
+	padding: 0.55rem 0.28rem 0.48rem;
+	text-align: center;
+	background: linear-gradient(180deg, var(--surface_3), var(--surface_1));
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	transition: border-color 0.2s, transform 0.2s;
+}
+
+.laser_stat:hover {
+	border-color: var(--line_strong);
+	transform: translateY(-1px);
+}
+
+.laser_stat_value {
+	font-family: var(--panel_font_family);
+	font-size: 0.85rem;
+	color: var(--text);
+	white-space: nowrap;
+}
+
+.laser_stat.accent .laser_stat_value {
+	color: var(--laser_color);
+	text-shadow: 0 0 10px color-mix(in srgb, var(--laser_color) 40%, transparent);
+}
+
+.laser_stat_label {
+	margin-top: 0.2rem;
+	font-size: 0.58rem;
+	letter-spacing: 0.13em;
+	text-transform: uppercase;
+	color: var(--text_muted);
+}
+
+#laser_info_tip {
+	display: flex;
+	align-items: baseline;
+	gap: 0.55rem;
+	padding: 0.55rem 0.78rem;
+	background: var(--surface_1);
+	border: 1px solid var(--line);
+	border-left: 2px solid var(--laser_color);
+	border-radius: var(--radius);
+	font-size: 0.8rem;
+	line-height: 1.42;
+	color: var(--text_muted);
+}
+
+#laser_info_tip_label {
+	flex-shrink: 0;
+	font-family: var(--panel_font_family);
+	font-size: 0.64rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--laser_color);
+}
+
+#laser_info_footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6rem;
+	padding: 0.55rem 0.85rem;
+	background: var(--surface_1);
+	border-top: 1px solid var(--line);
+}
+
+.laser_nav_btn {
+	flex-shrink: 0;
+	width: 1.85rem;
+	height: 1.85rem;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid var(--line);
+	background: var(--surface_2);
+	color: var(--text_muted);
+	font-family: Nova Square;
+	font-size: 1.25rem;
+	line-height: 1;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	outline: none;
+	transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.laser_nav_btn:hover,
+.laser_nav_btn:focus-visible {
+	color: var(--laser_color);
+	border-color: color-mix(in srgb, var(--laser_color) 55%, transparent);
+	background: var(--surface_3);
+}
+
+#laser_info_dots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	flex-wrap: wrap;
+}
+
+.laser_dot {
+	width: 7px;
+	height: 7px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: var(--surface_4);
+	cursor: pointer;
+	outline: none;
+	transition: width 0.2s, background-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+
+.laser_dot:hover,
+.laser_dot:focus-visible {
+	background: var(--dot_color);
+	transform: scale(1.3);
+}
+
+.laser_dot.equipped {
+	box-shadow: 0 0 0 1.5px var(--surface_1), 0 0 0 3px var(--good);
+}
+
+.laser_dot.active {
+	width: 20px;
+	background: var(--dot_color);
+	box-shadow: 0 0 10px color-mix(in srgb, var(--dot_color) 70%, transparent);
+}
+
+.laser_dot.active.equipped {
+	box-shadow:
+		0 0 0 1.5px var(--surface_1),
+		0 0 0 3px var(--good),
+		0 0 10px color-mix(in srgb, var(--dot_color) 70%, transparent);
+}
+
+@media (max-width: 520px) {
+	#laser_info_title {
+		font-size: 1.7rem;
+	}
+
+	#laser_info_stats {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
 /* Settings window */
 /* A hairline keeps the settings apart from the name field */
 #settings_container {
@@ -2458,6 +2762,7 @@ body .Msg-window-green {
 /* Each window variant keeps a thin colored accent on top */
 body .Msg-window-blue {
 	border-top: 3px solid var(--accent);
+	transition: border-top-color 0.25s ease;
 }
 
 body .Msg-window-red {

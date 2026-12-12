@@ -214,7 +214,10 @@ App.update_hud = () => {
   DOM.el(`#health_bar`).style.width = `${ratio * 100}%`
   DOM.el(`#max_speed`).innerText = speed.toFixed(2)
   DOM.el(`#booster_bar`).style.width = `${booster_ratio * 100}%`
-  DOM.el(`#laser_type`).innerText = `Laser: ${App.laser_name(App.ship.laser_type)}`
+  let laser_el = DOM.el(`#laser_type`)
+  let laser_label = App.laser_name(App.ship.laser_type)
+  laser_el.innerText = `Laser: ${laser_label}`
+  laser_el.title = `Click for ${laser_label} laser details`
 
   // The fuel gauge only matters while a flame or blade is equipped
   let max_fuel = App.vars.max_laser_fuel
