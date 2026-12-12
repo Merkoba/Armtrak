@@ -120,11 +120,11 @@ App.send_activity = () => {
 }
 
 App.on_player_join = (username) => {
-  App.chat_msg({icon: `🚀`, msg: `${username} has joined`})
+  App.chat_msg({icon: `🚀`, msg: [{uname: username}, ` has joined`]})
 }
 
 App.on_disconnection = (data) => {
-  App.chat_msg({icon: `➡️`, msg: `${data.username} has left`})
+  App.chat_msg({icon: `➡️`, msg: [{uname: data.username}, ` has left`]})
   App.remove_ship(data.username)
 }
 
@@ -157,32 +157,32 @@ App.on_destroyed = (data) => {
   }
 
   App.show_explosion(dd.x, dd.y)
-  let icon, msg
+  let icon = ``
+  let msg = []
 
   if (sudoku) {
     icon = `😵`
-    msg = App.get_sudoku_msg(data.date)
+    msg = [` ${App.get_sudoku_msg(data.date)}`]
   }
   else if (data.mode === `laser`) {
     icon = `💥`
-    msg = `destroyed ${uu}`
+    msg = [` destroyed `, {uname: uu}]
   }
   else if (data.mode === `explosion`) {
     icon = `❤️‍🔥`
-    msg = `OBLITERATED ${uu}`
+    msg = [` OBLITERATED `, {uname: uu}]
   }
   else if (data.mode === `crash`) {
     icon = `🚛`
-    msg = `SMASHED ${uu}`
+    msg = [` SMASHED `, {uname: uu}]
   }
   else if (data.mode === `warp`) {
     icon = `📡`
-    msg = `ZAPPED ${uu}`
+    msg = [` ZAPPED `, {uname: uu}]
   }
 
   // Kills go to the kill feed so they don't push chat messages away
-  msg = `${u} ${msg}${kills}`
-  App.feed(icon, msg, App.my_thing(d) || App.my_thing(dd))
+  App.feed(icon, [{uname: u}, ...msg, kills], App.my_thing(d) || App.my_thing(dd))
 
   // The destroyer may have already left (its lasers can outlive it).
   // Passing undefined to copy_ship would default to App.ship and overwrite our own ship
@@ -224,7 +224,7 @@ App.get_sudoku_msg = (num) => {
 App.on_self_destroy = (data) => {
   App.stop_stuff()
   App.show_explosion(data.ship.x, data.ship.y)
-  App.feed(`🤪`, `${data.ship.username} went crazy`, App.my_thing(data.ship))
+  App.feed(`🤪`, [{uname: data.ship.username}, ` went crazy`], App.my_thing(data.ship))
   App.update_minimap()
 }
 
@@ -242,7 +242,7 @@ App.on_crash = (data) => {
 }
 
 App.name_change = (data) => {
-  App.chat_msg({icon: `🧑‍✈️`, msg: `${data.old_username} is now known as ${data.username}`})
+  App.chat_msg({icon: `🧑‍✈️`, msg: [{uname: data.old_username}, ` is now known as `, {uname: data.username}]})
 }
 
 App.show_credits = () => {

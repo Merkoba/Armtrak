@@ -249,10 +249,11 @@ App.on_upgrade = (data) => {
   App.float_text(App.ship, text, color)
 }
 
-// Refresh the name chip above the chat input (full name on hover, skull state)
+// Refresh the name chip above the chat input (initial avatar, full name on hover, skull state)
 App.update_name = () => {
   let ship = App.ship
   DOM.el(`#name`).textContent = ship.username
+  DOM.el(`#name_avatar`).textContent = Array.from(ship.username)[0]?.toUpperCase() || `?`
   let chip = DOM.el(`#name_chip`)
   chip.title = `${ship.username} (click to change your name)`
   chip.classList.toggle(`dangerous`, Boolean(ship.skull))
@@ -260,6 +261,23 @@ App.update_name = () => {
 }
 
 App.toggle_afk = () => {
+  let ship = App.ship
+
+  // The server only allows entering AFK at full health and ignores the request otherwise,
+  // so explain it here (in the visible chat tab) instead of appearing to do nothing
+  if (ship && !ship.afk && (ship.health < ship.max_health)) {
+    let args = {icon: `💤`, msg: `You need full health to go AFK`}
+
+    if (App.chat_mode === `local`) {
+      App.local_chat_msg(args)
+    }
+    else {
+      App.chat_msg(args)
+    }
+
+    return
+  }
+
   App.emit(App.socket, `afk`, {})
 }
 

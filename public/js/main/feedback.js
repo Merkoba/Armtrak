@@ -89,11 +89,24 @@ App.update_float_texts = (delta) => {
   })
 }
 
-// Add a line to the kill feed in the canvas corner. `mine` highlights events involving you
-App.feed = (icon, text, mine = false) => {
+// Add a line to the kill feed in the canvas corner. `mine` highlights events involving you.
+// `parts` is a list of plain strings and {uname} objects, names get their player tint
+App.feed = (icon, parts, mine = false) => {
   let feed = DOM.el(`#kill_feed`)
   let item = DOM.create(`div`, `feed_item`)
-  item.textContent = `${icon} ${text}`
+  item.append(`${icon} `)
+
+  for (let part of parts) {
+    if (typeof part === `string`) {
+      item.append(part)
+      continue
+    }
+
+    let name = DOM.create(`span`, `feed_name`)
+    name.textContent = part.uname
+    name.style.color = App.get_player_color(part.uname)
+    item.append(name)
+  }
 
   if (mine) {
     item.classList.add(`mine`)

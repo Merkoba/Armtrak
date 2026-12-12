@@ -227,7 +227,7 @@ App.local_chat_msg = (args = {}) => {
   }
 
   App.def_args(def_args, args)
-  let id_msg = `${args.msg} - ${args.uname}`
+  let id_msg = `${App.msg_text(args.msg)} - ${args.uname}`
 
   if (App.last_local_msg === id_msg) {
     App.local_msg_counter += 1
@@ -258,7 +258,7 @@ App.chat_msg = (args = {}) => {
   }
 
   App.def_args(def_args, args)
-  let id_msg = `${args.msg} - ${args.uname}`
+  let id_msg = `${App.msg_text(args.msg)} - ${args.uname}`
 
   if (App.last_msg === id_msg) {
     App.msg_counter += 1
@@ -321,7 +321,7 @@ App.format_msg = (args = {}) => {
       }
     }
 
-    let colons = DOM.create(`span`, ``, `chat_username_colons`)
+    let colons = DOM.create(`span`, `chat_username_colons`)
     colons.textContent = `: `
     ucont.append(uc)
     ucont.append(colons)
@@ -329,13 +329,52 @@ App.format_msg = (args = {}) => {
   }
 
   let mc = DOM.create(`span`, `chat_message`)
-  App.chat_urlize(mc, App.clean_string(args.msg))
+
+  // System messages can be a list of text and {uname} parts so player names get their tint
+  if (Array.isArray(args.msg)) {
+    App.append_msg_parts(mc, args.msg)
+  }
+  else {
+    App.chat_urlize(mc, App.clean_string(args.msg))
+  }
+
   content_container.append(mc)
   el.append(content_container)
   let counter = DOM.create(`div`, `chat_counter`)
   counter.textContent = ``
   el.append(counter)
   return el
+}
+
+// Plain text version of a message (string or parts list), used to detect repeats
+App.msg_text = (msg) => {
+  if (!Array.isArray(msg)) {
+    return msg
+  }
+
+  return msg.map(part => typeof part === `string` ? part : part.uname).join(``)
+}
+
+// Fill a system message from parts: strings stay as (linkified) text, {uname} becomes a tinted, clickable name
+App.append_msg_parts = (container, parts) => {
+  for (let part of parts) {
+    // Collapse whitespace but keep edge spaces, they separate the parts
+    if (typeof part === `string`) {
+      App.chat_urlize(container, part.replace(/\s+/g, ` `))
+      continue
+    }
+
+    let name = DOM.create(`span`, `chat_inline_name`)
+    name.textContent = part.uname
+    name.style.color = App.get_player_color(part.uname)
+
+    DOM.ev(name, `click`, (e) => {
+      e.stopPropagation()
+      App.show_ship_stats(part.uname)
+    })
+
+    container.append(name)
+  }
 }
 
 App.on_kicked = () => {
@@ -358,6 +397,15 @@ App.intro_msg = (msg) => {
 // A single pointer on join, the full tips are printed on demand with "help"
 App.show_intro = () => {
   App.intro_msg(`Welcome! Type "help" for tips and commands`)
+  App.show_local_intro()
+}
+
+// Seed the Local tab so it explains itself (and hints at hidden meeting spots) the first time it's opened
+App.show_local_intro = () => {
+  let icon = `🤫`
+  App.local_chat_msg({icon, msg: `Local chat is a whisper: only ships right next to you can hear it`})
+  App.local_chat_msg({icon, msg: `Make it a hidden room: agree on a spot, like a certain image or a far corner, park there and type "afk" to vanish from sight while you wait`})
+  App.local_chat_msg({icon, msg: `Anyone who drifts by can listen in, so choose your hideout well`})
 }
 
 // A function since App.vars is only defined at the end of the bundle
@@ -420,10 +468,6 @@ App.setup_chat = () => {
     App.cycle_chat()
   })
 
-  DOM.ev(`#help_button`, `click`, () => {
-    App.check_help_cmd(`help`)
-  })
-
   App.default_placeholder()
   App.show_global_chat()
 }
@@ -454,10 +498,9 @@ App.show_local_chat = () => {
 
 // Mirror the current chat mode in the badge above the input
 App.update_chat_target = () => {
-  let el = DOM.el(`#chat_target`)
   let local = App.chat_mode === `local`
-  el.textContent = local ? `→ Local` : `→ Global`
-  el.classList.toggle(`local`, local)
+  DOM.el(`#chat_target_label`).textContent = local ? `Local` : `Global`
+  DOM.el(`#chat_target`).classList.toggle(`local`, local)
 }
 
 App.cycle_chat = () => {

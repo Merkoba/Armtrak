@@ -62,7 +62,7 @@ App.colors = {
   light_blue: [0.5, 0.7, 1],
 }
 
-// Bright tints that stay readable on the dark UI and over the map
+// Bright per-player tints that stay readable on the dark UI (map labels stay white)
 App.player_colors = [
   `#5ee1f5`,
   `#a68bfa`,
@@ -82,7 +82,8 @@ App.player_colors = [
 App.get_player_color = (username) => {
   let hash = 0
 
-  for (let char of username) {
+  // Guard against a missing name, the old string messages just printed "undefined"
+  for (let char of String(username ?? ``)) {
     hash = ((hash * 31) + char.codePointAt(0)) | 0
   }
 

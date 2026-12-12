@@ -175,7 +175,7 @@ App.add_image = (data) => {
     App.last_image = image
 
     if (!data.silent) {
-      let s = `${data.title || `Image`} (${data.username})`
+      let s = [`${data.title || `Image`} (`, {uname: data.username}, `)`]
 
       App.chat_msg({icon: App.image_icon, msg: s, onclick: () => {
         App.show_image_viewer(image)

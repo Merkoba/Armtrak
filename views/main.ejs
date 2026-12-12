@@ -126,13 +126,16 @@
 
 						<div id="chat_identity">
 							<div id="name_chip" title="Change your name">
-								<span id="name_dot"></span>
+								<span id="name_avatar"></span>
 								<span id="name"></span>
 								<span id="name_edit">✎</span>
 							</div>
 
-							<div id="chat_target" title="Global reaches everyone, Local only ships near you (<%= local_area %> <%= space_units %>). Click or use Tab to switch"></div>
-							<div id="help_button" title="Show tips and commands">?</div>
+							<div id="chat_target" title="Global reaches everyone, Local only ships near you (<%= local_area %> <%= space_units %>). Click or use Tab to switch">
+								<span id="chat_target_signal"></span>
+								<span id="chat_target_label"></span>
+								<kbd id="chat_target_key">Tab</kbd>
+							</div>
 						</div>
 
 						<div id="chat_bottom">

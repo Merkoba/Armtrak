@@ -197,11 +197,11 @@ App.play_yt = (id) => {
 
 App.youtube_msg = () => {
   let data = App.youtube
-  let msg = `${data.title} (${data.username})`
+  let msg = [`${data.title} (`, {uname: data.username}, `)`]
 
   // Otherwise the line suggests the song is playing for this player too
   if (!App.config.music) {
-    msg += ` (Music is off)`
+    msg.push(` (Music is off)`)
   }
 
   App.chat_msg({icon: App.radio_icon, msg})

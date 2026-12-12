@@ -257,8 +257,9 @@ body, html {
 	justify-content: space-between;
 }
 
+/* Names carry the player tint, so your own row stands out by weight instead */
 .leaderboard_row.mine {
-	color: var(--accent);
+	font-weight: bold;
 }
 
 .leaderboard_name {
@@ -450,6 +451,16 @@ body, html {
 	text-shadow: var(--glow);
 }
 
+/* Player names inside system messages (joins, renames, warps) */
+.chat_inline_name {
+	font-weight: bold;
+	cursor: pointer;
+}
+
+.chat_inline_name:hover {
+	text-shadow: var(--glow);
+}
+
 .chat_username_colons {
 	color: var(--text_muted);
 }
@@ -488,30 +499,46 @@ a.chat:hover {
 	text-decoration-color: var(--accent);
 }
 
-/* Identity row above the chat input: name chip, chat target and help */
+/* Identity row above the chat input: name chip and chat target */
 #chat_identity {
+	position: relative;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
 	gap: 0.4rem;
-	padding: 0.3rem 0.4rem 0;
-	background-color: var(--surface_2);
-	border-top: 1px solid var(--line);
+	padding: 0.35rem 0.4rem 0.1rem;
+	background: linear-gradient(180deg, var(--surface_1), var(--surface_2));
 	font-size: 0.85rem;
 	user-select: none;
 }
 
-#name_chip, #chat_target, #help_button {
+/* Hairline that fades in from the edges instead of a flat border */
+#chat_identity::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, rgba(94, 225, 245, 0.35) 25%, rgba(166, 139, 250, 0.35) 75%, transparent);
+}
+
+#name_chip, #chat_target {
 	display: flex;
 	align-items: center;
-	height: 1.6rem;
+	height: 1.7rem;
 	box-sizing: border-box;
 	border-radius: 999px;
 	border: 1px solid var(--line_strong);
-	background-color: var(--surface_3);
+	background: linear-gradient(180deg, var(--surface_4), var(--surface_3));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 	cursor: pointer;
 	white-space: nowrap;
-	transition: color 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+	transition: color 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+#name_chip:active, #chat_target:active {
+	transform: translateY(1px);
 }
 
 /* The chip shrinks first so long names get cut instead of pushing the badges out */
@@ -519,23 +546,30 @@ a.chat:hover {
 	gap: 0.45rem;
 	min-width: 0;
 	flex-shrink: 1;
-	padding: 0 0.7rem 0 0.55rem;
+	padding: 0 0.7rem 0 0.15rem;
 	font-family: var(--panel_font_family);
 }
 
 #name_chip:hover {
 	border-color: rgba(94, 225, 245, 0.5);
-	background-color: var(--surface_4);
-	box-shadow: 0 0 0 3px var(--accent_soft);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 3px var(--accent_soft);
 }
 
-#name_dot {
+/* Round initial badge filled with the player's tint */
+#name_avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	flex-shrink: 0;
-	width: 0.5rem;
-	height: 0.5rem;
+	width: 1.3rem;
+	height: 1.3rem;
 	border-radius: 50%;
 	background-color: var(--player_color, var(--accent));
-	box-shadow: 0 0 8px var(--player_color, var(--accent));
+	background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.15));
+	color: var(--bg);
+	font-size: 0.75rem;
+	font-weight: bold;
+	box-shadow: 0 0 8px color-mix(in srgb, var(--player_color, var(--accent)) 50%, transparent);
 }
 
 #name {
@@ -556,32 +590,36 @@ a.chat:hover {
 	opacity: 1;
 }
 
-/* Skull status turns the chip red */
+/* Skull status turns the chip red and swaps the initial for a skull */
 #name_chip.dangerous {
 	border-color: rgba(247, 134, 157, 0.5);
 }
 
-#name_chip.dangerous #name_dot {
-	background-color: var(--bad);
+#name_chip.dangerous #name_avatar {
+	font-size: 0;
+	background: var(--bad);
 	box-shadow: 0 0 10px rgba(247, 134, 157, 0.6);
 }
 
-#name_chip.dangerous #name::before {
-	content: "💀 ";
+#name_chip.dangerous #name_avatar::before {
+	content: "💀";
+	font-size: 0.75rem;
 }
 
 #chat_target {
+	--target_color: var(--accent);
 	flex-shrink: 0;
+	gap: 0.4rem;
 	margin-left: auto;
-	padding: 0 0.65rem;
-	color: var(--accent);
-	background-color: var(--accent_soft);
+	padding: 0 0.25rem 0 0.6rem;
+	color: var(--target_color);
+	background: var(--accent_soft);
 	border-color: rgba(94, 225, 245, 0.35);
 }
 
 #chat_target.local {
-	color: var(--accent_2);
-	background-color: var(--violet_soft);
+	--target_color: var(--accent_2);
+	background: var(--violet_soft);
 	border-color: rgba(166, 139, 250, 0.35);
 }
 
@@ -589,22 +627,77 @@ a.chat:hover {
 	border-color: currentColor;
 }
 
-#help_button {
-	flex-shrink: 0;
-	justify-content: center;
-	width: 1.6rem;
-	color: var(--text_muted);
+/* Live dot with a ping ring: wide for Global, tight for Local */
+#chat_target_signal {
+	position: relative;
+	width: 0.4rem;
+	height: 0.4rem;
+	border-radius: 50%;
+	background-color: var(--target_color);
+	box-shadow: 0 0 6px var(--target_color);
 }
 
-#help_button:hover {
-	color: var(--text);
-	border-color: var(--line_strong);
-	background-color: var(--surface_4);
+#chat_target_signal::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	border: 1px solid var(--target_color);
+	animation: target_ping 2.4s ease-out infinite;
+}
+
+#chat_target.local #chat_target_signal::after {
+	animation-name: target_ping_local;
+}
+
+@keyframes target_ping {
+	0% {
+		transform: scale(1);
+		opacity: 0.8;
+	}
+
+	100% {
+		transform: scale(3.2);
+		opacity: 0;
+	}
+}
+
+@keyframes target_ping_local {
+	0% {
+		transform: scale(1);
+		opacity: 0.8;
+	}
+
+	100% {
+		transform: scale(1.9);
+		opacity: 0;
+	}
+}
+
+#chat_target_label {
+	font-family: var(--panel_font_family);
+	letter-spacing: 0.02em;
+}
+
+#chat_target_key {
+	padding: 0.05rem 0.35rem;
+	border-radius: 999px;
+	border: 1px solid var(--line_strong);
+	background-color: rgba(0, 0, 0, 0.25);
+	color: var(--text_muted);
+	font-family: var(--panel_font_family);
+	font-size: 0.65rem;
+	line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#chat_target_signal::after {
+		animation: none;
+	}
 }
 
 #main.hide_cursor #name_chip,
-#main.hide_cursor #chat_target,
-#main.hide_cursor #help_button {
+#main.hide_cursor #chat_target {
 	cursor: none;
 }
 
