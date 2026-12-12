@@ -127,6 +127,7 @@ module.exports = (io, App) => {
         return
       }
 
+      ship.last_input_date = Date.now()
       App.fire_laser(ship)
     })
 

@@ -424,8 +424,14 @@ module.exports = (io, App) => {
           continue
         }
 
+        let now = Date.now()
         ship.health -= this.get_dmg()
-        ship.damage_date = Date.now()
+        ship.damage_date = now
+
+        if (this.ship && (this.ship !== ship)) {
+          ship.last_attacker = this.ship
+          ship.last_attacker_date = now
+        }
 
         if (ship.health < 0) {
           ship.health = 0

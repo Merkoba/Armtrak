@@ -54,5 +54,17 @@
     "space_units": "🔷",
     "media_grace_minutes": 5,
     "join_music_minutes": 30,
+    "bots_enabled": true,
+    "bot_target_ships": 5,
+    "bot_min": 0,
+    "bot_max": 5,
+    "bot_think_ms": 100,
+    "bot_reaction_ms": 300,
+    "bot_fire_delay_ms": 220,
+    "bot_aim_jitter": 11,
+    "bot_fire_cone": 12,
+    "bot_view_distance": 700,
+    "bot_idle_minutes": 3,
+    "bot_names": ["Vex", "Orrin", "Kestrel", "Nyx", "Brack", "Sable", "Ion", "Rook", "Moth", "Zed"],
     "ship_names": ["Arrow", "Crab", "Spire", "Bastion", "Wraith", "Twin Towers", "Hornet", "Crescent", "Scarab Pod", "Manta", "Nightbat", "Mantis", "Crossbow", "Beetle", "Trident", "Lance", "Leviathan", "Hammer", "Wisp"]
 }

@@ -33,6 +33,7 @@ class Ship {
     this.upgrades = 0
     this.updated = false
     this.color = ``
+    this.is_bot = Boolean(data.is_bot)
   }
 
   update_size() {
@@ -113,7 +114,7 @@ App.create_ship = (data) => {
   ship.container = new PIXI.Container()
   ship.image = App.create_sprite(App.ship_sheet, data.model - 1)
   ship.container.addChild(ship.image)
-  ship.label = App.create_label(ship.username)
+  ship.label = App.create_label(ship.username, ship.is_bot)
   ship.container.addChild(ship.label)
   ship.width = App.vars.ship_width
   ship.height = App.vars.ship_height
@@ -149,14 +150,14 @@ App.show_explosion = (x, y) => {
   })
 }
 
-App.create_label = (username) => {
+App.create_label = (username, is_bot = false) => {
   let label = new PIXI.Text({
     text: App.space_word(username),
     resolution: App.label_resolution,
     style: {
       fontFamily: `Arial`,
       fontSize: App.label_size,
-      fill: `#ffffff`,
+      fill: is_bot ? `#b8c4d0` : `#ffffff`,
       align: `center`,
       padding: 5,
       dropShadow: {color: `#000000`, alpha: 1, blur: 5, distance: 0},

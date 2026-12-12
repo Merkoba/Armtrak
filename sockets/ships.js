@@ -125,6 +125,10 @@ module.exports = (io, App) => {
       this.last_burn_date = 0
       this.about_to_explode = false
       this.destroyed = false
+      this.is_bot = false
+      this.last_input_date = now
+      this.last_attacker = null
+      this.last_attacker_date = 0
       this.coords(coords)
       this.calc_velocities()
       this.get_speed_level()
@@ -190,6 +194,7 @@ module.exports = (io, App) => {
         afk: this.afk,
         laser_fuel: this.laser_fuel,
         fuel_locked: this.fuel_locked,
+        is_bot: this.is_bot,
       }
     }
 
@@ -458,6 +463,8 @@ module.exports = (io, App) => {
       this.burning = true
       this.burner = laser
       this.burning_date = Date.now()
+      this.last_attacker = laser.ship
+      this.last_attacker_date = this.burning_date
       let socket = this.get_socket()
 
       if (started && socket) {
@@ -533,6 +540,7 @@ module.exports = (io, App) => {
 
       this.afk = false
       this.visible = true
+      this.last_input_date = Date.now()
     }
 
     lock_boost() {
@@ -590,13 +598,17 @@ module.exports = (io, App) => {
     pick_laser() {
       let socket = this.get_socket()
 
-      if (socket) {
-        this.laser_picker_date = Date.now()
-
-        App.emit(socket, `update`, {
-          type: `pick_laser`,
-        })
+      if (!socket) {
+        // Bots (and disconnected ships) can't use the picker, give a random laser instead
+        this.change_laser_type()
+        return
       }
+
+      this.laser_picker_date = Date.now()
+
+      App.emit(socket, `update`, {
+        type: `pick_laser`,
+      })
     }
 
     change_laser_type(announce = true, type = ``) {
@@ -819,8 +831,14 @@ module.exports = (io, App) => {
 
     on_hit(laser) {
       if (this.visible) {
+        let now = Date.now()
         this.health -= laser.get_dmg()
-        this.damage_date = Date.now()
+        this.damage_date = now
+
+        if (laser.ship && (laser.ship !== this)) {
+          this.last_attacker = laser.ship
+          this.last_attacker_date = now
+        }
 
         if (this.health < 0) {
           this.health = 0
@@ -853,6 +871,8 @@ module.exports = (io, App) => {
       this.confused = false
       this.burning = false
       this.burner = null
+      this.last_attacker = null
+      this.last_attacker_date = 0
       this.blade_spin = 0
       this.blade_last = 0
       this.stop_freeze()
@@ -1039,8 +1059,14 @@ module.exports = (io, App) => {
         dmg *= 2
       }
 
+      let now = Date.now()
       target.health -= dmg
-      target.damage_date = Date.now()
+      target.damage_date = now
+
+      if (attacker && (attacker !== target)) {
+        target.last_attacker = attacker
+        target.last_attacker_date = now
+      }
 
       if (target.health < 0) {
         target.health = 0
@@ -1135,6 +1161,7 @@ module.exports = (io, App) => {
     ship.remove_attached_lasers()
 
     ship.burner = null
+    ship.last_attacker = null
     ship.socket = null
   }
 
@@ -1306,13 +1333,33 @@ module.exports = (io, App) => {
       return
     }
 
-    ship.up_arrow = Boolean(data.up_arrow)
-    ship.down_arrow = Boolean(data.down_arrow)
-    ship.left_arrow = Boolean(data.left_arrow)
-    ship.right_arrow = Boolean(data.right_arrow)
-    ship.charge_press = Boolean(data.charge_press)
-    ship.shift_press = Boolean(data.shift_press)
-    ship.fire_press = Boolean(data.fire_press)
+    let up_arrow = Boolean(data.up_arrow)
+    let down_arrow = Boolean(data.down_arrow)
+    let left_arrow = Boolean(data.left_arrow)
+    let right_arrow = Boolean(data.right_arrow)
+    let charge_press = Boolean(data.charge_press)
+    let shift_press = Boolean(data.shift_press)
+    let fire_press = Boolean(data.fire_press)
+
+    let changed = (ship.up_arrow !== up_arrow) ||
+      (ship.down_arrow !== down_arrow) ||
+      (ship.left_arrow !== left_arrow) ||
+      (ship.right_arrow !== right_arrow) ||
+      (ship.charge_press !== charge_press) ||
+      (ship.shift_press !== shift_press) ||
+      (ship.fire_press !== fire_press)
+
+    ship.up_arrow = up_arrow
+    ship.down_arrow = down_arrow
+    ship.left_arrow = left_arrow
+    ship.right_arrow = right_arrow
+    ship.charge_press = charge_press
+    ship.shift_press = shift_press
+    ship.fire_press = fire_press
+
+    if (changed) {
+      ship.last_input_date = Date.now()
+    }
 
     if (ship.charge_unloaded) {
       if (!ship.charge_press) {

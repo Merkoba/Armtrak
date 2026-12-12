@@ -5,6 +5,7 @@ const HELP = [
   `stop_youtube | youtube <query>`,
   `enable_nsfw | disable_nsfw | media (status of image search and YouTube)`,
   `laser <user> [type] | skull <user> | picker <user>`,
+  `bots [on | off | auto | <n>]`,
   `instances | instance <url> | instance add <url> | instance rm <n|url> | instance test [n|url]`,
   `scraper [name] | youtube_key <key>`,
   `admin_password <password> | admin_disable`,
@@ -180,6 +181,63 @@ module.exports = (io, App) => {
     out(await App.test_image_instance(url))
   }
 
+  // Manage AI bots: status, on, off, auto, or a fixed count
+  let bots_command = (args, out) => {
+    let max_players = Number(App.vars.max_players) || 0
+
+    let print_status = () => {
+      let state = App.bots_enabled ? `on` : `off`
+      let mode = App.bot_fixed_count === null ? `auto` : `fixed (${App.bot_fixed_count})`
+      let count = App.get_bots().length
+      let idle = App.are_bots_idle() ? `idle (frozen)` : `active`
+      out(`Bots: ${state} | mode: ${mode} | count: ${count} | ${idle}`)
+    }
+
+    if (!args.length) {
+      print_status()
+      return
+    }
+
+    let sub = args[0]
+
+    if ((args.length === 1) && (sub === `on`)) {
+      App.bots_enabled = true
+      App.bots_started = true
+      App.sync_bots(true)
+      print_status()
+      return
+    }
+
+    if ((args.length === 1) && (sub === `off`)) {
+      App.bots_enabled = false
+      App.sync_bots(true)
+      print_status()
+      return
+    }
+
+    if ((args.length === 1) && (sub === `auto`)) {
+      App.bot_fixed_count = null
+      App.sync_bots(true)
+      print_status()
+      return
+    }
+
+    if ((args.length === 1) && /^\d+$/.test(sub)) {
+      let n = Number(sub)
+
+      if (Number.isInteger(n) && (n >= 0) && (n <= max_players)) {
+        App.bots_enabled = true
+        App.bots_started = true
+        App.bot_fixed_count = n
+        App.sync_bots(true)
+        print_status()
+        return
+      }
+    }
+
+    out(`Usage: bots [on | off | auto | 0..${max_players}]`)
+  }
+
   // Runs an admin command from the terminal, the control socket (bin/console) or an in-game admin.
   // Feedback goes through `out` so it reaches whoever ran the command.
   App.run_command = async (cmd, out = console.info) => {
@@ -247,6 +305,9 @@ module.exports = (io, App) => {
       }
       else if (cmd === `bans`) {
         App.list_banned_ips(out)
+      }
+      else if (cmd === `bots`) {
+        bots_command([], out)
       }
       else if (cmd === `images`) {
         if (!App.images.length) {
@@ -409,6 +470,9 @@ module.exports = (io, App) => {
         socket.ak_ship.pick_laser()
         out(`Laser picker shown to ${socket.ak_ship.username}`)
       }
+    }
+    else if (split[0] === `bots`) {
+      bots_command(split.slice(1).filter(Boolean), out)
     }
     else {
       out(`Unknown command: ${split[0]} (try "help")`)

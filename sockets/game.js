@@ -25,6 +25,7 @@ module.exports = (io, App) => {
   App.start_game = () => {
     App.setup_safe_zone()
     App.start_warps()
+    App.start_bots()
     App.start_game_loop()
     App.start_regen_loop()
     App.start_boost_loop()
@@ -78,6 +79,7 @@ module.exports = (io, App) => {
   }
 
   App.update_simulation = () => {
+    App.update_bots()
     App.move_ships()
     App.move_lasers()
     App.check_lasers()

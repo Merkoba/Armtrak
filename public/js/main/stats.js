@@ -91,6 +91,9 @@ App.show_ship_stats = (uname) => {
     if (ship.skull) {
       icon = `💀`
     }
+    else if (ship.is_bot) {
+      icon = `🤖`
+    }
     else {
       icon = `🚀`
     }

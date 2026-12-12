@@ -101,14 +101,23 @@ module.exports = (io, App) => {
     }
 
     // Checked after a stale ship is replaced, so a rejoin isn't refused by its own old ship.
+    // Only humans count toward the cap; bots yield their slot to joining players.
     // Tell the player, a silent refusal looked like the game hanging
-    if (App.ships.length >= App.vars.max_players) {
+    let humans = App.ships.filter(ship => !ship.is_bot).length
+
+    if (humans >= App.vars.max_players) {
       App.emit(socket, `update`, {
         type: `error`,
         message: `The server is full, try again later`,
       })
 
       return
+    }
+
+    while (App.ships.length >= App.vars.max_players) {
+      if (!App.evict_bot || !App.evict_bot()) {
+        break
+      }
     }
 
     username = App.add_username(username)

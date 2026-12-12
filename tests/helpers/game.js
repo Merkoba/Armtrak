@@ -12,6 +12,8 @@ const game_modules = [
   `sockets/lasers.js`,
   `sockets/ships.js`,
   `sockets/warps.js`,
+  `sockets/players.js`,
+  `sockets/bots.js`,
   `public/js/shared/shared.js`,
 ]
 
@@ -20,6 +22,11 @@ const real_now = Date.now
 // Create a game for one test. Pass the test context so the real clock is restored after it
 function create_game(t) {
   let vars = JSON.parse(fs.readFileSync(path.join(root, `vars.json`), `utf8`))
+
+  if (!vars.num_models && Array.isArray(vars.ship_names)) {
+    vars.num_models = vars.ship_names.length
+  }
+
   let App = {vars}
   let io = {}
   let step_ms = 1000 / vars.simulation_fps
@@ -38,8 +45,8 @@ function create_game(t) {
   }
 
   // Record what would be sent instead of sending it
-  App.emit_all = (what, obj) => events.push({to: `all`, type: obj.type})
-  App.emit = (socket, what, obj) => events.push({to: socket.name, type: obj.type})
+  App.emit_all = (what, obj) => events.push({to: `all`, type: obj.type, data: obj})
+  App.emit = (socket, what, obj) => events.push({to: socket.name, type: obj.type, data: obj})
 
   App.setup_safe_zone()
   let zone = App.safe_zone

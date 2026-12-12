@@ -151,7 +151,10 @@ App.on_player_join = (username) => {
 }
 
 App.on_disconnection = (data) => {
-  App.chat_msg({icon: `➡️`, msg: [{uname: data.username}, ` has left`]})
+  if (!data.silent) {
+    App.chat_msg({icon: `➡️`, msg: [{uname: data.username}, ` has left`]})
+  }
+
   App.remove_ship(data.username)
 }
 

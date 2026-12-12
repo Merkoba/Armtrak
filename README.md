@@ -23,6 +23,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 - **Melee Lasers & Laser Fuel** — `flame` and `blade` are melee lasers attached to your ship. They last while `Space` is held, draining a fuel tank (shown next to the laser name) that refills when released, and an emptied tank can't relight until it's back to 25%. Since holding `Space` is what keeps them going, **melee lasers have no charged shot**. They also go out when you enter the Safe Zone.
 - **Moving, Destructible Warps** — Four warps relocate across the arena every 5 minutes. Fly through an active warp to teleport away, or shoot it down (`300 HP`) for an upgrade or a **25% chance at the Laser Picker**. Destroyed warps bounce lasers—and destroying a warp with a `confusion` laser turns it into a **deadly trap** that zaps ships on contact.
 - **Skull Mode & Kamikaze Self-Destruct** — Rack up **10 kills** to become a **Skull** (triple high-damage skull blasts, barred from the Safe Zone, worth **3 upgrades** to whoever takes you down). When critically damaged (`≤ 30 HP`), hold `Enter` to overload your ship in a `200`-damage blast against nearby ships and warps.
+- **AI Bots** — AI-controlled ships roam the arena, shoot warps for upgrades, fight humans and each other with any laser (including melee fuel, boost, charged shots and mines), retreat to heal at low health, and steer around deadly warps (marked with `🤖` in the leaderboard and ship stats). By default bots fill the server up to `bot_target_ships` (5), leave silently as humans join, yield slots when the server is full, and freeze when no active humans are online. Tune them in `vars.json` (`bots_enabled`, `bot_target_ships`, `bot_min`, `bot_max`, `bot_think_ms`, `bot_reaction_ms`, `bot_fire_delay_ms`, `bot_aim_jitter`, `bot_fire_cone`, `bot_view_distance`, `bot_idle_minutes`, `bot_names`) or control them live with the `bots` console command.
 - **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and whisper-range **Local Chat** (only ships within a small `300 × 300` area around you can hear it) with `Tab` or the **Global Chat** / **Local Chat** tabs under the minimap; a pulsing dot on a tab means players wrote there while you weren't looking. The Local tab opens with a short note on using it as a hidden room: meet at an agreed image or corner, then go `afk` to stay out of sight. Every player gets a stable color tint (derived from their name) on their chat name, chat notices (joins, leaves, renames, images, songs, warps), kill feed entries, leaderboard row and the name chip in the top right corner; ship labels on the map stay white.
 
 ---
@@ -179,6 +180,7 @@ Commands can be run from three places, all sharing the same command set:
 | `picker <username>` | Open the laser picker for a player |
 | `laser <username> [type]` | Give a player a specific (or random) laser type |
 | `skull <username>` | Turn a player into a Skull |
+| `bots [on \| off \| auto \| <n>]` | View bot status, toggle bots on/off, switch to dynamic auto-fill, or set a fixed bot count |
 | `admin_password <password>` | Set the in-game admin password (logs out current admins) |
 | `admin_disable` | Disable in-game admin login |
 | `help` | List the commands |
@@ -215,7 +217,7 @@ Game logic tests use Node's built-in test runner, no extra dependencies:
 npm test
 ```
 
-They cover the melee lasers (`flame` and `blade`): the flame's rotated hit area, laser fuel (burn time, the lock until 25%, taps, the safe zone), the blade's spin and steering, what melee lasers do to ships, warps and the Safe Zone, and the client staying in sync when a laser update fails. `tests/helpers/game.js` loads the server's game modules without starting the server, with a fake clock, so a test can place ships, hold fire and advance the simulation tick by tick.
+They cover the melee lasers (`flame` and `blade`): the flame's rotated hit area, laser fuel (burn time, the lock until 25%, taps, the safe zone), the blade's spin and steering, what melee lasers do to ships, warps and the Safe Zone, the client staying in sync when a laser update fails, and AI bots (auto-fill, idle freezing, admin controls, silent removal, server-full eviction, aiming, melee fuel, deadly-warp avoidance, respawn and a 10k-tick soak). `tests/helpers/game.js` loads the server's game modules without starting the server, with a fake clock, so a test can place ships, hold fire and advance the simulation tick by tick.
 
 ### Sprites & Rendering
 
