@@ -81,6 +81,7 @@ App.show_ship_stats = (uname) => {
 
     let uname_el = DOM.create(`div`, `ship_stats_uname`)
     uname_el.textContent = `${icon} ${ship.username}`
+    uname_el.style.color = App.get_player_color(ship.username)
     let info_el = DOM.create(`div`, `ship_stats_info`)
     let hit_rate = App.get_hit_rate(ship, false)
     let infos = []

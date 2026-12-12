@@ -348,7 +348,6 @@ App.set_view = () => {
   let sidebar = DOM.el(`#sidebar`)
   let minimap_container = DOM.el(`#minimap_container`)
   let minimap = DOM.el(`#minimap`)
-  let chat_picker = DOM.el(`#chat_picker`)
   main.classList.remove(`view_minimap`)
   DOM.el(`#hud`).classList.remove(`full`)
   DOM.el(`#stats`).classList.remove(`full`)
@@ -356,7 +355,7 @@ App.set_view = () => {
   DOM.show(`#sidebar`)
 
   if (App.config.view === `map`) {
-    sidebar.insertBefore(minimap_container, chat_picker)
+    sidebar.prepend(minimap_container)
     minimap.style.width = ``
     minimap.style.height = ``
     DOM.hide(`#sidebar`)
@@ -369,7 +368,7 @@ App.set_view = () => {
     DOM.el(`#stats`).classList.add(`full`)
   }
   else {
-    sidebar.insertBefore(minimap_container, chat_picker)
+    sidebar.prepend(minimap_container)
     minimap.style.width = ``
     minimap.style.height = ``
   }

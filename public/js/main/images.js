@@ -249,8 +249,18 @@ App.check_img_command = (msg) => {
   if (token) {
     let q = msg.slice(token.length).trim()
 
-    if (q !== ``) {
+    if ((q !== ``) && App.check_media_lock()) {
+      return true
+    }
+
+    // Links are placed right away, searches open the picker so a bad first result isn't shared
+    if (App.is_url(q)) {
       App.img_search(q)
+      return true
+    }
+
+    if (q !== ``) {
+      App.show_image_prompt(q)
       return true
     }
   }
@@ -353,6 +363,10 @@ App.cull_images = () => {
 }
 
 App.upload_image = (files) => {
+  if ((files.length > 0) && App.check_media_lock()) {
+    return
+  }
+
   if (files.length > 0) {
     let file = files[0]
     let max_bytes = App.vars.max_image_size * 1024 * 1024
@@ -480,6 +494,7 @@ App.image_viewer_next = () => {
 // The server tells the client when it gains or loses admin rights
 App.on_admin_status = (data) => {
   App.is_admin = Boolean(data.admin)
+  App.set_media_grace(data.media_grace_left)
 
   if (App.is_admin) {
     DOM.show(`#image_viewer_delete`)

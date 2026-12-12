@@ -11,6 +11,8 @@ const LIMITS = {
   change_name: {max: 3, window: 30 * SECOND, notify: `You're changing names too fast`},
   model_change: {max: 6, window: 10 * SECOND},
   media: {max: 3, window: 30 * SECOND, notify: `Too many media requests, wait a bit`},
+  // Searches only show results to the searcher, so they get more room than placing or playing
+  media_search: {max: 8, window: 30 * SECOND, notify: `Too many searches, wait a bit`},
   get_images: {max: 3, window: 10 * SECOND},
   pick_laser: {max: 6, window: 5 * SECOND},
   afk: {max: 6, window: 10 * SECOND},

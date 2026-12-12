@@ -304,6 +304,7 @@ App.format_msg = (args = {}) => {
     let ucont = DOM.create(`span`, `chat_username_container`)
     let uc = DOM.create(`span`, `chat_username`)
     uc.textContent = args.uname
+    uc.style.color = App.get_player_color(args.uname)
 
     DOM.ev(uc, `click`, () => {
       App.show_ship_stats(args.uname)
@@ -371,8 +372,8 @@ App.get_help_tips = () => [
   `Hold Enter to self-destruct when you're low on health`,
   `Drag to move the camera, mousewheel to zoom, middle click to reset`,
   `On the minimap, green dots are images and white dots are warps`,
-  `"img something" or an image url places an image on the map for everyone. You can also drag and drop images`,
-  `"yt name of song" or a youtube url plays music for everyone`,
+  `The Image button (or "img something") searches images to place on the map for everyone. Image urls and drag and drop work too`,
+  `The Play Song button (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
   `Tab switches between Global and Local chat. "afk" toggles AFK mode`,
 ]
 
@@ -415,12 +416,12 @@ App.setup_chat = () => {
     App.reset_arrows()
   })
 
-  DOM.ev(`#chat_picker_global`, `click`, () => {
-    App.show_global_chat()
+  DOM.ev(`#chat_target`, `click`, () => {
+    App.cycle_chat()
   })
 
-  DOM.ev(`#chat_picker_local`, `click`, () => {
-    App.show_local_chat()
+  DOM.ev(`#help_button`, `click`, () => {
+    App.check_help_cmd(`help`)
   })
 
   App.default_placeholder()
@@ -438,19 +439,25 @@ App.default_placeholder = () => {
 App.show_global_chat = () => {
   DOM.show(`#chat_area_parent`)
   DOM.hide(`#local_chat_area_parent`)
-  DOM.el(`#chat_picker_global`).classList.add(`selected`)
-  DOM.el(`#chat_picker_local`).classList.remove(`selected`)
   App.goto_bottom()
   App.chat_mode = `global`
+  App.update_chat_target()
 }
 
 App.show_local_chat = () => {
   DOM.hide(`#chat_area_parent`)
   DOM.show(`#local_chat_area_parent`)
-  DOM.el(`#chat_picker_global`).classList.remove(`selected`)
-  DOM.el(`#chat_picker_local`).classList.add(`selected`)
   App.goto_bottom()
   App.chat_mode = `local`
+  App.update_chat_target()
+}
+
+// Mirror the current chat mode in the badge above the input
+App.update_chat_target = () => {
+  let el = DOM.el(`#chat_target`)
+  let local = App.chat_mode === `local`
+  el.textContent = local ? `→ Local` : `→ Global`
+  el.classList.toggle(`local`, local)
 }
 
 App.cycle_chat = () => {

@@ -43,6 +43,8 @@
 					<div class="sep">|</div>
 					<div id="music_toggle" class="button">Music: On</div>
 					<div class="sep">|</div>
+					<div id="play_song" class="button" title="Play a song for everyone">Play Song</div>
+					<div class="sep">|</div>
 
 					<div id="volume_container" title="Use the mousewheel to change">
 						<span>Vol: </span>
@@ -103,19 +105,12 @@
 						<div id="views" class="select" title="Layout"></div>
 						<div class="sep">|</div>
 						<div id="opacity" class="select" title="Opacity of the images on the map"></div>
-						<div class="sep">|</div>
-						<div id="name" class="btn" title="Change your name"></div>
 					</div>
 				</div>
 
 				<div id="sidebar">
 					<div id="minimap_container">
 						<canvas id="minimap"></canvas>
-					</div>
-
-					<div id="chat_picker">
-						<div id="chat_picker_global" title="Chat with all the players (Use Tab to cycle)">Global Chat</div>
-						<div id="chat_picker_local" title="Chat with players that are near you (<%= local_area %> <%= space_units %>) (Use Tab to cycle)">Local Chat</div>
 					</div>
 
 					<div id="laser_picker" class="hidden"></div>
@@ -129,9 +124,20 @@
 							<div id="local_chat_area" class="chat_area"></div>
 						</div>
 
+						<div id="chat_identity">
+							<div id="name_chip" title="Change your name">
+								<span id="name_dot"></span>
+								<span id="name"></span>
+								<span id="name_edit">✎</span>
+							</div>
+
+							<div id="chat_target" title="Global reaches everyone, Local only ships near you (<%= local_area %> <%= space_units %>). Click or use Tab to switch"></div>
+							<div id="help_button" title="Show tips and commands">?</div>
+						</div>
+
 						<div id="chat_bottom">
 							<input id="chat_input" type="text">
-							<div id="upload_image" title="Upload an image">Upload</div>
+							<div id="image_button" title="Place an image on the map: search, link or upload">Image</div>
 						</div>
 					</div>
 				</div>

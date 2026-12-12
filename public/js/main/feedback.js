@@ -136,6 +136,7 @@ App.update_leaderboard = () => {
     let row = DOM.create(`div`, `leaderboard_row`)
     let name = DOM.create(`span`, `leaderboard_name`)
     name.textContent = `${ship.skull ? `💀 ` : ``}${ship.username}`
+    name.style.color = App.get_player_color(ship.username)
     let kills = DOM.create(`span`)
     kills.textContent = ship.kills
 

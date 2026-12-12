@@ -98,8 +98,8 @@ module.exports = (io, App) => {
     return KNOWN_SCRAPERS.join(`, `)
   }
 
-  // Ask one instance for images. Returns {ok, image, ms} or {ok: false, error, ms}.
-  // A valid response with no results is still ok (image is undefined),
+  // Ask one instance for images. Returns {ok, images, ms} or {ok: false, error, ms}.
+  // A valid response with no results is still ok (images is empty),
   // so a query with no matches doesn't count against the instance
   App.query_image_instance = async (instance, query, scraper) => {
     let start = Date.now()
@@ -150,15 +150,23 @@ module.exports = (io, App) => {
       return fail(String(response.status).slice(0, 200))
     }
 
-    let first = response?.image?.[0]
-    let url = first?.source?.[0]?.url
-    let image
+    let items = Array.isArray(response?.image) ? response.image : []
+    let images = []
 
-    if (url) {
-      image = {url, title: first.title || `Image`}
+    // 4get lists each image's sources from full size down to a small thumbnail
+    for (let item of items) {
+      let sources = Array.isArray(item?.source) ? item.source : []
+      let url = sources[0]?.url
+
+      if (!url) {
+        continue
+      }
+
+      let thumb = sources.at(-1)?.url || url
+      images.push({url, thumb, title: item.title || `Image`})
     }
 
-    return {ok: true, image, ms: Date.now() - start}
+    return {ok: true, images, ms: Date.now() - start}
   }
 
   // Instances that haven't failed recently go first, the rest keep their order after them
@@ -175,8 +183,19 @@ module.exports = (io, App) => {
   }
 
   // Search the configured instances in order until one answers.
-  // Returns {success, url, title}, or undefined if nothing was found
+  // Returns {success, url, thumb, title} for the first result, or undefined if nothing was found
   App.perform_image_search = async (query) => {
+    let images = await App.search_images(query)
+
+    if (images && images.length) {
+      return {success: true, ...images[0]}
+    }
+  }
+
+  // Search the configured instances in order until one answers.
+  // Returns the list of {url, thumb, title} (empty when nothing matched),
+  // or undefined when search isn't configured or every instance failed
+  App.search_images = async (query) => {
     App.load_image_instances()
     App.read_file(`image_scraper`)
 
@@ -190,12 +209,7 @@ module.exports = (io, App) => {
 
       if (result.ok) {
         App.instance_failures.delete(instance)
-
-        if (result.image) {
-          return {success: true, ...result.image}
-        }
-
-        return
+        return result.images
       }
 
       App.instance_failures.set(instance, Date.now())
@@ -219,7 +233,7 @@ module.exports = (io, App) => {
     }
 
     App.instance_failures.delete(instance)
-    let note = result.image ? `` : `, but no results`
+    let note = result.images.length ? `` : `, but no results`
     return `${instance}: OK (${result.ms}ms${note})`
   }
 }

@@ -10,6 +10,7 @@ module.exports = (io, App) => {
     image_url: `media`,
     image_search: `media`,
     youtube_search: `media`,
+    media_results: `media_search`,
     get_images: `get_images`,
     pick_laser: `pick_laser`,
     afk: `afk`,
@@ -144,6 +145,23 @@ module.exports = (io, App) => {
         if (App.check_media_grace(socket)) {
           App.do_youtube_search(socket, data)
         }
+      }
+    })
+
+    // Search only, the results go back to this player to pick from
+    socket.on(`media_results`, (data) => {
+      if (!socket.ak_ship || !is_obj(data) || (typeof data.query !== `string`)) {
+        return
+      }
+
+      if (![`image`, `youtube`].includes(data.kind)) {
+        return
+      }
+
+      let query = data.query.trim().slice(0, 200)
+
+      if (query && App.check_media_grace(socket)) {
+        App.do_media_results(socket, data.kind, query)
       }
     })
 

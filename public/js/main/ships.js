@@ -138,7 +138,7 @@ App.create_label = (username) => {
     style: {
       fontFamily: `Arial`,
       fontSize: App.label_size,
-      fill: `#ffffff`,
+      fill: App.get_player_color(username),
       align: `center`,
       padding: 5,
       dropShadow: {color: `#000000`, alpha: 1, blur: 5, distance: 0},
@@ -236,8 +236,8 @@ App.copy_ship = (src, ship = App.ship) => {
       App.stopper()
     }
 
-    if (uname) {
-      DOM.el(`#name`).textContent = ship.username
+    if (uname || skull) {
+      App.update_name()
     }
 
     if (afk && !ship.afk) {
@@ -453,6 +453,13 @@ App.update_label = (ship) => {
   }
 
   ship.label.text = text
+
+  // Renames change the tint too
+  let color = App.get_player_color(ship.username)
+
+  if (ship.label.style.fill !== color) {
+    ship.label.style.fill = color
+  }
 }
 
 App.update_size = (ship, data) => {

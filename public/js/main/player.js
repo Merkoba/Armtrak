@@ -249,8 +249,14 @@ App.on_upgrade = (data) => {
   App.float_text(App.ship, text, color)
 }
 
+// Refresh the name chip above the chat input (full name on hover, skull state)
 App.update_name = () => {
-  DOM.el(`#name`).textContent = App.ship.username
+  let ship = App.ship
+  DOM.el(`#name`).textContent = ship.username
+  let chip = DOM.el(`#name_chip`)
+  chip.title = `${ship.username} (click to change your name)`
+  chip.classList.toggle(`dangerous`, Boolean(ship.skull))
+  chip.style.setProperty(`--player_color`, App.get_player_color(ship.username))
 }
 
 App.toggle_afk = () => {

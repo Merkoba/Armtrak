@@ -241,14 +241,29 @@ App.check_yt_command = (msg) => {
   if (token) {
     let q = msg.slice(token.length).trim()
 
+    if ((q !== ``) && App.check_media_lock()) {
+      return true
+    }
+
+    // Links play right away, searches open the picker so a bad first result isn't shared
+    if (App.is_youtube_url(q)) {
+      App.yt_search(q)
+      return true
+    }
+
     if (q !== ``) {
-      App.emit(App.socket, `youtube_search`, {query: q})
-      App.searching()
+      App.show_song_prompt(q)
       return true
     }
   }
 
   return false
+}
+
+// Search YouTube (or play a YouTube URL) for everyone
+App.yt_search = (q) => {
+  App.emit(App.socket, `youtube_search`, {query: q})
+  App.searching()
 }
 
 App.load_youtube = () => {

@@ -2,10 +2,19 @@ const fs = require(`fs`)
 const path = require(`path`)
 const YOUTUBE_SEARCH_TIMEOUT = 8000
 const MEDIA_LEVEL_DELAY = 3 * 1000
+const YOUTUBE_CACHE_TTL = 10 * 60 * 1000
+const YOUTUBE_CACHE_MAX = 100
+
+// How many results the pickers get
+const IMAGE_RESULTS = 12
+const YOUTUBE_RESULTS = 8
 
 module.exports = (io, App) => {
   App.max_media_level = 3
   App.media_level = 0
+
+  // YouTube search key -> {date, videos}
+  App.youtube_cache = new Map()
 
   App.get_youtube_id = (url) => {
     // Handle youtu.be URLs
@@ -77,11 +86,15 @@ module.exports = (io, App) => {
     }
   }
 
+  // The download or processing failed, the image itself was found (or uploaded) fine
   App.on_image_error = (data) => {
     let socket = App.get_socket_by_username(data.username)
 
     if (socket) {
-      App.search_error(socket)
+      App.emit(socket, `update`, {
+        type: `error`,
+        message: `Couldn't load that image, try another one`,
+      })
     }
   }
 
@@ -261,134 +274,148 @@ module.exports = (io, App) => {
     }
   }
 
-  App.perform_youtube_search = (opts, callback) => {
+  // Call a YouTube Data API endpoint. Resolves with the parsed JSON, throws on any failure
+  App.youtube_api = async (endpoint, params) => {
     App.read_file(`youtube_key`)
 
     if (!App.youtube_key) {
-      callback({
-        success: false,
-        message: `YouTube API key not configured`,
-      })
-
-      return
+      throw new Error(`YouTube API key not configured`)
     }
 
-    let https = require(`https`)
-    let query_string = require(`querystring`)
+    let query = new URLSearchParams({...params, key: App.youtube_key})
 
-    // Support both text query and lookup by specific video ID
-    let is_id_lookup = (typeof opts === `object`) && opts && opts.id
+    // Without a timeout a stalled request would never resolve
+    let res = await fetch(`https://www.googleapis.com/youtube/v3/${endpoint}?${query}`, {
+      signal: AbortSignal.timeout(YOUTUBE_SEARCH_TIMEOUT),
+    })
 
-    let url
-
-    if (is_id_lookup) {
-      // Use Videos API to fetch snippet (title) by ID
-      let params = query_string.stringify({
-        part: `snippet`,
-        id: opts.id,
-        key: App.youtube_key,
-        maxResults: 1,
-      })
-
-      url = `https://www.googleapis.com/youtube/v3/videos?${params}`
-    }
-    else {
-      let params = query_string.stringify({
-        part: `snippet`,
-        type: `video`,
-        q: opts,
-        key: App.youtube_key,
-        maxResults: 1,
-      })
-
-      url = `https://www.googleapis.com/youtube/v3/search?${params}`
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
     }
 
-    let done = false
+    return await res.json()
+  }
 
-    // Make sure the callback runs exactly once
-    let finish = (result) => {
-      if (done) {
-        return
+  // Search titles come HTML-escaped (like &#39;), and the client shows them as plain text
+  App.decode_entities = (s) => {
+    let map = {"&amp;": `&`, "&quot;": `"`, "&#39;": `'`, "&lt;": `<`, "&gt;": `>`}
+    return String(s).replace(/&(amp|quot|#39|lt|gt);/g, (m) => map[m])
+  }
+
+  // Search YouTube, resolves with up to `max` videos as {id, title, channel, thumb}.
+  // A search costs 100 of the daily 10k API quota units, so recent queries are cached
+  App.youtube_search_list = async (query, max) => {
+    let key = `${max}:${query.toLowerCase()}`
+    let cached = App.youtube_cache.get(key)
+
+    if (cached && ((Date.now() - cached.date) < YOUTUBE_CACHE_TTL)) {
+      return cached.videos
+    }
+
+    let response = await App.youtube_api(`search`, {
+      part: `snippet`,
+      type: `video`,
+      q: query,
+      maxResults: max,
+    })
+
+    let items = Array.isArray(response?.items) ? response.items : []
+    let videos = []
+
+    for (let item of items) {
+      let id = item?.id?.videoId
+
+      if (!id || !item.snippet) {
+        continue
       }
 
-      done = true
-      callback(result)
+      let thumbs = item.snippet.thumbnails || {}
+
+      videos.push({
+        id,
+        title: App.decode_entities(item.snippet.title || `YouTube Video`),
+        channel: App.decode_entities(item.snippet.channelTitle || ``),
+        thumb: (thumbs.medium || thumbs.default || {}).url || ``,
+      })
     }
 
-    let req = https.get(url, (res) => {
-      let data = ``
+    App.youtube_cache.delete(key)
+    App.youtube_cache.set(key, {date: Date.now(), videos})
 
-      res.on(`data`, (chunk) => {
-        data += chunk
-      })
+    // Maps keep insertion order, so the first key is the oldest
+    if (App.youtube_cache.size > YOUTUBE_CACHE_MAX) {
+      App.youtube_cache.delete(App.youtube_cache.keys().next().value)
+    }
 
-      res.on(`end`, () => {
-        try {
-          let response = JSON.parse(data)
+    return videos
+  }
 
-          if (response && response.items && (response.items.length > 0)) {
-            let video = response.items[0]
+  // Find one video by text query or by {id}, and call back with {success, id, title} or {success: false, message}
+  App.perform_youtube_search = (opts, callback) => {
+    let is_id_lookup = (typeof opts === `object`) && opts && opts.id
 
-            if (is_id_lookup) {
-              // videos.list returns items with id as the string id and snippet
-              if (video.id && video.snippet && video.snippet.title) {
-                finish({
-                  success: true,
-                  id: typeof video.id === `string` ? video.id : video.id.videoId || opts.id,
-                  title: video.snippet.title,
-                })
-              }
-              else {
-                finish({
-                  success: false,
-                  message: `No video found for ID`,
-                })
-              }
-            }
-            else if (video.id && video.id.videoId) {
-              finish({
-                success: true,
-                id: video.id.videoId,
-                title: video.snippet.title,
-              })
-            }
-            else {
-              finish({
-                success: false,
-                message: `No valid video found`,
-              })
-            }
-          }
-          else {
-            finish({
-              success: false,
-              message: `No search results found`,
-            })
-          }
+    let run = async () => {
+      if (is_id_lookup) {
+        let response = await App.youtube_api(`videos`, {part: `snippet`, id: opts.id, maxResults: 1})
+        let video = response?.items?.[0]
+
+        if (video && video.id && video.snippet && video.snippet.title) {
+          return {success: true, id: video.id, title: video.snippet.title}
         }
-        catch (error) {
-          console.error(`YouTube API response parsing error:`, error)
 
-          finish({
-            success: false,
-            message: `Failed to parse YouTube response`,
-          })
-        }
+        return {success: false, message: `No video found for ID`}
+      }
+
+      let videos = await App.youtube_search_list(opts, 1)
+
+      if (videos.length) {
+        return {success: true, id: videos[0].id, title: videos[0].title}
+      }
+
+      return {success: false, message: `No search results found`}
+    }
+
+    // catch before then, so an error thrown by the callback itself can't make it run twice
+    run()
+      .catch((error) => {
+        console.error(`YouTube API request failed:`, error.message)
+        return {success: false, message: `YouTube search request failed`}
       })
-    })
-      .on(`error`, (error) => {
-        console.error(`YouTube API request error:`, error)
+      .then(callback)
+  }
 
-        finish({
-          success: false,
-          message: `YouTube search request failed`,
-        })
-      })
+  // Search images or YouTube and send the results back to the searcher only, to pick from.
+  // Nothing is shared until they pick one (image_url / youtube_search with a video_id)
+  App.do_media_results = async (socket, kind, query) => {
+    let results
+    let error
 
-    // Without a timeout a stalled request would never call back
-    req.setTimeout(YOUTUBE_SEARCH_TIMEOUT, () => {
-      req.destroy(new Error(`Request timed out`))
+    if (kind === `image`) {
+      results = await App.search_images(query)
+
+      if (results) {
+        results = results.slice(0, IMAGE_RESULTS)
+      }
+      else {
+        error = `Image search isn't available right now`
+      }
+    }
+    else {
+      try {
+        results = await App.youtube_search_list(query, YOUTUBE_RESULTS)
+      }
+      catch (e) {
+        console.error(`YouTube search failed:`, e.message)
+        error = `YouTube search isn't available right now`
+      }
+    }
+
+    App.emit(socket, `update`, {
+      type: `media_results`,
+      kind,
+      query,
+      results: results || [],
+      error,
     })
   }
 

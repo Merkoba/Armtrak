@@ -62,6 +62,33 @@ App.colors = {
   light_blue: [0.5, 0.7, 1],
 }
 
+// Bright tints that stay readable on the dark UI and over the map
+App.player_colors = [
+  `#5ee1f5`,
+  `#a68bfa`,
+  `#86efac`,
+  `#fcd34d`,
+  `#f7869d`,
+  `#fdba74`,
+  `#93c5fd`,
+  `#f0abfc`,
+  `#5eead4`,
+  `#bef264`,
+  `#fca5a5`,
+  `#d8b4fe`,
+]
+
+// Pick a stable tint from the username so every client agrees without syncing it
+App.get_player_color = (username) => {
+  let hash = 0
+
+  for (let char of username) {
+    hash = ((hash * 31) + char.codePointAt(0)) | 0
+  }
+
+  return App.player_colors[Math.abs(hash) % App.player_colors.length]
+}
+
 // Show a sprite in a color, using a cached tinted copy of its frame
 App.colorize = (thing, rgb_color) => {
   let sprite = thing.image || thing

@@ -22,7 +22,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 - **Speed Boost & Laser Reflection** — Hold `Shift` to burn booster energy for extra speed and a **66% chance to reflect** incoming non-static lasers right back into the arena.
 - **Moving, Destructible Warps** — Four warps relocate across the arena every 5 minutes. Fly through an active warp to teleport away, or shoot it down (`300 HP`) for an upgrade or a **25% chance at the Laser Picker**. Destroyed warps bounce lasers—and destroying a warp with a `confusion` laser turns it into a **deadly trap** that zaps ships on contact.
 - **Skull Mode & Kamikaze Self-Destruct** — Rack up **10 kills** to become a **Skull** (triple high-damage skull blasts, barred from the Safe Zone, worth **3 upgrades** to whoever takes you down). When critically damaged (`≤ 30 HP`), hold `Enter` to overload your ship in a `200`-damage blast against nearby ships and warps.
-- **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and whisper-range **Local Chat** (only ships within a small `300 × 300` area around you can hear it) with `Tab`.
+- **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and whisper-range **Local Chat** (only ships within a small `300 × 300` area around you can hear it) with `Tab` or the `→ Global` / `→ Local` badge above the chat input. Every player gets a stable color tint (derived from their name) on their ship label, chat messages and leaderboard entry.
 
 ---
 
@@ -62,22 +62,24 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Type in Chat / Send | Start typing any character / `Enter` |
 | Recall Previous / Next Sent Message | `ArrowUp` / `ArrowDown` (while typing in chat) |
 | Clear Chat & Focus Game | `Escape` |
-| Switch Global / Local Chat | `Tab` |
+| Switch Global / Local Chat | `Tab`, or click the `→ Global` / `→ Local` badge above the chat input |
+| Change Your Name | Click your name chip above the chat input |
 | Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap) |
 | Adjust Music Volume | Mousewheel over Music / Vol HUD |
-| Upload Image to Map | Drag & drop an image onto the window, or click **Upload** |
+| Place Image on Map | Click **Image** (search and pick, link or upload), or drag & drop an image onto the window |
+| Play a Song | Click **Play Song** in the top bar (search and pick, or a YouTube link) |
 
 ### Chat Commands
 
 | Command | Description |
 | :--- | :--- |
-| `img <query>` or `img <url>` | Search for an image via 4get (or fetch a URL) and place it at your ship (also `.img` / `/img`) |
-| `yt <query>` or `yt <url>` | Play a YouTube track in the background for all players (also `.yt` / `/yt`) |
+| `img <query>` or `img <url>` | Search images via 4get and pick one to place at your ship, or place a URL right away (also `.img` / `/img`) |
+| `yt <query>` or `yt <url>` | Search YouTube and pick a track to play for all players, or play a URL right away (also `.yt` / `/yt`) |
 | `afk` | Toggle AFK mode (requires full health to enter) |
 | `help` | Show gameplay tips and commands in chat (also `.help` / `/help`) |
 | `/prev` | Repeat your previous chat message or command |
 
-> New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Admins are exempt.
+> New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Until then the **Image** and **Play Song** buttons are dimmed, with the time left in their tooltips. Admins are exempt.
 
 > Players joining only hear the current track if it was picked within the last `join_music_minutes` (`vars.json`, 30 by default). Older tracks stay silent until someone picks a new one.
 

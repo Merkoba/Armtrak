@@ -121,6 +121,7 @@ module.exports = (io, App) => {
       username: ship.username,
       youtube: App.youtube,
       youtube_recent,
+      media_grace_left: App.media_grace_left(socket),
       safe_zone_locked: App.safe_zone.locked,
       warps: App.warp_objs(),
       ship: ship.to_obj(),

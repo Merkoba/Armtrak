@@ -33,6 +33,9 @@ App.start_socket = () => {
       App.youtube = data
       App.play_youtube(true)
     }
+    else if (data.type === `media_results`) {
+      App.on_media_results(data)
+    }
     else if (data.type === `search_error`) {
       App.chat_msg({msg: `(Nothing was found)`})
     }

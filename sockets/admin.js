@@ -101,10 +101,16 @@ module.exports = (io, App) => {
     return Boolean(App.admin_hash)
   }
 
-  // Changes a socket's admin status and tells its client (to show admin-only UI)
+  // Changes a socket's admin status and tells its client (to show admin-only UI).
+  // Admins skip the media grace period, so its remaining time changes with it
   App.set_admin = (socket, admin) => {
     socket.ak_admin = admin
-    App.emit(socket, `update`, {type: `admin_status`, admin})
+
+    App.emit(socket, `update`, {
+      type: `admin_status`,
+      admin,
+      media_grace_left: App.media_grace_left(socket),
+    })
   }
 
   App.logout_all_admins = () => {

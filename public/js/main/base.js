@@ -55,6 +55,7 @@ App.init = async () => {
   App.setup_clicks()
   App.setup_focus()
   App.setup_upload()
+  App.setup_media()
   App.setup_name_change()
   App.setup_credits()
   App.setup_opacity()

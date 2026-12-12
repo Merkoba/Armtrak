@@ -20,6 +20,7 @@ App.on_join = (data) => {
   App.started = true
   App.last_sent_activity = null
   App.youtube = data.youtube
+  App.set_media_grace(data.media_grace_left)
   App.warps = data.warps
   App.safe_zone_locked = data.safe_zone_locked
   App.show_safe_zone()

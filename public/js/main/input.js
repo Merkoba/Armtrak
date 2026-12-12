@@ -316,27 +316,28 @@ App.setup_upload = () => {
   App.file_picker.type = `file`
   App.file_picker.accept = `image/jpeg, image/png, image/gif, image/webp`
   App.file_picker.multiple = false
+}
 
-  DOM.ev(`#upload_image`, `click`, () => {
-    // The 'focus' event will handle hiding the cursor on cancel.
-    let focus_handler = () => {
-      // Use a timeout to allow the 'change' event to fire first.
-      setTimeout(() => {
-        if (App.file_picker.files.length === 0) {
-          App.hide_canvas_cursor()
-        }
-      }, 200)
+// Open the OS file dialog to upload an image to the map
+App.open_file_picker = () => {
+  // The 'focus' event will handle hiding the cursor on cancel.
+  let focus_handler = () => {
+    // Use a timeout to allow the 'change' event to fire first.
+    setTimeout(() => {
+      if (App.file_picker.files.length === 0) {
+        App.hide_canvas_cursor()
+      }
+    }, 200)
 
-      window.removeEventListener(`focus`, focus_handler)
-    }
+    window.removeEventListener(`focus`, focus_handler)
+  }
 
-    DOM.ev(window, `focus`, focus_handler)
-    App.file_picker.click()
-  })
+  DOM.ev(window, `focus`, focus_handler)
+  App.file_picker.click()
 }
 
 App.setup_name_change = () => {
-  DOM.ev(`#name`, `click`, () => {
+  DOM.ev(`#name_chip`, `click`, () => {
     App.change_name()
   })
 }
