@@ -23,11 +23,19 @@
 		<div id="main">
 			<div id="top">
 				<div id="hud">
-					<div id="health">Health: 100/100</div>
-					<div class="sep">|</div>
-					<div id="max_speed_container">
-						<span>Speed:</span> <span id="max_speed"></span> (<span id="booster"></span>)
+					<div id="health_container" title="Health">
+						<span>HP</span>
+						<div class="hud_bar"><div id="health_bar" class="hud_bar_fill"></div></div>
+						<span id="health">100/100</span>
 					</div>
+
+					<div class="sep">|</div>
+
+					<div id="max_speed_container" title="Speed and booster energy (hold Shift to boost)">
+						<span>Speed:</span> <span id="max_speed"></span>
+						<div class="hud_bar"><div id="booster_bar" class="hud_bar_fill"></div></div>
+					</div>
+
 					<div class="sep">|</div>
 					<div id="laser_type">Laser: 1 </div>
 					<div class="sep">|</div>
@@ -36,7 +44,7 @@
 					<div id="music_toggle" class="button">Music: On</div>
 					<div class="sep">|</div>
 
-					<div id="volume_container" tite="Use the mousewheel to change">
+					<div id="volume_container" title="Use the mousewheel to change">
 						<span>Vol: </span>
 						<span id="volume_value"></span>
 					</div>
@@ -50,48 +58,53 @@
 			<div id="middle">
 				<div id="center">
 					<div id="canvas_container" tabindex="1">
-						<canvas id="canvas"></canvas>
+						<div id="canvas_wrap">
+							<canvas id="canvas"></canvas>
+							<div id="hit_flash"></div>
+							<div id="leaderboard" class="hidden"></div>
+							<div id="kill_feed"></div>
+						</div>
 					</div>
 
 					<div id="stats">
 						<div id="afk_button" title="Go AFK (Requires full health)" class="select">AFK</div>
 
-						<div class="sep">|</div>
+						<div class="sep narrow_hide_1">|</div>
 
-						<div>
+						<div class="narrow_hide_1">
 							<span>FPS:</span>
 							<span id="fps">0</span>
 						</div>
 
 						<div class="sep">|</div>
 
-						<div id="hit_rate_stats" class="btn">
+						<div id="hit_rate_stats" class="btn" title="Lasers hit / lasers fired (click for everyone's stats)">
 							<span>Hit Rate:</span>
 							<span id="hit_rate">0</span>
 						</div>
 
 						<div class="sep">|</div>
 
-						<div id="ship_stats" class="btn">
+						<div id="ship_stats" class="btn" title="Ships online (click for stats)">
 							<span>Ships:</span>
 							<span id="num_ships">0</span>
 						</div>
 
-						<div class="sep">|</div>
+						<div class="sep narrow_hide_2">|</div>
 
-						<div id="images_stats" class="btn">
+						<div id="images_stats" class="btn narrow_hide_2" title="Images on the map">
 							<span>Images:</span>
 							<span id="num_images">0</span>
 						</div>
 
 						<div class="sep">|</div>
-						<div id="models" class="select"></div>
+						<div id="models" class="select" title="Ship model"></div>
 						<div class="sep">|</div>
-						<div id="views" class="select"></div>
+						<div id="views" class="select" title="Layout"></div>
 						<div class="sep">|</div>
-						<div id="opacity" class="select"></div>
+						<div id="opacity" class="select" title="Opacity of the images on the map"></div>
 						<div class="sep">|</div>
-						<div id="name" class="btn"></div>
+						<div id="name" class="btn" title="Change your name"></div>
 					</div>
 				</div>
 

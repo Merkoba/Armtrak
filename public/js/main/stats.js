@@ -118,12 +118,13 @@ App.update_stats = () => {
     return
   }
 
-  let fps = App.padnum(Math.round(App.measure_fps()), 3)
-  let hit_rate = App.get_hit_rate(App.ship)
+  let fps = Math.round(App.measure_fps())
+  let hit_rate = App.get_hit_rate(App.ship, false)
   let num_images = App.images.length
   let num_players = App.ships.length
   DOM.el(`#fps`).textContent = fps
   DOM.el(`#hit_rate`).textContent = `${hit_rate}%`
   DOM.el(`#num_images`).textContent = num_images
   DOM.el(`#num_ships`).textContent = num_players
+  App.update_leaderboard()
 }

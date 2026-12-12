@@ -169,7 +169,13 @@ App.update_label_resolution = (scale) => {
 }
 
 App.copy_ship = (src, ship = App.ship) => {
+  let old_health = ship.health
   let changed = App.copy_obj(src, ship, [])
+
+  // Flash the screen edges whenever our own ship loses health
+  if ((ship === App.ship) && (old_health !== undefined) && (ship.health < old_health)) {
+    App.hit_flash()
+  }
 
   if (changed.includes(`x`) || (ship.target_x === undefined)) {
     ship.target_x = ship.x
@@ -240,7 +246,7 @@ App.copy_ship = (src, ship = App.ship) => {
   }
 
   if (skull && ship.skull) {
-    App.chat_msg({icon: `💀`, msg: `${ship.username} is dangerous!`})
+    App.feed(`💀`, `${ship.username} is dangerous!`, ship === App.ship)
   }
 
   // Health covers respawns, where the low health icon must be cleared

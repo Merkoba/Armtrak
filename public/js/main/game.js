@@ -147,7 +147,7 @@ App.on_destroyed = (data) => {
   }
 
   if ((d.kills > 1) && !sudoku) {
-    kills += ` (${d.kills} kills in a row)`
+    kills += ` (${d.kills} streak)`
   }
 
   if (App.my_thing(dd)) {
@@ -179,8 +179,9 @@ App.on_destroyed = (data) => {
     msg = `ZAPPED ${uu}`
   }
 
-  msg = `${u} ${msg} ${kills}`
-  App.chat_msg({icon, msg})
+  // Kills go to the kill feed so they don't push chat messages away
+  msg = `${u} ${msg}${kills}`
+  App.feed(icon, msg, App.my_thing(d) || App.my_thing(dd))
 
   // The destroyer may have already left (its lasers can outlive it).
   // Passing undefined to copy_ship would default to App.ship and overwrite our own ship
@@ -222,7 +223,7 @@ App.get_sudoku_msg = (num) => {
 App.on_self_destroy = (data) => {
   App.stop_stuff()
   App.show_explosion(data.ship.x, data.ship.y)
-  App.chat_msg({icon: `🤪`, msg: `${data.ship.username} went crazy`})
+  App.feed(`🤪`, `${data.ship.username} went crazy`, App.my_thing(data.ship))
   App.update_minimap()
 }
 
@@ -275,4 +276,5 @@ App.update_simulation = (delta) => {
   App.move_ships(delta)
   App.move_lasers(delta)
   App.update_trails(delta)
+  App.update_float_texts(delta)
 }

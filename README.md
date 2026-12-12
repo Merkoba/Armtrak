@@ -74,6 +74,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `img <query>` or `img <url>` | Search for an image via 4get (or fetch a URL) and place it at your ship (also `.img` / `/img`) |
 | `yt <query>` or `yt <url>` | Play a YouTube track in the background for all players (also `.yt` / `/yt`) |
 | `afk` | Toggle AFK mode (requires full health to enter) |
+| `help` | Show gameplay tips and commands in chat (also `.help` / `/help`) |
 | `/prev` | Repeat your previous chat message or command |
 
 > New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Admins are exempt.

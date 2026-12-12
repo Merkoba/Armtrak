@@ -82,6 +82,7 @@ App.check_chat = (msg) => {
     App.check_img_command,
     App.check_yt_command,
     App.check_afk_cmd,
+    App.check_help_cmd,
   ]
 
   let is_command = false
@@ -347,25 +348,38 @@ App.intro_msg = (msg) => {
   App.chat_msg({icon, msg})
 }
 
+// A single pointer on join, the full tips are printed on demand with "help"
 App.show_intro = () => {
-  App.intro_msg(`Place an image on the map (visible to everyone) with "img something" or by pasting an image url`)
-  App.intro_msg(`Images can also be drag and dropped from your computer`)
-  App.intro_msg(`Play a youtube song (for everyone) by searching it with "yt name of song", or pasting a youtube url`)
-  App.intro_msg(`Upgrade your ship by destroying other players`)
-  App.intro_msg(`Go to the Safe Zone in the center to avoid damage`)
-  App.intro_msg(`The green dots on the minimap represent images`)
-  App.intro_msg(`The white dots on the minimap represent warps`)
-  App.intro_msg(`Press and hold Shift to get a speed boost at the detriment of health`)
-  App.intro_msg(`Health regens over time. It regens faster at the Safe Zone`)
-  App.intro_msg(`There are warps moving around the map that can be used or destroyed`)
-  App.intro_msg(`The Safe Zone can be locked and unlocked with lasers`)
-  App.intro_msg(`Red image = Health Upgrade | Green image = Laser Change | Blue image = Speed Upgrade`)
-  App.intro_msg(`Drag to move the camera around`)
-  App.intro_msg(`Mousewheel changes the zoom`)
-  App.intro_msg(`Middle Click resets camera`)
-  App.intro_msg(`Press and hold Enter to self-destruct when you're low on health`)
-  App.intro_msg(`Move with the arrow keys (Up/Down Left/Right)`)
-  App.intro_msg(`Shoot with spacebar. (Hold to fire a charged laser)`)
+  App.intro_msg(`Welcome! Type "help" for tips and commands`)
+}
+
+// A function since App.vars is only defined at the end of the bundle
+App.get_help_tips = () => [
+  `Move with the arrow keys, shoot with Space (hold it to fire a charged laser)`,
+  `Hold Shift to boost: extra speed that burns booster energy and may reflect lasers`,
+  `Health regens over time, faster at the Safe Zone in the center (no damage there)`,
+  `Shoot the Safe Zone to lock or unlock it. Locked zones bounce ships away`,
+  `Destroy players and warps to upgrade your health, speed or laser`,
+  `Warps move around the map: fly through one to teleport, or shoot it down`,
+  `Get ${App.vars.skull_kills} kills in a row to become a Skull`,
+  `Hold Enter to self-destruct when you're low on health`,
+  `Drag to move the camera, mousewheel to zoom, middle click to reset`,
+  `On the minimap, green dots are images and white dots are warps`,
+  `"img something" or an image url places an image on the map for everyone. You can also drag and drop images`,
+  `"yt name of song" or a youtube url plays music for everyone`,
+  `Tab switches between Global and Local chat. "afk" toggles AFK mode`,
+]
+
+App.check_help_cmd = (msg) => {
+  if (![`help`, `/help`, `.help`].includes(msg)) {
+    return false
+  }
+
+  for (let tip of App.get_help_tips()) {
+    App.intro_msg(tip)
+  }
+
+  return true
 }
 
 App.clear_chat_input = () => {

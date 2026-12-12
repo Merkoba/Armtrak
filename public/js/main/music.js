@@ -54,8 +54,7 @@ App.volume_down = () => {
 
 App.after_volume = () => {
   App.set_youtube_volume()
-  let vol = App.padnum(App.config.volume, 3)
-  DOM.el(`#volume_value`).textContent = `${vol}%`
+  DOM.el(`#volume_value`).textContent = `${App.config.volume}%`
   App.save_config()
 }
 

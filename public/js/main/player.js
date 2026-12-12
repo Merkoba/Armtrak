@@ -178,13 +178,24 @@ App.update_hud = () => {
     return
   }
 
-  let health = App.padnum(parseInt(App.ship.health), 3)
-  let booster = App.padnum(parseInt(App.ship.booster), 3)
+  let health = Math.max(0, parseInt(App.ship.health))
+  let max_health = App.ship.max_health || 1
+  let ratio = Math.min(1, health / max_health)
   let speed = App.ship.speed_level + App.ship.boost
-  DOM.el(`#health`).innerText = `Health: ${health}/${App.ship.max_health}`
+  let booster_ratio = Math.min(1, Math.max(0, App.ship.booster / App.vars.max_booster))
+  let low = App.ship.visible && (health <= App.vars.low_health)
+  DOM.el(`#health`).innerText = `${health}/${App.ship.max_health}`
+  DOM.el(`#health_bar`).style.width = `${ratio * 100}%`
   DOM.el(`#max_speed`).innerText = speed.toFixed(2)
-  DOM.el(`#booster`).innerText = booster
+  DOM.el(`#booster_bar`).style.width = `${booster_ratio * 100}%`
   DOM.el(`#laser_type`).innerText = `Laser: ${App.ship.laser_type}`
+
+  // Red at self-destruct range, amber below 60%
+  let container = DOM.el(`#health_container`)
+  container.classList.toggle(`bad`, low)
+  container.classList.toggle(`warn`, !low && (ratio < 0.6))
+  DOM.el(`#canvas_wrap`).classList.toggle(`low_health`, low)
+
   App.hud_updated = true
 }
 
@@ -210,21 +221,30 @@ App.turn_right = () => {
   App.ship.image.angle += 3
 }
 
+// Upgrades pop up as floating text over your ship instead of a chat line
 App.on_upgrade = (data) => {
-  let action
-  let after
+  let text
+  let color
 
   if (data.what === `laser`) {
-    action = `Changed`
-    after = ` (${data.ship.laser_type})`
+    text = `Laser: ${data.ship.laser_type}`
+    color = `#a68bfa`
+  }
+  else if (data.what === `health`) {
+    text = `Max HP ${data.ship.max_health}`
+    color = `#86efac`
+  }
+  else if (data.what === `speed`) {
+    text = `Speed ${Number(data.ship.speed_level).toFixed(2)}`
+    color = `#5ee1f5`
   }
   else {
-    action = `Upgraded`
-    after = ``
+    text = `Upgraded ${data.what}`
+    color = `#ffffff`
   }
 
-  App.chat_msg({icon: `👽`, msg: `${action} ${data.what}${after}`})
   App.copy_ship(data.ship)
+  App.float_text(App.ship, text, color)
 }
 
 App.update_name = () => {

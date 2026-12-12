@@ -12,6 +12,11 @@ App.create_stage = async () => {
 
   App.resize_stage()
 
+  // Re-fit the canvas when the footer wraps or unwraps (labels change length without a window resize)
+  new ResizeObserver(() => {
+    App.resize_stage()
+  }).observe(DOM.el(`#stats`))
+
   // WebGL renderer drawing into the existing canvas. Pixel ratio is handled by apply_view,
   // and the canvas stays transparent so its CSS background shows through.
   // Pixi's GC frees textures unused for a minute, so culled images and rare sprites (explosions)
@@ -380,7 +385,9 @@ App.focus_canvas = () => {
 App.resize_stage = () => {
   let center = DOM.el(`#center`)
   let width = center.clientWidth
-  let height = center.clientHeight
+
+  // The footer shares the column and can wrap onto a second row on narrow windows
+  let height = center.clientHeight - DOM.el(`#stats`).offsetHeight
   let canvas = DOM.el(`#canvas`)
 
   let aspect_ratio = App.canvas_aspect_ratio

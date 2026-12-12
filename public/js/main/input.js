@@ -452,7 +452,7 @@ App.model_picker = (e) => {
   })
 
   for (let n = 1; n <= App.vars.num_models; n++) {
-    let name = `Model ${n}`
+    let name = `Ship ${n}`
 
     items.push({
       text: name,
@@ -475,7 +475,7 @@ App.get_model_name = () => {
     return `Random`
   }
 
-  return `Model ${App.config.model}`
+  return `Ship ${App.config.model}`
 }
 
 App.view_picker = (e) => {
@@ -488,11 +488,12 @@ App.view_picker = (e) => {
     App.set_view()
   }
 
+  // The footer shows the short name, the menu the full one
   items.push({
     text: `Full View`,
     value: `full`,
     action: () => {
-      on_action(`full`, `Full View`)
+      on_action(`full`, `Full`)
     },
   })
 
@@ -500,7 +501,7 @@ App.view_picker = (e) => {
     text: `Map View`,
     value: `map`,
     action: () => {
-      on_action(`map`, `Map View`)
+      on_action(`map`, `Map`)
     },
   })
 
@@ -508,7 +509,7 @@ App.view_picker = (e) => {
     text: `Minimap`,
     value: `minimap`,
     action: () => {
-      on_action(`minimap`, `Minimap`)
+      on_action(`minimap`, `Mini`)
     },
   })
 
@@ -523,16 +524,16 @@ App.get_view_name = () => {
   let v = App.config.view
 
   if (!v) {
-    return `Full View`
+    return `Full`
   }
   else if (v === `full`) {
-    return `Full View`
+    return `Full`
   }
   else if (v === `map`) {
-    return `Map View`
+    return `Map`
   }
   else if (v === `minimap`) {
-    return `Minimap`
+    return `Mini`
   }
 }
 
