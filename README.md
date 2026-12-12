@@ -8,7 +8,7 @@ New Look:
 
 **An original multiplayer 2D space shooter built with Node.js, Socket.IO, and PixiJS — featuring a lockable Safe Zone, a shared image canvas, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
 
-Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Destroying enemies and warps powers you up (`+10` max health up to `200`, `+0.14` max speed up to `2.2`, or a new laser)—while getting destroyed resets your stats back to baseline.
+Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fight other players to upgrade your ship's health, speed, and weaponry. Your first upgrade steps your laser from `single` to `double`, and subsequent upgrades from enemies and warps power you up (`+10` max health up to `200`, `+0.14` max speed up to `2.2`, or a random laser)—while getting destroyed resets your stats back to baseline.
 
 ---
 
@@ -17,7 +17,7 @@ Pick a callsign, spawn into a seamless `3000 × 3000` wrap-around arena, and fig
 Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original multiplayer sandbox mechanics:
 
 - **Shared Image Canvas** — Drop images directly onto the shared map via drag-and-drop, file upload, direct URL, or `img <query>` search. A background Sharp worker optimizes them before they appear for everyone.
-- **Lockable Safe Zone** — The center of the map shields ships from damage and doubles health regeneration—but **shooting the Safe Zone toggles its lock** (green = open, red = locked). Locked zones bounce ships away, `charge` and `bomb` shots ricochet off the perimeter, **Skull** players are barred from entering, and fleeing inside at low health (`≤ 30%`) downgrades your weapon to a `single` laser.
+- **Lockable Safe Zone** — The center of the map shields ships from damage and doubles health regeneration—but **shooting the Safe Zone toggles its lock** (green = open, red = locked). Locked zones bounce ships away, `charge` and `bomb` shots ricochet off the perimeter, and **Skull** players are barred from entering.
 - **16 Distinct Laser Types** — From `double`, `triple`, `quad`, and `mirror` shots to `ripple` waves, `freeze` beams, steering-inverting `confusion` shots, size-doubling `big` beams, proximity `mines`, exploding `bomb`s, nose-mounted `flame`throwers, spinning `blade` shields, and warp-traveling `spores`.
 - **Speed Boost & Laser Reflection** — Hold `Shift` to burn booster energy for extra speed and a **66% chance to reflect** incoming non-static lasers right back into the arena.
 - **Melee Lasers & Laser Fuel** — `flame` and `blade` are melee lasers attached to your ship. They last while `Space` is held, draining a fuel tank (shown next to the laser name) that refills when released, and an emptied tank can't relight until it's back to 25%. Since holding `Space` is what keeps them going, **melee lasers have no charged shot**. They also go out when you enter the Safe Zone.
@@ -32,8 +32,8 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 
 | Laser | Behavior |
 | :--- | :--- |
-| `single` | Basic single shot (also assigned when retreating into the Safe Zone at low health) |
-| `double` | Twin wing-mounted lasers *(default)* |
+| `single` | Basic single shot *(default)* |
+| `double` | Twin wing-mounted lasers *(first upgrade)* |
 | `triple` | Fast 3-round burst |
 | `quad` | 4-way spread volley |
 | `mirror` | Fires forward and backward simultaneously |

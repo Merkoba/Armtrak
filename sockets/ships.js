@@ -26,8 +26,9 @@ const BURN_AVOID_CHANCE = 80
 const SPEED_STEP = 0.05
 const SPEED_STEP_REDUCE = 0.038
 const BOUNCE_LOCK = 200
-const DEFAULT_LASER = `double`
-const SAFE_ZONE_LASER = `single`
+const DEFAULT_LASER = `single`
+const FIRST_UPGRADE_LASER = `double`
+const EXCLUDED_UPGRADE_LASERS = [`charge`, `skull`, DEFAULT_LASER, FIRST_UPGRADE_LASER]
 
 const SHIP_SYNC_FIELDS = new Set([
   `id`, `username`, `x`, `y`, `vx`, `vy`, `rotation`, `speed`, `speed_level`,
@@ -559,6 +560,12 @@ module.exports = (io, App) => {
     }
 
     upgrade(include_laser = true) {
+      // A ship on single always gets double as its first upgrade, then normal rolls resume
+      if (include_laser && !this.skull && (this.laser_type === DEFAULT_LASER)) {
+        this.change_laser_type()
+        return true
+      }
+
       let nums = []
 
       if (include_laser && !this.skull) {
@@ -613,20 +620,25 @@ module.exports = (io, App) => {
 
     change_laser_type(announce = true, type = ``) {
       if (!type) {
-        let keys = Object.keys(App.Laser.types)
-        let exclude = [0, 1, 2]
-
-        if (this.laser_type) {
-          exclude.push(keys.indexOf(this.laser_type))
+        if (this.laser_type === DEFAULT_LASER) {
+          type = FIRST_UPGRADE_LASER
         }
+        else {
+          let keys = Object.keys(App.Laser.types)
+          let exclude = EXCLUDED_UPGRADE_LASERS.map(k => keys.indexOf(k))
 
-        let index = App.random_number({
-          min: 0,
-          max: App.Laser.num_types() - 1,
-          exclude,
-        })
+          if (this.laser_type) {
+            exclude.push(keys.indexOf(this.laser_type))
+          }
 
-        type = keys[index]
+          let index = App.random_number({
+            min: 0,
+            max: App.Laser.num_types() - 1,
+            exclude,
+          })
+
+          type = keys[index]
+        }
       }
 
       let og_type = this.laser_type
@@ -804,7 +816,7 @@ module.exports = (io, App) => {
     }
 
     // Refresh the safe zone flag and apply the entry rules when crossing into it:
-    // a locked zone (or being a skull) bounces the ship out, and retreating at low health downgrades the weapon
+    // a locked zone (or being a skull) bounces the ship out
     update_safe_zone() {
       let outside = !this.in_safe_zone
       this.check_safe_zone()
@@ -819,9 +831,6 @@ module.exports = (io, App) => {
         // The bounce normally leaves the ship outside, but it bails early at the exact
         // center or when not heading inward, so read the real position again
         this.check_safe_zone()
-      }
-      else if (this.health_percentage() <= App.vars.low_health) {
-        this.change_laser_type(true, SAFE_ZONE_LASER)
       }
     }
 

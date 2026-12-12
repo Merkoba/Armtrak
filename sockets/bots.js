@@ -601,7 +601,7 @@ module.exports = (io, App) => {
     }
 
     // Projectile lasers (including skull)
-    let spec = App.Laser.types[weapon] || App.Laser.types.double
+    let spec = App.Laser.types[weapon] || App.Laser.types.single
     let laser_speed = spec.speed || 4
     let pixel_range = (spec.max_distance || 110) * laser_speed
     let preferred = pixel_range * 0.5

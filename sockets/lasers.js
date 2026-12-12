@@ -1291,7 +1291,7 @@ module.exports = (io, App) => {
       return
     }
 
-    let disallowed = [`charge`, `skull`]
+    let disallowed = [`charge`, `skull`, `single`]
     let keys = Object.keys(App.Laser.types).filter(k => !disallowed.includes(k))
 
     if (keys.includes(data.laser)) {

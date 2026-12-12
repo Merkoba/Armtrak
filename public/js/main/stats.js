@@ -454,7 +454,7 @@ App.make_ship_card = (ship, rank, show_rank) => {
   speed_bar.append(speed_fill)
   speed_box.append(speed_top, speed_bar)
 
-  let laser_type = ship.laser_type || `double`
+  let laser_type = ship.laser_type || `single`
   let laser_label = App.laser_name(laser_type)
   let laser_color = App.laser_info?.[laser_type]?.color || `#5ee1f5`
   let laser_btn = DOM.create(`button`, `ship_card_laser`)

@@ -544,9 +544,9 @@ App.laser_name = (type) => {
   return App.laser_names[type] || (type.charAt(0).toUpperCase() + type.slice(1))
 }
 
-// Types the Laser Picker offers (special ones like charge and skull are earned)
+// Types the Laser Picker offers (single is the default starter; charge and skull are earned)
 App.pickable_lasers = [
-  `single`, `double`, `triple`, `quad`, `big`, `ripple`, `bomb`,
+  `double`, `triple`, `quad`, `big`, `ripple`, `bomb`,
   `mirror`, `freeze`, `confusion`, `flame`, `mines`, `blade`, `spores`,
 ]
 

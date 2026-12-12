@@ -20,28 +20,28 @@ App.laser_info = {
     category: `Standard`,
     color: `#ff6b6b`,
     tagline: `Focused single-barrel plasma bolt`,
-    description: `A crisp nose-mounted shot with a fast reload. Also assigned automatically if you retreat into the Safe Zone at low health.`,
+    description: `Your default weapon on spawn. A crisp nose-mounted shot with a fast reload.`,
     tip: `Hold Space to charge a 100-damage plasma comet instead of a regular shot.`,
     still_time: 0.42,
     stats: [
       {label: `Damage`, value: `12`, accent: true},
       {label: `Cooldown`, value: `0.3s`},
       {label: `Pattern`, value: `1 bolt`},
-      {label: `Special`, value: `Fallback`},
+      {label: `Special`, value: `Default`},
     ],
   },
   double: {
     category: `Standard`,
     color: `#ff6b6b`,
     tagline: `Twin wing-mounted laser cannons`,
-    description: `Your default weapon on spawn. Fires two parallel bolts from your wings for reliable coverage and steady pressure.`,
+    description: `Your first upgrade from Single. Fires two parallel bolts from your wings for reliable coverage and steady pressure.`,
     tip: `Hold Space to fire a 100-damage charged shot (not available while boosting).`,
     still_time: 0.42,
     stats: [
       {label: `Damage`, value: `12 × 2`, accent: true},
       {label: `Cooldown`, value: `0.3s`},
       {label: `Pattern`, value: `Parallel`},
-      {label: `Special`, value: `Default`},
+      {label: `Special`, value: `1st upgrade`},
     ],
   },
   triple: {
@@ -277,10 +277,10 @@ App.setup_laser_info = () => {
 
 // Open the laser info modal for the given laser type (defaults to the player's equipped laser)
 App.show_laser_info = (type) => {
-  let target = type || App.ship?.laser_type || `double`
+  let target = type || App.ship?.laser_type || `single`
 
   if (!App.laser_info[target]) {
-    target = `double`
+    target = `single`
   }
 
   if (!App.msg_laser_info) {
@@ -645,7 +645,7 @@ App.render_laser_preview_frame = () => {
   let ctx = canvas.getContext(`2d`)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, PREVIEW_W, PREVIEW_H)
-  let type = App.laser_info_current || `double`
+  let type = App.laser_info_current || `single`
   let info = App.laser_info[type]
   let reduced = window.matchMedia && window.matchMedia(`(prefers-reduced-motion: reduce)`).matches
   let t = reduced ? info.still_time : (performance.now() - preview_start) / 1000

@@ -266,8 +266,7 @@ A small state machine per bot, re-evaluated each think:
    is under `bot_fire_cone` (plus jitter) and `Date.now() >= ship.laser_lock`.
 3. **Retreat**: health below `low_health` %. Fly toward the safe zone (if
    `!App.safe_zone.locked && !ship.skull`; a skull or a locked zone bounces the
-   ship). Note entering at low health downgrades the weapon to `single`
-   (`update_safe_zone`), which matches what humans get. Leave once health is
+   ship). Leave once health is
    back up. Regen (`App.start_regen_loop`, `game.js`): once a second, after 2 s
    without damage, +3 HP outside or **+6 HP inside the safe zone**, halved at
    5+ kills. So retreating to the zone really does pay off; outside it, just
