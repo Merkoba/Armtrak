@@ -465,14 +465,6 @@ body, html {
 	color: var(--text_muted);
 }
 
-.chat_username.visible {
-	border-bottom: 2px solid var(--good);
-}
-
-.chat_username.invisible {
-	border-bottom: 2px solid var(--bad);
-}
-
 .chat_message {
 	display: inline;
 	word-wrap: break-word;
@@ -503,13 +495,13 @@ a.chat:hover {
 #name_chip {
 	display: flex;
 	align-items: center;
-	gap: 0.45rem;
+	gap: 0.4rem;
 	flex-shrink: 0;
 	max-width: 16rem;
 	height: 1.6rem;
 	box-sizing: border-box;
 	margin-right: 0.5rem;
-	padding: 0 0.6rem 0 0.15rem;
+	padding: 0 0.6rem 0 0.5rem;
 	border-radius: 999px;
 	border: 1px solid var(--line_strong);
 	background: linear-gradient(180deg, var(--surface_4), var(--surface_3));
@@ -531,21 +523,14 @@ a.chat:hover {
 	transform: translateY(1px);
 }
 
-/* Round initial badge filled with the player's tint */
+/* Small plain dot in the player's tint */
 #name_avatar {
-	display: flex;
-	align-items: center;
-	justify-content: center;
 	flex-shrink: 0;
-	width: 1.2rem;
-	height: 1.2rem;
+	width: 0.5rem;
+	height: 0.5rem;
 	border-radius: 50%;
 	background-color: var(--player_color, var(--accent));
-	background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.15));
-	color: var(--bg);
-	font-size: 0.7rem;
-	font-weight: bold;
-	box-shadow: 0 0 8px color-mix(in srgb, var(--player_color, var(--accent)) 50%, transparent);
+	box-shadow: 0 0 6px color-mix(in srgb, var(--player_color, var(--accent)) 60%, transparent);
 }
 
 /* The chip hugs the name, long names get cut at the max width */
@@ -556,20 +541,14 @@ a.chat:hover {
 	color: var(--text);
 }
 
-/* Skull status turns the chip red and swaps the initial for a skull */
+/* Skull status turns the chip and its dot red */
 #name_chip.dangerous {
 	border-color: rgba(247, 134, 157, 0.5);
 }
 
 #name_chip.dangerous #name_avatar {
-	font-size: 0;
 	background: var(--bad);
-	box-shadow: 0 0 10px rgba(247, 134, 157, 0.6);
-}
-
-#name_chip.dangerous #name_avatar::before {
-	content: "💀";
-	font-size: 0.7rem;
+	box-shadow: 0 0 8px rgba(247, 134, 157, 0.7);
 }
 
 /* Game icon in the far top right corner, opens the About window */
@@ -1204,6 +1183,69 @@ iframe {
 	will-change: transform;
 	animation: credits_marquee 4s linear infinite;
 	align-self: flex-start;
+}
+
+/* Ship model picker window */
+#models_container {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.8rem;
+}
+
+#models_title {
+	font-size: 1.4rem;
+	color: var(--accent);
+	text-shadow: var(--glow);
+}
+
+#models_grid {
+	display: grid;
+	grid-template-columns: repeat(5, 4.5rem);
+	gap: 0.5rem;
+	max-width: calc(100vw - 4rem);
+}
+
+@media (max-width: 480px) {
+	#models_grid {
+		grid-template-columns: repeat(4, 4rem);
+	}
+}
+
+.model_item {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 1;
+	border-radius: var(--radius);
+	border: 1px solid var(--line);
+	background: var(--surface_3);
+	cursor: pointer;
+	transition: border-color 0.12s, background-color 0.12s;
+}
+
+.model_item:hover {
+	border-color: var(--line_strong);
+	background: var(--surface_4);
+}
+
+.model_item.selected {
+	border-color: var(--accent);
+	background: var(--accent_soft);
+	box-shadow: var(--glow);
+}
+
+.model_image {
+	width: 80%;
+	height: 80%;
+	object-fit: contain;
+	pointer-events: none;
+}
+
+.model_random {
+	font-size: 1.8rem;
+	font-weight: bold;
+	color: var(--text_muted);
 }
 
 /* Username prompt modal */

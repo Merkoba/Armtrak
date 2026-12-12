@@ -249,11 +249,10 @@ App.on_upgrade = (data) => {
   App.float_text(App.ship, text, color)
 }
 
-// Refresh the name chip in the top right corner (initial avatar, full name on hover, skull state)
+// Refresh the name chip in the top right corner (color dot, full name on hover, skull state)
 App.update_name = () => {
   let ship = App.ship
   DOM.el(`#name`).textContent = ship.username
-  DOM.el(`#name_avatar`).textContent = Array.from(ship.username)[0]?.toUpperCase() || `?`
   let chip = DOM.el(`#name_chip`)
   chip.title = `${ship.username} (click to change your name)`
   chip.classList.toggle(`dangerous`, Boolean(ship.skull))

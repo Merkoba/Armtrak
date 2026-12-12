@@ -262,8 +262,8 @@ App.setup_clicks = () => {
   let models = DOM.el(`#models`)
   models.textContent = App.get_model_name()
 
-  DOM.ev(models, `click`, (e) => {
-    App.model_picker(e)
+  DOM.ev(models, `click`, () => {
+    App.model_picker()
   })
 
   let views = DOM.el(`#views`)
@@ -430,45 +430,69 @@ App.toggle_focus = () => {
   }
 }
 
-App.model_picker = (e) => {
-  let items = []
-
-  function on_action(value, name) {
-    App.config.model = value
-    App.save_config()
-    DOM.el(`#models`).textContent = name
-    App.emit(App.socket, `model_change`, {model: value})
-  }
-
-  items.push({
-    text: `Random`,
-    value: `random`,
-    action: () => {
-      on_action(`random`, `Random`)
-    },
-  })
-
-  items.push({
-    separator: true,
-  })
-
-  for (let n = 1; n <= App.vars.num_models; n++) {
-    let name = `Ship ${n}`
-
-    items.push({
-      text: name,
-      value: n,
-      action: () => {
-        on_action(n, name)
-      },
+// Window with a grid of ship images (plus Random) to pick the ship model
+App.model_picker = () => {
+  if (!App.msg_models) {
+    App.msg_models = Msg.factory({
+      class: `blue`,
     })
+
+    let c = DOM.create(`div`, ``, `models_container`)
+    let title = DOM.create(`div`, ``, `models_title`)
+    title.textContent = `Pick a Ship`
+    let grid = DOM.create(`div`, ``, `models_grid`)
+    let random = DOM.create(`div`, `model_item`)
+    random.dataset.model = `random`
+    random.title = `Random`
+    let dice = DOM.create(`div`, `model_random`)
+    dice.textContent = `?`
+    random.append(dice)
+    grid.append(random)
+
+    for (let n = 1; n <= App.vars.num_models; n++) {
+      let item = DOM.create(`div`, `model_item`)
+      item.dataset.model = n
+      item.title = `Ship ${n}`
+      let img = DOM.create(`img`, `model_image`)
+      img.src = `/img/ships/ship${n}.svg`
+      img.draggable = false
+      item.append(img)
+      grid.append(item)
+    }
+
+    // One delegated listener for every tile
+    DOM.ev(grid, `click`, (e) => {
+      let item = e.target.closest(`.model_item`)
+
+      if (!item) {
+        return
+      }
+
+      let model = item.dataset.model
+      App.set_model(model === `random` ? model : parseInt(model))
+      App.msg_models.close()
+    })
+
+    c.append(title)
+    c.append(grid)
+    App.msg_models.set(c)
   }
 
-  // Get the cursor positon
-  let x = e.clientX
-  let y = e.clientY
+  let current = String(App.config.model || `random`)
 
-  App.show_context({items, x, y})
+  for (let item of DOM.els(`.model_item`)) {
+    item.classList.toggle(`selected`, item.dataset.model === current)
+  }
+
+  App.msg_models.show()
+}
+
+// Save the chosen model, update the HUD label and tell the server
+App.set_model = (value) => {
+  App.config.model = value
+  App.save_config()
+  DOM.el(`#models`).textContent = App.get_model_name()
+  App.emit(App.socket, `model_change`, {model: value})
 }
 
 App.get_model_name = () => {
