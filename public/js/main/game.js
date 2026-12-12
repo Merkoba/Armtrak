@@ -286,27 +286,125 @@ App.name_change = (data) => {
   App.chat_msg({icon: `🧑‍✈️`, msg: [{uname: data.old_username}, ` is now known as `, {uname: data.username}]})
 }
 
+// Milestones shown in the About window's flight log
+App.credits_log = [
+  {year: `2015`, title: `First flight`, text: `Initial version`},
+  {year: `2025`, title: `Overhaul`, text: `Big improvements`},
+  {year: `2026`, title: `AI era`, text: `Changed a lot by AI`},
+]
+
+// About window: animated hero banner, live stats, flight log and a parade of every ship model
 App.show_credits = () => {
   if (!App.msg_credits) {
     App.msg_credits = Msg.factory({
       class: `blue`,
+      window_x: `floating_right`,
+      disable_content_padding: true,
     })
 
-    let c = DOM.create(`div`, ``, `credits_container`)
-    let title = DOM.create(`div`, ``, `credits_title`)
-    title.textContent = `${App.vars.name} v${App.vars.version}`
-    let s = `Developed by Merkoba<br>Initial version in 2015<br>Big improvements in 2025<br>Changed a lot in 2026 by AI`
-    let el = DOM.create(`div`, ``, `credits_text`)
-    el.innerHTML = s
-    let img = DOM.create(`img`, ``, `credits_image`)
-    img.src = `img/whale.png`
-    c.append(title)
-    c.append(img)
-    c.append(el)
-    App.msg_credits.set(c)
+    App.msg_credits.set(App.make_credits())
   }
 
+  // Pilot count is live, the rest never changes
+  DOM.el(`#credits_pilots`).textContent = App.ships.length
   App.msg_credits.show()
+}
+
+// Build the About window's content once
+App.make_credits = () => {
+  let v = App.vars
+  let years = new Date().getFullYear() - parseInt(v.year)
+  let c = DOM.create(`div`, ``, `credits_container`)
+
+  // Only static strings and numbers from vars.json go in here, nothing user provided
+  c.innerHTML = `
+    <div id="credits_hero">
+      <div class="credits_stars credits_stars_1"></div>
+      <div class="credits_stars credits_stars_2"></div>
+      <div class="credits_stars credits_stars_3"></div>
+      <div id="credits_nebula"></div>
+
+      <div id="credits_whale" title="Boost!">
+        <div id="credits_trail"></div>
+        <img src="img/whale.png" alt="" draggable="false">
+      </div>
+
+      <div id="credits_heading">
+        <div id="credits_title">${v.name}</div>
+
+        <div id="credits_subtitle">
+          <span id="credits_version">v${v.version}</span>
+          <span>Multiplayer space combat</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="credits_body">
+      <div id="credits_stats">
+        <div class="credits_stat"><div class="credits_stat_value">${v.num_models}</div><div class="credits_stat_label">Ships</div></div>
+        <div class="credits_stat"><div class="credits_stat_value">${Object.keys(App.laser_names).length}</div><div class="credits_stat_label">Lasers</div></div>
+        <div class="credits_stat live"><div id="credits_pilots" class="credits_stat_value">0</div><div class="credits_stat_label">Online</div></div>
+        <div class="credits_stat"><div class="credits_stat_value">${years}</div><div class="credits_stat_label">Years</div></div>
+      </div>
+
+      <div class="credits_section_title">Flight Log</div>
+      <div id="credits_log"></div>
+    </div>
+
+    <div id="credits_fleet"><div id="credits_fleet_track"></div></div>
+
+    <div id="credits_footer">
+      <span>Developed by <a href="https://merkoba.com" target="_blank" rel="noopener">${v.company}</a></span>
+      <span class="credits_dot">•</span>
+      <a href="https://github.com/Merkoba/Armtrak" target="_blank" rel="noopener">Source</a>
+      <span class="credits_dot">•</span>
+      <span>AGPL-3.0</span>
+    </div>
+  `
+
+  let log = DOM.el(`#credits_log`, c)
+
+  for (let item of App.credits_log) {
+    let el = DOM.create(`div`, `credits_log_item`)
+    let year = DOM.create(`div`, `credits_log_year`)
+    year.textContent = item.year
+    let title = DOM.create(`div`, `credits_log_title`)
+    title.textContent = item.title
+    let text = DOM.create(`div`, `credits_log_text`)
+    text.textContent = item.text
+    el.append(year, title, text)
+    log.append(el)
+  }
+
+  // The ship list is added twice so the parade can loop without a visible seam
+  let track = DOM.el(`#credits_fleet_track`, c)
+
+  for (let i = 0; i < 2; i++) {
+    for (let n = 1; n <= v.num_models; n++) {
+      let img = DOM.create(`img`, `credits_fleet_ship`)
+      img.src = `img/ships/ship${n}.svg`
+      img.title = App.ship_model_name(n)
+      img.draggable = false
+      track.append(img)
+    }
+  }
+
+  // Clicking the whale fires its engines for a moment
+  let whale = DOM.el(`#credits_whale`, c)
+
+  DOM.ev(whale, `click`, () => {
+    whale.classList.remove(`boost`)
+    void whale.offsetWidth
+    whale.classList.add(`boost`)
+  })
+
+  DOM.ev(whale, `animationend`, (e) => {
+    if (e.animationName === `credits_boost`) {
+      whale.classList.remove(`boost`)
+    }
+  })
+
+  return c
 }
 
 App.stopper = () => {

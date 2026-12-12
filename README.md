@@ -114,8 +114,8 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 ### Setup
 
 ```bash
-git clone https://github.com/madprops/armtrak.git
-cd armtrak
+git clone https://github.com/Merkoba/Armtrak.git
+cd Armtrak
 npm install
 ```
 
@@ -255,4 +255,4 @@ You are free to use, study, modify, and self-host it. If you distribute a modifi
 
 If you wish to host a modified proprietary instance, integrate Armtrak into a closed-source product, or deploy it commercially without the source-disclosure obligations of AGPL-3.0, a **commercial license** is available.
 
-For commercial licensing inquiries, contact **Merkoba** at [merkoba.com](https://merkoba.com) or via [GitHub](https://github.com/madprops/armtrak).
+For commercial licensing inquiries, contact **Merkoba** at [merkoba.com](https://merkoba.com) or via [GitHub](https://github.com/Merkoba/Armtrak).
