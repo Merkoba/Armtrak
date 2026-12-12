@@ -4,7 +4,7 @@ const LASER_STEP = 1
 const LASER_MIN_DISTANCE = 8
 const SMALL_LASER = 28
 const MID_LASER = 32
-const BIG_LASER = 72
+const BIG_LASER = 60
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
 const BERSERK_MS = 1 * SECOND
@@ -94,7 +94,7 @@ module.exports = (io, App) => {
         lock: 600,
         damage: 100,
         speed: SPEED_1,
-        max_distance: 90,
+        max_distance: 105,
         width: BIG_LASER,
         height: BIG_LASER,
       },
