@@ -12,7 +12,6 @@ const LIMITS = {
   model_change: {max: 6, window: 10 * SECOND},
   media: {max: 3, window: 30 * SECOND, notify: `Too many media requests, wait a bit`},
   get_images: {max: 3, window: 10 * SECOND},
-  info: {max: 6, window: 10 * SECOND},
   pick_laser: {max: 6, window: 5 * SECOND},
   afk: {max: 6, window: 10 * SECOND},
   self_destruct: {max: 6, window: 5 * SECOND},

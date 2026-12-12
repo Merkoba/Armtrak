@@ -116,8 +116,10 @@ npm install
 Configure optional media integrations (either by editing the files in `data/` or via server console commands at runtime):
 
 - `data/youtube_key.txt` — YouTube Data API key
-- `data/image_instance.txt` — 4get instance URL (e.g. from `4get.ca`)
+- `data/image_instances.txt` — 4get instance URLs, one per line, tried in order (e.g. from `4get.ca`). An older single-instance `data/image_instance.txt` is picked up automatically the first time
 - `data/image_scraper.txt` — 4get image scraper (e.g. `ddg`, `brave`, `google`)
+
+> If an instance fails (down, timed out, captcha page), `img` falls back to the next one, and the failed instance moves to the back of the line for 5 minutes. Failures are logged to the server console.
 
 > **Note:** Update `session_secret` and `allowed_domains` in `vars.json` before deploying publicly.
 
@@ -150,8 +152,13 @@ Commands can be run from three places, all sharing the same command set:
 | `youtube_key <key>` | Set the YouTube Data API key |
 | `youtube <query\|url>` | Play a YouTube track for all players (shown as `👾`) |
 | `stop_youtube` | Stop and clear the current YouTube track |
-| `instance [url]` | View or set the 4get image search instance |
-| `scraper [name]` | View or set the 4get image search scraper (e.g. `ddg`, `brave`, `google`) |
+| `instances` (or `instance`) | List the 4get instances in the order they're tried, with recent failures marked |
+| `instance <url>` | Replace the list with a single instance and run a test search on it |
+| `instance add <url>` | Add a fallback instance to the end of the list and test it |
+| `instance rm <number\|url>` | Remove an instance from the list |
+| `instance test [number\|url]` | Run a test search on one instance, or on all of them |
+| `scraper [name]` | View or set the 4get image search scraper (e.g. `ddg`, `brave`, `google`). Setting it runs a test search, and unusual names get a warning |
+| `media` | Show the image search and YouTube setup: instances, scraper, NSFW filter, whether a YouTube key is set |
 | `images` | List placed images (newest first) with their names, titles, owners and age |
 | `rmimage <name> [name...]` | Remove specific images for everyone and delete their files (extension optional) |
 | `rmimages <username>` | Remove every image placed under that name |

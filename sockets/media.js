@@ -1,6 +1,6 @@
 const fs = require(`fs`)
 const path = require(`path`)
-const IMAGE_SEARCH_TIMEOUT = 8000
+const YOUTUBE_SEARCH_TIMEOUT = 8000
 const MEDIA_LEVEL_DELAY = 3 * 1000
 
 module.exports = (io, App) => {
@@ -261,58 +261,6 @@ module.exports = (io, App) => {
     }
   }
 
-  App.perform_image_search = async (query) => {
-    App.read_file(`image_instance`)
-    App.read_file(`image_scraper`)
-    let ans
-
-    if (!App.image_instance || !App.image_scraper) {
-      return ans
-    }
-
-    let https = require(`https`)
-    let encoded_query = encodeURIComponent(query)
-    let url = `${App.image_instance}/api/v1/images?s=${encoded_query}&scraper=${App.image_scraper}&nsfw=${App.nsfw}`
-
-    try {
-      let data = await new Promise((resolve, reject) => {
-        let req = https.get(url, (res) => {
-          let data = ``
-
-          res.on(`data`, (chunk) => {
-            data += chunk
-          })
-
-          res.on(`end`, () => resolve(data))
-          res.on(`error`, (error) => reject(error))
-        }).on(`error`, (error) => reject(error))
-
-        req.setTimeout(IMAGE_SEARCH_TIMEOUT, () => {
-          req.destroy(new Error(`Request timed out`))
-        })
-      })
-
-      let response = JSON.parse(data)
-
-      if (response && response.image && (response.image.length > 0)) {
-        let first_image = response.image[0]
-
-        if (first_image.source && (first_image.source.length > 0) && first_image.source[0].url) {
-          ans = {
-            success: true,
-            url: first_image.source[0].url,
-            title: first_image.title || `Image`,
-          }
-        }
-      }
-    }
-    catch (error) {
-      //
-    }
-
-    return ans
-  }
-
   App.perform_youtube_search = (opts, callback) => {
     App.read_file(`youtube_key`)
 
@@ -439,7 +387,7 @@ module.exports = (io, App) => {
       })
 
     // Without a timeout a stalled request would never call back
-    req.setTimeout(IMAGE_SEARCH_TIMEOUT, () => {
+    req.setTimeout(YOUTUBE_SEARCH_TIMEOUT, () => {
       req.destroy(new Error(`Request timed out`))
     })
   }

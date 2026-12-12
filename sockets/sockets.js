@@ -11,8 +11,6 @@ module.exports = (io, App) => {
     image_search: `media`,
     youtube_search: `media`,
     get_images: `get_images`,
-    get_instance: `info`,
-    get_scraper: `info`,
     pick_laser: `pick_laser`,
     afk: `afk`,
     self_destruct: `self_destruct`,
@@ -165,24 +163,6 @@ module.exports = (io, App) => {
       if (socket.ak_ship && is_obj(data)) {
         App.model_change(socket, data)
       }
-    })
-
-    socket.on(`get_instance`, () => {
-      if (!socket.ak_ship) {
-        return
-      }
-
-      let v = App.image_instance || `Empty`
-      App.emit(socket, `update`, {type: `success`, message: `Instance: ${v}`})
-    })
-
-    socket.on(`get_scraper`, () => {
-      if (!socket.ak_ship) {
-        return
-      }
-
-      let v = App.image_scraper || `Empty`
-      App.emit(socket, `update`, {type: `success`, message: `Scraper: ${v}`})
     })
 
     socket.on(`change_name`, (data) => {

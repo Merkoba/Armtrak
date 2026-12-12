@@ -4,8 +4,6 @@ const path = require(`path`)
 module.exports = (io, App) => {
   App.images = []
   App.youtube_key = ``
-  App.image_instance = ``
-  App.image_scraper = ``
   App.scores = []
   let sockets_dir = path.join(__dirname, `../sockets`)
   let priority = [`thing.js`]
@@ -55,6 +53,7 @@ module.exports = (io, App) => {
     App.read_file(`images`, `json`, [])
     App.read_file(`youtube`, `json`)
     App.read_file(`nsfw`)
+    App.load_image_instances()
     App.load_bans()
     App.start_control_socket()
 

@@ -3,9 +3,10 @@ const HELP = [
   `kick <user> | ban <user> | unban <ip> | bans`,
   `images | rmimage <name> | rmimages <user> | clear_images`,
   `stop_youtube | youtube <query>`,
-  `enable_nsfw | disable_nsfw`,
+  `enable_nsfw | disable_nsfw | media (status of image search and YouTube)`,
   `laser <user> [type] | skull <user> | picker <user>`,
-  `instance [url] | scraper [name] | youtube_key <key>`,
+  `instances | instance <url> | instance add <url> | instance rm <n|url> | instance test [n|url]`,
+  `scraper [name] | youtube_key <key>`,
   `admin_password <password> | admin_disable`,
   `prev (repeat the last command)`,
 ]
@@ -58,6 +59,127 @@ function format_age(date) {
 }
 
 module.exports = (io, App) => {
+  // Print the 4get instances in the order they're tried, with recent failures marked
+  let list_instances = (out) => {
+    let list = App.load_image_instances()
+
+    if (!list.length) {
+      out(`No instances set (use "instance <url>")`)
+      return
+    }
+
+    for (let [i, instance] of list.entries()) {
+      let failed = App.instance_failures.get(instance)
+      let note = failed ? ` (failed ${format_age(failed)} ago)` : ``
+      out(`${i + 1}. ${instance}${note}`)
+    }
+  }
+
+  // One look at every media integration. The YouTube key is a secret, only say if it's set
+  let media_status = (out) => {
+    App.read_file(`image_scraper`)
+    App.read_file(`nsfw`)
+    App.read_file(`youtube_key`)
+    list_instances(out)
+    out(`Scraper: ${App.image_scraper || `not set`}`)
+    out(`NSFW search: ${App.nsfw === `yes` ? `on` : `off`}`)
+    out(`YouTube key: ${App.youtube_key ? `set` : `not set`}`)
+  }
+
+  // Find an instance by its list number (1-based) or URL, reporting when there's no match
+  let find_instance = (value, out) => {
+    let list = App.load_image_instances()
+    let index = Number(value)
+    let instance
+
+    if (Number.isInteger(index)) {
+      instance = list[index - 1]
+    }
+    else {
+      let url = App.normalize_instance_url(value)
+      instance = list.find(item => item === url)
+    }
+
+    if (!instance) {
+      out(`Instance not found: ${value} (see "instances")`)
+    }
+
+    return instance
+  }
+
+  // "instance <url>" replaces the list with one instance, "add" appends a fallback,
+  // "rm" removes one and "test" checks one or all. Every new instance gets a test search
+  let instance_command = async (args, out) => {
+    let sub = args[0]
+
+    if (sub === `test`) {
+      let targets = App.load_image_instances()
+
+      if (args[1]) {
+        targets = [find_instance(args[1], out)].filter(Boolean)
+      }
+      else if (!targets.length) {
+        out(`No instances set`)
+      }
+
+      for (let instance of targets) {
+        out(await App.test_image_instance(instance))
+      }
+
+      return
+    }
+
+    if (sub === `rm`) {
+      if (!args[1]) {
+        out(`Usage: instance rm <number|url>`)
+        return
+      }
+
+      let instance = find_instance(args[1], out)
+
+      if (instance) {
+        App.save_image_instances(App.image_instances.filter(item => item !== instance))
+        App.instance_failures.delete(instance)
+        out(`Removed ${instance}`)
+      }
+
+      return
+    }
+
+    let adding = sub === `add`
+    let value = adding ? args[1] : sub
+
+    if (!value) {
+      out(`Usage: instance add <url>`)
+      return
+    }
+
+    let url = App.normalize_instance_url(value)
+
+    if (!url) {
+      out(`Not a valid URL: ${value}`)
+      return
+    }
+
+    if (adding) {
+      let list = App.load_image_instances()
+
+      if (list.includes(url)) {
+        out(`Already in the list: ${url}`)
+        return
+      }
+
+      App.save_image_instances([...list, url])
+      out(`Added ${url} (#${list.length + 1})`)
+    }
+    else {
+      App.save_image_instances([url])
+      out(`Instance set to: ${url}`)
+    }
+
+    out(await App.test_image_instance(url))
+  }
+
   // Runs an admin command from the terminal, the control socket (bin/console) or an in-game admin.
   // Feedback goes through `out` so it reaches whoever ran the command.
   App.run_command = async (cmd, out = console.info) => {
@@ -96,13 +218,16 @@ module.exports = (io, App) => {
           out(line)
         }
       }
-      else if (cmd === `instance`) {
-        App.read_file(`image_instance`)
-        out(App.image_instance || `No instance set`)
+      else if ((cmd === `instance`) || (cmd === `instances`)) {
+        list_instances(out)
       }
       else if (cmd === `scraper`) {
         App.read_file(`image_scraper`)
         out(App.image_scraper || `No scraper set`)
+        out(`Common scrapers: ${App.known_scrapers()}`)
+      }
+      else if (cmd === `media`) {
+        media_status(out)
       }
       else if (cmd === `clear_images`) {
         App.clear_images()
@@ -204,14 +329,23 @@ module.exports = (io, App) => {
       out(`Changed laser of ${socket.ak_ship.username}`)
     }
     else if (split[0] === `instance`) {
-      let value = split.slice(1).join(` `).trim()
-      App.write_file(`image_instance`, value)
-      out(`Instance set to: ${App.image_instance}`)
+      await instance_command(split.slice(1).filter(Boolean), out)
     }
     else if (split[0] === `scraper`) {
       let value = split.slice(1).join(` `).trim()
       App.write_file(`image_scraper`, value)
       out(`Scraper set to: ${value}`)
+
+      if (!App.is_known_scraper(value)) {
+        out(`Warning: "${value}" isn't a common scraper (${App.known_scrapers()}), checking it anyway`)
+      }
+
+      // The instance decides which scrapers exist, so a test search is the real check
+      let instance = App.load_image_instances()[0]
+
+      if (instance) {
+        out(await App.test_image_instance(instance))
+      }
     }
     else if (split[0] === `youtube`) {
       let data = {}

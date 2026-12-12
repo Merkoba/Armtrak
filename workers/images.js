@@ -191,8 +191,17 @@ async function download_image(url) {
       }
 
       let req = protocol.get(parsed, {
+        // Pin the connection to the address already checked above, so DNS can't
+        // switch to a private IP between the check and the request. Newer Node asks
+        // for every address at once (all: true, for autoSelectFamily) and then
+        // expects an array, a single address there fails with "Invalid IP address"
         lookup: (host, opts, cb) => {
-          cb(null, address, family)
+          if (opts && opts.all) {
+            cb(null, [{address, family}])
+          }
+          else {
+            cb(null, address, family)
+          }
         },
       }, (response) => {
         if (response.statusCode !== 200) {

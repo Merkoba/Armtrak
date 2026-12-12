@@ -42,10 +42,6 @@ module.exports = (io, App) => {
       App.create_file(file_path)
     }
 
-    if ([`image_instance`].includes(what)) {
-      value = App.add_https(value)
-    }
-
     try {
       fs.writeFileSync(file_path, value)
 
@@ -56,14 +52,6 @@ module.exports = (io, App) => {
     catch {
       console.error(`Failed to update ${what}.txt:`)
     }
-  }
-
-  App.add_https = (url) => {
-    if (!url.startsWith(`https://`)) {
-      return `https://${url}`
-    }
-
-    return url
   }
 
   App.clean_string = (s) => {
