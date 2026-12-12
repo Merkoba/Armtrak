@@ -159,6 +159,7 @@ App.create_controls_guide = () => {
     [`← →`, `Turn`],
     [`Space`, `Tap to fire your laser`],
     [`Hold Space`, `Charged shot (100 dmg, not while boosting)`],
+    [`Hold Space`, `With Flame: burn while fuel lasts, refills when released`],
     [`Shift`, `Boost: extra speed, uses booster, may reflect lasers`],
     [`Hold Enter`, `Self-destruct blast (only at ≤ ${low} HP)`],
     [`Type`, `Chat — Enter sends, Esc cancels`],
@@ -214,6 +215,13 @@ App.update_hud = () => {
   DOM.el(`#max_speed`).innerText = speed.toFixed(2)
   DOM.el(`#booster_bar`).style.width = `${booster_ratio * 100}%`
   DOM.el(`#laser_type`).innerText = `Laser: ${App.laser_name(App.ship.laser_type)}`
+
+  // The fuel gauge only matters while the flame is equipped
+  let fuel_ratio = Math.min(1, Math.max(0, (App.ship.flame_fuel ?? App.vars.max_flame_fuel) / App.vars.max_flame_fuel))
+  let fuel = DOM.el(`#flame_fuel`)
+  fuel.classList.toggle(`hidden`, App.ship.laser_type !== `flame`)
+  fuel.classList.toggle(`locked`, Boolean(App.ship.flame_locked))
+  DOM.el(`#flame_fuel_bar`).style.width = `${fuel_ratio * 100}%`
 
   // Red at self-destruct range, amber below 60%
   let container = DOM.el(`#health_container`)

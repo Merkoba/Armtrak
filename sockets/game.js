@@ -82,6 +82,7 @@ module.exports = (io, App) => {
     App.move_lasers()
     App.check_lasers()
     App.check_laser_charges()
+    App.check_flames()
     App.compact_lasers()
   }
 

@@ -35,8 +35,12 @@ const SHIP_SYNC_FIELDS = new Set([
   `model`, `visible`, `destroyed`, `in_safe_zone`, `laser_type`, `kills`,
   `deaths`, `upgrades`, `lasers_fired`, `lasers_hit`, `self_destructs`,
   `crashes`, `boom_charging`, `about_to_explode`, `slowdown`, `skull`,
-  `confused`, `burning`, `afk`,
+  `confused`, `burning`, `afk`, `flame_fuel`, `flame_locked`,
 ])
+
+// Flame fuel is synced in steps of this size, so a burning or refilling
+// tank doesn't mark the ship as changed on every tick
+const FLAME_FUEL_STEP = 5
 
 function round2(n) {
   return Math.round(n * 100) / 100
@@ -69,8 +73,13 @@ module.exports = (io, App) => {
       this.right_arrow = false
       this.charge_press = false
       this.shift_press = false
+      this.fire_press = false
       this.boost_locked = false
       this.boost_lock_date = 0
+      this.flame_tank = App.vars.max_flame_fuel
+      this.flame_fuel = App.vars.max_flame_fuel
+      this.flame_locked = false
+      this.flame_tick = 0
       this.health = BASE_HEALTH
       this.max_health = BASE_HEALTH
       this.max_speed = App.vars.min_max_speed
@@ -177,7 +186,25 @@ module.exports = (io, App) => {
         confused: this.confused,
         burning: this.burning,
         afk: this.afk,
+        flame_fuel: this.flame_fuel,
+        flame_locked: this.flame_locked,
       }
+    }
+
+    // The precise tank level stays on the server, clients get it rounded to a step
+    set_flame_tank(value) {
+      let max = App.vars.max_flame_fuel
+      this.flame_tank = Math.min(max, Math.max(0, value))
+      this.flame_fuel = Math.round(this.flame_tank / FLAME_FUEL_STEP) * FLAME_FUEL_STEP
+    }
+
+    get_flame() {
+      return App.lasers.find(laser => !laser.removed && (laser.ship === this) && (laser.type === `flame`))
+    }
+
+    // One flame at a time, and none from an empty or locked tank
+    can_ignite_flame() {
+      return !this.flame_locked && (this.flame_tank > 0) && !this.get_flame()
     }
 
     update_model() {
@@ -358,6 +385,7 @@ module.exports = (io, App) => {
       if (full) {
         this.charge_press = false
         this.shift_press = false
+        this.fire_press = false
       }
     }
 
@@ -902,6 +930,8 @@ module.exports = (io, App) => {
       this.max_speed = App.vars.min_max_speed
       this.speed = 0
       this.booster = App.vars.max_booster
+      this.set_flame_tank(App.vars.max_flame_fuel)
+      this.flame_locked = false
       this.kills = 0
       this.boom_charge = 0
       this.boom_charging = false
@@ -1162,12 +1192,7 @@ module.exports = (io, App) => {
         continue
       }
 
-      if (
-        (thing.box.x1 < ship.box.x2) &&
-        (thing.box.x2 > ship.box.x1) &&
-        (thing.box.y1 < ship.box.y2) &&
-        (thing.box.y2 > ship.box.y1)
-      ) {
+      if (App.thing_overlaps_box(thing, ship.box)) {
         return ship
       }
     }
@@ -1371,6 +1396,7 @@ module.exports = (io, App) => {
     ship.right_arrow = Boolean(data.right_arrow)
     ship.charge_press = Boolean(data.charge_press)
     ship.shift_press = Boolean(data.shift_press)
+    ship.fire_press = Boolean(data.fire_press)
 
     if (ship.charge_unloaded) {
       if (!ship.charge_press) {

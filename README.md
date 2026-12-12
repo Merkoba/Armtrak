@@ -41,7 +41,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `mines` | Stationary proximity mines (60s lifetime, up to 20 per player: laying more removes the oldest) that can also be shot to detonate |
 | `freeze` | Slows hit ships for 5s |
 | `confusion` | Reverses target steering for 5s; turns destroyed warps deadly |
-| `flame` | Close-range flamethrower attached to your ship's nose with burn damage over time |
+| `flame` | Close-range flamethrower attached to your ship's nose with burn damage over time. Hold `Space` to keep it burning: it drains a fuel tank (shown next to the laser name) that refills when released, and an emptied tank can't relight until it's back to 25% |
 | `blade` | Spinning triangular energy shield that leaps forward and reflects lasers |
 | `spores` | 3 chaotic drifting shards that teleport through active warps |
 | `charge` | Hold `Space` to fire a `100`-damage charged shot (ricochets off the Safe Zone) |
@@ -56,7 +56,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Action | Input |
 | :--- | :--- |
 | Thrust / Reverse / Turn | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` |
-| Fire Laser / Charged Shot | Tap `Space` / Hold `Space` |
+| Fire Laser / Charged Shot | Tap `Space` / Hold `Space` (with `flame`, holding keeps it burning instead) |
 | Speed Boost (+ Reflection) | Hold `Shift` |
 | Self-Destruct (at `≤ 30 HP`) | Hold `Enter` |
 | Type in Chat / Send | Start typing any character / `Enter` |

@@ -158,14 +158,7 @@ module.exports = (io, App) => {
         y2: warp.y + half_size,
       }
 
-      // Standard AABB overlap check
-      let collision =
-        (thing.box.x1 < warp_box.x2) &&
-        (thing.box.x2 > warp_box.x1) &&
-        (thing.box.y1 < warp_box.y2) &&
-        (thing.box.y2 > warp_box.y1)
-
-      if (collision) {
+      if (App.thing_overlaps_box(thing, warp_box)) {
         return warp
       }
     }

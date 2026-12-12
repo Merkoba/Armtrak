@@ -137,6 +137,7 @@ App.activate_key_detection = () => {
       // If chat focused, space should type a space naturally; only trigger game action when not focused.
       if (enabled) {
         App.laser_fire_down = true
+        App.fire_press = true
         App.start_laser_charge()
       }
     }
@@ -189,6 +190,7 @@ App.activate_key_detection = () => {
         App.laser_fire_down = false
       }
 
+      App.fire_press = false
       App.cancel_laser_charge()
     }
     else if (e.key === `Shift`) {
@@ -243,6 +245,12 @@ App.start_laser_charge = () => {
 
   if (App.ship.in_safe_zone || !App.ship.visible) {
     App.cancel_laser_charge()
+    return
+  }
+
+  // Holding fire keeps the flame burning instead of charging a shot
+  if ((App.ship.laser_type === `flame`) && !App.ship.skull) {
+    App.charge_press_date = Date.now()
     return
   }
 
@@ -373,6 +381,7 @@ App.reset_arrows = () => {
   App.down_arrow = false
   App.charge_press = false
   App.shift_press = false
+  App.fire_press = false
   App.activity = true
 }
 

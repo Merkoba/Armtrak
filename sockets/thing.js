@@ -11,6 +11,37 @@ else {
 }
 
 function thing_funcs(App, io) {
+  // Whether a thing's hit area overlaps an axis-aligned box. Things with an oriented
+  // box (flames) pass the bounding box check first, then a separating axis test
+  // along their own length and width, so their empty corners don't count
+  App.thing_overlaps_box = (thing, box) => {
+    let a = thing.box
+
+    if (!((a.x1 < box.x2) && (a.x2 > box.x1) && (a.y1 < box.y2) && (a.y2 > box.y1))) {
+      return false
+    }
+
+    let obb = thing.obb
+
+    if (!obb) {
+      return true
+    }
+
+    let bx = (box.x2 - box.x1) / 2
+    let by = (box.y2 - box.y1) / 2
+    let dx = ((box.x1 + box.x2) / 2) - obb.x
+    let dy = ((box.y1 + box.y2) / 2) - obb.y
+    let aux = Math.abs(obb.ux)
+    let auy = Math.abs(obb.uy)
+
+    // Along the length axis (ux, uy), then the width axis (-uy, ux)
+    let along = Math.abs((dx * obb.ux) + (dy * obb.uy))
+    let across = Math.abs((dy * obb.ux) - (dx * obb.uy))
+
+    return (along < (obb.hl + (bx * aux) + (by * auy))) &&
+      (across < (obb.hw + (bx * auy) + (by * aux)))
+  }
+
   App.Thing = class {
     to_obj() {
       let exclude = [`box`, `ship`, `burner`, `destroyer`]

@@ -123,6 +123,7 @@ App.send_activity = () => {
       right_arrow: App.right_arrow,
       charge_press: App.charge_press,
       shift_press: App.shift_press,
+      fire_press: App.fire_press,
     }
 
     let prev = App.last_sent_activity
@@ -133,7 +134,8 @@ App.send_activity = () => {
       (prev.left_arrow !== state.left_arrow) ||
       (prev.right_arrow !== state.right_arrow) ||
       (prev.charge_press !== state.charge_press) ||
-      (prev.shift_press !== state.shift_press)
+      (prev.shift_press !== state.shift_press) ||
+      (prev.fire_press !== state.fire_press)
 
     if (changed) {
       App.emit(App.socket, `ship_update`, state)

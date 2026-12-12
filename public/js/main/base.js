@@ -7,6 +7,7 @@ App.up_arrow = false
 App.down_arrow = false
 App.charge_press = false
 App.shift_press = false
+App.fire_press = false
 App.lasers = []
 App.enemy_lasers = []
 App.last_fired = Date.now()

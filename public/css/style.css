@@ -1011,8 +1011,23 @@ a.chat:hover {
 	background: var(--accent);
 }
 
+#laser_container {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
 #laser_type {
 	color: var(--accent);
+}
+
+#flame_fuel_bar {
+	background: linear-gradient(90deg, #e0300a, #ffb020);
+}
+
+/* An emptied tank can't relight until it's partly refilled */
+#flame_fuel.locked #flame_fuel_bar {
+	background: #7a2a1a;
 }
 
 /* Music player in the top bar */

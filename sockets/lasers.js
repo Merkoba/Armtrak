@@ -17,6 +17,18 @@ const SPEED_2 = 5
 const RIPPLE_MIN_SEPARATION = 0.2
 const MAX_MINES = 20
 
+// The flame's hit area: most of its drawn length (the faded tip doesn't count)
+// and half its width, like the other hitboxes that are half their sprite size
+const FLAME_HIT_LENGTH = 0.85
+const FLAME_HIT_WIDTH = 0.25
+
+// A full tank burns for FLAME_BURN_MS and refills from empty in FLAME_REFILL_MS.
+// An emptied tank stays locked until it's back to FLAME_UNLOCK_RATIO
+const FLAME_BURN_MS = 3 * SECOND
+const FLAME_REFILL_MS = 5 * SECOND
+const FLAME_UNLOCK_RATIO = 0.25
+const FLAME_MIN_BURN = 250
+
 function round2(n) {
   return Math.round(n * 100) / 100
 }
@@ -123,12 +135,12 @@ module.exports = (io, App) => {
         width: BIG_LASER,
         height: BIG_LASER,
       },
+      // Burns while fire is held, drawing from the ship's flame fuel (see App.check_flames)
       flame: {
-        lock: 2.2 * SECOND,
+        lock: 300,
         damage: 7,
         width: MID_LASER,
         height: MID_LASER * 4,
-        duration: 2.2 * SECOND,
       },
       blade: {
         damage: 7,
@@ -217,7 +229,7 @@ module.exports = (io, App) => {
 
           target[property] = value
 
-          if ((property !== `changed`) && (property !== `box`)) {
+          if (![`changed`, `box`, `obb`].includes(property)) {
             target.changed = true
           }
 
@@ -291,6 +303,41 @@ module.exports = (io, App) => {
       // exploding twice). The array is compacted by App.compact_lasers()
       this.removed = true
       App.lasers_dirty = true
+    }
+
+    // A flame is a long strip pointing out of the nose at any angle, and the generic box
+    // is never rotated, so it covered a small upright patch around the flame's middle.
+    // Keep an oriented box over the drawn flame, plus its bounding box for broad checks
+    update_box() {
+      if (this.type !== `flame`) {
+        super.update_box()
+        this.obb = null
+        return
+      }
+
+      let rad = App.to_radians(this.rotation)
+      let ux = Math.sin(rad)
+      let uy = -Math.cos(rad)
+      let length = this.height * FLAME_HIT_LENGTH
+      let hl = length / 2
+      let hw = this.width * FLAME_HIT_WIDTH
+
+      // The position is the drawn flame's center, the hit area starts at its base (the nose)
+      let base_x = this.x - (ux * (this.height / 2))
+      let base_y = this.y - (uy * (this.height / 2))
+      let cx = base_x + (ux * hl)
+      let cy = base_y + (uy * hl)
+
+      let ex = (Math.abs(ux) * hl) + (Math.abs(uy) * hw)
+      let ey = (Math.abs(uy) * hl) + (Math.abs(ux) * hw)
+      this.obb = {x: cx, y: cy, ux, uy, hl, hw}
+
+      this.box = {
+        x1: cx - ex,
+        x2: cx + ex,
+        y1: cy - ey,
+        y2: cy + ey,
+      }
     }
 
     static() {
@@ -563,7 +610,8 @@ module.exports = (io, App) => {
           }
         }
 
-        if ((now - this.date) >= this.duration) {
+        // Flames have no duration, they burn until their fuel runs out or fire is released
+        if ((this.type !== `flame`) && ((now - this.date) >= this.duration)) {
           if (this.type === `blade`) {
             // Only the first (master) blade laser performs cleanup to avoid triple execution
             if (this.blade_index === 1) {
@@ -783,7 +831,10 @@ module.exports = (io, App) => {
 
         let has_static = ship.has_lasers() && [`flame`, `blade`].includes(ship.laser_type)
 
-        if (ship.charge_unloaded || has_static) {
+        // Holding fire with the flame equipped burns fuel, it never charges a shot
+        let flame_held = (ship.laser_type === `flame`) && !ship.skull
+
+        if (ship.charge_unloaded || has_static || flame_held) {
           ship.laser_charge = 0
           continue
         }
@@ -805,6 +856,58 @@ module.exports = (io, App) => {
     }
   }
 
+  // The flame works like boost: it burns while fire is held, draining fuel, and the
+  // fuel refills while it's out. Running dry puts it out and locks it until the tank
+  // is back to FLAME_UNLOCK_RATIO, and fire has to be pressed again like boost's Shift
+  App.check_flames = () => {
+    let now = Date.now()
+    let max = App.vars.max_flame_fuel
+
+    for (let ship of App.ships) {
+      let dt = now - (ship.flame_tick || now)
+      ship.flame_tick = now
+      let flame = ship.get_flame()
+
+      // Switching away from the flame (or getting the skull) puts it out
+      if (flame && ((ship.laser_type !== `flame`) || ship.skull || !ship.visible)) {
+        flame.remove()
+        flame = null
+      }
+
+      // The skull replaces every shot, holding fire must not turn into a skull stream
+      let wants_flame = ship.fire_press && ship.visible && !ship.skull && (ship.laser_type === `flame`)
+
+      if (!flame && wants_flame) {
+        App.fire_laser(ship)
+        flame = ship.get_flame()
+      }
+
+      if (flame) {
+        ship.set_flame_tank(ship.flame_tank - ((max / FLAME_BURN_MS) * dt))
+
+        if (ship.flame_tank <= 0) {
+          ship.flame_locked = true
+          ship.fire_press = false
+          flame.remove()
+        }
+        else if (!ship.fire_press && ((now - flame.date) >= FLAME_MIN_BURN)) {
+          // Quick taps still give a short burst before going out
+          flame.remove()
+        }
+
+        continue
+      }
+
+      if (ship.flame_tank < max) {
+        ship.set_flame_tank(ship.flame_tank + ((max / FLAME_REFILL_MS) * dt))
+      }
+
+      if (ship.flame_locked && (ship.flame_tank >= (max * FLAME_UNLOCK_RATIO))) {
+        ship.flame_locked = false
+      }
+    }
+  }
+
   App.fire_laser = (ship, laser_type = ``) => {
     if (!ship.visible || ship.in_safe_zone) {
       return false
@@ -820,6 +923,10 @@ module.exports = (io, App) => {
 
     if (!laser_type) {
       laser_type = ship.laser_type
+    }
+
+    if ((laser_type === `flame`) && !ship.can_ignite_flame()) {
+      return false
     }
 
     let lasers = []
@@ -1211,7 +1318,7 @@ module.exports = (io, App) => {
     ship.last_fired = Date.now()
     let lock = lasers[0].laser_obj().lock || 0
 
-    if ([`blade`, `flame`].includes(lasers[0].type)) {
+    if (lasers[0].type === `blade`) {
       lock = Math.max(lock, lasers[0].duration || 0)
     }
 
@@ -1253,12 +1360,7 @@ module.exports = (io, App) => {
         continue
       }
 
-      if (
-        (olaser.box.x1 < laser.box.x2) &&
-        (olaser.box.x2 > laser.box.x1) &&
-        (olaser.box.y1 < laser.box.y2) &&
-        (olaser.box.y2 > laser.box.y1)
-      ) {
+      if (App.thing_overlaps_box(olaser, laser.box)) {
         return laser
       }
     }

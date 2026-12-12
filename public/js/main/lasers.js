@@ -5,6 +5,9 @@ const INTERPOLATION_FACTOR_LASER = 0.3
 const INTERPOLATION_FACTOR_POSITION = 0.25
 const LASER_SNAP_THRESHOLD = 120
 
+// How long a new flame takes to shoot out to full length
+const FLAME_IGNITE_MS = 180
+
 // The server skips lasers whose path is predictable and resends them at least
 // once a second, so keep dead-reckoning a bit longer than that
 const MAX_LASER_EXTRAPOLATION_MS = 1500
@@ -47,6 +50,14 @@ class Laser {
     else if ([`mines`].includes(data.type)) {
       this.image = App.create_sprite(App.mine_sheet, 0)
     }
+    else if ([`flame`].includes(data.type)) {
+      this.image = App.create_animation(App.flame_sheet, `burn`)
+
+      // Start on a random frame so flames from different ships don't burn in sync
+      this.image.gotoAndPlay(Math.floor(Math.random() * this.image.totalFrames))
+      this.flicker_seed = Math.random() * 1000
+      this.born = Date.now()
+    }
     else {
       this.image = App.create_sprite(App.laser_sheet, 0)
     }
@@ -54,9 +65,28 @@ class Laser {
     this.image.x = this.x
     this.image.y = this.y
     this.image.angle = this.rotation
-    this.image.scale.set(width / this.image.texture.width, height / this.image.texture.height)
+    this.base_scale_x = width / this.image.texture.width
+    this.base_scale_y = height / this.image.texture.height
+    this.image.scale.set(this.base_scale_x, this.base_scale_y)
     this.updated = false
     this.colorize()
+  }
+
+  // Layered sines on top of the frame animation make the flame breathe in length,
+  // width and brightness. It also shoots out from the nose over the first moments
+  flame_flicker(now) {
+    let t = (now / 1000) + this.flicker_seed
+    let ignite = Math.min(1, (now - this.born) / FLAME_IGNITE_MS)
+    let grow = 1 - Math.pow(1 - ignite, 3)
+    let length = 0.92 + (0.06 * Math.sin(t * 11)) + (0.04 * Math.sin(t * 27.3))
+    let width = 1 + (0.05 * Math.sin(t * 17.1)) + (0.03 * Math.sin(t * 31.7))
+    let alpha = 0.88 + (0.08 * Math.sin(t * 23.9)) + (0.04 * Math.sin(t * 41.3))
+
+    return {
+      length: length * (0.35 + (0.65 * grow)),
+      width: width * (0.6 + (0.4 * grow)),
+      alpha,
+    }
   }
 
   is_static() {
@@ -165,6 +195,10 @@ class Laser {
     clearTimeout(this.color_timeout)
     this.color_timeout = null
     this.image.destroy()
+
+    if (this.type === `flame`) {
+      App.check_flame_sound()
+    }
   }
 }
 
@@ -319,7 +353,13 @@ App.move_lasers = (delta) => {
       if (owner && owner.visible && owner.container && owner.image) {
         let rot = owner.image.angle
         let rad = App.to_radians(rot)
-        let total_offset = (owner.height / 2) + (laser.height / 2)
+        let flicker = laser.flame_flicker(now)
+        laser.image.scale.set(laser.base_scale_x * flicker.width, laser.base_scale_y * flicker.length)
+        laser.image.alpha = flicker.alpha
+
+        // Offset by the drawn length so the flame's base stays on the nose while it flickers
+        let total_offset = (owner.height / 2) + ((laser.height * flicker.length) / 2)
+
         laser.image.angle = rot
         laser.image.x = owner.container.x + (Math.sin(rad) * total_offset)
         laser.image.y = owner.container.y - (Math.cos(rad) * total_offset)
@@ -548,6 +588,16 @@ App.hide_laser_picker = () => {
   DOM.hide(`#laser_picker`)
   DOM.show(`#chat_tabs`)
   DOM.show(`#chat_main`)
+}
+
+// Flames now burn for as long as fire is held, so the sound shouldn't outlast them.
+// Blades share the sound, so it only stops once neither is left
+App.check_flame_sound = () => {
+  let burning = App.lasers.some(laser => laser.active && [`flame`, `blade`].includes(laser.type))
+
+  if (!burning) {
+    App.stop_audio(`laser_flame`)
+  }
 }
 
 App.remove_laser = (id) => {

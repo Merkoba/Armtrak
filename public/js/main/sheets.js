@@ -39,6 +39,16 @@ App.setup_sheets = async () => {
       },
     },
     {
+      // Flame frames get stretched 4x tall in game, so they're rasterized a bit larger.
+      // The tongues travel toward the tip across the loop, so it reads as flowing fire
+      key: `flame_sheet`,
+      urls: App.svg_urls(`flames`, App.range(1, 6).map(n => `flame_${n}`)),
+      size: 128 * SPRITE_DETAIL,
+      animations: {
+        burn: {frames: App.range(0, 5), fps: 18, loop: true},
+      },
+    },
+    {
       key: `mine_sheet`,
       urls: App.svg_urls(`mines`, [`mine`]),
       size: 96 * SPRITE_DETAIL,
