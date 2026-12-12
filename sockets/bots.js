@@ -864,9 +864,10 @@ module.exports = (io, App) => {
     let idle = App.are_bots_idle()
 
     if (idle) {
+      App.clear_bot_chat?.()
+
       if (!App.bots_idle) {
         App.bots_idle = true
-        App.clear_bot_chat?.()
 
         for (let bot of bots) {
           bot.reset_arrows(true)

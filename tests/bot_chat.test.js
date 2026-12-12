@@ -225,6 +225,44 @@ test(`removing a bot or going idle cancels queued bot chat messages`, (t) => {
   game.run(4000)
 
   assert.equal(chat_events(game).length, 0, `cancelled chat must stay cleared after returning from idle`)
+
+  // A kill that happens while bots are already idle (inactive human) must not queue a stale message
+  game.clock.now += (App.vars.bot_idle_minutes * 60 * 1000) + 1000
+  game.tick()
+
+  assert.equal(App.bots_idle, true)
+  b2.destroyed = false
+  b2.visible = true
+  App.destroyed(human, b2, `laser`)
+  game.run(4000)
+  human.last_input_date = game.clock.now
+  game.run(4000)
+
+  assert.equal(chat_events(game).length, 0, `kills during idle must not fire stale chat when a human returns`)
+})
+
+test(`an evicted bot's lingering kill neither chats nor blocks other bots' global cooldown`, (t) => {
+  stub_timers(t)
+  let game = create_game(t)
+  let {App} = game
+  App.vars.bot_chat_chance = 100
+  let [x, y] = game.outside_zone(350)
+  let human = game.add_ship(`alice`, x, y)
+  human.last_input_date = game.clock.now
+  let evicted = App.create_bot()
+  let active = App.create_bot()
+  game.place(evicted, x + 100, y)
+  game.place(active, x + 200, y)
+  App.remove_bot(evicted)
+
+  // Evicted bot's leftover mine/warp kills human; active bot then dies on the same tick
+  App.destroyed(human, evicted, `warp`)
+  App.destroyed(active, human, `laser`)
+  game.run(4000)
+  let sent = chat_events(game)
+
+  assert.equal(sent.length, 1, `only the active bot should chat`)
+  assert.equal(sent[0].data.username, active.username)
 })
 
 test(`long player names are skipped for inline name templates and short names interpolate cleanly`, (t) => {

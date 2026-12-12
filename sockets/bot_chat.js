@@ -274,7 +274,7 @@ function pick_message(outcome, sentiment, opponent_name, recent_messages) {
   }
 
   if (template.includes(`{name}`)) {
-    return template.replaceAll(`{name}`, opponent_name)
+    return template.replaceAll(`{name}`, () => opponent_name)
   }
 
   return template
@@ -325,6 +325,11 @@ module.exports = (io, App) => {
 
     let bot = bot_killed_human ? destroyer : destroyed_ship
     let human = bot_killed_human ? destroyed_ship : destroyer
+
+    if (!App.ships.includes(bot) || App.are_bots_idle?.()) {
+      return
+    }
+
     let now = Date.now()
 
     if (pending_chats.has(bot)) {
