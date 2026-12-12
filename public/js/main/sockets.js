@@ -1,6 +1,8 @@
 const RECONNECT_MIN_DELAY = 1000
 const RECONNECT_MAX_DELAY = 10 * 1000
 const REJOIN_KEY = `armtrak_rejoin`
+const CONNECT_FAILS_KEY = `armtrak_connect_fails`
+const MAX_CONNECT_FAILS = 5
 
 App.start_socket = () => {
   App.socket = io({reconnection: false})
@@ -161,6 +163,53 @@ App.start_socket = () => {
     App.chat_msg({icon: `⛓️‍💥`, msg: `Connection lost. Reconnecting...`})
     App.start_reconnect()
   })
+
+  App.socket.on(`connect`, () => {
+    App.set_connect_fails(0)
+  })
+
+  // With reconnection off, a failed first connection (server down or restarting while
+  // the page loaded) fires this instead of disconnect, and the page used to sit there forever.
+  // Retry through the same reload loop, but give up after a few tries in case the server
+  // answers HTTP while the socket itself keeps failing, which would reload endlessly
+  App.socket.on(`connect_error`, () => {
+    if (App.reconnecting || App.kicked) {
+      return
+    }
+
+    let fails = App.get_connect_fails() + 1
+    App.set_connect_fails(fails)
+
+    if (fails > MAX_CONNECT_FAILS) {
+      App.set_connect_fails(0)
+      App.chat_msg({icon: `⛓️‍💥`, msg: `Can't connect to the server, reload the page to try again`})
+      return
+    }
+
+    App.reconnecting = true
+    DOM.el(`#canvas_container`).classList.add(`reconnecting`)
+    App.chat_msg({icon: `⛓️‍💥`, msg: `Can't reach the server. Retrying...`})
+    App.start_reconnect()
+  })
+}
+
+// Consecutive failed first connections, kept across the retry reloads
+App.get_connect_fails = () => {
+  try {
+    return parseInt(sessionStorage.getItem(CONNECT_FAILS_KEY)) || 0
+  }
+  catch {
+    return 0
+  }
+}
+
+App.set_connect_fails = (num) => {
+  try {
+    sessionStorage.setItem(CONNECT_FAILS_KEY, String(num))
+  }
+  catch {
+    // Storage blocked, the retries just aren't capped across reloads
+  }
 }
 
 // Poll the server after losing the connection and reload the page once it answers.

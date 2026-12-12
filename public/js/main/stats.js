@@ -25,7 +25,15 @@ App.setup_stats = () => {
 
   setInterval(() => {
     if (App.stats_open() && App.new_stats) {
-      App.show_ship_stats()
+      // Refresh the same view, a single player's window used to turn into everyone's.
+      // If that player left, fall back to everyone
+      let uname = App.ship_stats_uname
+
+      if (uname && !App.get_ship_by_username(uname)) {
+        uname = undefined
+      }
+
+      App.show_ship_stats(uname)
       App.new_stats = false
     }
   }, STATS_DELAY)
@@ -55,10 +63,18 @@ App.get_hit_rate = (ship, pad = true) => {
 }
 
 App.show_ship_stats = (uname) => {
-  if (!App.ships.length) {
+  // Created on join, names in chat can be clicked before that
+  if (!App.msg_ship_stats || !App.ships.length) {
     return
   }
 
+  // A name from an old chat line may belong to a player that left, which opened an empty window
+  if (uname && !App.get_ship_by_username(uname)) {
+    App.chat_msg({icon: `🚀`, msg: [{uname}, ` is not here anymore`]})
+    return
+  }
+
+  App.ship_stats_uname = uname
   let c = DOM.el(`#ship_stats_container`)
   c.innerHTML = ``
 

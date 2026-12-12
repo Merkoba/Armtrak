@@ -45,8 +45,9 @@ App.activate_key_detection = () => {
       return
     }
 
+    // The video window covers the game, so it blocks game keys like the other windows
     if (!App.started || e.ctrlKey || e.altKey || NeedContext.open ||
-      App.any_modal_open() || (e.key === `Control`)) {
+      App.any_modal_open() || App.video_open() || (e.key === `Control`)) {
       return
     }
 

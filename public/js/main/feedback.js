@@ -6,7 +6,7 @@ const FEED_FADE = 600
 const FLOAT_TEXT_DURATION = 1.4
 const FLOAT_TEXT_RISE = 30
 const FLOAT_TEXT_STACK = 9
-const LEADERBOARD_MAX = 3
+const LEADERBOARD_MAX = 5
 
 App.float_texts = []
 

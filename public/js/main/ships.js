@@ -240,6 +240,13 @@ App.copy_ship = (src, ship = App.ship) => {
       App.update_name()
     }
 
+    // The server may change a requested name (a number is added when it's taken),
+    // so remember the name actually given, not the one typed
+    if (uname && (App.config.username !== ship.username)) {
+      App.config.username = ship.username
+      App.save_config()
+    }
+
     if (afk && !ship.afk) {
       App.check_smooth()
     }
@@ -284,10 +291,11 @@ App.ship_ready = () => {
   return Boolean(App.ship && App.ship.container && !App.ship.container.destroyed)
 }
 
+// Where placed images go. Ship sprites are centered on their position, so this is already
+// the ship's center (adding half the ship size shifted searched images off the ship,
+// unlike uploads which send the center)
 App.get_ship_coords = () => {
-  let x = App.ship.container.x + (App.ship.width / 2)
-  let y = App.ship.container.y + (App.ship.height / 2)
-  return [x, y]
+  return [App.ship.container.x, App.ship.container.y]
 }
 
 App.on_bounce = (data) => {

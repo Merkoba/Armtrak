@@ -153,8 +153,11 @@ App.draw_minimap = () => {
   // Placed warps
   for (let key in App.warps) {
     let warp = App.warps[key]
-    let x = (warp.x + (App.vars.warp_size / 4)) * scaleX
-    let y = (warp.y + (App.vars.warp_size / 4)) * scaleY
+
+    // Warps are drawn centered on their position
+    let x = warp.x * scaleX
+    let y = warp.y * scaleY
+
     let radius = App.dot_radius_small * scaleX
     context.beginPath()
     context.arc(x, y, radius, 0, 2 * Math.PI, false)

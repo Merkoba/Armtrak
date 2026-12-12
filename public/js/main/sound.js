@@ -41,9 +41,11 @@ App.after_sound_volume = () => {
   App.update_sound_value()
 }
 
-// At 0 nothing is played at all, so muted effects don't build audio nodes
+// At 0 nothing is played at all, so muted effects don't build audio nodes.
+// The game runs behind the name prompt too, so stay quiet until joined
+// instead of playing far-off lasers and explosions around the map's corner
 App.sound_on = () => {
-  return App.config.sound_volume > 0
+  return App.joined && (App.config.sound_volume > 0)
 }
 
 App.load_audio = async (what) => {

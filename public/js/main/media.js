@@ -4,6 +4,12 @@
 
 const MEDIA_BUTTONS = [`#image_button`, `#play_song`]
 
+// Same cut the server applies to search queries
+const MEDIA_QUERY_MAX = 200
+
+// Image searches can be slow, only give up on a reply well after that
+const MEDIA_SEARCH_TIMEOUT = 20 * App.SECOND
+
 App.setup_media = () => {
   DOM.ev(`#image_button`, `click`, () => {
     App.show_image_prompt()
@@ -227,13 +233,27 @@ App.media_search = (kind, query) => {
     return
   }
 
+  // The server trims and cuts the query before echoing it back, and replies are matched
+  // by query, so a longer one never matched and stayed on "Searching..." for good
+  query = query.slice(0, MEDIA_QUERY_MAX).trim()
+
   ui.kind = kind
   ui.query = query
+  ui.answered = false
   ui.results.replaceChildren()
   ui.results.classList.add(`hidden`)
   ui.container.classList.remove(`media_wide`)
   App.media_status(`Searching...`)
   App.emit(App.socket, `media_results`, {kind, query})
+
+  // Rate limited searches are dropped by the server without a reply
+  clearTimeout(App.media_search_timeout)
+
+  App.media_search_timeout = setTimeout(() => {
+    if ((App.media_ui === ui) && (ui.query === query) && !ui.answered) {
+      App.media_status(`No answer from the server, try again in a bit`, true)
+    }
+  }, MEDIA_SEARCH_TIMEOUT)
 }
 
 App.on_media_results = (data) => {
@@ -243,6 +263,8 @@ App.on_media_results = (data) => {
   if (!ui || (ui.kind !== data.kind) || (ui.query !== data.query)) {
     return
   }
+
+  ui.answered = true
 
   if (data.error) {
     App.media_status(data.error, true)
