@@ -50,8 +50,8 @@ module.exports = (io, App) => {
         damage: 100,
         speed: SPEED_1,
         max_distance: MORE_DISTANCE,
-        width: MID_LASER,
-        height: MID_LASER,
+        width: SMALL_LASER,
+        height: SMALL_LASER,
       },
       skull: {
         lock: 600,
@@ -667,7 +667,7 @@ module.exports = (io, App) => {
       laser.update_box()
       laser.check_safe_zone()
 
-      if (laser.in_safe_zone) {
+      if (laser.in_safe_zone || (!laser.static() && laser.hits_safe_zone_edge())) {
         if (App.on_safe_zone_hit(laser)) {
           // Mines never move, so a mine inside the zone would keep
           // toggling the lock every few ms for its whole duration

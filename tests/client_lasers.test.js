@@ -617,3 +617,54 @@ test(`trails emit glowing orange wake particles behind ripple bolts and pool the
   assert.equal(App.trail_particles.length, 0)
   assert.equal(App.trail_pool.length, added.length)
 })
+
+test(`client charge shot snaps on bounce and clamps dead-reckoning at the safe zone rim`, () => {
+  let {App} = load_client()
+  App.vars = {bg_width: 3000, bg_height: 3000, simulation_fps: 60}
+  App.safe_zone_center = {x: 1500, y: 1500}
+  App.safe_zone_border_radius = 80
+  App.angle_diff = (a, b) => (((b - a) + 540) % 360) - 180
+  App.normalize_angle = (a) => ((a % 360) + 360) % 360
+  App.copy_obj = (src, dst) => Object.assign(dst, src)
+
+  let laser = {
+    id: 77,
+    type: `charge`,
+    username: `pilot`,
+    x: 1500,
+    y: 1598,
+    target_x: 1500,
+    target_y: 1598,
+    vx: 0,
+    vy: -4,
+    rotation: 0,
+    width: 28,
+    height: 28,
+    last_server_update: Date.now(),
+    is_static: () => false,
+    image: {x: 1500, y: 1598, angle: 0},
+  }
+
+  App.lasers = [laser]
+
+  // Dead-reckoning before the server's bounce packet arrives cannot push the sprite inside the rim
+  App.move_lasers(0.05)
+  assert.ok(laser.image.y >= (1500 + 80 + 14 - 0.001), `expected clamped y >= 1594, got ${laser.image.y}`)
+
+  // When the server sends the reflected velocity, the sprite snaps immediately to the bounced state
+  App.get_or_create_laser({
+    id: 77,
+    type: `charge`,
+    username: `pilot`,
+    x: 1500,
+    y: 1610,
+    vx: 0,
+    vy: 4,
+    rotation: 180,
+    width: 28,
+    height: 28,
+  })
+
+  assert.equal(laser.image.y, 1610)
+  assert.equal(laser.image.angle, 180)
+})

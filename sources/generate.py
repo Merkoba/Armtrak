@@ -396,14 +396,14 @@ def bolt(color, pal):
 
 
 def orb(color, pal):
-    # Plasma comet: big orb with a perpendicular energy ring and a tapering tail
+    # Plasma comet: orb with a perpendicular energy ring and a tapering tail
     return (
-        f'<path d="M35 34 Q42 66 48 88 Q54 66 61 34 Z" fill="url(#{pal}_v)" opacity="0.88" filter="url(#soft)"/>'
-        + '<path d="M42 34 Q46 58 48 74 Q50 58 54 34 Z" fill="#fff" opacity="0.55" filter="url(#soft)"/>'
-        + glow(48, 32, 30, 30, color)
-        + f'<circle cx="48" cy="32" r="15" fill="url(#{pal}_r)" stroke="#fff" stroke-width="1.5" stroke-opacity="0.6"/>'
-        + '<ellipse cx="48" cy="32" rx="22" ry="7" fill="none" stroke="#fff" stroke-width="2" opacity="0.7"/>'
-        + '<circle cx="48" cy="32" r="7.5" fill="#fff"/>'
+        f'<path d="M37 34 Q43 64 48 84 Q53 64 59 34 Z" fill="url(#{pal}_v)" opacity="0.88" filter="url(#soft)"/>'
+        + '<path d="M43 34 Q46 56 48 70 Q50 56 53 34 Z" fill="#fff" opacity="0.55" filter="url(#soft)"/>'
+        + glow(48, 32, 21, 21, color)
+        + f'<circle cx="48" cy="32" r="13.5" fill="url(#{pal}_r)" stroke="#fff" stroke-width="1.4" stroke-opacity="0.6"/>'
+        + '<ellipse cx="48" cy="32" rx="19" ry="6" fill="none" stroke="#fff" stroke-width="1.8" opacity="0.6"/>'
+        + '<circle cx="48" cy="32" r="6.8" fill="#fff"/>'
     )
 
 

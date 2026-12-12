@@ -406,6 +406,8 @@ App.get_or_create_laser = (data) => {
     App.lasers.push(laser)
   }
   else {
+    let prev_vx = laser.vx
+    let prev_vy = laser.vy
     let prev_bvx = laser.base_vx
     let prev_bvy = laser.base_vy
     let prev_seq = laser.course_seq
@@ -413,6 +415,23 @@ App.get_or_create_laser = (data) => {
     laser.target_x = laser.x
     laser.target_y = laser.y
     laser.last_server_update = Date.now()
+
+    // Snap visual position and heading on sharp direction changes (safe zone / warp bounce)
+    // so the sprite doesn't slowly lerp out from inside the obstacle
+    if (laser.image && !laser.is_static() && (laser.type !== `ripple`) && (laser.type !== `spores`)) {
+      let prev_speed = Math.hypot(prev_vx || 0, prev_vy || 0)
+      let next_speed = Math.hypot(laser.vx || 0, laser.vy || 0)
+
+      if ((prev_speed > MIN_VEL_LASER) && (next_speed > MIN_VEL_LASER)) {
+        let dot = ((prev_vx * laser.vx) + (prev_vy * laser.vy)) / (prev_speed * next_speed)
+
+        if (dot < 0.85) {
+          laser.image.x = laser.x
+          laser.image.y = laser.y
+          laser.image.angle = laser.rotation
+        }
+      }
+    }
 
     // Keep ripple's analytical centerline and wave phase synced with server snapshots
     // without yanking backwards when a packet arrives late on a laggy connection
@@ -757,6 +776,21 @@ App.move_lasers = (delta) => {
       }
       else if (laser.image.y < 0) {
         laser.image.y += mh
+      }
+    }
+
+    // Keep safe-zone-bouncing shots from visually dead-reckoning past the outer border
+    // during the brief gap before the server's bounce snapshot arrives
+    if (((laser.type === `charge`) || (laser.type === `bomb`)) && App.safe_zone_center && App.safe_zone_border_radius) {
+      let zdx = laser.image.x - App.safe_zone_center.x
+      let zdy = laser.image.y - App.safe_zone_center.y
+      let margin = Math.min(laser.width || 0, laser.height || 0) / 2
+      let min_dist = App.safe_zone_border_radius + margin
+      let zdist = Math.hypot(zdx, zdy)
+
+      if ((zdist > 0) && (zdist < min_dist) && (((zdx * vx) + (zdy * vy)) < 0)) {
+        laser.image.x = App.safe_zone_center.x + ((zdx / zdist) * min_dist)
+        laser.image.y = App.safe_zone_center.y + ((zdy / zdist) * min_dist)
       }
     }
 

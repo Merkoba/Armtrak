@@ -878,16 +878,16 @@ module.exports = (io, App) => {
     }
 
     // Refresh the safe zone flag and apply the entry rules when crossing into it:
-    // a locked zone (or being a skull) bounces the ship out
+    // a locked zone (or being a skull) bounces the ship off the outer rim
     update_safe_zone() {
       let outside = !this.in_safe_zone
       this.check_safe_zone()
 
-      if (!this.in_safe_zone || !outside) {
+      if (!outside) {
         return
       }
 
-      if (App.safe_zone.locked || this.skull) {
+      if ((App.safe_zone.locked || this.skull) && this.hits_safe_zone_edge()) {
         this.bounce(App.safe_zone)
 
         // The bounce normally leaves the ship outside, but it bails early at the exact

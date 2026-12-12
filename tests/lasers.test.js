@@ -642,3 +642,94 @@ test(`spores skip 20Hz resends during flight, damp drift after berserk, and sync
   game.tick(90)
   assert.ok(Math.hypot(s.drift_vx, s.drift_vy) < 0.25, `expected damped drift, got ${s.drift_vx},${s.drift_vy}`)
 })
+
+test(`all ship models share the exact same hitbox dimensions`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(300)
+  let baseline = null
+
+  for (let model = 1; model <= App.vars.num_models; model++) {
+    let ship = game.add_ship(`ship_${model}`, x, y, 0)
+    ship.set_model_mode(model)
+    ship.update_model()
+    ship.update_box()
+    let dims = {
+      width: ship.width,
+      height: ship.height,
+      box_w: ship.box.x2 - ship.box.x1,
+      box_h: ship.box.y2 - ship.box.y1,
+    }
+
+    if (!baseline) {
+      baseline = dims
+    }
+    else {
+      assert.deepEqual(dims, baseline, `model ${model} hitbox differed from model 1`)
+    }
+  }
+})
+
+test(`safe zone reflects charge shots and bounces blocked ships at the outer rim`, (t) => {
+  let game = create_game(t)
+  let {App, zone} = game
+  let [x, y] = game.outside_zone(60)
+  let shooter = game.add_ship(`charger`, x, y, 0)
+  App.fire_laser(shooter, `charge`)
+  let shot = game.live(`charge`)[0]
+  assert.ok(shot)
+  let margin = shot.safe_zone_margin()
+  let min_dist = Infinity
+  let reflected = false
+
+  for (let i = 0; i < 40; i++) {
+    game.tick(1)
+    let dist = Math.hypot(shot.x - zone.centerX, shot.y - zone.centerY)
+    min_dist = Math.min(min_dist, dist)
+
+    if (shot.vy > 0) {
+      reflected = true
+      break
+    }
+  }
+
+  assert.equal(reflected, true, `charge shot should reflect off the safe zone`)
+  assert.ok(min_dist >= (zone.radius + margin - shot.speed), `charge shot penetrated past outer rim: min_dist=${min_dist}`)
+
+  // Locked safe zone bounces incoming ships at the outer rim, not halfway inside
+  App.safe_zone.locked = true
+  let [bx, by] = game.outside_zone(30)
+  let blocked = game.add_ship(`blocked`, bx, by, 0)
+  blocked.up_arrow = true
+  let ship_margin = blocked.safe_zone_margin()
+  let ship_min_dist = Infinity
+
+  for (let i = 0; i < 40; i++) {
+    game.tick(1)
+    let dist = Math.hypot(blocked.x - zone.centerX, blocked.y - zone.centerY)
+    ship_min_dist = Math.min(ship_min_dist, dist)
+  }
+
+  assert.equal(blocked.in_safe_zone, false)
+  assert.ok(ship_min_dist >= (zone.radius + ship_margin - blocked.max_speed - 1), `blocked ship penetrated past outer rim: ${ship_min_dist}`)
+
+  // A ship already inside a safe zone when it locks can still leave smoothly without bouncing
+  App.safe_zone.locked = false
+  let [ix, iy] = game.outside_zone(-15)
+  let leaver = game.add_ship(`leaver`, ix, iy, 180)
+  assert.equal(leaver.in_safe_zone, true)
+  App.safe_zone.locked = true
+  leaver.up_arrow = true
+  game.run(800)
+  assert.equal(leaver.in_safe_zone, false)
+  assert.ok(leaver.y > (zone.centerY + zone.radius + ship_margin), `leaving ship should exit cleanly`)
+  assert.equal(game.count_events(`bounce`, `leaver`), 0)
+
+  // A ship parked near the rim firing outward isn't absorbed by the safe zone behind it
+  App.safe_zone.locked = false
+  let [ox, oy] = game.outside_zone(4)
+  let outward = game.add_ship(`outward`, ox, oy, 180)
+  App.fire_laser(outward, `single`)
+  game.tick(3)
+  assert.equal(game.live(`single`).length, 1, `outward shot near rim should not be absorbed`)
+})

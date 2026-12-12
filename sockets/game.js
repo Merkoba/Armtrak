@@ -411,7 +411,8 @@ module.exports = (io, App) => {
 
   App.safe_zone_bounce = (thing) => {
     let center = {x: App.safe_zone.centerX, y: App.safe_zone.centerY}
-    let radius = App.safe_zone.radius // Assumes the safe zone has a radius property
+    let margin = thing.safe_zone_margin ? thing.safe_zone_margin() : 0
+    let radius = App.safe_zone.radius + margin
 
     // Vector from the circle's center to the ship
     let normal_x = thing.x - center.x

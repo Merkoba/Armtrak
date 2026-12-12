@@ -173,6 +173,32 @@ function thing_funcs(App, io) {
       this.in_safe_zone = ((dx * dx) + (dy * dy)) < App.safe_zone.radius_squared
     }
 
+    // Distance from center to the thing's outer edge for safe-zone rim contact
+    safe_zone_margin() {
+      return Math.min(this.width || 0, this.height || 0) / 2
+    }
+
+    // Whether this thing's outer body edge is crossing into the safe zone
+    hits_safe_zone_edge() {
+      let dx = this.x - App.safe_zone.centerX
+      let dy = this.y - App.safe_zone.centerY
+      let dist_sq = (dx * dx) + (dy * dy)
+
+      if (dist_sq < App.safe_zone.radius_squared) {
+        return true
+      }
+
+      let reach = App.safe_zone.radius + this.safe_zone_margin()
+
+      if (dist_sq >= (reach * reach)) {
+        return false
+      }
+
+      // Only count the outer contact shell while heading inward so ships leaving a
+      // locked zone or firing outward near the rim aren't bounced or absorbed
+      return ((dx * this.vx) + (dy * this.vy)) < 0
+    }
+
     coords(coords) {
       this.x = coords[0]
       this.y = coords[1]
