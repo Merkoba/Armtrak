@@ -121,11 +121,6 @@ body, html {
 	border-left: 1px solid var(--line);
 }
 
-#bottom {
-	flex-grow: 0;
-	flex-shrink: 0;
-}
-
 /* Letterbox area around the 3:2 game canvas */
 #canvas_container {
 	position: relative;
@@ -746,7 +741,9 @@ a.chat:hover {
 }
 
 #main.hide_cursor #name_chip,
-#main.hide_cursor .chat_tab {
+#main.hide_cursor .chat_tab,
+#main.hide_cursor .player_button,
+#main.hide_cursor #player_title {
 	cursor: none;
 }
 
@@ -828,8 +825,8 @@ a.chat:hover {
 }
 
 #play_song.media_locked:hover {
-	color: inherit;
-	text-shadow: none;
+	color: var(--text_muted);
+	background: none;
 }
 
 #main.hide_cursor #image_button {
@@ -857,8 +854,89 @@ a.chat:hover {
 	background-color: rgba(247, 134, 157, 0.32);
 }
 
-iframe {
-	display: none;
+/* Video modal holding the YouTube player, hidden until the song title is clicked */
+#video_modal {
+	position: fixed;
+	inset: 0;
+	z-index: 2000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	box-sizing: border-box;
+	background: rgba(3, 5, 10, 0.72);
+}
+
+#video_box {
+	display: flex;
+	flex-direction: column;
+	width: min(960px, 100%);
+	border-radius: 10px;
+	overflow: hidden;
+	border: 1px solid var(--line_strong);
+	border-top: 3px solid var(--accent);
+	background: var(--surface_2);
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+#video_header {
+	display: flex;
+	align-items: center;
+	gap: 0.8rem;
+	padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+	font-size: 0.95rem;
+}
+
+#video_title {
+	flex-grow: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--text);
+}
+
+#video_link {
+	flex-shrink: 0;
+	font-size: 0.8rem;
+	color: var(--text_muted);
+	text-decoration: none;
+}
+
+#video_link:hover {
+	color: var(--accent);
+}
+
+#video_close {
+	flex-shrink: 0;
+	width: 1.6rem;
+	height: 1.6rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	font-size: 1.3rem;
+	line-height: 1;
+	color: var(--text_muted);
+	cursor: pointer;
+	user-select: none;
+}
+
+#video_close:hover {
+	color: var(--accent);
+	background: var(--accent_soft);
+}
+
+#video_frame {
+	aspect-ratio: 16 / 9;
+	background: black;
+}
+
+#video_frame iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
 }
 
 #hud {
@@ -937,6 +1015,150 @@ iframe {
 	color: var(--accent);
 }
 
+/* Music player in the top bar */
+#music_player {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	flex: 0 1 26rem;
+	min-width: 12rem;
+	height: 1.7rem;
+	margin-right: 0.8rem;
+	padding: 0 0.35rem;
+	box-sizing: border-box;
+	border-radius: var(--radius);
+	border: 1px solid var(--line);
+	background: rgba(0, 0, 0, 0.18);
+	font-family: var(--panel_font_family);
+	font-size: 0.8rem;
+	user-select: none;
+}
+
+.player_button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 1.4rem;
+	height: 1.4rem;
+	border-radius: 50%;
+	color: var(--text_muted);
+	cursor: pointer;
+	transition: color 0.15s, background-color 0.15s;
+}
+
+.player_button:hover {
+	color: var(--accent);
+	background: var(--accent_soft);
+}
+
+/* Play shows while paused / stopped, pause while the song plays */
+#music_player .icon_pause,
+#music_player.playing .icon_play {
+	display: none;
+}
+
+#music_player.playing .icon_pause {
+	display: block;
+}
+
+#music_player.playing #player_toggle {
+	color: var(--accent);
+}
+
+/* Speaker shows waves when music is on, an x when off */
+#player_music .icon_off,
+#music_player.music_off #player_music .icon_waves {
+	display: none;
+}
+
+#music_player.music_off #player_music .icon_off {
+	display: inline;
+}
+
+#music_player.music_off #player_music {
+	color: var(--bad);
+}
+
+#player_info {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.15rem;
+	flex-grow: 1;
+	min-width: 0;
+}
+
+#player_line {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	min-width: 0;
+	line-height: 1;
+}
+
+#player_title {
+	flex-grow: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--text_muted);
+}
+
+#music_player.has_song #player_title {
+	color: var(--text);
+	cursor: pointer;
+}
+
+#music_player.has_song #player_title:hover {
+	color: var(--accent);
+}
+
+#music_player.music_off #player_title {
+	color: var(--text_muted);
+}
+
+#player_time {
+	flex-shrink: 0;
+	color: var(--text_muted);
+	font-size: 0.72rem;
+}
+
+#player_progress {
+	height: 2px;
+	border-radius: 1px;
+	background: rgba(255, 255, 255, 0.08);
+	overflow: hidden;
+}
+
+#player_progress_fill {
+	width: 0;
+	height: 100%;
+	background: var(--accent);
+	transition: width 0.5s linear;
+}
+
+#volume_slider {
+	flex-shrink: 0;
+	width: 4.5rem;
+	margin: 0 0.2rem;
+	accent-color: var(--accent);
+	cursor: pointer;
+	outline: none;
+}
+
+#volume_slider:focus, #volume_slider:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+
+@media (max-width: 1250px) {
+	#volume_slider, #player_time {
+		display: none;
+	}
+}
+
 .button {
 	cursor: pointer;
 	user-select: none;
@@ -947,10 +1169,6 @@ iframe {
 	cursor: pointer;
 	color: white;
 	text-shadow: var(--glow);
-}
-
-#volume_container {
-	cursor: default;
 }
 
 /* Pill-style toggles/selectors in the status bars */
@@ -1185,47 +1403,119 @@ iframe {
 	align-self: flex-start;
 }
 
-/* Image opacity slider popup, anchored to its button */
-#opacity_popup {
-	position: fixed;
-	z-index: 1000;
-	width: 12rem;
+/* Settings window */
+/* A hairline keeps the settings apart from the name field */
+#settings_container {
+	margin-top: 0.4rem;
+	padding-top: 0.9rem;
+	border-top: 1px solid var(--line);
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
-	padding: 0.6rem 0.75rem 0.7rem;
-	background-color: var(--surface_2);
-	color: var(--text);
-	font-family: Nova Square;
-	font-size: 0.9rem;
-	border: 1px solid var(--line_strong);
-	border-radius: 8px;
-	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+	gap: 0.85rem;
+	font-size: 0.95rem;
 }
 
-#opacity_header {
+.settings_row {
 	display: flex;
+	align-items: center;
 	justify-content: space-between;
-	align-items: baseline;
+	gap: 1rem;
+	min-height: 2rem;
+}
+
+.settings_label {
 	color: var(--text_muted);
+	white-space: nowrap;
 }
 
-#opacity_value {
+/* Current ship button: image + name, opens the picker */
+#settings_ship {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	height: 2.2rem;
+	padding: 0 0.7rem 0 0.3rem;
+	border-radius: var(--radius);
+	border: 1px solid var(--line_strong);
+	background: var(--surface_3);
+	cursor: pointer;
+	transition: border-color 0.12s, background-color 0.12s;
+}
+
+#settings_ship:hover {
+	border-color: var(--accent);
+	background: var(--surface_4);
+}
+
+#settings_ship_image {
+	width: 1.8rem;
+	height: 1.8rem;
+	object-fit: contain;
+}
+
+#settings_ship_random {
+	width: 1.8rem;
+	text-align: center;
+	font-size: 1.2rem;
+}
+
+/* Layout segmented control */
+#settings_layout {
+	display: flex;
+	border: 1px solid var(--line_strong);
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+.settings_segment {
+	padding: 0.3rem 0.75rem;
+	cursor: pointer;
+	user-select: none;
+	color: var(--text_muted);
+	transition: background-color 0.12s, color 0.12s;
+}
+
+.settings_segment + .settings_segment {
+	border-left: 1px solid var(--line_strong);
+}
+
+.settings_segment:hover {
+	color: var(--text);
+	background: var(--surface_4);
+}
+
+.settings_segment.selected {
 	color: var(--accent);
-	font-family: var(--panel_font_family);
+	background: var(--accent_soft);
 }
 
-#opacity_slider {
-	width: 100%;
+/* Slider + value */
+.settings_slider_wrap {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	width: 11rem;
+}
+
+.settings_slider {
+	flex-grow: 1;
+	min-width: 0;
 	margin: 0;
 	accent-color: var(--accent);
 	cursor: pointer;
 	outline: none;
 }
 
-#opacity_slider:focus, #opacity_slider:focus-visible {
+.settings_slider:focus, .settings_slider:focus-visible {
 	outline: none;
 	box-shadow: none;
+}
+
+.settings_value {
+	min-width: 4ch;
+	text-align: right;
+	color: var(--accent);
+	font-family: var(--panel_font_family);
 }
 
 /* Ship model picker window */
@@ -1660,6 +1950,16 @@ iframe {
 	background-color: var(--accent_soft);
 	border-color: var(--accent);
 	color: var(--accent);
+}
+
+#afk_button.disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+#afk_button.disabled:hover {
+	background-color: var(--violet_soft);
+	border-color: rgba(166, 139, 250, 0.3);
 }
 
 /* Global / Local chat tabs */

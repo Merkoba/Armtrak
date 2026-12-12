@@ -50,5 +50,6 @@
     "local_area": 150,
     "space_units": "🔷",
     "media_grace_minutes": 5,
-    "join_music_minutes": 30
+    "join_music_minutes": 30,
+    "ship_names": ["Arrow", "Crab", "Spire", "Bastion", "Wraith", "Twin Towers", "Hornet", "Crescent", "Scarab Pod", "Manta", "Nightbat", "Mantis", "Crossbow", "Beetle", "Trident", "Lance", "Leviathan", "Hammer", "Wisp"]
 }

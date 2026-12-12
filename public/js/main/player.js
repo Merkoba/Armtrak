@@ -31,21 +31,43 @@ App.prompt_username = (required = true) => {
       window_x: required ? `none` : `floating_right`,
       close_on_escape: !required,
       close_on_overlay_click: !required,
+      // New pilots type right away, the settings window just puts the caret at the end
       after_show: () => {
         input.focus()
-        input.select()
+
+        if (required) {
+          input.select()
+        }
+        else {
+          input.setSelectionRange(input.value.length, input.value.length)
+        }
       },
       after_close: () => {
         App.msg_username = undefined
+
+        // The settings window has no save button, closing it keeps a valid name edit
+        if (!required && (result === undefined)) {
+          let username = App.clean_username(input.value)
+
+          if (username && (username.length <= max)) {
+            result = username
+          }
+        }
+
         resolve(result)
       },
     })
 
     let c = DOM.create(`div`, ``, `username_container`)
     let title = DOM.create(`div`, ``, `username_title`)
-    title.textContent = required ? `Welcome, Pilot` : `Change Your Name`
+    title.textContent = required ? `Welcome, Pilot` : `Name & Settings`
     let hint = DOM.create(`div`, ``, `username_hint`)
     hint.textContent = `Letters, numbers and spaces (max ${max})`
+
+    if (!required) {
+      hint.textContent += `. Saved on Enter or when you close this window`
+    }
+
     let input = DOM.create(`input`, ``, `username_input`)
     input.type = `text`
     input.maxLength = max
@@ -54,22 +76,6 @@ App.prompt_username = (required = true) => {
     input.placeholder = `Pick your name`
     input.value = App.config.username || ``
     let error = DOM.create(`div`, ``, `username_error`)
-    let buttons = DOM.create(`div`, ``, `username_buttons`)
-
-    if (!required) {
-      let cancel = DOM.create(`div`, `username_button`, `username_cancel`)
-      cancel.textContent = `Cancel`
-
-      DOM.ev(cancel, `click`, () => {
-        App.msg_username.close()
-      })
-
-      buttons.append(cancel)
-    }
-
-    let submit = DOM.create(`div`, `username_button`, `username_submit`)
-    submit.textContent = required ? `Launch` : `Save`
-    buttons.append(submit)
 
     // Validate inline instead of re-prompting, so the user sees what's wrong
     let confirm = () => {
@@ -90,8 +96,6 @@ App.prompt_username = (required = true) => {
       result = username
       App.msg_username.close()
     }
-
-    DOM.ev(submit, `click`, confirm)
 
     // Keep keystrokes from leaking into the game's global key handlers
     DOM.ev(input, `keydown`, (e) => {
@@ -120,7 +124,26 @@ App.prompt_username = (required = true) => {
     c.append(hint)
     c.append(input)
     c.append(error)
-    c.append(buttons)
+
+    // Pilots already in the game also get their settings here
+    if (!required) {
+      App.update_opacity_value()
+      c.append(App.settings_panel)
+    }
+
+    // Only the welcome window has a button, the settings window saves on Enter or close
+    if (required) {
+      let buttons = DOM.create(`div`, ``, `username_buttons`)
+      let submit = DOM.create(`div`, `username_button`, `username_submit`)
+      submit.textContent = `Launch`
+      buttons.append(submit)
+      c.append(buttons)
+
+      DOM.ev(submit, `click`, () => {
+        confirm()
+      })
+    }
+
     App.msg_username.set(c)
     App.msg_username.show()
   })
@@ -198,6 +221,12 @@ App.update_hud = () => {
   container.classList.toggle(`warn`, !low && (ratio < 0.6))
   DOM.el(`#canvas_wrap`).classList.toggle(`low_health`, low)
 
+  // Entering AFK needs full health, leaving it is always allowed
+  let afk = DOM.el(`#afk_button`)
+  let afk_blocked = !App.ship.afk && (health < max_health)
+  afk.classList.toggle(`disabled`, afk_blocked)
+  afk.title = afk_blocked ? `Go AFK (needs full health)` : `Go AFK (hide your ship while away)`
+
   App.hud_updated = true
 }
 
@@ -254,7 +283,7 @@ App.update_name = () => {
   let ship = App.ship
   DOM.el(`#name`).textContent = ship.username
   let chip = DOM.el(`#name_chip`)
-  chip.title = `${ship.username} (click to change your name)`
+  chip.title = `${ship.username} (click for your name and settings)`
   chip.classList.toggle(`dangerous`, Boolean(ship.skull))
   chip.style.setProperty(`--player_color`, App.get_player_color(ship.username))
 }
@@ -283,11 +312,13 @@ App.toggle_afk = () => {
 App.afk_on = () => {
   App.set_placeholder(`You are AFK`)
   DOM.el(`#afk_button`).classList.add(`active`)
+  App.update_hud()
 }
 
 App.afk_off = () => {
   App.default_placeholder()
   DOM.el(`#afk_button`).classList.remove(`active`)
+  App.update_hud()
 }
 
 App.check_afk_cmd = (msg) => {

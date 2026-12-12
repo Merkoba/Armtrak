@@ -3,6 +3,9 @@ App.volume_step = 5
 // How long a freshly loaded video may sit "unstarted" before it is treated as autoplay-blocked
 const YT_BLOCKED_CHECK_DELAY = 4 * 1000
 
+// How often the top bar player refreshes its progress bar and time
+const PLAYER_TICK_DELAY = 500
+
 // YouTube command configuration
 const YT_CMD_BASES = [`yt`]
 const YT_CMD_PREFIXES = [``, `.`, `/`]
@@ -29,32 +32,229 @@ App.setup_music = () => {
   // Songs picked by others start without a user gesture, so retry blocked ones on the next one
   DOM.ev(document, `keydown`, App.resume_blocked_yt)
   DOM.ev(document, `mousedown`, App.resume_blocked_yt)
+  App.setup_player()
   App.check_music()
 }
 
-App.volume_up = () => {
-  App.config.volume += App.volume_step
+// Music player in the top bar: play/pause for this player only, the current song,
+// music on/off, volume, and the button to pick a song for everyone
+App.setup_player = () => {
+  DOM.ev(`#player_toggle`, `click`, () => {
+    App.toggle_song()
+  })
 
-  if (App.config.volume > 100) {
-    App.config.volume = 100
-  }
+  DOM.ev(`#player_music`, `click`, () => {
+    App.toggle_music()
+  })
 
+  DOM.ev(`#player_title`, `click`, () => {
+    App.show_video()
+  })
+
+  DOM.ev(`#video_close`, `click`, () => {
+    App.hide_video()
+  })
+
+  // Clicking the dark backdrop (not the video box) closes it
+  DOM.ev(`#video_modal`, `click`, (e) => {
+    if (e.target.id === `video_modal`) {
+      App.hide_video()
+    }
+  })
+
+  // Escape closes the video before the game's own Escape handling sees it
+  DOM.ev(document, `keydown`, (e) => {
+    if ((e.key === `Escape`) && App.video_open()) {
+      e.stopPropagation()
+      App.hide_video()
+    }
+  }, true)
+
+  let slider = DOM.el(`#volume_slider`)
+  slider.step = App.volume_step
+
+  DOM.ev(slider, `input`, () => {
+    App.set_volume(parseInt(slider.value))
+  })
+
+  // Mouse only: cancel the slider's own key handling so arrows keep steering the ship
+  // (the game's document listener still gets them), and hand focus back once released
+  DOM.ev(slider, `keydown`, (e) => {
+    e.preventDefault()
+  })
+
+  DOM.evs(slider, [`change`, `pointerup`], () => {
+    App.focus_canvas()
+  })
+
+  // Mousewheel anywhere on the player nudges the volume
+  DOM.ev(`#music_player`, `wheel`, (e) => {
+    e.preventDefault()
+    let step = e.deltaY < 0 ? App.volume_step : -App.volume_step
+    App.set_volume(App.config.volume + step)
+  })
+
+  setInterval(App.update_player_progress, PLAYER_TICK_DELAY)
+  App.update_player()
+}
+
+App.set_volume = (value) => {
+  App.config.volume = Math.min(100, Math.max(0, value))
   App.after_volume()
 }
 
-App.volume_down = () => {
-  App.config.volume -= App.volume_step
-
-  if (App.config.volume < 0) {
-    App.config.volume = 0
+App.yt_state = () => {
+  if (!App.yt_ready || !App.yt_player?.getPlayerState) {
+    return
   }
 
-  App.after_volume()
+  return App.yt_player.getPlayerState()
+}
+
+App.song_is_playing = () => {
+  let state = App.yt_state()
+
+  // Also guards the YT global, which only exists once the API has loaded
+  if (state === undefined) {
+    return false
+  }
+
+  return (state === YT.PlayerState.PLAYING) || (state === YT.PlayerState.BUFFERING)
+}
+
+// Play/pause only affects this player, the next song someone picks still plays.
+// With music off it turns music back on, which starts the current song
+App.toggle_song = () => {
+  let data = App.youtube
+
+  if (!data) {
+    App.show_song_prompt()
+    return
+  }
+
+  if (!App.config.music) {
+    App.toggle_music()
+    return
+  }
+
+  if (App.song_is_playing()) {
+    App.yt_player.pauseVideo()
+  }
+  else if (App.yt_ready && (App.loaded_youtube === data.id)) {
+    App.yt_player.playVideo()
+  }
+  else {
+    App.play_yt(data.id)
+  }
+
+  App.update_player()
+}
+
+// Show the current song's video in a modal. The YouTube iframe always lives in it,
+// so opening and closing never reloads or interrupts the song
+App.show_video = () => {
+  let data = App.youtube
+
+  if (!data) {
+    return
+  }
+
+  // Start the song if it isn't loaded yet (music off, joined late, or paused before loading)
+  if (!App.config.music) {
+    App.toggle_music()
+  }
+  else if (App.loaded_youtube !== data.id) {
+    App.play_yt(data.id)
+  }
+
+  App.update_video_info()
+  DOM.show(`#video_modal`)
+}
+
+App.hide_video = () => {
+  DOM.hide(`#video_modal`)
+  App.focus_canvas()
+}
+
+App.video_open = () => {
+  return !DOM.is_hidden(DOM.el(`#video_modal`))
+}
+
+App.update_video_info = () => {
+  let data = App.youtube
+
+  if (!data) {
+    return
+  }
+
+  DOM.el(`#video_title`).textContent = `${data.title} (${data.username})`
+  DOM.el(`#video_link`).href = `https://www.youtube.com/watch?v=${data.id}`
+}
+
+// Title, buttons and state classes, called whenever the song or the YouTube state changes
+App.update_player = () => {
+  let data = App.youtube
+  let player = DOM.el(`#music_player`)
+  let title = DOM.el(`#player_title`)
+  player.classList.toggle(`has_song`, Boolean(data))
+  player.classList.toggle(`music_off`, !App.config.music)
+  player.classList.toggle(`playing`, Boolean(data) && App.config.music && App.song_is_playing())
+
+  if (data) {
+    title.textContent = data.title
+    title.title = `${data.title}\nPicked by ${data.username} (click to watch the video)`
+  }
+  else {
+    title.textContent = App.config.music ? `No song playing` : `Music is off`
+    title.title = ``
+  }
+
+  let toggle = DOM.el(`#player_toggle`)
+
+  if (!data) {
+    toggle.title = `Nothing is playing, click to pick a song for everyone`
+  }
+  else if (!App.config.music) {
+    toggle.title = `Turn music on and play this song`
+  }
+  else {
+    toggle.title = `Play / pause this song (only for you)`
+  }
+
+  App.update_player_progress()
+}
+
+App.update_player_progress = () => {
+  let data = App.youtube
+  let fill = DOM.el(`#player_progress_fill`)
+  let time = DOM.el(`#player_time`)
+
+  if (!data || !App.config.music || !App.yt_ready || (App.loaded_youtube !== data.id) ||
+    !App.yt_player?.getDuration) {
+    fill.style.width = `0%`
+    time.textContent = ``
+    return
+  }
+
+  let current = App.yt_player.getCurrentTime() || 0
+  let duration = App.yt_player.getDuration() || 0
+  fill.style.width = duration ? `${Math.min(100, (current / duration) * 100)}%` : `0%`
+  time.textContent = duration ? `${App.format_song_time(current)} / ${App.format_song_time(duration)}` : ``
+}
+
+// Seconds to m:ss
+App.format_song_time = (seconds) => {
+  let total = Math.floor(seconds)
+  let mins = Math.floor(total / 60)
+  let secs = String(total % 60).padStart(2, `0`)
+  return `${mins}:${secs}`
 }
 
 App.after_volume = () => {
   App.set_youtube_volume()
-  DOM.el(`#volume_value`).textContent = `${App.config.volume}%`
+  let slider = DOM.el(`#volume_slider`)
+  slider.value = App.config.volume
+  slider.title = `Music volume: ${App.config.volume}%`
   App.save_config()
 }
 
@@ -92,6 +292,8 @@ window.onYouTubeIframeAPIReady = () => {
         if (e.data === YT.PlayerState.PLAYING) {
           App.yt_blocked = false
         }
+
+        App.update_player()
       },
       onAutoplayBlocked: () => {
         App.on_yt_blocked()
@@ -123,17 +325,6 @@ App.resume_blocked_yt = () => {
   }
 }
 
-App.volume_wheel = (e) => {
-  let direction = e.deltaY < 0 ? `up` : `down`
-
-  if (direction === `up`) {
-    App.volume_up()
-  }
-  else if (direction === `down`) {
-    App.volume_down()
-  }
-}
-
 App.toggle_music = () => {
   App.config.music = !App.config.music
 
@@ -152,14 +343,7 @@ App.toggle_music = () => {
 }
 
 App.check_music = () => {
-  let toggle = DOM.el(`#music_toggle`)
-
-  if (App.config.music) {
-    toggle.textContent = `Music: On`
-  }
-  else {
-    toggle.textContent = `Music: Off`
-  }
+  App.update_player()
 }
 
 App.play_yt = (id) => {
@@ -215,6 +399,8 @@ App.play_youtube = (msg = false) => {
   }
 
   App.play_yt(data.id)
+  App.update_player()
+  App.update_video_info()
 
   if (msg) {
     App.youtube_msg()
@@ -227,6 +413,11 @@ App.stop_youtube = () => {
   App.youtube_to_play = null
   App.yt_blocked = false
   App.stop_yt_player()
+  App.update_player()
+
+  if (App.video_open()) {
+    App.hide_video()
+  }
 }
 
 App.stop_yt_player = () => {

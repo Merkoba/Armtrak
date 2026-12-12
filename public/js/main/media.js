@@ -409,14 +409,14 @@ App.show_song_prompt = (query = ``) => {
     return
   }
 
-  let info = DOM.create(`div`, `media_info`)
-  let data = App.youtube
-  info.textContent = data ? `Now playing: ${data.title} (${data.username})` : `Nothing is playing yet`
+  let info
 
-  // Otherwise picking a song and hearing nothing would look broken
+  // The top bar player already shows the current song, only warn when music is off,
+  // otherwise picking a song and hearing nothing would look broken
   if (!App.config.music) {
+    info = DOM.create(`div`, `media_info`)
     let off = DOM.create(`div`, `media_warning`)
-    off.textContent = `Your music is off, turn it on in the top bar to hear it`
+    off.textContent = `Your music is off, turn it on with the speaker in the top bar player to hear it`
     info.append(off)
   }
 

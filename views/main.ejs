@@ -38,21 +38,39 @@
 
 					<div class="sep">|</div>
 					<div id="laser_type">Laser: Double</div>
-					<div class="sep">|</div>
-					<div id="sound_toggle" class="button">Sound: On</div>
-					<div class="sep">|</div>
-					<div id="music_toggle" class="button">Music: On</div>
-					<div class="sep">|</div>
-					<div id="play_song" class="button" title="Play a song for everyone">Play Song</div>
-					<div class="sep">|</div>
+				</div>
 
-					<div id="volume_container" title="Use the mousewheel to change">
-						<span>Vol: </span>
-						<span id="volume_value"></span>
+				<div id="music_player">
+					<div id="player_toggle" class="player_button" title="Play / pause this song (only for you)">
+						<svg class="icon_play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z"></path></svg>
+						<svg class="icon_pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+					</div>
+
+					<div id="player_info">
+						<div id="player_line">
+							<span id="player_title">No song playing</span>
+							<span id="player_time"></span>
+						</div>
+
+						<div id="player_progress"><div id="player_progress_fill"></div></div>
+					</div>
+
+					<div id="player_music" class="player_button" title="Music on / off (off: songs others pick won't play for you)">
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"></path>
+							<path class="icon_waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path>
+							<path class="icon_off" d="m16 9 6 6m0-6-6 6"></path>
+						</svg>
+					</div>
+
+					<input id="volume_slider" type="range" min="0" max="100" step="5" title="Music volume">
+
+					<div id="play_song" class="player_button" title="Play a song for everyone">
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
 					</div>
 				</div>
 
-				<div id="name_chip" title="Change your name">
+				<div id="name_chip" title="Your name and settings">
 					<span id="name_avatar"></span>
 					<span id="name"></span>
 				</div>
@@ -72,7 +90,7 @@
 					</div>
 
 					<div id="stats">
-						<div id="afk_button" title="Go AFK (Requires full health)" class="select">AFK</div>
+						<div id="afk_button" title="Go AFK (hide your ship while away)" class="select">AFK</div>
 
 						<div class="sep narrow_hide_1">|</div>
 
@@ -101,13 +119,6 @@
 							<span>Images:</span>
 							<span id="num_images">0</span>
 						</div>
-
-						<div class="sep">|</div>
-						<div id="models" class="select" title="Ship model"></div>
-						<div class="sep">|</div>
-						<div id="views" class="select" title="Layout"></div>
-						<div class="sep">|</div>
-						<div id="opacity" class="select" title="Opacity of the images on the map"></div>
 					</div>
 				</div>
 
@@ -148,11 +159,20 @@
 					</div>
 				</div>
 
-				<div id="yt_player"></div>
 			</div>
+		</div>
 
-			<div id="bottom">
-				<!-- Nothing for now -->
+		<div id="video_modal" class="hidden">
+			<div id="video_box">
+				<div id="video_header">
+					<span id="video_title"></span>
+					<a id="video_link" target="_blank" rel="noopener" title="Open on YouTube">YouTube ↗</a>
+					<div id="video_close" title="Close (the song keeps playing)">×</div>
+				</div>
+
+				<div id="video_frame">
+					<div id="yt_player"></div>
+				</div>
 			</div>
 		</div>
 

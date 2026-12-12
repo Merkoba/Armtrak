@@ -5,13 +5,19 @@ App.setup_sound = async () => {
   App.audio_context = new (window.AudioContext || window.webkitAudioContext)()
   App.audio_buffers = {}
 
-  if (App.config.sound === undefined) {
-    App.config.sound = true
+  // Every effect goes through this gain, the Sound effects slider sets its level
+  App.fx_gain = App.audio_context.createGain()
+  App.fx_gain.connect(App.audio_context.destination)
+
+  // Older configs stored an on/off boolean, carry it over as 0 or 100
+  if (App.config.sound_volume === undefined) {
+    App.config.sound_volume = App.config.sound === false ? 0 : 100
+    delete App.config.sound
     App.save_config()
   }
 
   App.preload_audios()
-  App.check_sound()
+  App.after_sound_volume()
 
   // Browsers start the context suspended until a user gesture
   let resume = () => {
@@ -24,21 +30,20 @@ App.setup_sound = async () => {
   DOM.ev(document, `mousedown`, resume)
 }
 
-App.toggle_sound = () => {
-  App.config.sound = !App.config.sound
+App.set_sound_volume = (value) => {
+  App.config.sound_volume = Math.min(100, Math.max(0, value))
   App.save_config()
-  App.check_sound()
+  App.after_sound_volume()
 }
 
-App.check_sound = () => {
-  let toggle = DOM.el(`#sound_toggle`)
+App.after_sound_volume = () => {
+  App.fx_gain.gain.value = App.config.sound_volume / 100
+  App.update_sound_value()
+}
 
-  if (App.config.sound) {
-    toggle.textContent = `Sound: On`
-  }
-  else {
-    toggle.textContent = `Sound: Off`
-  }
+// At 0 nothing is played at all, so muted effects don't build audio nodes
+App.sound_on = () => {
+  return App.config.sound_volume > 0
 }
 
 App.load_audio = async (what) => {
@@ -74,7 +79,7 @@ App.audio_cache = {}
 App.play_audio = (what) => {
   let audio_buffer = App.audio_cache[what]
 
-  if (!App.config.sound || !audio_buffer) {
+  if (!App.sound_on() || !audio_buffer) {
     return
   }
 
@@ -106,7 +111,7 @@ App.play_audio = (what) => {
   let gain_node = App.audio_context.createGain()
   gain_node.gain.value = App.fx_volume
   source.connect(gain_node)
-  gain_node.connect(App.audio_context.destination)
+  gain_node.connect(App.fx_gain)
 
   source.onended = () => {
     for (let [i, item] of App.audios.entries()) {
@@ -133,7 +138,7 @@ App.stop_audio = (what) => {
 }
 
 App.boost_sound = () => {
-  if (!App.config.sound || App.boost_nodes) {
+  if (!App.sound_on() || App.boost_nodes) {
     return
   }
 
@@ -147,7 +152,7 @@ App.boost_sound = () => {
 
     // Slightly higher volume for a fuller, but still subtle, sound
     master_gain.gain.linearRampToValueAtTime(0.08, now + 0.1)
-    master_gain.connect(App.audio_context.destination)
+    master_gain.connect(App.fx_gain)
 
     // --- Main Engine Tone (the core hum) ---
     let oscillator = App.audio_context.createOscillator()
@@ -244,7 +249,7 @@ App.stop_boost_sound = () => {
 }
 
 App.warp_sound_effect = () => {
-  if (!App.config.sound) {
+  if (!App.sound_on()) {
     return
   }
 
@@ -284,7 +289,7 @@ App.warp_sound_effect = () => {
     // --- 5. Connect the audio graph ---
     // Oscillator -> Gain -> Speakers
     oscillator.connect(gain_node)
-    gain_node.connect(App.audio_context.destination)
+    gain_node.connect(App.fx_gain)
 
     // --- 6. Schedule the sound to play and stop ---
     oscillator.start(now)
@@ -296,7 +301,7 @@ App.warp_sound_effect = () => {
 }
 
 App.bounce_sound_effect = () => {
-  if (!App.config.sound) {
+  if (!App.sound_on()) {
     return
   }
 
@@ -340,7 +345,7 @@ App.bounce_sound_effect = () => {
 
   // --- 5. Connect the audio graph ---
   oscillator.connect(gain_node)
-  gain_node.connect(App.audio_context.destination)
+  gain_node.connect(App.fx_gain)
 
   // --- 6. Schedule the sound to play and stop ---
   oscillator.start(now)
@@ -348,7 +353,7 @@ App.bounce_sound_effect = () => {
 }
 
 App.nearby_sound = (x, y, callback) => {
-  if (!App.config.sound) {
+  if (!App.sound_on()) {
     return
   }
 
@@ -381,7 +386,7 @@ App.stop_charge_sound = () => {
 }
 
 App.start_boom_sound = () => {
-  if (!App.config.sound || App.destruction_nodes) {
+  if (!App.sound_on() || App.destruction_nodes) {
     return
   }
 
@@ -425,7 +430,7 @@ App.start_boom_sound = () => {
   // Set the initial value, then apply the custom curve over the duration.
   master_gain.gain.setValueAtTime(0.0001, now)
   master_gain.gain.setValueCurveAtTime(gain_curve, now, duration)
-  master_gain.connect(App.audio_context.destination)
+  master_gain.connect(App.fx_gain)
 
   // 3. Layer 1: The Unstable Core (Detuned Sawtooth Waves)
   let osc1 = App.audio_context.createOscillator()

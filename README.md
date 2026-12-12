@@ -63,12 +63,12 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Recall Previous / Next Sent Message | `ArrowUp` / `ArrowDown` (while typing in chat) |
 | Clear Chat & Focus Game | `Escape` |
 | Switch Global / Local Chat | `Tab`, or click the `Global Chat` / `Local Chat` tabs under the minimap |
-| Change Your Name | Click your name chip in the top right corner |
+| Change Your Name & Settings (Ship Model, Layout, Image Opacity, Sound Effects Volume) | Click your name chip in the top right corner (mousewheel over a slider nudges it) |
 | About / Credits | Click the game icon in the top right corner, or type `about` |
 | Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap) |
-| Adjust Music Volume | Mousewheel over Music / Vol HUD |
+| Music Player | Top bar: play / pause the current song just for you, click the title to watch its video in a popup (closing it keeps the song playing), speaker toggles music on / off, slider or mousewheel for volume |
 | Place Image on Map | Click **Image** (search and pick, link or upload), or drag & drop an image onto the window |
-| Play a Song | Click **Play Song** in the top bar (search and pick, or a YouTube link) |
+| Play a Song | Click **＋** in the top bar music player (search and pick, or a YouTube link) |
 
 ### Chat Commands
 
@@ -81,7 +81,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `about` | Show the version and credits (also `.about` / `/about`) |
 | `/prev` | Repeat your previous chat message or command |
 
-> New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Until then the **Image** and **Play Song** buttons are dimmed, with the time left in their tooltips. Admins are exempt.
+> New players can share images and music (`img`, `yt`, uploads) after a short grace period (`media_grace_minutes` in `vars.json`, 5 by default). Until then the **Image** and music player **＋** buttons are dimmed, with the time left in their tooltips. Admins are exempt.
 
 > Players joining only hear the current track if it was picked within the last `join_music_minutes` (`vars.json`, 30 by default). Older tracks stay silent until someone picks a new one.
 
