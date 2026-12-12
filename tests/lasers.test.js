@@ -210,3 +210,44 @@ test(`flying into the safe zone at low health keeps the ship's laser, while lock
   game.run(600)
   assert.equal(skull.in_safe_zone, false)
 })
+
+test(`close-range charge and regular shots hit enemy ships instead of passing through`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(400)
+
+  // Head-on charge shot at close range (35px apart, enemy closing in)
+  let shooter = game.add_ship(`shooter`, x, y, 0)
+  let victim = game.add_ship(`nightbat`, x, y - 35, 180)
+  victim.model = 11
+  victim.up_arrow = true
+  victim.speed = 1.5
+  victim.calc_velocities()
+  victim.respawn = () => {}
+
+  App.fire_laser(shooter, `charge`)
+  game.tick(20)
+  assert.equal(victim.destroyed, true)
+  assert.equal(victim.health, 0)
+  assert.equal(game.live(`charge`).length, 0)
+
+  // Point-blank regular shot (24px apart)
+  let target = game.add_ship(`target`, x, y - 24, 180)
+  shooter.laser_lock = 0
+  App.fire_laser(shooter, `single`)
+  game.tick(10)
+  assert.equal(target.health, 88)
+  assert.equal(game.live(`single`).length, 0)
+  assert.equal(shooter.health, shooter.max_health)
+})
+
+test(`wrapping across the map edge keeps the ship hitbox synced`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let ship = game.add_ship(`wrapper`, App.vars.bg_width - 1, 500, 90)
+  ship.speed = 2
+  ship.calc_velocities()
+  game.tick(1)
+  assert.ok(ship.x < 10, `expected wrapped x near left edge, got ${ship.x}`)
+  assert.ok((ship.box.x1 < ship.x) && (ship.box.x2 > ship.x), `hitbox must follow wrapped x`)
+})

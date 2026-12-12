@@ -255,8 +255,8 @@ module.exports = (io, App) => {
       let dy = y - thing.y
       distance_squared = dx * dx + dy * dy
 
-      // 3. If the point is too close (or touches the safe zone), the loop will repeat and try again.
-    } while ((distance_squared < min_distance_squared) || App.near_safe_zone(x, y))
+      // 3. If the point is too close (or touches the safe zone or another warp), try again.
+    } while ((distance_squared < min_distance_squared) || App.near_safe_zone(x, y) || App.near_other_warp(x, y, thing))
 
     // 4. Return the coordinates once a suitable point is found.
     return [x, y]
@@ -424,6 +424,9 @@ module.exports = (io, App) => {
 
       // Apply a small push to ensure it clears the boundary
       thing.movetimes(App.vars.bounce_times)
+    }
+    else if (thing.update_box) {
+      thing.update_box()
     }
   }
 

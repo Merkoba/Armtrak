@@ -704,7 +704,9 @@ module.exports = (io, App) => {
         let ship_hit = App.check_ship_collision(laser)
 
         if (ship_hit) {
-          if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
+          // Only delay self-hits (e.g. a shot bounced back off a warp or safe zone at
+          // point-blank range); enemy ships can always be hit at any distance
+          if ((ship_hit !== laser.ship) || (laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
             if (laser.on_hit(ship_hit)) {
               laser.remove()
             }

@@ -268,12 +268,14 @@ module.exports = (io, App) => {
     bounce(thing) {
       let now = Date.now()
       let is_safe_zone = thing === App.safe_zone
+      let is_warp = thing instanceof App.Warp
+      let recent = (now - (this.bounce_dates.get(thing) || 0)) <= BOUNCE_LOCK
 
-      // The cooldown stops box collisions from bouncing back and forth. The safe zone
-      // skips it: entry is only checked on the crossing and the bounce snaps the ship
-      // to the border, so a skipped bounce would leave the ship inside a locked zone
-      if (!is_safe_zone) {
-        if ((now - (this.bounce_dates.get(thing) || 0)) <= BOUNCE_LOCK) {
+      // The cooldown stops ship-to-ship box collisions from bouncing back and forth.
+      // Safe zones and destroyed warps skip it because they snap the ship outside:
+      // skipping a bounce would leave a ship inside a locked zone or stuck inside a warp
+      if (!is_safe_zone && !is_warp) {
+        if (recent) {
           return
         }
 
@@ -282,6 +284,9 @@ module.exports = (io, App) => {
 
       if (is_safe_zone) {
         App.safe_zone_bounce(this)
+      }
+      else if (is_warp) {
+        App.warp_bounce(this, thing)
       }
       else {
         // Determine the actual direction of movement, not just the orientation
@@ -334,7 +339,12 @@ module.exports = (io, App) => {
 
       let socket = this.get_socket()
 
-      if (socket) {
+      // Throttle bounce events on warps so pressing against one doesn't spam sound effects
+      if (socket && (!is_warp || !recent)) {
+        if (is_warp) {
+          this.bounce_dates.set(thing, now)
+        }
+
         App.emit_all(`update`, {
           type: `bounce`,
           ship: this.to_obj(),
@@ -1171,6 +1181,7 @@ module.exports = (io, App) => {
   App.wrap_coords = (thing) => {
     let mh = App.vars.bg_height
     let mw = App.vars.bg_width
+    let wrapped = false
 
     // Check both axes independently, an else-if chain skipped
     // the y wrap whenever x wrapped on the same tick.
@@ -1178,16 +1189,25 @@ module.exports = (io, App) => {
     // overshoot is kept, otherwise things jump back a bit after wrapping
     if (thing.x < 0) {
       thing.x += mw
+      wrapped = true
     }
     else if (thing.x >= mw) {
       thing.x -= mw
+      wrapped = true
     }
 
     if (thing.y < 0) {
       thing.y += mh
+      wrapped = true
     }
     else if (thing.y >= mh) {
       thing.y -= mh
+      wrapped = true
+    }
+
+    // Keep the hitbox in sync with the wrapped position instead of leaving it on the old edge
+    if (wrapped && thing.update_box) {
+      thing.update_box()
     }
   }
 
