@@ -420,5 +420,6 @@ App.update_simulation = (delta) => {
   App.move_ships(delta)
   App.move_lasers(delta)
   App.update_trails(delta)
+  App.update_charge_fx(delta)
   App.update_float_texts(delta)
 }

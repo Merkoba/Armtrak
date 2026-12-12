@@ -32,6 +32,7 @@
     "allowed_domains": ["https://armtrak.merkoba.com"],
     "max_booster": 100,
     "max_laser_fuel": 100,
+    "laser_charge_ticks": 50,
     "blade_spin_speed": 720,
     "min_max_speed": 1.5,
     "boom_distance": 33,

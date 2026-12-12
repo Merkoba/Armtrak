@@ -33,6 +33,7 @@ class Ship {
     this.upgrades = 0
     this.updated = false
     this.color = ``
+    this.laser_charging = Boolean(data.laser_charging)
     this.is_bot = Boolean(data.is_bot)
   }
 
@@ -250,6 +251,10 @@ App.copy_ship = (src, ship = App.ship) => {
       else {
         App.stop_boost_sound()
       }
+    }
+
+    if (changed.includes(`laser_charging`) && !ship.laser_charging) {
+      App.stop_charge_sound()
     }
 
     if (changed.length && !ship.visible) {

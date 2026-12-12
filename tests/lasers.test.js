@@ -251,3 +251,76 @@ test(`wrapping across the map edge keeps the ship hitbox synced`, (t) => {
   assert.ok(ship.x < 10, `expected wrapped x near left edge, got ${ship.x}`)
   assert.ok((ship.box.x1 < ship.x) && (ship.box.x2 > ship.x), `hitbox must follow wrapped x`)
 })
+
+test(`laser_charging syncs start, steady ticks, release, cancel, and blocked states`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(200)
+  let ship = game.add_ship(`charger`, x, y, 0)
+  let ticks = App.vars.laser_charge_ticks
+  assert.equal(ship.laser_charging, false)
+  assert.equal(ship.to_obj().laser_charging, false)
+
+  // Starting a charge flips laser_charging on and marks the ship changed once
+  ship.charge_unloaded = false
+  ship.charge_press = true
+  ship.changed = false
+  game.tick(1)
+  assert.equal(ship.laser_charging, true)
+  assert.equal(ship.changed, true)
+  assert.equal(ship.to_obj().laser_charging, true)
+
+  // Steady charging ticks keep laser_charging true without dirtying the ship again
+  ship.changed = false
+  game.tick(5)
+  assert.equal(ship.laser_charging, true)
+  assert.equal(ship.changed, false)
+
+  // Boosting cancels partial charge so resuming takes a full charge cycle
+  ship.boost = 1
+  game.tick(1)
+  assert.equal(ship.laser_charging, false)
+  assert.equal(ship.laser_charge, 0)
+  ship.boost = 0
+  game.tick(ticks - 1)
+  assert.equal(ship.laser_charging, true)
+  assert.equal(game.live(`charge`).length, 0)
+
+  // The final tick fires the charge shot and clears laser_charging
+  game.tick(1)
+  assert.equal(ship.laser_charging, false)
+  assert.equal(ship.charge_unloaded, true)
+  assert.equal(game.live(`charge`).length, 1)
+
+  // Releasing early clears laser_charging without firing a charge shot
+  ship.charge_unloaded = false
+  ship.charge_press = true
+  game.tick(5)
+  assert.equal(ship.laser_charging, true)
+  ship.charge_press = false
+  game.tick(1)
+  assert.equal(ship.laser_charging, false)
+  assert.equal(game.live(`charge`).length, 1)
+
+  // Melee lasers (unless carrying skull) never set laser_charging
+  ship.laser_type = `flame`
+  ship.charge_press = true
+  game.tick(5)
+  assert.equal(ship.laser_charging, false)
+  ship.skull = true
+  game.tick(1)
+  assert.equal(ship.laser_charging, true)
+
+  // Going AFK immediately clears laser_charging
+  ship.go_afk()
+  assert.equal(ship.laser_charging, false)
+  assert.equal(ship.laser_charge, 0)
+  ship.come_back()
+  game.tick(1)
+  assert.equal(ship.laser_charging, true)
+
+  // Destruction immediately clears laser_charging
+  ship.on_destroyed()
+  assert.equal(ship.laser_charging, false)
+  assert.equal(ship.laser_charge, 0)
+})

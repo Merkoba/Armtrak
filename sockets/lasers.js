@@ -749,34 +749,44 @@ module.exports = (io, App) => {
   }
 
   App.check_laser_charges = () => {
+    let threshold = App.vars.laser_charge_ticks || LASER_CHARGE_THR
+
     for (let ship of App.ships) {
-      if (ship.charge_press) {
-        if (ship.in_safe_zone || ship.boost) {
-          continue
-        }
-
-        // Melee lasers (flame, blade) have no charged shot: holding fire is what keeps
-        // them going. The skull replaces every shot, so it can still charge
-        let fuel_held = App.melee_lasers.includes(ship.laser_type) && !ship.skull
-
-        if (ship.charge_unloaded || fuel_held) {
-          ship.laser_charge = 0
-          continue
-        }
-
-        if (ship.laser_charge < LASER_CHARGE_THR) {
-          ship.laser_charge += 1
-
-          if (ship.laser_charge >= LASER_CHARGE_THR) {
-            App.fire_laser(ship, `charge`)
-            ship.charge_press = false
-            ship.laser_charge = 0
-            ship.charge_unloaded = true
-          }
-        }
-      }
-      else {
+      if (!ship.visible || !ship.charge_press) {
         ship.laser_charge = 0
+        ship.laser_charging = false
+        continue
+      }
+
+      if (ship.in_safe_zone || ship.boost) {
+        ship.laser_charge = 0
+        ship.laser_charging = false
+        continue
+      }
+
+      // Melee lasers (flame, blade) have no charged shot: holding fire is what keeps
+      // them going. The skull replaces every shot, so it can still charge
+      let fuel_held = App.melee_lasers.includes(ship.laser_type) && !ship.skull
+
+      if (ship.charge_unloaded || fuel_held) {
+        ship.laser_charge = 0
+        ship.laser_charging = false
+        continue
+      }
+
+      if (ship.laser_charge < threshold) {
+        ship.laser_charge += 1
+
+        if (ship.laser_charge >= threshold) {
+          App.fire_laser(ship, `charge`)
+          ship.charge_press = false
+          ship.laser_charge = 0
+          ship.laser_charging = false
+          ship.charge_unloaded = true
+        }
+        else {
+          ship.laser_charging = true
+        }
       }
     }
   }
@@ -883,6 +893,7 @@ module.exports = (io, App) => {
 
     let lasers = []
     ship.laser_charge = 0
+    ship.laser_charging = false
     let source = `ship`
 
     // 1. Get ship's forward direction vector (assuming 0 degrees is UP)

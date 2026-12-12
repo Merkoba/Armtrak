@@ -37,7 +37,7 @@ const SHIP_SYNC_FIELDS = new Set([
   `model`, `visible`, `destroyed`, `in_safe_zone`, `laser_type`, `kills`,
   `deaths`, `upgrades`, `lasers_fired`, `lasers_hit`, `self_destructs`,
   `crashes`, `boom_charging`, `about_to_explode`, `slowdown`, `skull`,
-  `confused`, `burning`, `afk`, `laser_fuel`, `fuel_locked`,
+  `confused`, `burning`, `afk`, `laser_fuel`, `fuel_locked`, `laser_charging`,
 ])
 
 // Laser fuel is synced in steps of this size, so a draining or refilling
@@ -90,6 +90,7 @@ module.exports = (io, App) => {
       this.in_safe_zone = false
       this.last_fired = now
       this.laser_charge = 0
+      this.laser_charging = false
       this.kills = 0
       this.deaths = 0
       this.vx = 0
@@ -197,6 +198,7 @@ module.exports = (io, App) => {
         afk: this.afk,
         laser_fuel: this.laser_fuel,
         fuel_locked: this.fuel_locked,
+        laser_charging: this.laser_charging,
         is_bot: this.is_bot,
       }
     }
@@ -236,6 +238,8 @@ module.exports = (io, App) => {
       this.remove_attached_lasers()
       this.destroyed = true
       this.visible = false
+      this.laser_charge = 0
+      this.laser_charging = false
       this.deaths += 1
       this.health = 0
     }
@@ -542,6 +546,8 @@ module.exports = (io, App) => {
       // A flame or blade left behind kept burning other ships while its owner was
       // hidden and untouchable, death and disconnects already clear them
       this.remove_attached_lasers()
+      this.laser_charge = 0
+      this.laser_charging = false
       this.afk = true
       this.visible = false
     }
@@ -879,6 +885,8 @@ module.exports = (io, App) => {
       this.kills = 0
       this.boom_charge = 0
       this.boom_charging = false
+      this.laser_charge = 0
+      this.laser_charging = false
       this.about_to_explode = false
       this.skull = false
       this.confused = false
@@ -962,6 +970,8 @@ module.exports = (io, App) => {
       this.deaths += 1
       this.self_destructs += 1
       this.boom_charge = 0
+      this.laser_charge = 0
+      this.laser_charging = false
       this.destroyed = true
 
       App.emit_all(`update`, {

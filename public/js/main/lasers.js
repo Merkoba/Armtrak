@@ -263,7 +263,7 @@ App.update_lasers = (data) => {
     return false
   })
 
-  App.after_lasers_applied(applied)
+  App.after_lasers_applied(applied, Boolean(data.full_lasers))
 }
 
 // Create or update each laser on its own, so one failing (say, a sprite sheet that
@@ -285,8 +285,8 @@ App.apply_lasers = (list) => {
         origins.push({group: laser.group, laser})
       }
 
-      if ((laser.type === `charge`) && !laser.updated) {
-        fired_charge = App.my_thing(laser)
+      if ((laser.type === `charge`) && !laser.updated && App.my_thing(laser)) {
+        fired_charge = true
       }
 
       laser.updated = true
@@ -299,14 +299,19 @@ App.apply_lasers = (list) => {
   return {ids, origins, fired_charge}
 }
 
-// Sounds for newly fired lasers, once per group
-App.after_lasers_applied = (applied) => {
+// Sounds for newly fired lasers, once per group. Skip release flashes on full
+// snapshots (join/resync) so mid-flight charge shots don't flash at the ship's nose
+App.after_lasers_applied = (applied, full_snapshot = false) => {
   if (applied.fired_charge) {
     App.stop_audio(`charge`)
   }
 
   for (let origin of applied.origins) {
     App.laser_sound(origin.laser)
+
+    if (!full_snapshot && (origin.laser.type === `charge`) && App.trigger_charge_flash && App.get_ship_by_username) {
+      App.trigger_charge_flash(App.get_ship_by_username(origin.laser.username))
+    }
   }
 }
 
