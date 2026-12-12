@@ -34,17 +34,20 @@ if (parentPort) {
     let url = data && data.data && data.data.url
 
     if (data.type === `download`) {
-      if ((typeof url !== `string`) || !url || (url.length > MAX_URL_LENGTH)) {
-        data.data.name = ``
-      }
-      else {
-        data.data.name = await download_image(url)
-      }
+      let result = (typeof url !== `string`) || !url || (url.length > MAX_URL_LENGTH)
+        ? null
+        : await download_image(url)
 
+      data.data.name = result ? result.name : ``
+      data.data.width = result ? result.width : 0
+      data.data.height = result ? result.height : 0
       parentPort.postMessage({type: `result`, data: data.data})
     }
     else if (data.type === `process`) {
-      data.data.name = await process_image(data.data.name)
+      let result = await process_image(data.data.name)
+      data.data.name = result ? result.name : ``
+      data.data.width = result ? result.width : 0
+      data.data.height = result ? result.height : 0
       parentPort.postMessage({type: `result`, data: data.data})
     }
   })
@@ -280,7 +283,7 @@ async function download_image(url) {
 
     if (stats.size > MAX_IMAGE_BYTES) {
       unlink_file(temp_path)
-      return ``
+      return null
     }
 
     return await process_image(path.basename(temp_path))
@@ -290,14 +293,16 @@ async function download_image(url) {
     console.info(`Failed to download or process image: ${error.message}`)
   }
 
-  return ``
+  return null
 }
 
+// Optimize an uploaded/downloaded temp image into public/images/render and return its file name and final dimensions
 async function process_image(name) {
   let temp_path = path.join(TEMP_DIR, name)
   let base_name = path.parse(name).name
   let ext = `jpg`
   let render_path
+  let info
 
   try {
     if (!fs.existsSync(RENDER_DIR)) {
@@ -309,7 +314,7 @@ async function process_image(name) {
     render_path = path.join(RENDER_DIR, `${base_name}.${ext}`)
 
     if ((metadata.width > VARS.image_width) || (metadata.height > VARS.image_height)) {
-      await sharp(temp_path, SHARP_OPTIONS)
+      info = await sharp(temp_path, SHARP_OPTIONS)
         .resize({
           width: VARS.image_width,
           height: VARS.image_height,
@@ -319,7 +324,7 @@ async function process_image(name) {
         .toFile(render_path)
     }
     else {
-      await sharp(temp_path, SHARP_OPTIONS)
+      info = await sharp(temp_path, SHARP_OPTIONS)
         .toFormat(ext, {quality: IMAGE_QUALITY})
         .toFile(render_path)
     }
@@ -327,12 +332,17 @@ async function process_image(name) {
   catch (error) {
     unlink_file(temp_path)
     console.error(error)
-    return ``
+    return null
   }
 
   unlink_file(temp_path)
   let fname = path.basename(render_path)
-  return fname
+
+  return {
+    name: fname,
+    width: info?.width || 0,
+    height: info?.height || 0,
+  }
 }
 
 function unlink_file(file_path) {

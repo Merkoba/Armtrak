@@ -953,3 +953,382 @@ test(`client media_state locks image and song buttons independently and refills 
   assert.equal(client.check_image_lock(), true)
   assert.equal(client.check_youtube_lock(), false)
 })
+
+test(`new uploads remove images covered at least 70% while keeping less-covered ones`, (t) => {
+  let env = create_media_server(t, {bg_width: 3000, bg_height: 3000, image_cover_percent: 70})
+  let {App, broadcasts, add_player} = env
+  let alice = add_player(`Alice`, {sessionID: `cover-alice`})
+  let bob = add_player(`Bob`, {sessionID: `cover-bob`})
+  let alice_owner = App.media_owner_key(alice.socket)
+  let bob_owner = App.media_owner_key(bob.socket)
+
+  // Base 200x200 image at (1000, 1000) -> box [900..1100, 900..1100]
+  App.on_image_processed({
+    name: `base_keep.jpg`,
+    x: 1000,
+    y: 1000,
+    width: 200,
+    height: 200,
+    title: `Base Keep`,
+    ship_id: alice.ship.id,
+    owner: alice_owner,
+  })
+
+  // Shifted 62px right -> 138/200 = 69% covered, must remain
+  App.on_image_processed({
+    name: `top_69.jpg`,
+    x: 1062,
+    y: 1000,
+    width: 200,
+    height: 200,
+    title: `Top 69`,
+    ship_id: bob.ship.id,
+    owner: bob_owner,
+  })
+
+  assert.deepEqual(App.images.map(img => img.name), [`base_keep.jpg`, `top_69.jpg`])
+  assert.equal(broadcasts.some(b => b.obj.type === `remove_images`), false)
+
+  // Separate area: 200x200 at (2000, 1000), then shifted 60px right -> exact 70% covered
+  App.on_image_processed({
+    name: `base_drop.jpg`,
+    x: 2000,
+    y: 1000,
+    width: 200,
+    height: 200,
+    title: `Base Drop`,
+    ship_id: alice.ship.id,
+    owner: alice_owner,
+  })
+
+  let before_broadcasts = broadcasts.length
+
+  App.on_image_processed({
+    name: `top_70.jpg`,
+    x: 2060,
+    y: 1000,
+    width: 200,
+    height: 200,
+    title: `Top 70`,
+    ship_id: bob.ship.id,
+    owner: bob_owner,
+  })
+
+  assert.deepEqual(App.images.map(img => img.name), [`base_keep.jpg`, `top_69.jpg`, `top_70.jpg`])
+  let recent = broadcasts.slice(before_broadcasts).map(b => b.obj)
+  assert.equal(recent[0].type, `remove_images`)
+  assert.deepEqual(recent[0].names, [`base_drop.jpg`])
+  assert.equal(recent[1].type, `add_image`)
+  assert.equal(recent[1].name, `top_70.jpg`)
+  assert.equal(recent[1].width, 200)
+  assert.equal(recent[1].height, 200)
+
+  // Small image placed over a large image never deletes the large one,
+  // while a large image placed over a small one deletes the buried small image
+  App.on_image_processed({
+    name: `large.jpg`,
+    x: 1500,
+    y: 2200,
+    width: 400,
+    height: 400,
+    title: `Large`,
+    ship_id: alice.ship.id,
+    owner: alice_owner,
+  })
+
+  App.on_image_processed({
+    name: `small.jpg`,
+    x: 1500,
+    y: 2200,
+    width: 100,
+    height: 100,
+    title: `Small`,
+    ship_id: bob.ship.id,
+    owner: bob_owner,
+  })
+
+  assert.ok(App.images.some(img => img.name === `large.jpg`))
+  assert.ok(App.images.some(img => img.name === `small.jpg`))
+
+  App.on_image_processed({
+    name: `medium_cover.jpg`,
+    x: 1500,
+    y: 2200,
+    width: 120,
+    height: 120,
+    title: `Medium Cover`,
+    ship_id: alice.ship.id,
+    owner: alice_owner,
+  })
+
+  assert.ok(App.images.some(img => img.name === `large.jpg`))
+  assert.equal(App.images.some(img => img.name === `small.jpg`), false)
+  assert.ok(App.images.some(img => img.name === `medium_cover.jpg`))
+})
+
+test(`covered image math uses exact union area, surviving occluders, and clamped map edges`, (t) => {
+  let env = create_media_server(t, {bg_width: 3000, bg_height: 3000, image_cover_percent: 70})
+  let {App, add_player} = env
+  let alice = add_player(`Alice`, {sessionID: `union-alice`})
+  let owner = App.media_owner_key(alice.socket)
+
+  // Target 200x200 at (1000, 1000) -> [900..1100, 900..1100]
+  App.on_image_processed({
+    name: `target.jpg`,
+    x: 1000,
+    y: 1000,
+    width: 200,
+    height: 200,
+    title: `Target`,
+    ship_id: alice.ship.id,
+    owner,
+  })
+
+  // Cover 1: [900..1000, 900..1100] -> 50% of target
+  App.on_image_processed({
+    name: `cover_1.jpg`,
+    x: 950,
+    y: 1000,
+    width: 100,
+    height: 200,
+    title: `Cover 1`,
+    ship_id: alice.ship.id,
+    owner,
+  })
+
+  // Cover 2: [920..1020, 900..1100] -> overlaps Cover 1 by 80% (so Cover 1 is removed!)
+  // Wait: place Cover 2 slightly offset so Cover 1 is only 50% covered and stays:
+  // Cover 2: [950..1030, 900..1100] -> 50% of Cover 1, union on Target is [900..1030] = 65% (< 70%)
+  // Naive sum would be 50% + 40% = 90%, so keeping target proves we don't double-count overlaps
+  App.on_image_processed({
+    name: `cover_2.jpg`,
+    x: 990,
+    y: 1000,
+    width: 80,
+    height: 200,
+    title: `Cover 2`,
+    ship_id: alice.ship.id,
+    owner,
+  })
+
+  assert.deepEqual(App.images.map(img => img.name), [`target.jpg`, `cover_1.jpg`, `cover_2.jpg`])
+
+  // Cover 3: [1070..1110, 900..1100] -> adds 15% more on target (total union 80% >= 70%)
+  App.on_image_processed({
+    name: `cover_3.jpg`,
+    x: 1090,
+    y: 1000,
+    width: 40,
+    height: 200,
+    title: `Cover 3`,
+    ship_id: alice.ship.id,
+    owner,
+  })
+
+  assert.deepEqual(App.images.map(img => img.name), [`cover_1.jpg`, `cover_2.jpg`, `cover_3.jpg`])
+
+  // Clamped map corner: centers (10, 10) and (80, 80) with 200x200 both clamp to [0..200, 0..200]
+  App.on_image_processed({
+    name: `corner_old.jpg`,
+    x: 10,
+    y: 10,
+    width: 200,
+    height: 200,
+    title: `Corner Old`,
+    ship_id: alice.ship.id,
+    owner,
+  })
+
+  App.on_image_processed({
+    name: `corner_new.jpg`,
+    x: 80,
+    y: 80,
+    width: 200,
+    height: 200,
+    title: `Corner New`,
+    ship_id: alice.ship.id,
+    owner,
+  })
+
+  assert.equal(App.images.some(img => img.name === `corner_old.jpg`), false)
+  assert.ok(App.images.some(img => img.name === `corner_new.jpg`))
+
+  // A removed image does not keep counting as occluder for older images beneath it
+  App.images = [
+    {name: `bottom.jpg`, x: 2000, y: 2000, width: 200, height: 200},
+    {name: `middle.jpg`, x: 1900, y: 2000, width: 200, height: 200},
+    {name: `top.jpg`, x: 1900, y: 2000, width: 200, height: 200},
+  ]
+
+  let dropped = App.find_covered_images(App.images, 70).map(img => img.name)
+  assert.deepEqual(dropped, [`middle.jpg`])
+})
+
+test(`covered removal backfills legacy image dimensions from disk, deletes files immediately, and runs before per-player cap`, async (t) => {
+  const os = require(`os`)
+  const sharp = require(`sharp`)
+  let tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), `armtrak-cover-`))
+
+  t.after(() => {
+    fs.rmSync(tmp_dir, {recursive: true, force: true})
+  })
+
+  let env = create_media_server(t, {bg_width: 3000, bg_height: 3000, image_cover_percent: 70})
+  let {App, add_player} = env
+  App.render_dir = tmp_dir
+  let alice = add_player(`Alice`, {sessionID: `legacy-alice`})
+  add_player(`Bob`, {sessionID: `legacy-bob`})
+  let alice_owner = App.media_owner_key(alice.socket)
+
+  // Write real rendered PNG and JPEG files without stored width/height in App.images (legacy format)
+  let png_path = path.join(tmp_dir, `legacy.png`)
+  let jpg_path = path.join(tmp_dir, `legacy.jpg`)
+
+  await sharp({create: {width: 200, height: 200, channels: 4, background: {r: 255, g: 0, b: 0, alpha: 1}}})
+    .png()
+    .toFile(png_path)
+
+  await sharp({create: {width: 240, height: 180, channels: 3, background: {r: 0, g: 128, b: 255}}})
+    .jpeg()
+    .toFile(jpg_path)
+
+  App.images = [
+    {name: `legacy.png`, url: `images/render/legacy.png`, x: 500, y: 500, username: `Alice`, owner: alice_owner},
+    {name: `legacy.jpg`, url: `images/render/legacy.jpg`, x: 1500, y: 500, username: `Alice`, owner: alice_owner},
+  ]
+
+  // Fill Alice up to 8 active images total, spaced apart so none overlap
+  for (let i = 1; i <= 6; i++) {
+    App.images.push({
+      name: `slot_${i}.jpg`,
+      url: `images/render/slot_${i}.jpg`,
+      x: 400 + (i * 350),
+      y: 2500,
+      width: 200,
+      height: 200,
+      username: `Alice`,
+      owner: alice_owner,
+    })
+  }
+
+  assert.equal(App.images.length, 8)
+
+  // Upload a 9th image directly over legacy.jpg: legacy.jpg is removed as covered first,
+  // so legacy.png (Alice's oldest still-visible image) is NOT evicted by max_images_per_player
+  App.on_image_processed({
+    name: `replacement.jpg`,
+    x: 1500,
+    y: 500,
+    width: 240,
+    height: 180,
+    title: `Replacement`,
+    ship_id: alice.ship.id,
+    owner: alice_owner,
+  })
+
+  assert.equal(App.images.length, 8)
+  assert.equal(App.images.some(img => img.name === `legacy.jpg`), false)
+  let kept_png = App.images.find(img => img.name === `legacy.png`)
+  assert.ok(kept_png)
+  assert.equal(kept_png.width, 200)
+  assert.equal(kept_png.height, 200)
+
+  // Allow async fs.unlink to finish and verify the covered file was deleted from disk
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(fs.existsSync(jpg_path), false)
+  assert.equal(fs.existsSync(png_path), true)
+})
+
+test(`image_cover_percent of 0 disables automatic covered-image removal`, (t) => {
+  let env = create_media_server(t, {bg_width: 3000, bg_height: 3000, image_cover_percent: 0})
+  let {App, add_player} = env
+  let alice = add_player(`Alice`, {sessionID: `off-alice`})
+  let owner = App.media_owner_key(alice.socket)
+
+  App.on_image_processed({name: `one.jpg`, x: 1000, y: 1000, width: 200, height: 200, title: `One`, ship_id: alice.ship.id, owner})
+  App.on_image_processed({name: `two.jpg`, x: 1000, y: 1000, width: 200, height: 200, title: `Two`, ship_id: alice.ship.id, owner})
+  assert.deepEqual(App.images.map(img => img.name), [`one.jpg`, `two.jpg`])
+})
+
+test(`client remove_images unstages covered images, frees textures, and updates viewer state`, () => {
+  let refreshed = 0
+  let closed_pixels = 0
+  let destroyed_textures = 0
+  let viewer_open = true
+  let viewer_img = make_element(`img`)
+  viewer_img.src = `https://example.com/images/render/kept.jpg`
+  let viewer_text = make_element(`div`)
+
+  let elements = {
+    "#image_viewer_image": viewer_img,
+    "#image_viewer_text": viewer_text,
+  }
+
+  let make_fake_image = (name, date) => {
+    let texture = {
+      source: {resource: {close: () => { closed_pixels += 1 }}},
+      destroy: () => { destroyed_textures += 1 },
+    }
+
+    let bitmap = {
+      destroyed: false,
+      texture,
+      destroy() { this.destroyed = true },
+    }
+
+    return {name, date, bitmap, url: `images/render/${name}`}
+  }
+
+  let kept = make_fake_image(`kept.jpg`, 2000)
+  let covered = make_fake_image(`covered.jpg`, 1000)
+  let loading = make_fake_image(`loading_covered.jpg`, 1500)
+
+  let App = {
+    SECOND: 1000,
+    images: [covered, kept],
+    loading_images: new Set([loading]),
+    last_image: covered,
+    image_viewer_image: 1,
+    image_viewer_current: kept,
+    refresh_stage: () => { refreshed += 1 },
+    msg_image_viewer: {
+      is_open: () => viewer_open,
+      close: () => { viewer_open = false },
+    },
+    image_loader: {cancel: () => {}},
+  }
+
+  let context = vm.createContext({
+    App,
+    DOM: {
+      el: (sel) => elements[sel] || make_element(`div`),
+      create: (tag, cls) => make_element(tag, cls),
+      ev: (el, type, fn) => el.addEventListener(type, fn),
+    },
+    PIXI: {Texture: {EMPTY: {}}},
+    Array,
+    Set,
+  })
+
+  vm.runInContext(fs.readFileSync(path.join(root, `public/js/main/images.js`), `utf8`), context)
+  context.App.remove_images([`covered.jpg`, `loading_covered.jpg`])
+
+  assert.deepEqual(context.App.images.map(img => img.name), [`kept.jpg`])
+  assert.equal(context.App.loading_images.size, 0)
+  assert.equal(context.App.last_image, null)
+  assert.equal(covered.bitmap.destroyed, true)
+  assert.equal(loading.bitmap.destroyed, true)
+  assert.equal(kept.bitmap.destroyed, false)
+  assert.equal(destroyed_textures, 2)
+  assert.equal(closed_pixels, 2)
+  assert.equal(refreshed, 1)
+  assert.equal(context.App.image_viewer_image, 0)
+  assert.equal(viewer_text.textContent, `Images (1/1)`)
+
+  // Removing the currently shown image closes the viewer when no images remain, even without a loaded src
+  viewer_img.src = ``
+  context.App.remove_images([`kept.jpg`])
+  assert.equal(context.App.images.length, 0)
+  assert.equal(viewer_open, false)
+  assert.equal(context.App.image_viewer_current, null)
+})

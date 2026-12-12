@@ -12,6 +12,10 @@ const DEFAULT_YOUTUBE_COOLDOWN = 120
 const DEFAULT_IMAGE_BURST = 3
 const DEFAULT_IMAGE_REFILL = 30
 const DEFAULT_MAX_IMAGES_PER_PLAYER = 8
+const DEFAULT_IMAGE_COVER_PERCENT = 70
+const DEFAULT_BG_SIZE = 3000
+const COVER_EPSILON = 1e-9
+const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 
 // Tier thresholds and solo/global pacing
 const BUSY_HUMANS = 6
@@ -26,6 +30,119 @@ const MEDIA_ENTRY_STALE = 30 * 60 * SECOND
 // How many results the pickers get
 const IMAGE_RESULTS = 12
 const YOUTUBE_RESULTS = 8
+
+// Read pixel dimensions from PNG, JPEG, GIF, or WebP headers for legacy saved images missing width/height
+function read_image_dimensions(file_path) {
+  let buf
+
+  try {
+    buf = fs.readFileSync(file_path)
+  }
+  catch {
+    return null
+  }
+
+  // PNG: 8-byte signature followed by IHDR chunk with width/height at offsets 16 and 20
+  if ((buf.length >= 24) &&
+    (buf[0] === 0x89) && (buf[1] === 0x50) && (buf[2] === 0x4E) && (buf[3] === 0x47) &&
+    (buf[4] === 0x0D) && (buf[5] === 0x0A) && (buf[6] === 0x1A) && (buf[7] === 0x0A) &&
+    (buf.subarray(12, 16).toString(`ascii`) === `IHDR`)) {
+    let width = buf.readUInt32BE(16)
+    let height = buf.readUInt32BE(20)
+    return (width > 0) && (height > 0) ? {width, height} : null
+  }
+
+  // JPEG: scan marker segments until a Start Of Frame (SOF0..SOF15, excluding DHT/JPG/DAC)
+  if ((buf.length >= 2) && (buf[0] === 0xFF) && (buf[1] === 0xD8)) {
+    let offset = 2
+
+    while (offset < buf.length) {
+      if (buf[offset] !== 0xFF) {
+        return null
+      }
+
+      while ((offset < buf.length) && (buf[offset] === 0xFF)) {
+        offset += 1
+      }
+
+      if (offset >= buf.length) {
+        return null
+      }
+
+      let marker = buf[offset]
+      offset += 1
+
+      // Standalone markers without a length field
+      if ((marker === 0xD8) || (marker === 0xD9) || (marker === 0x01) || ((marker >= 0xD0) && (marker <= 0xD7))) {
+        continue
+      }
+
+      // Start Of Scan marks compressed data; dimensions must have appeared earlier
+      if ((marker === 0xDA) || ((offset + 2) > buf.length)) {
+        return null
+      }
+
+      let seg_len = buf.readUInt16BE(offset)
+
+      if (seg_len < 2) {
+        return null
+      }
+
+      let is_sof = (marker >= 0xC0) && (marker <= 0xCF) &&
+        (marker !== 0xC4) && (marker !== 0xC8) && (marker !== 0xCC)
+
+      if (is_sof) {
+        if ((offset + 7) > buf.length) {
+          return null
+        }
+
+        let height = buf.readUInt16BE(offset + 3)
+        let width = buf.readUInt16BE(offset + 5)
+        return (width > 0) && (height > 0) ? {width, height} : null
+      }
+
+      offset += seg_len
+    }
+
+    return null
+  }
+
+  // GIF: "GIF87a" or "GIF89a" with little-endian width/height at offsets 6 and 8
+  if ((buf.length >= 10) &&
+    ((buf.subarray(0, 6).toString(`ascii`) === `GIF87a`) || (buf.subarray(0, 6).toString(`ascii`) === `GIF89a`))) {
+    let width = buf.readUInt16LE(6)
+    let height = buf.readUInt16LE(8)
+    return (width > 0) && (height > 0) ? {width, height} : null
+  }
+
+  // WebP: RIFF....WEBP followed by VP8X, VP8L, or VP8 chunk
+  if ((buf.length >= 30) &&
+    (buf.subarray(0, 4).toString(`ascii`) === `RIFF`) &&
+    (buf.subarray(8, 12).toString(`ascii`) === `WEBP`)) {
+    let chunk = buf.subarray(12, 16).toString(`ascii`)
+
+    if (chunk === `VP8X`) {
+      let width = 1 + buf.readUIntLE(24, 3)
+      let height = 1 + buf.readUIntLE(27, 3)
+      return (width > 0) && (height > 0) ? {width, height} : null
+    }
+
+    if ((chunk === `VP8L`) && (buf[20] === 0x2F)) {
+      let bits = buf.readUInt32LE(21)
+      let width = (bits & 0x3FFF) + 1
+      let height = ((bits >> 14) & 0x3FFF) + 1
+      return (width > 0) && (height > 0) ? {width, height} : null
+    }
+
+    if (chunk === `VP8 `) {
+      let width = buf.readUInt16LE(26) & 0x3FFF
+      let height = buf.readUInt16LE(28) & 0x3FFF
+      return (width > 0) && (height > 0) ? {width, height} : null
+    }
+  }
+
+  return null
+}
 
 module.exports = (io, App) => {
   // YouTube search key -> {date, videos}
@@ -511,6 +628,14 @@ module.exports = (io, App) => {
       owner: data.owner || ``,
     }
 
+    let width = Number(data.width) > 0 ? Math.round(Number(data.width)) : 0
+    let height = Number(data.height) > 0 ? Math.round(Number(data.height)) : 0
+
+    if ((width > 0) && (height > 0)) {
+      obj.width = width
+      obj.height = height
+    }
+
     App.add_image(obj, {is_admin: Boolean(data.is_admin)})
     App.emit_all(`update`, App.public_image(obj))
   }
@@ -994,6 +1119,231 @@ module.exports = (io, App) => {
     return false
   }
 
+  // Ensure an image record carries positive pixel dimensions, backfilling from disk for legacy entries
+  App.ensure_image_dimensions = (image) => {
+    if (!image) {
+      return null
+    }
+
+    let width = Number(image.width)
+    let height = Number(image.height)
+
+    if ((width > 0) && (height > 0)) {
+      return {width, height}
+    }
+
+    if ((typeof image.name !== `string`) || !image.name) {
+      return null
+    }
+
+    let render_dir = App.render_dir || RENDER_DIR
+    let dims = read_image_dimensions(path.join(render_dir, path.basename(image.name)))
+
+    if (!dims) {
+      return null
+    }
+
+    image.width = dims.width
+    image.height = dims.height
+    return dims
+  }
+
+  // Compute the clamped world bounding box an image occupies on the canvas (matching PlacedImage.update_coords)
+  App.get_image_box = (image) => {
+    let dims = App.ensure_image_dimensions(image)
+
+    if (!dims) {
+      return null
+    }
+
+    let cx = parseInt(image.x, 10)
+    let cy = parseInt(image.y, 10)
+
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) {
+      return null
+    }
+
+    let {width, height} = dims
+    let left = cx - (width / 2)
+    let top = cy - (height / 2)
+    let right = left + width
+    let bottom = top + height
+    let bg_width = Number(App.vars?.bg_width) || DEFAULT_BG_SIZE
+    let bg_height = Number(App.vars?.bg_height) || DEFAULT_BG_SIZE
+
+    if (right > bg_width) {
+      left = left - (right - bg_width)
+    }
+    else if (left < 0) {
+      left = 0
+    }
+
+    if (bottom > bg_height) {
+      top = top - (bottom - bg_height)
+    }
+    else if (top < 0) {
+      top = 0
+    }
+
+    return {
+      x: left,
+      y: top,
+      width,
+      height,
+    }
+  }
+
+  // Exact fraction [0, 1] of target_box covered by the union of cover_boxes (no double-counting overlaps)
+  App.covered_image_ratio = (target_box, cover_boxes) => {
+    if (!target_box || !Array.isArray(cover_boxes) || !cover_boxes.length) {
+      return 0
+    }
+
+    let total_area = target_box.width * target_box.height
+
+    if (!(total_area > 0)) {
+      return 0
+    }
+
+    let tx1 = target_box.x
+    let ty1 = target_box.y
+    let tx2 = tx1 + target_box.width
+    let ty2 = ty1 + target_box.height
+    let clipped = []
+
+    for (let box of cover_boxes) {
+      let x1 = Math.max(tx1, box.x)
+      let y1 = Math.max(ty1, box.y)
+      let x2 = Math.min(tx2, box.x + box.width)
+      let y2 = Math.min(ty2, box.y + box.height)
+
+      if ((x2 > x1) && (y2 > y1)) {
+        clipped.push({x1, y1, x2, y2})
+      }
+    }
+
+    if (!clipped.length) {
+      return 0
+    }
+
+    if (clipped.length === 1) {
+      let r = clipped[0]
+      return ((r.x2 - r.x1) * (r.y2 - r.y1)) / total_area
+    }
+
+    // Sweep along unique x-coordinates and merge covered y-intervals in each vertical strip
+    let xs = []
+
+    for (let r of clipped) {
+      xs.push(r.x1, r.x2)
+    }
+
+    xs.sort((a, b) => a - b)
+    let covered_area = 0
+
+    for (let i = 0; i < (xs.length - 1); i++) {
+      let sx1 = xs[i]
+      let sx2 = xs[i + 1]
+      let dx = sx2 - sx1
+
+      if (dx <= 0) {
+        continue
+      }
+
+      let intervals = []
+
+      for (let r of clipped) {
+        if ((r.x1 <= sx1) && (r.x2 >= sx2)) {
+          intervals.push([r.y1, r.y2])
+        }
+      }
+
+      if (!intervals.length) {
+        continue
+      }
+
+      intervals.sort((a, b) => a[0] - b[0])
+      let cur_start = intervals[0][0]
+      let cur_end = intervals[0][1]
+      let covered_y = 0
+
+      for (let k = 1; k < intervals.length; k++) {
+        let [start, end] = intervals[k]
+
+        if (start <= cur_end) {
+          if (end > cur_end) {
+            cur_end = end
+          }
+        }
+        else {
+          covered_y += cur_end - cur_start
+          cur_start = start
+          cur_end = end
+        }
+      }
+
+      covered_y += cur_end - cur_start
+      covered_area += dx * covered_y
+    }
+
+    return covered_area / total_area
+  }
+
+  // Find images that are at least cover_percent% covered by surviving newer images drawn above them.
+  // Walks newest to oldest so a removed image does not keep counting as cover over older images beneath it
+  App.find_covered_images = (images, cover_percent) => {
+    if (!Array.isArray(images) || (images.length < 2) || !(cover_percent > 0)) {
+      return []
+    }
+
+    let threshold = Math.min(100, cover_percent) / 100
+    let cover_boxes = []
+    let covered = []
+
+    for (let i = images.length - 1; i >= 0; i--) {
+      let image = images[i]
+      let box = App.get_image_box(image)
+
+      if (!box) {
+        continue
+      }
+
+      if (cover_boxes.length) {
+        let ratio = App.covered_image_ratio(box, cover_boxes)
+
+        if ((ratio + COVER_EPSILON) >= threshold) {
+          covered.push(image)
+          continue
+        }
+      }
+
+      cover_boxes.push(box)
+    }
+
+    return covered.reverse()
+  }
+
+  // Delete rendered image files immediately from disk, ignoring files that are already gone
+  App.delete_image_files = (names) => {
+    if (!Array.isArray(names) || !names.length) {
+      return
+    }
+
+    let render_dir = App.render_dir || RENDER_DIR
+
+    for (let name of names) {
+      if ((typeof name !== `string`) || !name) {
+        continue
+      }
+
+      fs.unlink(path.join(render_dir, path.basename(name)), (err) => {
+        if (err && (err.code !== `ENOENT`)) {
+          console.error(`Failed to delete image ${name}:`, err)
+        }
+      })
+    }
+  }
+
   App.add_image = (data, opts = {}) => {
     if (!Array.isArray(App.images)) {
       App.images = []
@@ -1001,6 +1351,25 @@ module.exports = (io, App) => {
 
     App.images.push(data)
     let evicted = []
+    let cover_percent = read_media_var(`image_cover_percent`, DEFAULT_IMAGE_COVER_PERCENT)
+
+    // Remove older images that are now mostly buried underneath newer ones before applying caps
+    if (cover_percent > 0) {
+      let covered = App.find_covered_images(App.images, cover_percent)
+
+      if (covered.length) {
+        let drop = new Set(covered)
+
+        for (let img of covered) {
+          if (img.name) {
+            evicted.push(img.name)
+          }
+        }
+
+        App.images = App.images.filter(img => !drop.has(img))
+      }
+    }
+
     let per_player = App.get_media_limits().max_images_per_player
 
     // Cap active images per player so one person can't push everyone else's art off the map.
@@ -1012,7 +1381,9 @@ module.exports = (io, App) => {
         let drop = new Set(owned.slice(0, owned.length - per_player))
 
         for (let img of drop) {
-          evicted.push(img.name)
+          if (img.name) {
+            evicted.push(img.name)
+          }
         }
 
         App.images = App.images.filter(img => !drop.has(img))
@@ -1024,6 +1395,8 @@ module.exports = (io, App) => {
     }
 
     if (evicted.length) {
+      App.delete_image_files(evicted)
+
       App.emit_all(`update`, {
         type: `remove_images`,
         names: evicted,
@@ -1038,7 +1411,7 @@ module.exports = (io, App) => {
   }
 
   App.clean_unused_images = () => {
-    let render_dir = path.join(__dirname, `../public/images/render`)
+    let render_dir = App.render_dir || RENDER_DIR
 
     fs.readdir(render_dir, (err, files) => {
       if (err) {
@@ -1091,19 +1464,12 @@ module.exports = (io, App) => {
 
     App.images = App.images.filter(image => !removed.includes(image))
     App.write_file(`images`, JSON.stringify(App.images), false)
-    let render_dir = path.join(__dirname, `../public/images/render`)
-
-    for (let image of removed) {
-      fs.unlink(path.join(render_dir, path.basename(image.name)), (err) => {
-        if (err && (err.code !== `ENOENT`)) {
-          console.error(`Failed to delete image ${image.name}:`, err)
-        }
-      })
-    }
+    let names = removed.map(image => image.name)
+    App.delete_image_files(names)
 
     App.emit_all(`update`, {
       type: `remove_images`,
-      names: removed.map(image => image.name),
+      names,
     })
 
     return removed

@@ -1,5 +1,3 @@
-const OVERLAP_DELAY = 500
-const OVERLAP_MIN = 0.15
 const CULL_BOX_MARGIN = 0.2
 const UPLOAD_MAX_ITEMS = 4
 const UPLOAD_DONE_DELAY = 1800
@@ -163,7 +161,7 @@ App.add_image = (data) => {
     App.loading_images.delete(image)
 
     // Cleared or replaced while decoding
-    if (!image.bitmap.parent) {
+    if (image.bitmap.destroyed || !image.bitmap.parent) {
       if (pixels.close) {
         pixels.close()
       }
@@ -298,7 +296,7 @@ App.clear_images = () => {
   }
 }
 
-// Removes the images with these names (sent by the server when an admin takes images down)
+// Removes the images with these names (sent by the server for covered images, caps, or admin takedowns)
 App.remove_images = (names) => {
   if (!Array.isArray(names)) {
     return
@@ -322,19 +320,35 @@ App.remove_images = (names) => {
     return true
   })
 
+  if (App.last_image && to_remove.has(App.last_image.name)) {
+    App.last_image = null
+  }
+
   App.refresh_stage()
 
-  // Don't keep showing a removed image in the viewer
-  if (App.msg_image_viewer.is_open()) {
-    let shown = DOM.el(`#image_viewer_image`).src
+  // Don't keep showing a removed image in the viewer, and keep the counter in sync
+  if (App.msg_image_viewer && App.msg_image_viewer.is_open()) {
+    let shown = DOM.el(`#image_viewer_image`)?.src || ``
 
-    if (names.some(name => shown.endsWith(`/${name}`))) {
+    let current_removed = Boolean(App.image_viewer_current && to_remove.has(App.image_viewer_current.name)) ||
+      names.some(name => shown.endsWith(`/${name}`))
+
+    if (current_removed) {
       if (App.images.length) {
         App.image_viewer_image = 0
         App.load_image_viewer()
       }
       else {
         App.hide_image_viewer()
+      }
+    }
+    else if (App.image_viewer_current) {
+      let sorted = [...App.images].sort((a, b) => b.date - a.date)
+      let idx = sorted.indexOf(App.image_viewer_current)
+
+      if (idx !== -1) {
+        App.image_viewer_image = idx
+        DOM.el(`#image_viewer_text`).textContent = `Images (${idx + 1}/${sorted.length})`
       }
     }
   }
@@ -826,6 +840,7 @@ App.delete_viewer_image = () => {
 }
 
 App.hide_image_viewer = () => {
+  App.image_viewer_current = null
   App.msg_image_viewer.close()
   App.image_loader.cancel()
 }
