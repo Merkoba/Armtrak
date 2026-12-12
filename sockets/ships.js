@@ -1333,6 +1333,7 @@ module.exports = (io, App) => {
       }
     }
 
+    App.on_bot_kill_event?.(destroyed_ship, destroyer, mode)
     destroyed_ship.reset()
     destroyed_ship.respawn()
   }

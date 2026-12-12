@@ -66,6 +66,7 @@
     "bot_fire_cone": 12,
     "bot_view_distance": 700,
     "bot_idle_minutes": 3,
+    "bot_chat_chance": 25,
     "bot_names": ["Vex", "Orrin", "Kestrel", "Nyx", "Brack", "Sable", "Ion", "Rook", "Moth", "Zed"],
     "ship_names": ["Arrow", "Crab", "Spire", "Bastion", "Wraith", "Twin Towers", "Hornet", "Crescent", "Scarab Pod", "Manta", "Nightbat", "Mantis", "Crossbow", "Beetle", "Trident", "Lance", "Leviathan", "Hammer", "Wisp"]
 }

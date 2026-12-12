@@ -218,6 +218,7 @@ module.exports = (io, App) => {
       return false
     }
 
+    App.clear_bot_chat?.(ship)
     App.remove_ship(ship)
 
     App.emit_all(`update`, {
@@ -854,6 +855,7 @@ module.exports = (io, App) => {
 
     if (!bots.length) {
       App.bots_idle = App.are_bots_idle()
+      App.clear_bot_chat?.()
       return
     }
 
@@ -864,6 +866,7 @@ module.exports = (io, App) => {
     if (idle) {
       if (!App.bots_idle) {
         App.bots_idle = true
+        App.clear_bot_chat?.()
 
         for (let bot of bots) {
           bot.reset_arrows(true)
@@ -882,6 +885,8 @@ module.exports = (io, App) => {
         bot.reset_arrows(true)
       }
     }
+
+    App.update_bot_chat?.(now)
 
     for (let [index, bot] of bots.entries()) {
       try {

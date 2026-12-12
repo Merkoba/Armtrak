@@ -14,6 +14,7 @@ const game_modules = [
   `sockets/warps.js`,
   `sockets/players.js`,
   `sockets/bots.js`,
+  `sockets/bot_chat.js`,
   `public/js/shared/shared.js`,
 ]
 
