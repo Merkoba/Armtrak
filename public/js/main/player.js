@@ -296,14 +296,13 @@ App.on_upgrade = (data) => {
   App.float_text(App.ship, text, color)
 }
 
-// Refresh the name chip in the top right corner (color dot, full name on hover, skull state)
+// Refresh the name chip in the top right corner (full name on hover, skull state)
 App.update_name = () => {
   let ship = App.ship
   DOM.el(`#name`).textContent = ship.username
   let chip = DOM.el(`#name_chip`)
   chip.title = `${ship.username} (click for your name and settings)`
   chip.classList.toggle(`dangerous`, Boolean(ship.skull))
-  chip.style.setProperty(`--player_color`, App.get_player_color(ship.username))
 }
 
 App.toggle_afk = () => {

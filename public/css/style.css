@@ -495,8 +495,8 @@ a.chat:hover {
 	max-width: 16rem;
 	height: 1.6rem;
 	box-sizing: border-box;
-	margin-right: 0.5rem;
-	padding: 0 0.6rem 0 0.5rem;
+	margin-right: 0.8rem;
+	padding: 0 0.65rem 0 0.5rem;
 	border-radius: 999px;
 	border: 1px solid var(--line_strong);
 	background: linear-gradient(180deg, var(--surface_4), var(--surface_3));
@@ -518,14 +518,18 @@ a.chat:hover {
 	transform: translateY(1px);
 }
 
-/* Small plain dot in the player's tint */
-#name_avatar {
+/* Settings cog inside the name chip */
+#name_icon {
 	flex-shrink: 0;
-	width: 0.5rem;
-	height: 0.5rem;
-	border-radius: 50%;
-	background-color: var(--player_color, var(--accent));
-	box-shadow: 0 0 6px color-mix(in srgb, var(--player_color, var(--accent)) 60%, transparent);
+	width: 0.85rem;
+	height: 0.85rem;
+	color: var(--text_muted);
+	transition: color 0.15s, transform 0.25s;
+}
+
+#name_chip:hover #name_icon {
+	color: var(--accent);
+	transform: rotate(30deg);
 }
 
 /* The chip hugs the name, long names get cut at the max width */
@@ -536,22 +540,22 @@ a.chat:hover {
 	color: var(--text);
 }
 
-/* Skull status turns the chip and its dot red */
+/* Skull status turns the chip border and cog red */
 #name_chip.dangerous {
-	border-color: rgba(247, 134, 157, 0.5);
+	border-color: rgba(247, 134, 157, 0.55);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 8px rgba(247, 134, 157, 0.25);
 }
 
-#name_chip.dangerous #name_avatar {
-	background: var(--bad);
-	box-shadow: 0 0 8px rgba(247, 134, 157, 0.7);
+#name_chip.dangerous #name_icon {
+	color: var(--bad);
 }
 
-/* Game icon in the far top right corner, opens the About window */
+/* Game icon in the far top left corner, opens the About window */
 #about {
 	flex-shrink: 0;
 	width: 1.4rem;
 	height: 1.4rem;
-	margin-right: 0.8rem;
+	margin-left: 0.8rem;
 	cursor: pointer;
 	user-select: none;
 	opacity: 0.85;
@@ -651,7 +655,7 @@ a.chat:hover {
 	transform: scaleX(1);
 }
 
-/* Small dot in the tab's color, it pings only on the open tab: wide for Global, tight for Local */
+/* Small dot in the tab's color, it pings only on the open tab */
 .chat_tab_signal {
 	position: relative;
 	width: 0.4rem;
@@ -676,10 +680,6 @@ a.chat:hover {
 	animation: target_ping 2.4s ease-out infinite;
 }
 
-.chat_tab.local.selected .chat_tab_signal::after {
-	animation-name: target_ping_local;
-}
-
 @keyframes target_ping {
 	0% {
 		transform: scale(1);
@@ -688,18 +688,6 @@ a.chat:hover {
 
 	100% {
 		transform: scale(3.2);
-		opacity: 0;
-	}
-}
-
-@keyframes target_ping_local {
-	0% {
-		transform: scale(1);
-		opacity: 0.8;
-	}
-
-	100% {
-		transform: scale(1.9);
 		opacity: 0;
 	}
 }
@@ -947,7 +935,7 @@ a.chat:hover {
 	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 	flex-grow: 1;
 	flex-shrink: 1;
-	padding-left: 1rem;
+	padding-left: 0.8rem;
 	display: flex;
 	align-items: center;
 	cursor: default;

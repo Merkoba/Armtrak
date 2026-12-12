@@ -1,7 +1,7 @@
 const BASE_HEALTH = 100
 const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 20
-const INVUL_TIME = 5 * 1000
+const INVUL_TIME = 3 * 1000
 const SLOWDOWN = 0.6
 const SLOW_TIME = 5 * 1000
 const CONFUSE_TIME = 5 * 1000

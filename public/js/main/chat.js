@@ -414,7 +414,7 @@ App.get_help_tips = () => [
   `The + in the top bar music player (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
   `The music player can pause a song just for you, show its video (click the title) or turn music off`,
   `Tab switches between Global and Local chat. "afk" toggles AFK mode`,
-  `Click your name in the top right corner to change it, pick your ship and adjust settings. The icon next to it (or "about") shows the credits`,
+  `Click your name in the top right corner to change it, pick your ship and adjust settings. The icon in the top left (or "about") shows the credits`,
 ]
 
 App.check_help_cmd = (msg) => {
@@ -429,7 +429,7 @@ App.check_help_cmd = (msg) => {
   return true
 }
 
-// Same About window as the icon in the top right corner
+// Same About window as the icon in the top left corner
 App.check_about_cmd = (msg) => {
   if (![`about`, `/about`, `.about`].includes(msg)) {
     return false
