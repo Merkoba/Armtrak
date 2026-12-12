@@ -92,10 +92,6 @@ module.exports = (io, App) => {
     let ships = []
 
     for (let ship of App.ships) {
-      if (ship.needs_movement) {
-        continue
-      }
-
       if (ship.changed || force) {
         ships.push(ship.to_obj())
         ship.changed = false
@@ -256,11 +252,27 @@ module.exports = (io, App) => {
       let dy = y - thing.y
       distance_squared = dx * dx + dy * dy
 
-      // 3. If the point is too close, the loop will repeat and try again.
-    } while (distance_squared < min_distance_squared)
+      // 3. If the point is too close (or touches the safe zone), the loop will repeat and try again.
+    } while ((distance_squared < min_distance_squared) || App.near_safe_zone(x, y))
 
     // 4. Return the coordinates once a suitable point is found.
     return [x, y]
+  }
+
+  // Whether a warp placed here would touch the safe zone. Warps (and their destinations)
+  // could land inside it: lasers there only hit the zone, so such a warp couldn't be
+  // shot, but it still pulled ships out of the sanctuary. A warp's size is the margin
+  App.near_safe_zone = (x, y) => {
+    let zone = App.safe_zone
+
+    if (!zone) {
+      return false
+    }
+
+    let reach = zone.radius + App.vars.warp_size
+    let dx = x - zone.centerX
+    let dy = y - zone.centerY
+    return ((dx * dx) + (dy * dy)) < (reach * reach)
   }
 
   App.setup_safe_zone = () => {

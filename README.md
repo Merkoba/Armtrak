@@ -126,7 +126,7 @@ Configure optional media integrations (either by editing the files in `data/` or
 
 > If an instance fails (down, timed out, captcha page), `img` falls back to the next one, and the failed instance moves to the back of the line for 5 minutes. Failures are logged to the server console.
 
-> **Note:** Update `allowed_domains` in `vars.json` before deploying publicly. The session secret is read from the `SESSION_SECRET` env var, or from `data/session_secret.txt`, which is generated with a random value on first start.
+> **Note:** Update `allowed_domains` in `vars.json` before deploying publicly. The session secret is read from the `SESSION_SECRET` env var, or from `data/session_secret.txt`, which is generated with a random value on first start. Sessions of players who joined are saved to `data/sessions.json` (every minute and on shutdown), so restarts and deploys don't restart their media grace period.
 
 > Each IP can hold up to `max_connections_per_ip` connections (`vars.json`, 8 by default), so idle scripted connections can't flood the game broadcasts. Raise it if many players share one network (a school or office). Loopback addresses are exempt, so make sure the reverse proxy forwards `X-Forwarded-For`.
 

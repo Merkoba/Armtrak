@@ -76,7 +76,6 @@ module.exports = (io, App) => {
       this.max_speed = App.vars.min_max_speed
       this.in_safe_zone = false
       this.last_fired = now
-      this.charge_blocked = false
       this.laser_charge = 0
       this.kills = 0
       this.deaths = 0
@@ -104,7 +103,7 @@ module.exports = (io, App) => {
       this.slowdown_date = 0
       this.skull = false
       this.confused = false
-      this.confused_date = 0
+      this.confuse_date = 0
       this.charge_unloaded = true
       this.big_date = 0
       this.big = false
@@ -904,7 +903,6 @@ module.exports = (io, App) => {
       this.speed = 0
       this.booster = App.vars.max_booster
       this.kills = 0
-      this.killed_time = Date.now()
       this.boom_charge = 0
       this.boom_charging = false
       this.about_to_explode = false
@@ -924,6 +922,24 @@ module.exports = (io, App) => {
       this.laser_type = DEFAULT_LASER
     }
 
+    // Move to a random spot outside the safe zone and off every warp. Used on join too:
+    // joins took any random spot, and a deadly warp there killed a new player on their
+    // first tick (warp deaths ignore spawn invulnerability)
+    place_at_spawn() {
+      for (let n = 1; n <= 1000; n++) {
+        this.coords(App.get_random_coords())
+        this.check_safe_zone()
+
+        if (!this.in_safe_zone && !App.at_warp(this)) {
+          return
+        }
+      }
+
+      // Fallback if no random spot was found
+      this.coords([App.safe_zone.x, App.safe_zone.y])
+      this.check_safe_zone()
+    }
+
     respawn() {
       setTimeout(() => {
         if (!App.ships.includes(this)) {
@@ -932,24 +948,7 @@ module.exports = (io, App) => {
 
         this.reset_arrows(true)
         this.health = this.max_health
-        let spawn_location_found = false
-
-        for (let n = 1; n <= 1000; n++) {
-          this.coords(App.get_random_coords())
-          this.check_safe_zone()
-          let warp = App.at_warp(this)
-
-          if (!this.in_safe_zone && !warp) {
-            spawn_location_found = true
-            break
-          }
-        }
-
-        // Fallback if no random spot was found
-        if (!spawn_location_found) {
-          this.coords([App.safe_zone.x, App.safe_zone.y])
-        }
-
+        this.place_at_spawn()
         this.update_model()
         this.visible = true
         this.destroyed = false
@@ -1178,6 +1177,7 @@ module.exports = (io, App) => {
 
   App.create_ship = (socket, data) => {
     let ship = new App.Ship(data.username, data.model)
+    ship.place_at_spawn()
     ship.socket = socket
     socket.ak_ship = ship
     App.ships.push(ship)
@@ -1371,12 +1371,6 @@ module.exports = (io, App) => {
     ship.right_arrow = Boolean(data.right_arrow)
     ship.charge_press = Boolean(data.charge_press)
     ship.shift_press = Boolean(data.shift_press)
-
-    if (ship.charge_blocked) {
-      if (!ship.charge_press) {
-        ship.charge_blocked = false
-      }
-    }
 
     if (ship.charge_unloaded) {
       if (!ship.charge_press) {

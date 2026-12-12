@@ -16,11 +16,101 @@ class MapStore extends session.Store {
     this.sessions = new Map()
     this.ttl = options.ttl || 86400 // 24 hours in seconds
     this.empty_ttl = options.empty_ttl || this.ttl
+    this.file = options.file
+    this.dirty = false
 
     // Clean up expired sessions every 10 minutes
     setInterval(() => {
       this.cleanup()
     }, 600000)
+
+    // Sessions only lived in memory, so every restart or deploy gave returning players
+    // a new one and restarted their media grace period (ak_first_seen). The session
+    // secret already survives restarts, so their cookies stay valid if the store does
+    if (this.file) {
+      this.load()
+
+      setInterval(() => {
+        if (this.dirty) {
+          this.save()
+        }
+      }, 60000)
+
+      process.on(`exit`, () => {
+        this.save()
+      })
+    }
+  }
+
+  // Ship ids restart at 1 in a new process, so a saved ak_ids list could match someone
+  // else's ship (uploading as them, or replacing them on rejoin). It's never kept
+  strip_session(data) {
+    let obj = JSON.parse(data)
+    delete obj.ak_ids
+    return obj
+  }
+
+  load() {
+    let list
+
+    try {
+      list = JSON.parse(fs.readFileSync(this.file, `utf8`))
+    }
+    catch {
+      // No saved sessions yet, or an unreadable file: start empty
+      return
+    }
+
+    if (!Array.isArray(list)) {
+      return
+    }
+
+    let now = Date.now()
+
+    for (let item of list) {
+      if (!item || (typeof item.sid !== `string`) || !(item.expires > now)) {
+        continue
+      }
+
+      try {
+        let data = JSON.stringify(this.strip_session(item.data))
+        this.sessions.set(item.sid, {data, expires: item.expires})
+      }
+      catch {
+        // Skip a corrupted entry
+      }
+    }
+  }
+
+  // Only sessions with game data are worth keeping, the rest are anonymous visits
+  save() {
+    let list = []
+    let now = Date.now()
+
+    for (let [sid, item] of this.sessions) {
+      if ((item.expires <= now) || !item.data.includes(`"ak_first_seen"`)) {
+        continue
+      }
+
+      try {
+        let data = JSON.stringify(this.strip_session(item.data))
+        list.push({sid, data, expires: item.expires})
+      }
+      catch {
+        // Skip a corrupted entry
+      }
+    }
+
+    try {
+      // Written to a temp file first, a crash mid-write would otherwise lose every session
+      let temp = `${this.file}.tmp`
+      fs.writeFileSync(temp, JSON.stringify(list), {mode: 0o600})
+      fs.renameSync(temp, this.file)
+      this.dirty = false
+    }
+    catch (error) {
+      console.error(`Failed to save sessions:`, error.message)
+    }
   }
 
   // Sessions are saved uninitialized (the socket handshake needs the cookie before the
@@ -65,6 +155,7 @@ class MapStore extends session.Store {
         expires,
       })
 
+      this.dirty = true
       callback && callback()
     }
     catch (error) {
@@ -75,6 +166,7 @@ class MapStore extends session.Store {
   destroy(sid, callback) {
     try {
       this.sessions.delete(sid)
+      this.dirty = true
       callback && callback()
     }
     catch (error) {
@@ -85,6 +177,7 @@ class MapStore extends session.Store {
   clear(callback) {
     try {
       this.sessions.clear()
+      this.dirty = true
       callback && callback()
     }
     catch (error) {
@@ -124,6 +217,7 @@ class MapStore extends session.Store {
     for (const [sid, session] of this.sessions) {
       if (now > session.expires) {
         this.sessions.delete(sid)
+        this.dirty = true
       }
     }
   }
@@ -175,6 +269,7 @@ module.exports = (App) => {
     store: new MapStore({
       ttl: 86400, // 24 hours in seconds
       empty_ttl: 3600, // 1 hour for sessions that never joined
+      file: path.join(__dirname, `data`, `sessions.json`),
     }),
     secret: get_session_secret(),
     resave: false,

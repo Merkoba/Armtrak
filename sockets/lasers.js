@@ -783,7 +783,7 @@ module.exports = (io, App) => {
 
         let has_static = ship.has_lasers() && [`flame`, `blade`].includes(ship.laser_type)
 
-        if (ship.charge_blocked || ship.charge_unloaded || has_static) {
+        if (ship.charge_unloaded || has_static) {
           ship.laser_charge = 0
           continue
         }

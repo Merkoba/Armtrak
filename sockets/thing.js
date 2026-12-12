@@ -12,12 +12,8 @@ else {
 
 function thing_funcs(App, io) {
   App.Thing = class {
-    constructor() {
-      this.bounce_time = 0
-    }
-
     to_obj() {
-      let exclude = [`box`, `last_change`, `ship`, `burner`, `destroyer`]
+      let exclude = [`box`, `ship`, `burner`, `destroyer`]
       let obj = {}
 
       for (let key in this) {
