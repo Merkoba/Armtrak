@@ -164,6 +164,7 @@ module.exports = (io, App) => {
           y,
           title,
           username: ship.username,
+          ship_id: ship.id,
         },
       })
     })

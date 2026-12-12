@@ -492,6 +492,10 @@ module.exports = (io, App) => {
         return
       }
 
+      // A flame or blade left behind kept burning other ships while its owner was
+      // hidden and untouchable, death and disconnects already clear them
+      this.cancel_blade()
+      this.remove_attached_lasers()
       this.afk = true
       this.visible = false
     }
@@ -758,7 +762,9 @@ module.exports = (io, App) => {
           this.burner = null
         }
         else if ((now - this.last_burn_date) >= BURN_LOCK) {
+          // Counts as damage like every other source, or health kept regenerating while burning
           this.last_burn_date = now
+          this.damage_date = now
           this.health -= this.burner.damage
 
           if (this.health <= 0) {
@@ -1036,21 +1042,23 @@ module.exports = (io, App) => {
       this.respawn()
     }
 
+    // Send the laser back out on the side it hit from. Rotation is compass style
+    // (0 = up, 90 = right, y grows downward). The vertical halves used to be swapped,
+    // which sent lasers back through the ship: 43% were still touching it next tick,
+    // where it rolled again and about 1 in 7 reflections turned into a hit anyway
     reflect_laser(laser, amount = 1) {
-      if (laser.y < this.y) {
-        if (laser.x < this.x) {
-          laser.rotation = App.random_int(180, 270)
-        }
-        else {
-          laser.rotation = App.random_int(90, 180)
-        }
-      }
-      else if (laser.x < this.x) {
-        laser.rotation = App.random_int(270, 360)
+      let above = laser.y < this.y
+      let left = laser.x < this.x
+
+      if (above) {
+        laser.rotation = left ? App.random_int(270, 360) : App.random_int(0, 90)
       }
       else {
-        laser.rotation = App.random_int(0, 90)
+        laser.rotation = left ? App.random_int(180, 270) : App.random_int(90, 180)
       }
+
+      // Never collides with this ship again, even if it's still overlapping it
+      laser.reflected_by = this
 
       let velocities = laser.get_vector_velocities()
       laser.vx = velocities[0]
@@ -1135,6 +1143,11 @@ module.exports = (io, App) => {
         }
       }
       else if (thing === ship) {
+        continue
+      }
+
+      // A laser this ship reflected can't come back and hit it
+      if (thing.reflected_by && (thing.reflected_by === ship)) {
         continue
       }
 

@@ -299,6 +299,15 @@ module.exports = (io, App) => {
       return false
     }
 
+    // Flames and blades aren't removed inside the zone, so they toggled the lock every
+    // SAFE_ZONE_LOCK ms for their whole duration (a flame flipped it ~8 times, landing on
+    // a random state). Each laser gets one try, like moving lasers that vanish on contact
+    if (laser.zone_hit) {
+      return true
+    }
+
+    laser.zone_hit = true
+
     if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
       App.safe_zone.hit_date = Date.now()
       App.safe_zone.locked = !App.safe_zone.locked

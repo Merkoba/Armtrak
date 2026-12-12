@@ -276,6 +276,7 @@ module.exports = (App) => {
         data: {
           name: temp_name,
           username: req.ak_ship.username,
+          ship_id: req.ak_ship.id,
           x,
           y,
           title,

@@ -57,38 +57,44 @@ module.exports = (io, App) => {
   App.on_image_processed = (data) => {
     let url = `images/render/${data.name}`
 
-    if (data.username !== undefined) {
-      let socket = App.get_socket_by_username(data.username)
+    let ship = App.get_image_owner(data)
 
-      if (!socket) {
-        return
-      }
-
-      let obj = {
-        type: `add_image`,
-        url,
-        x: parseInt(data.x),
-        y: parseInt(data.y),
-        title: data.title,
-        username: data.username,
-        date: Date.now(),
-        name: data.name,
-      }
-
-      let ship = socket.ak_ship
-
-      if (!ship) {
-        return
-      }
-
-      App.add_image(obj)
-      App.emit_all(`update`, obj)
+    if (!ship) {
+      return
     }
+
+    let obj = {
+      type: `add_image`,
+      url,
+      x: parseInt(data.x),
+      y: parseInt(data.y),
+      title: data.title,
+      username: ship.username,
+      date: Date.now(),
+      name: data.name,
+    }
+
+    App.add_image(obj)
+    App.emit_all(`update`, obj)
+  }
+
+  // The ship that queued an image job, if it's still connected. Found by id: by name,
+  // a rename while the image downloaded dropped it, and a player who left could have
+  // their name taken by someone else who then got the credit
+  App.get_image_owner = (data) => {
+    let ship = App.ships.find(s => s.id === data.ship_id)
+
+    if (!ship || !ship.get_socket()) {
+      return null
+    }
+
+    return ship
   }
 
   // The download or processing failed, the image itself was found (or uploaded) fine
   App.on_image_error = (data) => {
-    let socket = App.get_socket_by_username(data.username)
+    let ship = App.get_image_owner(data)
+    let socket = ship ? ship.get_socket() : null
 
     if (socket) {
       App.emit(socket, `update`, {
@@ -249,6 +255,7 @@ module.exports = (io, App) => {
           x,
           y,
           username: ship.username,
+          ship_id: ship.id,
         },
       })
 
@@ -266,6 +273,7 @@ module.exports = (io, App) => {
           x,
           y,
           username: ship.username,
+          ship_id: ship.id,
         },
       })
     }

@@ -359,14 +359,13 @@ module.exports = (io, App) => {
 
     explode() {
       let ships = this.get_nearby_ships(App.vars.boom_distance)
-      let hit_any = false
+      let killed_any = false
 
       for (let ship of ships) {
         if (ship.in_safe_zone || ship.is_invulnerable()) {
           continue
         }
 
-        hit_any = true
         ship.health -= this.get_dmg()
         ship.damage_date = Date.now()
 
@@ -376,10 +375,13 @@ module.exports = (io, App) => {
 
         if (ship.health <= 0) {
           App.destroyed(ship, this.ship, `explosion`)
+          killed_any = true
         }
       }
 
-      if (!hit_any) {
+      // A kill shows its own explosion (the destroyed event). Skipping it whenever a
+      // ship was merely damaged made those blasts invisible and silent to everyone
+      if (!killed_any) {
         App.emit_all(`update`, {
           type: `explosion`,
           laser: this.to_obj(),
