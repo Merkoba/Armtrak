@@ -31,9 +31,6 @@ function round2(n) {
 }
 
 module.exports = (io, App) => {
-  // Laser types that last while fire is held and drain the ship's laser fuel
-  App.fueled_lasers = [`flame`, `blade`]
-
   App.Laser = class extends App.Thing {
     static id = 1
     static group = 1
@@ -351,12 +348,12 @@ module.exports = (io, App) => {
     }
 
     burns() {
-      return [`flame`, `blade`].includes(this.type)
+      return App.melee_lasers.includes(this.type)
     }
 
-    // Lasers that last while fire is held and drain the ship's laser fuel
+    // Melee lasers last while fire is held and drain the ship's laser fuel
     fueled() {
-      return App.fueled_lasers.includes(this.type)
+      return App.melee_lasers.includes(this.type)
     }
 
     on_hit(ship) {
@@ -728,8 +725,9 @@ module.exports = (io, App) => {
           continue
         }
 
-        // Holding fire with a flame or blade equipped burns fuel, it never charges a shot
-        let fuel_held = App.fueled_lasers.includes(ship.laser_type) && !ship.skull
+        // Melee lasers (flame, blade) have no charged shot: holding fire is what keeps
+        // them going. The skull replaces every shot, so it can still charge
+        let fuel_held = App.melee_lasers.includes(ship.laser_type) && !ship.skull
 
         if (ship.charge_unloaded || fuel_held) {
           ship.laser_charge = 0
@@ -765,14 +763,19 @@ module.exports = (io, App) => {
       ship.fuel_tick = now
       let active = ship.get_fueled_laser()
 
-      // Switching to another laser (or getting the skull) ends it
-      if (active && ((ship.laser_type !== active.type) || ship.skull || !ship.visible)) {
+      // Switching to another laser, getting the skull, or entering the safe zone ends it.
+      // A ship inside the zone is immune, its flame or blades reaching past the edge
+      // must not keep burning ships outside
+      let ends = (ship.laser_type !== active?.type) || ship.skull || !ship.visible || ship.in_safe_zone
+
+      if (active && ends) {
         ship.remove_attached_lasers()
         active = null
       }
 
       // The skull replaces every shot, holding fire must not turn into a skull stream
-      let wants = ship.fire_press && ship.visible && !ship.skull && App.fueled_lasers.includes(ship.laser_type)
+      let wants = ship.fire_press && ship.visible && !ship.skull && !ship.in_safe_zone &&
+        App.melee_lasers.includes(ship.laser_type)
 
       if (!active && wants) {
         App.fire_laser(ship)
@@ -822,7 +825,7 @@ module.exports = (io, App) => {
       laser_type = ship.laser_type
     }
 
-    if (App.fueled_lasers.includes(laser_type) && !ship.can_ignite()) {
+    if (App.melee_lasers.includes(laser_type) && !ship.can_ignite()) {
       return false
     }
 

@@ -158,7 +158,7 @@ App.create_controls_guide = () => {
     [`↓`, `Brake / reverse`],
     [`← →`, `Turn`],
     [`Space`, `Tap to fire your laser`],
-    [`Hold Space`, `Charged shot (100 dmg, not while boosting)`],
+    [`Hold Space`, `Charged shot (100 dmg, not while boosting, not with Flame or Blade)`],
     [`Hold Space`, `With Flame or Blade: keep it going while fuel lasts, refills when released`],
     [`Shift`, `Boost: extra speed, uses booster, may reflect lasers`],
     [`Hold Enter`, `Self-destruct blast (only at ≤ ${low} HP)`],
@@ -224,7 +224,7 @@ App.update_hud = () => {
 
   // A page loaded before the gauge existed lacks it, the rest of the HUD still updates
   if (fuel && fuel_bar) {
-    fuel.classList.toggle(`hidden`, ![`flame`, `blade`].includes(App.ship.laser_type))
+    fuel.classList.toggle(`hidden`, !App.melee_lasers.includes(App.ship.laser_type))
     fuel.classList.toggle(`locked`, Boolean(App.ship.fuel_locked))
     fuel.classList.toggle(`blade`, App.ship.laser_type === `blade`)
     fuel_bar.style.width = `${fuel_ratio * 100}%`

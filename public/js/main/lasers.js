@@ -197,7 +197,7 @@ class Laser {
     this.color_timeout = null
     this.image.destroy()
 
-    if ([`flame`, `blade`].includes(this.type)) {
+    if (App.melee_lasers.includes(this.type)) {
       App.check_flame_sound()
     }
   }
@@ -598,7 +598,7 @@ App.hide_laser_picker = () => {
 // Flames and blades last for as long as fire is held, so the sound shouldn't outlast them.
 // Blades share the sound, so it only stops once neither is left
 App.check_flame_sound = () => {
-  let burning = App.lasers.some(laser => laser.active && [`flame`, `blade`].includes(laser.type))
+  let burning = App.lasers.some(laser => laser.active && App.melee_lasers.includes(laser.type))
 
   if (!burning) {
     App.stop_audio(`laser_flame`)
@@ -617,7 +617,7 @@ App.remove_laser = (id) => {
 }
 
 App.on_laser_hit = (data) => {
-  if ([`flame`, `blade`].includes(data.laser.type)) {
+  if (App.melee_lasers.includes(data.laser.type)) {
     return
   }
 

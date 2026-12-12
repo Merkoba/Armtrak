@@ -54,6 +54,12 @@ function shared_funcs(App, io) {
     return App.normalize_angle(to - from + 180) - 180
   }
 
+  // Melee lasers stay attached to the ship (the flame on its nose, the blades spinning
+  // around it) and last while fire is held, draining laser fuel. Holding fire is what
+  // keeps them going, so they have no charged shot: with one equipped, holding Space
+  // never charges, unless the skull is replacing every shot anyway
+  App.melee_lasers = [`flame`, `blade`]
+
   // Blades sit on the edges of an equilateral triangle around their ship, this
   // many ship widths per side. Shared so clients can spin them smoothly by themselves
   App.blade_side_scale = 4.4

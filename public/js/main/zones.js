@@ -112,7 +112,7 @@ App.change_safe_zone = () => {
 App.on_laser_hit_safe_zone = (data) => {
   // Flames and blades stay alive on the server, removing them here
   // made them flicker and replay their fire sound on the next update
-  if (![`flame`, `blade`].includes(data.laser.type)) {
+  if (!App.melee_lasers.includes(data.laser.type)) {
     App.remove_laser(data.laser.id)
   }
 

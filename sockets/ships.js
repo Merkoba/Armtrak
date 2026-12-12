@@ -498,12 +498,10 @@ module.exports = (io, App) => {
       this.update_box()
     }
 
+    // Only while the blades are spinning. Counting any laser this ship owned
+    // let old mines on the map keep a blade-equipped ship reflecting lasers
     shielded() {
-      return (this.laser_type === `blade`) && this.has_lasers()
-    }
-
-    has_lasers() {
-      return App.lasers.some(laser => !laser.removed && (laser.ship === this))
+      return this.get_fueled_laser()?.type === `blade`
     }
 
     go_afk() {
@@ -701,7 +699,7 @@ module.exports = (io, App) => {
     // would otherwise linger (frozen in place) while fire is held
     remove_attached_lasers() {
       for (let laser of App.lasers) {
-        if ((laser.ship === this) && [`flame`, `blade`].includes(laser.type)) {
+        if ((laser.ship === this) && App.melee_lasers.includes(laser.type)) {
           laser.remove()
         }
       }
@@ -1066,7 +1064,7 @@ module.exports = (io, App) => {
               continue
             }
           }
-          else if ([`flame`, `blade`].includes(thing.type)) {
+          else if (App.melee_lasers.includes(thing.type)) {
             continue
           }
           else if (thing.hits <= 0) {

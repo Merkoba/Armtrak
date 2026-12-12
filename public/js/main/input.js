@@ -248,8 +248,9 @@ App.start_laser_charge = () => {
     return
   }
 
-  // Holding fire keeps a flame or blade going instead of charging a shot
-  if ([`flame`, `blade`].includes(App.ship.laser_type) && !App.ship.skull) {
+  // Melee lasers (flame, blade) have no charged shot: holding fire keeps them going
+  // instead (the server sees fire_press). The skull replaces every shot, so it still charges
+  if (App.melee_lasers.includes(App.ship.laser_type) && !App.ship.skull) {
     App.charge_press_date = Date.now()
     return
   }
