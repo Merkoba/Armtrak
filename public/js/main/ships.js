@@ -245,7 +245,7 @@ App.copy_ship = (src, ship = App.ship) => {
     }
 
     if (boosted) {
-      if (ship.boost) {
+      if (ship.boost && ship.visible) {
         App.boost_sound()
       }
       else {
