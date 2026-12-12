@@ -15,6 +15,7 @@ const BLADE_SIDE_SCALE = 4.4
 const SPEED_1 = 4
 const SPEED_2 = 5
 const RIPPLE_MIN_SEPARATION = 0.2
+const MAX_MINES = 20
 
 function round2(n) {
   return Math.round(n * 100) / 100
@@ -1120,6 +1121,8 @@ module.exports = (io, App) => {
       lasers.push(laser)
     }
     else if (laser_type === `mines`) {
+      App.limit_mines(ship)
+
       let laser = App.Laser.build(
         laser_type,
         source,
@@ -1164,6 +1167,20 @@ module.exports = (io, App) => {
     }
 
     App.send_lasers(ship, lasers)
+  }
+
+  // Mines last a minute and can be laid every 0.6s, so one player could keep ~100 alive,
+  // each costing collision checks every tick and a resend to every client each second.
+  // Before laying a new one, remove this ship's oldest so it keeps at most MAX_MINES
+  App.limit_mines = (ship) => {
+    let mines = App.lasers.filter(laser => !laser.removed && (laser.ship === ship) && (laser.type === `mines`))
+
+    // Lasers are pushed in firing order, so the first ones are the oldest
+    let excess = mines.length - (MAX_MINES - 1)
+
+    for (let i = 0; i < excess; i++) {
+      mines[i].remove()
+    }
   }
 
   App.send_lasers = (ship, lasers) => {

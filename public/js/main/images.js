@@ -397,7 +397,8 @@ App.upload_image = (files) => {
     form_data.append(`x`, App.ship.x)
     form_data.append(`y`, App.ship.y)
 
-    fetch(`/upload`, {
+    // The server checks this ship belongs to our session, tabs share the session
+    fetch(`/upload?ship_id=${encodeURIComponent(App.ship.id)}`, {
       method: `POST`,
       body: form_data,
     })

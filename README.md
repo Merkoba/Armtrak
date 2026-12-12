@@ -38,7 +38,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `ripple` | Dual wave-oscillating laser streams |
 | `big` | Enlarges hit ships to `2×` size and damage for 12s |
 | `bomb` | Explodes on impact or at max range; ricochets off the Safe Zone |
-| `mines` | Stationary proximity mines (60s lifetime) that can also be shot to detonate |
+| `mines` | Stationary proximity mines (60s lifetime, up to 20 per player: laying more removes the oldest) that can also be shot to detonate |
 | `freeze` | Slows hit ships for 5s |
 | `confusion` | Reverses target steering for 5s; turns destroyed warps deadly |
 | `flame` | Close-range flamethrower attached to your ship's nose with burn damage over time |

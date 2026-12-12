@@ -203,12 +203,15 @@ module.exports = (App) => {
 
   // Endpoint to handle image blob upload
   app.post(`/upload`, (req, res, next) => {
-    let username = req.session && req.session.ak_username
-    let socket = username ? App.get_socket_by_username(username) : null
+    // The uploading tab names its ship (in the query, multer hasn't parsed the body yet).
+    // It only counts if this browser session joined with it, so it can't be used to
+    // upload as someone else, and tabs sharing the session each upload as their own ship
+    let ship_id = Number(req.query.ship_id)
+    let owned = App.session_ship_ids(req.session).includes(ship_id)
+    let ship = owned ? App.ships.find(s => s.id === ship_id) : null
+    let socket = ship ? ship.get_socket() : null
 
-    // The username alone can be reused by someone else after a disconnect,
-    // so also require the ship id stored in this session
-    if (!socket || !socket.ak_ship || (socket.ak_ship.id !== req.session.ak_id)) {
+    if (!socket || (socket.ak_ship !== ship)) {
       return res.status(401).json({error: `Not connected`})
     }
 

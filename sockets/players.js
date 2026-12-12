@@ -1,3 +1,6 @@
+// Ship ids remembered per browser session, more than the per-IP connection cap
+const MAX_SESSION_SHIPS = 10
+
 module.exports = (io, App) => {
   App.add_username = (username) => {
     let taken = new Set(App.ships.map(ship => ship.username))
@@ -28,10 +31,10 @@ module.exports = (io, App) => {
   // their name instead of coming back as name2. The old socket is told why, so a tab
   // that is still open doesn't try to reconnect and take the name back
   App.replace_stale_ship = (socket, username) => {
-    let session = socket.request.session
+    let ids = App.session_ship_ids(socket.request.session)
 
     let stale = App.ships.find(ship => {
-      return (ship.username === username) && (ship.id === session.ak_id)
+      return (ship.username === username) && ids.includes(ship.id)
     })
 
     if (!stale) {
@@ -58,12 +61,34 @@ module.exports = (io, App) => {
     })
   }
 
+  // Ships joined from this browser session. Tabs share the session cookie, so it keeps
+  // one id per tab: a single slot made a tab's uploads land on whichever tab joined last,
+  // and a reconnecting tab missed its stale ship and came back as name2
+  App.session_ship_ids = (session) => {
+    return Array.isArray(session?.ak_ids) ? session.ak_ids : []
+  }
+
+  // Change the stored session and save it. Each tab's socket holds its own copy of the
+  // session, loaded when it connected, so saving that copy would undo whatever another
+  // tab saved since. Reload it first (reload swaps in a new socket.request.session).
+  // `done` runs once the change is applied
+  App.update_session = (socket, change, done) => {
+    let session = socket.request.session
+
+    session.reload((err) => {
+      // Missing from the store (expired, or a new session never saved), change our copy
+      let fresh = err ? session : socket.request.session
+      change(fresh)
+      fresh.save()
+      done(fresh)
+    })
+  }
+
   App.on_add_user = (socket, data) => {
     if (socket.ak_ship) {
       return
     }
 
-    let session = socket.request.session
     let username = App.clean_username(data.username)
 
     if (!username || (username.length > App.vars.max_username_length)) {
@@ -101,16 +126,29 @@ module.exports = (io, App) => {
       return
     }
 
-    session.ak_id = ship.id
-    session.ak_username = ship.username
+    App.update_session(socket, (session) => {
+      // Ships that left are dropped, a stale one being replaced is still listed here
+      let alive = new Set(App.ships.map(s => s.id))
+      let ids = App.session_ship_ids(session).filter(id => alive.has(id) && (id !== ship.id))
+      ids.push(ship.id)
+      session.ak_ids = ids.slice(-MAX_SESSION_SHIPS)
 
-    // Kept in the session so page reloads don't restart the media grace period
-    if (!session.ak_first_seen) {
-      session.ak_first_seen = Date.now()
+      // Kept in the session so page reloads don't restart the media grace period
+      if (!session.ak_first_seen) {
+        session.ak_first_seen = Date.now()
+      }
+    }, (session) => {
+      socket.ak_first_seen = session.ak_first_seen
+      App.finish_join(socket, ship)
+    })
+  }
+
+  // The rest of a join, once the session is saved (media grace needs ak_first_seen)
+  App.finish_join = (socket, ship) => {
+    // The player may have disconnected while the session was loading
+    if (!socket.connected || (socket.ak_ship !== ship)) {
+      return
     }
-
-    socket.ak_first_seen = session.ak_first_seen
-    session.save()
 
     // Only songs picked recently start for players joining, judged on the server's clock
     let join_music_ms = (Number(App.vars.join_music_minutes) || 0) * 60 * 1000
@@ -161,11 +199,9 @@ module.exports = (io, App) => {
       return
     }
 
+    // The session tracks ships by id, so a rename doesn't need to touch it
     let old_username = ship.username
     ship.username = username
-    let session = socket.request.session
-    session.ak_username = ship.username
-    session.save()
 
     if (App.get_socket_by_username(username)) {
       App.emit_all(`update`, {
