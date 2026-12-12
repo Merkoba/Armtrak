@@ -2,6 +2,7 @@ const CHARGE_PRESS_DELAY = 225
 const LASER_CHARGE_DEB_DELAY = 200
 const SELF_DESTRUCT_DELAY = 250
 const CURSOR_DELAY = 1.2 * App.SECOND
+const OPACITY_STEP = 5
 
 App.activate_key_detection = () => {
   DOM.ev(`#canvas`, `click`, () => {
@@ -352,8 +353,15 @@ App.setup_opacity = () => {
   let el = DOM.el(`#opacity`)
   el.textContent = App.get_opacity_name()
 
-  DOM.ev(el, `click`, (e) => {
-    App.opacity_picker(e)
+  DOM.ev(el, `click`, () => {
+    App.toggle_opacity_popup()
+  })
+
+  // Scroll over the button to nudge the opacity without opening anything
+  DOM.ev(el, `wheel`, (e) => {
+    e.preventDefault()
+    let step = e.deltaY < 0 ? OPACITY_STEP : -OPACITY_STEP
+    App.set_opacity(App.get_opacity() + step)
   })
 }
 
@@ -562,33 +570,101 @@ App.get_view_name = () => {
   }
 }
 
-App.opacity_picker = (e) => {
-  let items = []
-
-  function on_action(value, name) {
-    App.config.opacity = value
-    App.save_config()
-    DOM.el(`#opacity`).textContent = name
-    App.change_images_opacity(value)
+// Small popup with a slider anchored to the opacity button
+App.toggle_opacity_popup = () => {
+  if (App.opacity_popup && !DOM.is_hidden(App.opacity_popup)) {
+    App.hide_opacity_popup()
+    return
   }
 
-  for (let n = 100; n >= 0; n -= 10) {
-    let name = `${n}% img`
-
-    items.push({
-      text: name,
-      value: n,
-      action: () => {
-        on_action(n, name)
-      },
-    })
+  if (!App.opacity_popup) {
+    App.create_opacity_popup()
   }
 
-  // Get the cursor positon
-  let x = e.clientX
-  let y = e.clientY
+  let popup = App.opacity_popup
+  DOM.el(`#opacity_slider`).value = App.get_opacity()
+  App.update_opacity_value()
+  DOM.show(popup)
 
-  App.show_context({items, x, y})
+  // Open above the button when it sits low on the screen (the bottom bar), below otherwise
+  let rect = DOM.el(`#opacity`).getBoundingClientRect()
+  let width = popup.offsetWidth
+  let left = Math.min(Math.max(8, rect.left + (rect.width / 2) - (width / 2)), window.innerWidth - width - 8)
+  popup.style.left = `${left}px`
+
+  if (rect.top > (window.innerHeight / 2)) {
+    popup.style.top = `${rect.top - popup.offsetHeight - 8}px`
+  }
+  else {
+    popup.style.top = `${rect.bottom + 8}px`
+  }
+
+  DOM.el(`#opacity_slider`).focus()
+}
+
+App.create_opacity_popup = () => {
+  let popup = DOM.create(`div`, `hidden`, `opacity_popup`)
+  let header = DOM.create(`div`, ``, `opacity_header`)
+  let label = DOM.create(`span`)
+  label.textContent = `Image opacity`
+  let value = DOM.create(`span`, ``, `opacity_value`)
+  header.append(label)
+  header.append(value)
+  let slider = DOM.create(`input`, ``, `opacity_slider`)
+  slider.type = `range`
+  slider.min = 0
+  slider.max = 100
+  slider.step = OPACITY_STEP
+  popup.append(header)
+  popup.append(slider)
+  document.body.append(popup)
+  App.opacity_popup = popup
+
+  // Apply live while dragging
+  DOM.ev(slider, `input`, () => {
+    App.set_opacity(parseInt(slider.value))
+  })
+
+  // Keep slider keys away from the game controls, Escape or Enter closes
+  DOM.evs(popup, [`keydown`, `keyup`], (e) => {
+    e.stopPropagation()
+
+    if ((e.type === `keydown`) && ((e.key === `Escape`) || (e.key === `Enter`))) {
+      App.hide_opacity_popup()
+    }
+  })
+
+  // Clicking anywhere outside the popup or its button closes it
+  DOM.ev(document, `pointerdown`, (e) => {
+    if (DOM.is_hidden(popup)) {
+      return
+    }
+
+    if (!popup.contains(e.target) && !e.target.closest(`#opacity`)) {
+      App.hide_opacity_popup()
+    }
+  }, true)
+}
+
+App.hide_opacity_popup = () => {
+  DOM.hide(App.opacity_popup)
+  App.focus_canvas()
+}
+
+// Apply and save an opacity value, keeping the button and popup labels in sync
+App.set_opacity = (value) => {
+  value = Math.min(100, Math.max(0, value))
+  App.change_images_opacity(value)
+  DOM.el(`#opacity`).textContent = App.get_opacity_name()
+
+  if (App.opacity_popup) {
+    DOM.el(`#opacity_slider`).value = value
+    App.update_opacity_value()
+  }
+}
+
+App.update_opacity_value = () => {
+  DOM.el(`#opacity_value`).textContent = `${App.get_opacity()}%`
 }
 
 App.get_opacity_name = () => {

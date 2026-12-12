@@ -1185,6 +1185,49 @@ iframe {
 	align-self: flex-start;
 }
 
+/* Image opacity slider popup, anchored to its button */
+#opacity_popup {
+	position: fixed;
+	z-index: 1000;
+	width: 12rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.6rem 0.75rem 0.7rem;
+	background-color: var(--surface_2);
+	color: var(--text);
+	font-family: Nova Square;
+	font-size: 0.9rem;
+	border: 1px solid var(--line_strong);
+	border-radius: 8px;
+	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+#opacity_header {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	color: var(--text_muted);
+}
+
+#opacity_value {
+	color: var(--accent);
+	font-family: var(--panel_font_family);
+}
+
+#opacity_slider {
+	width: 100%;
+	margin: 0;
+	accent-color: var(--accent);
+	cursor: pointer;
+	outline: none;
+}
+
+#opacity_slider:focus, #opacity_slider:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+
 /* Ship model picker window */
 #models_container {
 	display: flex;
