@@ -66,6 +66,9 @@ let allowed_origins = process.env.NODE_ENV === `production`
   : [`http://localhost:3000`, `http://127.0.0.1:3000`]
 
 const io = new Server(server, {
+  // Game events are tiny and uploads go through HTTP, so cap messages well below
+  // the 1 MB default to limit what one client can make the server buffer
+  maxHttpBufferSize: 100 * 1024,
   cors: {
     origin: allowed_origins,
     methods: [`GET`, `POST`],

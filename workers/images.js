@@ -10,6 +10,17 @@ const sharp = require(`sharp`)
 const IMAGE_QUALITY = 80
 const DOWNLOAD_TIMEOUT = 10000
 const DOWNLOAD_DEADLINE = 30000
+
+// Image links from CDNs and search results often carry long query strings,
+// the old 255 limit rejected many of them
+const MAX_URL_LENGTH = 2048
+
+// Images are shrunk to image_width x image_height anyway. Sharp's default (~268 MP) let a
+// small, highly compressed PNG decode to around a gigabyte of native memory, which
+// could take down the whole server process, not just this worker
+const MAX_INPUT_PIXELS = 50 * 1000 * 1000
+const SHARP_OPTIONS = {limitInputPixels: MAX_INPUT_PIXELS}
+
 const RENDER_DIR = path.join(__dirname, `../public/images/render`)
 
 // Raw downloads and uploads keep an extension taken from the user's file name or URL
@@ -23,7 +34,7 @@ if (parentPort) {
     let url = data && data.data && data.data.url
 
     if (data.type === `download`) {
-      if ((typeof url !== `string`) || !url || (url.length > 255)) {
+      if ((typeof url !== `string`) || !url || (url.length > MAX_URL_LENGTH)) {
         data.data.name = ``
       }
       else {
@@ -293,12 +304,12 @@ async function process_image(name) {
       fs.mkdirSync(RENDER_DIR, {recursive: true})
     }
 
-    let metadata = await sharp(temp_path).metadata()
+    let metadata = await sharp(temp_path, SHARP_OPTIONS).metadata()
     ext = metadata.hasAlpha ? `png` : ext
     render_path = path.join(RENDER_DIR, `${base_name}.${ext}`)
 
     if ((metadata.width > VARS.image_width) || (metadata.height > VARS.image_height)) {
-      await sharp(temp_path)
+      await sharp(temp_path, SHARP_OPTIONS)
         .resize({
           width: VARS.image_width,
           height: VARS.image_height,
@@ -308,7 +319,7 @@ async function process_image(name) {
         .toFile(render_path)
     }
     else {
-      await sharp(temp_path)
+      await sharp(temp_path, SHARP_OPTIONS)
         .toFormat(ext, {quality: IMAGE_QUALITY})
         .toFile(render_path)
     }

@@ -1,3 +1,6 @@
+// Fallback when max_connections_per_ip is missing from vars.json
+const DEFAULT_MAX_CONNECTIONS = 8
+
 module.exports = (io, App) => {
   // Socket event -> rate limit bucket (see limits.js)
   let event_limits = {
@@ -18,6 +21,27 @@ module.exports = (io, App) => {
     admin_remove_image: `admin_action`,
   }
 
+  // Whether this IP holds more sockets than max_connections_per_ip (the new one included,
+  // it's already registered when "connection" fires). Loopback is skipped: behind the
+  // proxy it means the real IP wasn't forwarded, and every player would share it
+  App.too_many_connections = (ip) => {
+    let max = Number(App.vars.max_connections_per_ip) || DEFAULT_MAX_CONNECTIONS
+
+    if (!ip || App.is_loopback_ip(ip)) {
+      return false
+    }
+
+    let count = 0
+
+    for (let other of io.sockets.sockets.values()) {
+      if (other.ak_ip === ip) {
+        count += 1
+      }
+    }
+
+    return count > max
+  }
+
   function is_obj(val) {
     return (typeof val === `object`) && (val !== null) && !Array.isArray(val)
   }
@@ -27,6 +51,16 @@ module.exports = (io, App) => {
     let ip = App.get_socket_ip(socket)
 
     if (App.is_ip_banned(ip)) {
+      socket.disconnect()
+      return
+    }
+
+    socket.ak_ip = ip
+
+    // Every socket gets the full game state broadcast, joined or not, so a script
+    // opening thousands of idle connections could flood the server's bandwidth
+    if (App.too_many_connections(ip)) {
+      App.emit(socket, `update`, {type: `error`, message: `Too many connections from your network`})
       socket.disconnect()
       return
     }
