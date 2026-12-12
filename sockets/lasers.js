@@ -552,14 +552,7 @@ module.exports = (io, App) => {
                 ship.vy = ship.blade_vy
               }
               else {
-                ship.blade_until = 0
-                ship.blade_last = 0
-
-                if (ship.blade_controls_locked) {
-                  ship.blade_controls_locked = false
-                  ship.rotation = ship.blade_origin_rot
-                  ship.calc_velocities()
-                }
+                ship.end_blade_leap()
               }
             }
 
@@ -571,27 +564,8 @@ module.exports = (io, App) => {
           if (this.type === `blade`) {
             // Only the first (master) blade laser performs cleanup to avoid triple execution
             if (this.blade_index === 1) {
-              let ship = this.ship
-
-              if (ship) {
-                if (ship.visible) {
-                  ship.rotation = ship.blade_origin_rot || ship.rotation
-                }
-
-                ship.blade_until = 0
-                ship.blade_last = 0
-                ship.blade_rot_spin = 0
-                ship.blade_origin_x = 0
-                ship.blade_origin_y = 0
-                ship.blade_end_x = 0
-                ship.blade_end_y = 0
-                ship.blade_leap = 0
-                ship.blade_ease_ms = 0
-
-                if (ship.blade_controls_locked) {
-                  ship.blade_controls_locked = false
-                  ship.calc_velocities()
-                }
+              if (this.ship) {
+                this.ship.end_blade_leap()
               }
             }
           }

@@ -59,6 +59,10 @@ module.exports = (io, App) => {
       this.model_mode = 1
       this.model = 1
       this.visible = true
+
+      // Last bounce time per thing hit, so one ship's bounce never blocks another's
+      this.bounce_dates = new WeakMap()
+
       this.up_arrow = false
       this.down_arrow = false
       this.left_arrow = false
@@ -227,14 +231,20 @@ module.exports = (io, App) => {
 
     bounce(thing) {
       let now = Date.now()
+      let is_safe_zone = thing === App.safe_zone
 
-      if ((now - thing.bounce_date) <= BOUNCE_LOCK) {
-        return
+      // The cooldown stops box collisions from bouncing back and forth. The safe zone
+      // skips it: entry is only checked on the crossing and the bounce snaps the ship
+      // to the border, so a skipped bounce would leave the ship inside a locked zone
+      if (!is_safe_zone) {
+        if ((now - (this.bounce_dates.get(thing) || 0)) <= BOUNCE_LOCK) {
+          return
+        }
+
+        this.bounce_dates.set(thing, now)
       }
 
-      thing.bounce_date = now
-
-      if (thing === App.safe_zone) {
+      if (is_safe_zone) {
         App.safe_zone_bounce(this)
       }
       else {
@@ -695,14 +705,19 @@ module.exports = (io, App) => {
         }
       }
 
-      if (!this.blading()) {
-        return
+      this.end_blade_leap()
+    }
+
+    // Clear the leap state and hand control back. If a leap was running, the ship
+    // returns to the heading it leapt from and to its normal velocities.
+    // Safe to call more than once, later calls only re-clear the fields
+    end_blade_leap() {
+      let was_blading = this.blading()
+
+      if (was_blading) {
+        this.rotation = this.blade_origin_rot || this.rotation
       }
 
-      // Restore original rotation if it was set
-      this.rotation = this.blade_origin_rot || this.rotation
-
-      // Clear all blade state
       this.blade_until = 0
       this.blade_last = 0
       this.blade_rot_spin = 0
@@ -713,12 +728,24 @@ module.exports = (io, App) => {
       this.blade_end_y = 0
       this.blade_leap = 0
       this.blade_ease_ms = 0
+      this.blade_controls_locked = false
 
-      // Unlock controls and go back to normal velocities
-      if (this.blade_controls_locked) {
-        this.blade_controls_locked = false
+      if (was_blading) {
         this.calc_velocities()
       }
+    }
+
+    // Cut a blade leap short and bounce off something with the leap's velocity
+    // (cancelling restores the normal one, which is zero if the blade was used
+    // standing still), then leave at normal pace along the reflected heading
+    bounce_out_of_leap(thing) {
+      let leap_vx = this.blade_vx
+      let leap_vy = this.blade_vy
+      this.cancel_blade()
+      this.vx = leap_vx
+      this.vy = leap_vy
+      this.bounce(thing)
+      this.calc_velocities()
     }
 
     movetick() {
@@ -807,8 +834,8 @@ module.exports = (io, App) => {
     }
 
     // Refresh the safe zone flag and apply the entry rules when crossing into it:
-    // a locked zone (or being a skull) bounces the ship out, and retreating at low health
-    // downgrades the weapon. A blade leap gets cut short at the border
+    // a locked zone (or being a skull) bounces the ship out, cutting a blade leap
+    // short at the border, and retreating at low health downgrades the weapon
     update_safe_zone() {
       let outside = !this.in_safe_zone
       this.check_safe_zone()
@@ -818,28 +845,24 @@ module.exports = (io, App) => {
       }
 
       if (App.safe_zone.locked || this.skull) {
-        let was_blading = this.blading()
-
-        // Bounce with the leap velocity, cancelling restores the normal one,
-        // which is zero if the ship used the blade while standing still
-        if (was_blading) {
-          let leap_vx = this.blade_vx
-          let leap_vy = this.blade_vy
-          this.cancel_blade()
-          this.vx = leap_vx
-          this.vy = leap_vy
+        if (this.blading()) {
+          this.bounce_out_of_leap(App.safe_zone)
+        }
+        else {
+          this.bounce(App.safe_zone)
         }
 
-        this.bounce(App.safe_zone)
-
-        // Leave at normal pace along the reflected heading
-        if (was_blading) {
-          this.calc_velocities()
-        }
-
+        // The bounce normally leaves the ship outside, but it bails early at the exact
+        // center or when not heading inward, so read the real position again
         this.check_safe_zone()
       }
       else if (this.health_percentage() <= App.vars.low_health) {
+        // Losing the blade mid-leap would leave the blades spinning without a shield,
+        // so end the leap here at the border
+        if (this.blading()) {
+          this.cancel_blade()
+        }
+
         this.change_laser_type(true, SAFE_ZONE_LASER)
       }
     }

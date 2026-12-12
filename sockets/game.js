@@ -212,7 +212,6 @@ module.exports = (io, App) => {
     App.safe_zone.radius_squared = Math.pow(height / 2, 2)
     App.safe_zone.hit_date = Date.now()
     App.safe_zone.locked = false
-    App.safe_zone.bounce_date = 0
   }
 
   App.get_random_model = (model) => {
