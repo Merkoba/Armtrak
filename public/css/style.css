@@ -3172,19 +3172,61 @@ a.chat:hover {
 	box-shadow: 0 0 0 3px var(--accent_soft);
 }
 
+.media_input:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
 /* Image results need more room for the thumbnail grid */
 .media_container.media_wide {
 	width: 640px;
 }
 
 .media_status {
-	min-height: 1.1rem;
 	font-size: 0.85rem;
+	line-height: 1.35;
+	padding: 0.2rem 0.15rem;
 	color: var(--text_muted);
+	text-align: center;
 }
 
 .media_status.media_status_error {
 	color: var(--bad);
+}
+
+.media_loading {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	padding: 1.85rem 1rem;
+	border-radius: var(--radius);
+	background-color: var(--surface_1);
+	border: 1px solid var(--line);
+}
+
+.media_spinner {
+	width: 1.9rem;
+	height: 1.9rem;
+	border-radius: 50%;
+	border: 2.5px solid var(--line_strong);
+	border-top-color: var(--accent);
+	border-right-color: var(--accent_2);
+	box-shadow: 0 0 12px rgba(94, 225, 245, 0.22);
+	animation: media_spin 0.8s linear infinite;
+}
+
+.media_loading_text {
+	font-size: 0.9rem;
+	letter-spacing: 0.03em;
+	color: var(--text_muted);
+}
+
+@keyframes media_spin {
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .media_results {
@@ -3268,6 +3310,7 @@ a.chat:hover {
 	display: flex;
 	justify-content: flex-end;
 	gap: 0.6rem;
+	margin-top: 0.2rem;
 }
 
 .media_button {
@@ -3277,7 +3320,7 @@ a.chat:hover {
 	border-radius: var(--radius);
 	border: 1px solid var(--line_strong);
 	background-color: var(--surface_3);
-	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
 }
 
 .media_button:hover {
@@ -3307,8 +3350,33 @@ a.chat:hover {
 	box-shadow: var(--glow);
 }
 
+.media_button.disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
+.media_button.disabled:hover {
+	background-color: var(--surface_3);
+	box-shadow: none;
+}
+
+.media_extra.disabled:hover {
+	background-color: var(--violet_soft);
+	border-color: rgba(166, 139, 250, 0.35);
+}
+
+.media_submit.disabled:hover {
+	background-color: var(--accent);
+	box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.chat_message_container {
+		animation: none;
+	}
+
+	.media_spinner {
 		animation: none;
 	}
 }

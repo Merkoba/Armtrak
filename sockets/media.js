@@ -392,9 +392,28 @@ module.exports = (io, App) => {
       .then(callback)
   }
 
+  // Reply to a media_results request with an error so the popup unlocks right away
+  App.emit_media_error = (socket, data, error) => {
+    if (!socket || !data || ![`image`, `youtube`].includes(data.kind)) {
+      return
+    }
+
+    let query = typeof data.query === `string` ? data.query.trim().slice(0, 200).trim() : ``
+    let id = Number.isInteger(data.id) ? data.id : undefined
+
+    App.emit(socket, `update`, {
+      type: `media_results`,
+      kind: data.kind,
+      query,
+      id,
+      results: [],
+      error,
+    })
+  }
+
   // Search images or YouTube and send the results back to the searcher only, to pick from.
   // Nothing is shared until they pick one (image_url / youtube_search with a video_id)
-  App.do_media_results = async (socket, kind, query) => {
+  App.do_media_results = async (socket, kind, query, id) => {
     let results
     let error
 
@@ -422,6 +441,7 @@ module.exports = (io, App) => {
       type: `media_results`,
       kind,
       query,
+      id,
       results: results || [],
       error,
     })

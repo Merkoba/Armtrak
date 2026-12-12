@@ -144,6 +144,8 @@ App.start_socket = () => {
 
   // Also handled before joining, a server restart at the name prompt left the page stuck
   App.socket.on(`disconnect`, (reason) => {
+    App.fail_media_search(`Connection lost`)
+
     if (App.reconnecting || (reason === `io client disconnect`)) {
       return
     }

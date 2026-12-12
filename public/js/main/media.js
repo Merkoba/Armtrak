@@ -7,8 +7,8 @@ const MEDIA_BUTTONS = [`#image_button`, `#play_song`]
 // Same cut the server applies to search queries
 const MEDIA_QUERY_MAX = 200
 
-// Image searches can be slow, only give up on a reply well after that
-const MEDIA_SEARCH_TIMEOUT = 20 * App.SECOND
+// Just above the server's search cap, so a dropped or stalled search can't lock the popup
+const MEDIA_SEARCH_TIMEOUT = 15 * App.SECOND
 
 App.setup_media = () => {
   DOM.ev(`#image_button`, `click`, () => {
@@ -96,7 +96,7 @@ App.is_youtube_url = (s) => {
 // Shared modal with a single text field and a results area below it.
 // opts: title, hint, placeholder, submit (button text), empty_error, value (initial text),
 // on_submit(value), plus optional info (element shown above the field)
-// and extra (button placed left of Cancel). The modal stays open after on_submit,
+// and extra ({text, title, on_click}, placed left of Cancel). The modal stays open after on_submit,
 // call App.close_media() when done. Returns the parts that get updated later
 App.media_prompt = (opts) => {
   if (App.msg_media && App.msg_media.is_open()) {
@@ -104,6 +104,7 @@ App.media_prompt = (opts) => {
   }
 
   let input = DOM.create(`input`, `media_input`)
+  let ui
 
   let msg = Msg.factory({
     class: `blue`,
@@ -112,12 +113,15 @@ App.media_prompt = (opts) => {
     after_show: () => {
       // Deferred, the chat's Enter handler focuses the canvas right after a typed command opens this
       setTimeout(() => {
-        input.focus()
+        if ((App.media_ui === ui) && !ui.searching) {
+          input.focus()
+        }
       }, 0)
     },
     after_close: () => {
       // A newer prompt may have replaced this one already
       if (App.msg_media === msg) {
+        clearTimeout(App.media_search_timeout)
         App.msg_media = undefined
         App.media_ui = undefined
         App.focus_canvas()
@@ -136,13 +140,30 @@ App.media_prompt = (opts) => {
   input.autocomplete = `off`
   input.placeholder = opts.placeholder
   input.value = opts.value || ``
-  let status = DOM.create(`div`, `media_status`)
+  let status = DOM.create(`div`, `media_status hidden`)
+  let loading = DOM.create(`div`, `media_loading hidden`)
+  let spinner = DOM.create(`div`, `media_spinner`)
+  let loading_text = DOM.create(`div`, `media_loading_text`)
+  loading.append(spinner)
+  loading.append(loading_text)
   let results = DOM.create(`div`, `media_results hidden`)
   let buttons = DOM.create(`div`, `media_buttons`)
+  let extra
 
   if (opts.extra) {
-    opts.extra.classList.add(`media_button`, `media_extra`)
-    buttons.append(opts.extra)
+    extra = DOM.create(`div`, `media_button media_extra`)
+    extra.textContent = opts.extra.text
+    extra.title = opts.extra.title || ``
+
+    DOM.ev(extra, `click`, () => {
+      if (ui.searching) {
+        return
+      }
+
+      opts.extra.on_click()
+    })
+
+    buttons.append(extra)
   }
 
   let cancel = DOM.create(`div`, `media_button`)
@@ -152,10 +173,27 @@ App.media_prompt = (opts) => {
   buttons.append(cancel)
   buttons.append(submit)
 
-  let ui = {container: c, input, status, results, query: ``}
+  ui = {
+    container: c,
+    input,
+    status,
+    loading,
+    loading_text,
+    results,
+    submit,
+    extra,
+    empty_error: opts.empty_error,
+    query: ``,
+    searching: false,
+    search_id: 0,
+  }
 
   // Validate inline so an empty submit explains itself instead of silently doing nothing
   let confirm = () => {
+    if (ui.searching) {
+      return
+    }
+
     let value = App.clean_string(input.value)
 
     if (!value) {
@@ -199,6 +237,7 @@ App.media_prompt = (opts) => {
 
   c.append(input)
   c.append(status)
+  c.append(loading)
   c.append(results)
   c.append(buttons)
   App.media_ui = ui
@@ -213,7 +252,7 @@ App.close_media = () => {
   }
 }
 
-// Show a line under the input, red when it's an error
+// Show a line under the input, red when it's an error; empty text hides it
 App.media_status = (text, is_error = false) => {
   let ui = App.media_ui
 
@@ -222,36 +261,91 @@ App.media_status = (text, is_error = false) => {
   }
 
   ui.status.textContent = text
-  ui.status.classList.toggle(`media_status_error`, is_error)
+  ui.status.classList.toggle(`hidden`, !text)
+  ui.status.classList.toggle(`media_status_error`, Boolean(text && is_error))
+}
+
+// Toggle the loading indicator and lock search controls while waiting on the server.
+// Cancel stays active so the player can always bail out of a slow search
+App.set_media_searching = (ui, searching, kind = ui?.kind) => {
+  if (!ui) {
+    return
+  }
+
+  ui.searching = searching
+  ui.input.disabled = searching
+  ui.submit.classList.toggle(`disabled`, searching)
+  ui.submit.setAttribute(`aria-disabled`, String(searching))
+
+  if (ui.extra) {
+    ui.extra.classList.toggle(`disabled`, searching)
+    ui.extra.setAttribute(`aria-disabled`, String(searching))
+  }
+
+  ui.loading.classList.toggle(`hidden`, !searching)
+
+  if (searching) {
+    ui.loading_text.textContent = kind === `image` ? `Searching images` : `Searching YouTube`
+    App.media_status(``)
+  }
+  else if (App.media_ui === ui) {
+    ui.input.focus()
+  }
+}
+
+// End an active search with an error so a timeout or disconnect unlocks the popup cleanly
+App.fail_media_search = (message) => {
+  let ui = App.media_ui
+
+  if (!ui || !ui.searching) {
+    return
+  }
+
+  clearTimeout(App.media_search_timeout)
+  App.set_media_searching(ui, false)
+  App.media_status(message, true)
 }
 
 // Ask the server for results, they arrive in App.on_media_results
 App.media_search = (kind, query) => {
   let ui = App.media_ui
 
-  if (!ui) {
+  if (!ui || ui.searching) {
     return
   }
 
-  // The server trims and cuts the query before echoing it back, and replies are matched
-  // by query, so a longer one never matched and stayed on "Searching..." for good
-  query = query.slice(0, MEDIA_QUERY_MAX).trim()
+  // Match the server's trimming and length cap before sending
+  query = String(query || ``).trim().slice(0, MEDIA_QUERY_MAX).trim()
 
+  if (!query) {
+    App.media_status(ui.empty_error || `Type something to search for`, true)
+    ui.input.focus()
+    return
+  }
+
+  if (!App.socket || !App.socket.connected) {
+    App.media_status(`Not connected to the server`, true)
+    ui.input.focus()
+    return
+  }
+
+  App.media_search_seq = (App.media_search_seq || 0) + 1
+  let search_id = App.media_search_seq
   ui.kind = kind
   ui.query = query
-  ui.answered = false
+  ui.search_id = search_id
   ui.results.replaceChildren()
   ui.results.classList.add(`hidden`)
   ui.container.classList.remove(`media_wide`)
-  App.media_status(`Searching...`)
-  App.emit(App.socket, `media_results`, {kind, query})
+  App.set_media_searching(ui, true, kind)
+  App.emit(App.socket, `media_results`, {kind, query, id: search_id})
 
-  // Rate limited searches are dropped by the server without a reply
+  // Safety net: a dropped, stalled, or timed-out search can never leave the popup locked
   clearTimeout(App.media_search_timeout)
 
   App.media_search_timeout = setTimeout(() => {
-    if ((App.media_ui === ui) && (ui.query === query) && !ui.answered) {
-      App.media_status(`No answer from the server, try again in a bit`, true)
+    if ((App.media_ui === ui) && ui.searching && (ui.search_id === search_id)) {
+      App.fail_media_search(`No answer from the server, try again in a bit`)
     }
   }, MEDIA_SEARCH_TIMEOUT)
 }
@@ -259,12 +353,19 @@ App.media_search = (kind, query) => {
 App.on_media_results = (data) => {
   let ui = App.media_ui
 
-  // Closed, or a newer search was sent since
-  if (!ui || (ui.kind !== data.kind) || (ui.query !== data.query)) {
+  if (!ui || !ui.searching) {
     return
   }
 
-  ui.answered = true
+  let same_id = (data.id === undefined) || (ui.search_id === data.id)
+
+  // Closed, timed out, or a newer search was sent since
+  if (!same_id || (ui.kind !== data.kind) || (ui.query !== data.query)) {
+    return
+  }
+
+  clearTimeout(App.media_search_timeout)
+  App.set_media_searching(ui, false)
 
   if (data.error) {
     App.media_status(data.error, true)
@@ -335,7 +436,15 @@ App.image_result_item = (item) => {
 
   // Dead thumbnails would leave empty tiles, the full image may still be fine but there's nothing to show
   DOM.ev(img, `error`, () => {
+    let ui = App.media_ui
+    let in_results = ui && (el.parentElement === ui.results)
     el.remove()
+
+    if (in_results && !ui.results.children.length) {
+      ui.results.classList.add(`hidden`)
+      ui.container.classList.remove(`media_wide`)
+      App.media_status(`Couldn't load any previews, try another search`, true)
+    }
   })
 
   img.src = item.thumb
@@ -391,16 +500,6 @@ App.show_image_prompt = (query = ``) => {
     return
   }
 
-  let upload = DOM.create(`div`)
-  upload.textContent = `Upload File`
-  upload.title = `Pick an image from your device`
-
-  // The file picker lives outside the modal, so close it first and hand over
-  DOM.ev(upload, `click`, () => {
-    App.close_media()
-    App.open_file_picker()
-  })
-
   App.media_prompt({
     title: `Place an Image`,
     hint: `Search for an image, or paste an image link to place it right away. It appears at your ship for everyone. You can also drag and drop an image anywhere`,
@@ -408,7 +507,15 @@ App.show_image_prompt = (query = ``) => {
     submit: `Search`,
     empty_error: `Type something to search for`,
     value: query,
-    extra: upload,
+    extra: {
+      text: `Upload File`,
+      title: `Pick an image from your device`,
+      on_click: () => {
+        // The file picker lives outside the modal, so close it first and hand over
+        App.close_media()
+        App.open_file_picker()
+      },
+    },
     on_submit: (value) => {
       if (App.is_url(value)) {
         App.close_media()

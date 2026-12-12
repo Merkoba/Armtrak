@@ -67,10 +67,14 @@ module.exports = (io, App) => {
 
     // Rate limit every incoming event, events that aren't
     // dropped (by not calling next) or unknown ones pass through
-    socket.use(([event], next) => {
+    socket.use(([event, data], next) => {
       let key = event_limits[event]
 
       if (key && !App.rate_limit(socket, key)) {
+        if ((event === `media_results`) && is_obj(data)) {
+          App.emit_media_error(socket, data, `Too many searches, wait a bit`)
+        }
+
         return
       }
 
@@ -194,14 +198,25 @@ module.exports = (io, App) => {
         return
       }
 
-      let query = data.query.trim().slice(0, 200)
+      let query = data.query.trim().slice(0, 200).trim()
+      let id = Number.isInteger(data.id) ? data.id : undefined
+
+      if (!query) {
+        App.emit_media_error(socket, {kind: data.kind, query, id}, `Type something to search for`)
+        return
+      }
+
+      if (!App.check_media_grace(socket)) {
+        App.emit_media_error(socket, {kind: data.kind, query, id}, `You can't share media yet, wait a bit`)
+        return
+      }
 
       // An unhandled rejection would crash the whole server (Node's default), so log it
-      if (query && App.check_media_grace(socket)) {
-        App.do_media_results(socket, data.kind, query).catch(err => {
-          console.error(`Media search failed:`, err)
-        })
-      }
+      // and still answer the client so the search popup never hangs
+      App.do_media_results(socket, data.kind, query, id).catch(err => {
+        console.error(`Media search failed:`, err)
+        App.emit_media_error(socket, {kind: data.kind, query, id}, `Search failed, try again`)
+      })
     })
 
     socket.on(`image_search`, (data) => {

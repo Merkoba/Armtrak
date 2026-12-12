@@ -2,6 +2,9 @@ const fs = require(`fs`)
 const path = require(`path`)
 const IMAGE_SEARCH_TIMEOUT = 8000
 
+// Total time budget across all configured instances so dead ones can't stack timeouts
+const IMAGE_SEARCH_TOTAL_TIMEOUT = 14000
+
 // After an instance fails it moves to the back of the line for this long,
 // so a dead instance doesn't cost every search a full timeout
 const INSTANCE_RETRY_DELAY = 5 * 60 * 1000
@@ -101,7 +104,7 @@ module.exports = (io, App) => {
   // Ask one instance for images. Returns {ok, images, ms} or {ok: false, error, ms}.
   // A valid response with no results is still ok (images is empty),
   // so a query with no matches doesn't count against the instance
-  App.query_image_instance = async (instance, query, scraper) => {
+  App.query_image_instance = async (instance, query, scraper, timeout = IMAGE_SEARCH_TIMEOUT) => {
     let start = Date.now()
 
     let params = new URLSearchParams({
@@ -118,12 +121,12 @@ module.exports = (io, App) => {
 
     try {
       res = await fetch(`${instance}/api/v1/images?${params}`, {
-        signal: AbortSignal.timeout(IMAGE_SEARCH_TIMEOUT),
+        signal: AbortSignal.timeout(timeout),
       })
     }
     catch (error) {
       if (error.name === `TimeoutError`) {
-        return fail(`timed out after ${IMAGE_SEARCH_TIMEOUT / 1000}s`)
+        return fail(`timed out after ${Math.round(timeout / 1000)}s`)
       }
 
       // fetch only says "fetch failed", the useful reason (ECONNREFUSED, ENOTFOUND...)
@@ -204,8 +207,17 @@ module.exports = (io, App) => {
       return
     }
 
+    let deadline = Date.now() + IMAGE_SEARCH_TOTAL_TIMEOUT
+
     for (let instance of App.ordered_image_instances()) {
-      let result = await App.query_image_instance(instance, query, App.image_scraper)
+      let remaining = deadline - Date.now()
+
+      if (remaining <= 0) {
+        break
+      }
+
+      let timeout = Math.min(IMAGE_SEARCH_TIMEOUT, remaining)
+      let result = await App.query_image_instance(instance, query, App.image_scraper, timeout)
 
       if (result.ok) {
         App.instance_failures.delete(instance)
