@@ -9,8 +9,12 @@ const https = require(`https`)
 const sharp = require(`sharp`)
 const IMAGE_QUALITY = 80
 const DOWNLOAD_TIMEOUT = 10000
+const DOWNLOAD_DEADLINE = 30000
 const RENDER_DIR = path.join(__dirname, `../public/images/render`)
-const TEMP_DIR = path.join(__dirname, `../public/images/temp`)
+
+// Raw downloads and uploads keep an extension taken from the user's file name or URL
+// (could be .html or .svg), so they wait outside the public folder until processed
+const TEMP_DIR = path.join(__dirname, `../data/temp`)
 const VARS = JSON.parse(fs.readFileSync(`${__dirname}/../vars.json`, `utf8`))
 const MAX_IMAGE_BYTES = VARS.max_image_size * 1024 * 1024
 
@@ -248,6 +252,16 @@ async function download_image(url) {
 
       req.setTimeout(DOWNLOAD_TIMEOUT, () => {
         req.destroy(new Error(`Download timed out`))
+      })
+
+      // The timeout above only fires after a stretch of silence, so a server dripping
+      // a byte every few seconds could keep the download open for hours
+      let deadline = setTimeout(() => {
+        req.destroy(new Error(`Download took too long`))
+      }, DOWNLOAD_DEADLINE)
+
+      req.on(`close`, () => {
+        clearTimeout(deadline)
       })
     })
 

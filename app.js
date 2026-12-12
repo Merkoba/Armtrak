@@ -15,11 +15,21 @@ class MapStore extends session.Store {
     super(options)
     this.sessions = new Map()
     this.ttl = options.ttl || 86400 // 24 hours in seconds
+    this.empty_ttl = options.empty_ttl || this.ttl
 
-    // Clean up expired sessions every hour
+    // Clean up expired sessions every 10 minutes
     setInterval(() => {
       this.cleanup()
-    }, 3600000)
+    }, 600000)
+  }
+
+  // Sessions are saved uninitialized (the socket handshake needs the cookie before the
+  // player joins), so every cookieless request (bots, scanners) stores one. Only sessions
+  // holding game data (ak_ fields, set on join) get the full TTL, otherwise junk traffic
+  // kept growing memory for a whole day
+  get_ttl(session) {
+    let has_data = Object.keys(session).some(key => key.startsWith(`ak_`))
+    return has_data ? this.ttl : this.empty_ttl
   }
 
   get(sid, callback) {
@@ -45,7 +55,7 @@ class MapStore extends session.Store {
 
   set(sid, session, callback) {
     try {
-      const expires = Date.now() + (this.ttl * 1000)
+      const expires = Date.now() + (this.get_ttl(session) * 1000)
 
       // Serialize like express-session's MemoryStore does. Storing the Session
       // object itself keeps a reference to its (non-enumerable) req, leaking every
@@ -164,6 +174,7 @@ module.exports = (App) => {
     name: `armtrak.sid`, // Explicit session name for reverse proxy
     store: new MapStore({
       ttl: 86400, // 24 hours in seconds
+      empty_ttl: 3600, // 1 hour for sessions that never joined
     }),
     secret: get_session_secret(),
     resave: false,

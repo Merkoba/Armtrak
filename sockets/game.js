@@ -6,6 +6,7 @@ const REGEN_STEP_EXTRA = 6
 const REGEN_COOLDOWN = 2 * SECOND
 const REGEN_KILLS_LIMIT = 5
 const SAFE_ZONE_LOCK = 250
+const FAR_COORDS_TRIES = 1000
 
 // Lasers are only sent when clients can't predict them: new, changed course,
 // drifted from the dead-reckoned path, or this long since the last send
@@ -231,11 +232,20 @@ module.exports = (io, App) => {
   App.get_far_coords = (thing, min_distance, padding) => {
     let x, y
     let distance_squared
+    let tries = 0
 
     // We compare squared distances to avoid the expensive Math.sqrt() calculation inside the loop.
     let min_distance_squared = min_distance * min_distance
 
     do {
+      // A distance the padded map can't fit (a smaller bg_width/bg_height in vars.json)
+      // used to loop forever and freeze the whole server. Settle for the last point
+      if (tries >= FAR_COORDS_TRIES) {
+        break
+      }
+
+      tries += 1
+
       // 1. Generate a random candidate point within the padded boundaries.
       // The range for the random number now respects the padding.
       x = App.random_int(padding, App.vars.bg_width - padding)

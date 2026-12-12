@@ -160,15 +160,21 @@ module.exports = (io, App) => {
 
       let query = data.query.trim().slice(0, 200)
 
+      // An unhandled rejection would crash the whole server (Node's default), so log it
       if (query && App.check_media_grace(socket)) {
-        App.do_media_results(socket, data.kind, query)
+        App.do_media_results(socket, data.kind, query).catch(err => {
+          console.error(`Media search failed:`, err)
+        })
       }
     })
 
     socket.on(`image_search`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.query === `string`) && data.query) {
+        // An unhandled rejection would crash the whole server (Node's default), so log it
         if (App.check_media_grace(socket)) {
-          App.do_image_search(socket, data)
+          App.do_image_search(socket, data).catch(err => {
+            console.error(`Image search failed:`, err)
+          })
         }
       }
     })
