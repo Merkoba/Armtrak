@@ -342,7 +342,7 @@ App.setup_name_change = () => {
   })
 }
 
-App.setup_credits = () => {
+App.setup_about = () => {
   DOM.ev(`#about`, `click`, () => {
     App.show_credits()
   })

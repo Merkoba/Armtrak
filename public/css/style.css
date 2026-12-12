@@ -499,60 +499,36 @@ a.chat:hover {
 	text-decoration-color: var(--accent);
 }
 
-/* Identity row above the chat input: name chip and chat target */
-#chat_identity {
-	position: relative;
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	gap: 0.4rem;
-	padding: 0.35rem 0.4rem 0.1rem;
-	background: linear-gradient(180deg, var(--surface_1), var(--surface_2));
-	font-size: 0.85rem;
-	user-select: none;
-}
-
-/* Hairline that fades in from the edges instead of a flat border */
-#chat_identity::before {
-	content: "";
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	height: 1px;
-	background: linear-gradient(90deg, transparent, rgba(94, 225, 245, 0.35) 25%, rgba(166, 139, 250, 0.35) 75%, transparent);
-}
-
-#name_chip, #chat_target {
+/* Name chip in the top right corner of the HUD bar */
+#name_chip {
 	display: flex;
 	align-items: center;
-	height: 1.7rem;
+	gap: 0.45rem;
+	flex-shrink: 0;
+	max-width: 16rem;
+	height: 1.6rem;
 	box-sizing: border-box;
+	margin-right: 0.5rem;
+	padding: 0 0.6rem 0 0.15rem;
 	border-radius: 999px;
 	border: 1px solid var(--line_strong);
 	background: linear-gradient(180deg, var(--surface_4), var(--surface_3));
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-	cursor: pointer;
-	white-space: nowrap;
-	transition: color 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s, transform 0.1s;
-}
-
-#name_chip:active, #chat_target:active {
-	transform: translateY(1px);
-}
-
-/* The chip shrinks first so long names get cut instead of pushing the badges out */
-#name_chip {
-	gap: 0.45rem;
-	min-width: 0;
-	flex-shrink: 1;
-	padding: 0 0.7rem 0 0.15rem;
 	font-family: var(--panel_font_family);
+	font-size: 0.85rem;
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+	transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
 }
 
 #name_chip:hover {
 	border-color: rgba(94, 225, 245, 0.5);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 3px var(--accent_soft);
+}
+
+#name_chip:active {
+	transform: translateY(1px);
 }
 
 /* Round initial badge filled with the player's tint */
@@ -561,33 +537,23 @@ a.chat:hover {
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
-	width: 1.3rem;
-	height: 1.3rem;
+	width: 1.2rem;
+	height: 1.2rem;
 	border-radius: 50%;
 	background-color: var(--player_color, var(--accent));
 	background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.15));
 	color: var(--bg);
-	font-size: 0.75rem;
+	font-size: 0.7rem;
 	font-weight: bold;
 	box-shadow: 0 0 8px color-mix(in srgb, var(--player_color, var(--accent)) 50%, transparent);
 }
 
+/* The chip hugs the name, long names get cut at the max width */
 #name {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	color: var(--text);
-}
-
-#name_edit {
-	flex-shrink: 0;
-	color: var(--text_muted);
-	opacity: 0;
-	transition: opacity 0.15s;
-}
-
-#name_chip:hover #name_edit {
-	opacity: 1;
 }
 
 /* Skull status turns the chip red and swaps the initial for a skull */
@@ -603,50 +569,140 @@ a.chat:hover {
 
 #name_chip.dangerous #name_avatar::before {
 	content: "💀";
-	font-size: 0.75rem;
+	font-size: 0.7rem;
 }
 
-#chat_target {
-	--target_color: var(--accent);
+/* Game icon in the far top right corner, opens the About window */
+#about {
 	flex-shrink: 0;
-	gap: 0.4rem;
-	margin-left: auto;
-	padding: 0 0.25rem 0 0.6rem;
-	color: var(--target_color);
-	background: var(--accent_soft);
-	border-color: rgba(94, 225, 245, 0.35);
+	width: 1.4rem;
+	height: 1.4rem;
+	margin-right: 0.8rem;
+	cursor: pointer;
+	user-select: none;
+	opacity: 0.85;
+	transition: opacity 0.15s, filter 0.15s, transform 0.1s;
 }
 
-#chat_target.local {
-	--target_color: var(--accent_2);
-	background: var(--violet_soft);
-	border-color: rgba(166, 139, 250, 0.35);
+#about:hover {
+	opacity: 1;
+	filter: drop-shadow(0 0 6px rgba(94, 225, 245, 0.6));
 }
 
-#chat_target:hover {
-	border-color: currentColor;
+#about:active {
+	transform: translateY(1px);
 }
 
-/* Live dot with a ping ring: wide for Global, tight for Local */
-#chat_target_signal {
+#main.hide_cursor #about {
+	cursor: none;
+}
+
+/* Global / Local chat tabs under the minimap */
+#chat_tabs {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	background: linear-gradient(180deg, var(--surface_2), var(--surface_1));
+	border-top: 1px solid var(--line);
+	user-select: none;
+}
+
+/* Hairline that fades in from the edges instead of a flat border */
+#chat_tabs::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, rgba(94, 225, 245, 0.3) 25%, rgba(166, 139, 250, 0.3) 75%, transparent);
+}
+
+.chat_tab {
+	--tab_color: var(--accent);
+	--tab_soft: var(--accent_soft);
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	flex: 1 1 0;
+	padding: 0.5rem 0.4rem;
+	color: var(--text_muted);
+	font-size: 0.9rem;
+	letter-spacing: 0.03em;
+	cursor: pointer;
+	transition: color 0.15s, background-color 0.15s;
+}
+
+.chat_tab.local {
+	--tab_color: var(--accent_2);
+	--tab_soft: var(--violet_soft);
+}
+
+.chat_tab:hover {
+	color: var(--text);
+	background-color: rgba(255, 255, 255, 0.03);
+}
+
+.chat_tab:active {
+	background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Glowing underline in the tab's color, drawn above the hairline */
+.chat_tab::after {
+	content: "";
+	position: absolute;
+	left: 18%;
+	right: 18%;
+	bottom: 0;
+	height: 2px;
+	border-radius: 2px;
+	background-color: var(--tab_color);
+	box-shadow: 0 0 8px var(--tab_color);
+	opacity: 0;
+	transform: scaleX(0.4);
+	transition: opacity 0.2s, transform 0.2s;
+	z-index: 1;
+}
+
+.chat_tab.selected {
+	color: var(--tab_color);
+	background: linear-gradient(0deg, var(--tab_soft), transparent);
+	text-shadow: 0 0 8px color-mix(in srgb, var(--tab_color) 40%, transparent);
+}
+
+.chat_tab.selected::after {
+	opacity: 1;
+	transform: scaleX(1);
+}
+
+/* Small dot in the tab's color, it pings only on the open tab: wide for Global, tight for Local */
+.chat_tab_signal {
 	position: relative;
 	width: 0.4rem;
 	height: 0.4rem;
 	border-radius: 50%;
-	background-color: var(--target_color);
-	box-shadow: 0 0 6px var(--target_color);
+	background-color: var(--tab_color);
+	opacity: 0.45;
+	transition: opacity 0.15s, box-shadow 0.15s;
 }
 
-#chat_target_signal::after {
+.chat_tab.selected .chat_tab_signal {
+	opacity: 1;
+	box-shadow: 0 0 6px var(--tab_color);
+}
+
+.chat_tab.selected .chat_tab_signal::after {
 	content: "";
 	position: absolute;
 	inset: 0;
 	border-radius: 50%;
-	border: 1px solid var(--target_color);
+	border: 1px solid var(--tab_color);
 	animation: target_ping 2.4s ease-out infinite;
 }
 
-#chat_target.local #chat_target_signal::after {
+.chat_tab.local.selected .chat_tab_signal::after {
 	animation-name: target_ping_local;
 }
 
@@ -674,30 +730,44 @@ a.chat:hover {
 	}
 }
 
-#chat_target_label {
-	font-family: var(--panel_font_family);
-	letter-spacing: 0.02em;
+/* Pulsing dot when players wrote in this tab while it was hidden.
+   Absolutely placed in the corner so it doesn't shift the centered label when it appears */
+.chat_tab_unread {
+	display: none;
+	position: absolute;
+	top: 0.35rem;
+	right: 0.6rem;
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 50%;
+	background-color: var(--warn);
+	box-shadow: 0 0 6px var(--warn);
+	animation: tab_unread 1.2s ease-in-out infinite alternate;
 }
 
-#chat_target_key {
-	padding: 0.05rem 0.35rem;
-	border-radius: 999px;
-	border: 1px solid var(--line_strong);
-	background-color: rgba(0, 0, 0, 0.25);
-	color: var(--text_muted);
-	font-family: var(--panel_font_family);
-	font-size: 0.65rem;
-	line-height: 1.2;
+.chat_tab.unread .chat_tab_unread {
+	display: block;
+}
+
+@keyframes tab_unread {
+	0% {
+		opacity: 1;
+	}
+
+	100% {
+		opacity: 0.35;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	#chat_target_signal::after {
+	.chat_tab.selected .chat_tab_signal::after,
+	.chat_tab_unread {
 		animation: none;
 	}
 }
 
 #main.hide_cursor #name_chip,
-#main.hide_cursor #chat_target {
+#main.hide_cursor .chat_tab {
 	cursor: none;
 }
 
@@ -886,22 +956,6 @@ iframe {
 
 #laser_type {
 	color: var(--accent);
-}
-
-#about {
-	flex-grow: 0;
-	flex-shrink: 0;
-	padding-right: 1rem;
-	letter-spacing: 0.06em;
-	background: linear-gradient(90deg, var(--accent), var(--accent_2));
-	background-clip: text;
-	-webkit-background-clip: text;
-	color: transparent;
-}
-
-#about:hover {
-	text-shadow: none;
-	filter: drop-shadow(0 0 6px rgba(94, 225, 245, 0.6));
 }
 
 .button {

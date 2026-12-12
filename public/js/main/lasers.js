@@ -537,13 +537,16 @@ App.pick_laser = () => {
   }, App.vars.laser_picker_time)
 }
 
+// The picker takes the chat's place, tabs included, since switching tabs would do nothing visible
 App.show_laser_picker = () => {
   DOM.show(`#laser_picker`)
+  DOM.hide(`#chat_tabs`)
   DOM.hide(`#chat_main`)
 }
 
 App.hide_laser_picker = () => {
   DOM.hide(`#laser_picker`)
+  DOM.show(`#chat_tabs`)
   DOM.show(`#chat_main`)
 }
 

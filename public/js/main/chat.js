@@ -83,6 +83,7 @@ App.check_chat = (msg) => {
     App.check_yt_command,
     App.check_afk_cmd,
     App.check_help_cmd,
+    App.check_about_cmd,
   ]
 
   let is_command = false
@@ -285,7 +286,7 @@ App.chat_msg = (args = {}) => {
 
 App.msg_is_ok = (msg) => {
   let max = App.vars.max_chat_message_length
-  return (msg.length > 0) && (msg.length < max)
+  return (msg.length > 0) && (msg.length <= max)
 }
 
 App.format_msg = (args = {}) => {
@@ -423,6 +424,7 @@ App.get_help_tips = () => [
   `The Image button (or "img something") searches images to place on the map for everyone. Image urls and drag and drop work too`,
   `The Play Song button (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
   `Tab switches between Global and Local chat. "afk" toggles AFK mode`,
+  `Click your name in the top right corner to change it. The icon next to it (or "about") shows the credits`,
 ]
 
 App.check_help_cmd = (msg) => {
@@ -434,6 +436,16 @@ App.check_help_cmd = (msg) => {
     App.intro_msg(tip)
   }
 
+  return true
+}
+
+// Same About window as the icon in the top right corner
+App.check_about_cmd = (msg) => {
+  if (![`about`, `/about`, `.about`].includes(msg)) {
+    return false
+  }
+
+  App.show_credits()
   return true
 }
 
@@ -464,8 +476,12 @@ App.setup_chat = () => {
     App.reset_arrows()
   })
 
-  DOM.ev(`#chat_target`, `click`, () => {
-    App.cycle_chat()
+  DOM.ev(`#chat_tab_global`, `click`, () => {
+    App.show_global_chat()
+  })
+
+  DOM.ev(`#chat_tab_local`, `click`, () => {
+    App.show_local_chat()
   })
 
   App.default_placeholder()
@@ -480,12 +496,30 @@ App.default_placeholder = () => {
   DOM.el(`#chat_input`).placeholder = `Message or command`
 }
 
+// Player messages (not system notices) light an unread dot on the tab when it isn't open
+App.on_player_chat_msg = (data, mode) => {
+  let args = {msg: data.msg, uname: data.username}
+
+  if (mode === `local`) {
+    App.local_chat_msg(args)
+  }
+  else {
+    App.chat_msg(args)
+  }
+
+  if ((App.chat_mode === mode) || (data.username === App.ship?.username)) {
+    return
+  }
+
+  DOM.el(`#chat_tab_${mode}`).classList.add(`unread`)
+}
+
 App.show_global_chat = () => {
   DOM.show(`#chat_area_parent`)
   DOM.hide(`#local_chat_area_parent`)
   App.goto_bottom()
   App.chat_mode = `global`
-  App.update_chat_target()
+  App.update_chat_tabs()
 }
 
 App.show_local_chat = () => {
@@ -493,14 +527,20 @@ App.show_local_chat = () => {
   DOM.show(`#local_chat_area_parent`)
   App.goto_bottom()
   App.chat_mode = `local`
-  App.update_chat_target()
+  App.update_chat_tabs()
 }
 
-// Mirror the current chat mode in the badge above the input
-App.update_chat_target = () => {
-  let local = App.chat_mode === `local`
-  DOM.el(`#chat_target_label`).textContent = local ? `Local` : `Global`
-  DOM.el(`#chat_target`).classList.toggle(`local`, local)
+// Highlight the open tab, opening a tab also clears its unread dot
+App.update_chat_tabs = () => {
+  for (let mode of [`global`, `local`]) {
+    let tab = DOM.el(`#chat_tab_${mode}`)
+    let selected = App.chat_mode === mode
+    tab.classList.toggle(`selected`, selected)
+
+    if (selected) {
+      tab.classList.remove(`unread`)
+    }
+  }
 }
 
 App.cycle_chat = () => {

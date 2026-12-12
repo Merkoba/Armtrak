@@ -52,9 +52,12 @@
 					</div>
 				</div>
 
-				<div id="about" title="By <%= company %> since <%= year %>" class="button">
-					<%= name %> v<%= version %>
+				<div id="name_chip" title="Change your name">
+					<span id="name_avatar"></span>
+					<span id="name"></span>
 				</div>
+
+				<img id="about" src="/favicon.svg" alt="About" title="About <%= name %>" draggable="false">
 			</div>
 
 			<div id="middle">
@@ -113,6 +116,20 @@
 						<canvas id="minimap"></canvas>
 					</div>
 
+					<div id="chat_tabs" title="Global reaches everyone, Local only ships near you (<%= local_area %> <%= space_units %>). Use Tab to switch">
+						<div id="chat_tab_global" class="chat_tab">
+							<span class="chat_tab_signal"></span>
+							<span>Global Chat</span>
+							<span class="chat_tab_unread" title="New messages"></span>
+						</div>
+
+						<div id="chat_tab_local" class="chat_tab local">
+							<span class="chat_tab_signal"></span>
+							<span>Local Chat</span>
+							<span class="chat_tab_unread" title="New messages"></span>
+						</div>
+					</div>
+
 					<div id="laser_picker" class="hidden"></div>
 
 					<div id="chat_main" tabindex="-1">
@@ -124,22 +141,8 @@
 							<div id="local_chat_area" class="chat_area"></div>
 						</div>
 
-						<div id="chat_identity">
-							<div id="name_chip" title="Change your name">
-								<span id="name_avatar"></span>
-								<span id="name"></span>
-								<span id="name_edit">✎</span>
-							</div>
-
-							<div id="chat_target" title="Global reaches everyone, Local only ships near you (<%= local_area %> <%= space_units %>). Click or use Tab to switch">
-								<span id="chat_target_signal"></span>
-								<span id="chat_target_label"></span>
-								<kbd id="chat_target_key">Tab</kbd>
-							</div>
-						</div>
-
 						<div id="chat_bottom">
-							<input id="chat_input" type="text">
+							<input id="chat_input" type="text" maxlength="<%= max_chat_message_length %>">
 							<div id="image_button" title="Place an image on the map: search, link or upload">Image</div>
 						</div>
 					</div>

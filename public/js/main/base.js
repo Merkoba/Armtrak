@@ -57,7 +57,7 @@ App.init = async () => {
   App.setup_upload()
   App.setup_media()
   App.setup_name_change()
-  App.setup_credits()
+  App.setup_about()
   App.setup_opacity()
   App.setup_selects()
   App.setup_chat()
