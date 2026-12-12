@@ -432,8 +432,17 @@ module.exports = (io, App) => {
       }
     }
 
+    // Called every tick a flame or blade touches this ship. Contact keeps the burn
+    // going, but the event (which plays the burning sound) is only sent when it starts.
+    // Sending it every tick restarted the sound 60 times a second
     burn(laser) {
       if (laser.ship === this) {
+        return
+      }
+
+      // The movement tick puts out burns inside the safe zone. Marking a ship there
+      // only had it start burning again on every tick
+      if (this.in_safe_zone) {
         return
       }
 
@@ -445,12 +454,13 @@ module.exports = (io, App) => {
         }
       }
 
+      let started = !this.burning
       this.burning = true
       this.burner = laser
       this.burning_date = Date.now()
       let socket = this.get_socket()
 
-      if (socket) {
+      if (started && socket) {
         App.emit(socket, `update`, {
           type: `burning`,
           ship: this.to_obj(),
@@ -1053,52 +1063,57 @@ module.exports = (io, App) => {
     }
   }
 
+  // First ship a thing (laser or ship) hits, or null
   App.check_ship_collision = (thing) => {
     let now = Date.now()
+    return App.ships.find(ship => App.thing_hits_ship(thing, ship, now)) || null
+  }
 
-    for (let ship of App.ships) {
-      if (thing.ship && (thing.ship === ship)) {
-        if (thing.source !== `zone`) {
-          if ([`mines`].includes(thing.type)) {
-            if ((now - thing.date) < MINE_DELAY) {
-              continue
-            }
-          }
-          else if (App.melee_lasers.includes(thing.type)) {
-            continue
-          }
-          else if (thing.hits <= 0) {
-            continue
+  // Every ship a thing hits. Melee lasers burn all of them, a flame passing
+  // through two ships burned only the first one
+  App.ships_hit_by = (thing) => {
+    let now = Date.now()
+    return App.ships.filter(ship => App.thing_hits_ship(thing, ship, now))
+  }
+
+  App.thing_hits_ship = (thing, ship, now) => {
+    if (thing.ship && (thing.ship === ship)) {
+      if (thing.source !== `zone`) {
+        if ([`mines`].includes(thing.type)) {
+          if ((now - thing.date) < MINE_DELAY) {
+            return false
           }
         }
-      }
-      else if (thing === ship) {
-        continue
-      }
-
-      // A laser this ship reflected can't come back and hit it
-      if (thing.reflected_by && (thing.reflected_by === ship)) {
-        continue
-      }
-
-      if (!ship.box || !thing.box) {
-        continue
-      }
-
-      if (!ship.visible) {
-        continue
-      }
-
-      if ((now - ship.spawn_time) < INVUL_TIME) {
-        continue
-      }
-
-      if (App.thing_overlaps_box(thing, ship.box)) {
-        return ship
+        else if (App.melee_lasers.includes(thing.type)) {
+          return false
+        }
+        else if (thing.hits <= 0) {
+          return false
+        }
       }
     }
+    else if (thing === ship) {
+      return false
+    }
 
-    return null
+    // A laser this ship reflected can't come back and hit it
+    if (thing.reflected_by && (thing.reflected_by === ship)) {
+      return false
+    }
+
+    if (!ship.box || !thing.box) {
+      return false
+    }
+
+    if (!ship.visible) {
+      return false
+    }
+
+    if ((now - ship.spawn_time) < INVUL_TIME) {
+      return false
+    }
+
+    return App.thing_overlaps_box(thing, ship.box)
   }
 
   App.create_ship = (socket, data) => {

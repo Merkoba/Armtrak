@@ -319,7 +319,18 @@ module.exports = (io, App) => {
       return true
     }
 
-    laser.zone_hit = true
+    // A blade set is three lasers spinning into the zone one after another,
+    // so the whole set shares its one try or it flipped the lock up to three times
+    if (laser.type === `blade`) {
+      for (let other of App.lasers) {
+        if (other.group === laser.group) {
+          other.zone_hit = true
+        }
+      }
+    }
+    else {
+      laser.zone_hit = true
+    }
 
     if ((Date.now() - App.safe_zone.hit_date) > SAFE_ZONE_LOCK) {
       App.safe_zone.hit_date = Date.now()

@@ -26,6 +26,9 @@ const FUEL_REFILL_MS = 5 * SECOND
 const FUEL_UNLOCK_RATIO = 0.25
 const FUEL_MIN_BURN = 250
 
+// Melee lasers hurt warps at the pace burns hurt ships
+const MELEE_WARP_MS = 200
+
 function round2(n) {
   return Math.round(n * 100) / 100
 }
@@ -679,19 +682,30 @@ module.exports = (io, App) => {
         }
       }
 
-      let ship_hit = App.check_ship_collision(laser)
+      // Melee lasers burn every ship they touch, other lasers hit the first one
+      if (laser.burns()) {
+        let burned = App.ships_hit_by(laser)
 
-      if (ship_hit) {
-        if (laser.burns()) {
-          ship_hit.burn(laser)
+        for (let ship of burned) {
+          ship.burn(laser)
         }
-        else if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
-          if (laser.on_hit(ship_hit)) {
-            laser.remove()
+
+        if (burned.length) {
+          continue
+        }
+      }
+      else {
+        let ship_hit = App.check_ship_collision(laser)
+
+        if (ship_hit) {
+          if ((laser.distance >= LASER_MIN_DISTANCE) || laser.static()) {
+            if (laser.on_hit(ship_hit)) {
+              laser.remove()
+            }
           }
-        }
 
-        continue
+          continue
+        }
       }
 
       let warp = App.at_warp(laser)
@@ -704,6 +718,14 @@ module.exports = (io, App) => {
         }
         else if (laser.type === `spores`) {
           App.warp_laser(laser, warp, false)
+        }
+        else if (laser.fueled()) {
+          // A flame or blade stays on the warp, hitting it every tick took ~7 HP per
+          // tick per laser and broke a warp in a moment. Hurt it at the burn pace instead,
+          // once per ship (a blade set is three lasers)
+          if (App.melee_warp_ready(laser.ship, warp)) {
+            App.on_warp_hit(laser, warp)
+          }
         }
         else {
           App.on_warp_hit(laser, warp)
@@ -806,6 +828,28 @@ module.exports = (io, App) => {
         ship.fuel_locked = false
       }
     }
+  }
+
+  // Last melee hit per warp, per ship. Kept off the warp itself, whose
+  // proxy would mark it changed and resend it to everyone
+  let melee_warp_dates = new WeakMap()
+
+  // Whether this ship's melee laser can hurt this warp again, at most every MELEE_WARP_MS
+  App.melee_warp_ready = (ship, warp) => {
+    let now = Date.now()
+    let dates = melee_warp_dates.get(warp)
+
+    if (!dates) {
+      dates = new WeakMap()
+      melee_warp_dates.set(warp, dates)
+    }
+
+    if ((now - (dates.get(ship) || 0)) < MELEE_WARP_MS) {
+      return false
+    }
+
+    dates.set(ship, now)
+    return true
   }
 
   App.fire_laser = (ship, laser_type = ``) => {
@@ -1126,7 +1170,9 @@ module.exports = (io, App) => {
         y_1,
       )
 
+      // Its box was made where it was built, move it onto the nose with the flame
       laser.reposition_flame()
+      laser.update_box()
       lasers.push(laser)
     }
     else if (laser_type === `mines`) {

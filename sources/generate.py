@@ -1,5 +1,5 @@
 """
-Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions, safe zones) as SVGs
+Generates the vector sprites (ships, lasers, charges, bigs, mines, warps, explosions, flames, safe zones) as SVGs
 straight into public/img/<kind>/, where the game loads and rasterizes them. Everything points "up"
 (nose/head at the top). Also renders the favicon set into public/ (this part needs ImageMagick).
 
@@ -538,6 +538,87 @@ def warp(frame, dead=False):
 
     return "".join(out)
 
+# --- Flame -----------------------------------------------------------------
+# Looping flame laser frames. Base at the bottom (the ship's nose), tip at the top. Tongue
+# ripples travel toward the tip as the phase advances, so the loop reads as flowing fire.
+# In game the frames are stretched 4x tall, so the shapes are drawn narrow on purpose.
+# Its gradients and filter are prefixed, the shared defs already have a "blur"
+
+FLAME_FRAMES = 6
+FLAME_BASE_Y = 93
+FLAME_TIP_Y = 3
+
+FLAME_DEFS = (
+    '<defs>'
+    '<filter id="flame_blur" x="-0.5" y="-0.5" width="2" height="2"><feGaussianBlur stdDeviation="3"/></filter>'
+    '<linearGradient id="flame_glow" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff6a10"/>'
+    '<stop offset="1" stop-color="#b00800" stop-opacity="0"/></linearGradient>'
+    '<linearGradient id="flame_outer" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a0a"/>'
+    '<stop offset="0.55" stop-color="#e01a04"/><stop offset="1" stop-color="#7a0400" stop-opacity="0"/></linearGradient>'
+    '<linearGradient id="flame_middle" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb020"/>'
+    '<stop offset="0.6" stop-color="#ff6a0a"/><stop offset="1" stop-color="#ff3a00" stop-opacity="0"/></linearGradient>'
+    '<linearGradient id="flame_inner" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff2a0"/>'
+    '<stop offset="0.6" stop-color="#ffc430"/><stop offset="1" stop-color="#ff9a10" stop-opacity="0"/></linearGradient>'
+    '<linearGradient id="flame_core" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffffff"/>'
+    '<stop offset="0.7" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffe070" stop-opacity="0"/></linearGradient>'
+    '</defs>'
+)
+
+# Layers from the red edge to the white core: gradient, half width, ripple, sway, opacity
+FLAME_LAYERS = [
+    ("flame_outer", 34, 0.16, 7, 0.9),
+    ("flame_middle", 24, 0.14, 6, 0.95),
+    ("flame_inner", 14, 0.12, 4, 1),
+    ("flame_core", 6, 0.1, 2.5, 1),
+]
+
+
+def flame_edges(phase, half_width, ripple, sway, steps=28):
+    # Left and right outline points of one flame layer, from base to tip
+    left = []
+    right = []
+
+    for i in range(steps + 1):
+        t = i / steps
+        y = FLAME_BASE_Y - (FLAME_BASE_Y - FLAME_TIP_Y) * t
+
+        # Rounded base that bulges early, then tapers to a point
+        profile = min(1, t * 5 + 0.35) * (1 - t) ** 0.75
+        wave_l = 1 + ripple * math.sin(t * 13 - phase) + ripple * 0.5 * math.sin(t * 23 - phase * 2 + 1.3)
+        wave_r = 1 + ripple * math.sin(t * 13 - phase + 2.1) + ripple * 0.5 * math.sin(t * 21 - phase * 2 + 0.4)
+        cx = 48 + sway * t ** 1.4 * math.sin(t * 5 - phase)
+        left.append((cx - half_width * profile * wave_l, y))
+        right.append((cx + half_width * profile * wave_r, y))
+
+    return left, right
+
+
+def flame_outline(phase, half_width, ripple, sway):
+    # Closed path of one layer, each point a control point between its neighbors' midpoints
+    left, right = flame_edges(phase, half_width, ripple, sway)
+    points = left + right[::-1]
+    d = f"M{points[0][0]:.2f} {points[0][1]:.2f}"
+
+    for (x, y), (nx, ny) in zip(points[1:-1], points[2:]):
+        d += f" Q{x:.2f} {y:.2f} {(x + nx) / 2:.2f} {(y + ny) / 2:.2f}"
+
+    d += f" L{points[-1][0]:.2f} {points[-1][1]:.2f} Z"
+    return d
+
+
+def flame(n):
+    # One frame: a soft glow under the layers. Inner layers lag a little so the colors shear
+    phase = n / FLAME_FRAMES * math.pi * 2
+    glow_d = flame_outline(phase, 44, 0.12, 8)
+    out = [FLAME_DEFS, f'<path d="{glow_d}" fill="url(#flame_glow)" opacity="0.55" filter="url(#flame_blur)"/>']
+
+    for i, (gradient, half_width, ripple, sway, opacity) in enumerate(FLAME_LAYERS):
+        d = flame_outline(phase + i * 0.6, half_width, ripple, sway)
+        out.append(f'<path d="{d}" fill="url(#{gradient})" opacity="{opacity}"/>')
+
+    return "".join(out)
+
+
 # --- Explosion -------------------------------------------------------------
 # 72-frame procedural explosion: white flash -> shockwave ring -> turbulent fireball that cools
 # from white through orange and red to smoke, with sparks flying out and embers lingering
@@ -907,7 +988,7 @@ def write_favicon():
 
 def clear_outputs():
     # Remove previously generated sprites so renamed or dropped ones don't linger
-    for kind in ("ships", "lasers", "charges", "bigs", "mines", "warps", "zones", "explosions"):
+    for kind in ("ships", "lasers", "charges", "bigs", "mines", "warps", "zones", "explosions", "flames"):
         out_dir = os.path.join(PUBLIC, "img", kind)
         os.makedirs(out_dir, exist_ok=True)
 
@@ -948,6 +1029,13 @@ for day in range(7):
 for n in range(EXPLOSION_FRAMES):
     write("explosions", f"explosion{n + 1}", explosion(n), EXPLOSION_SIZE)
 
+# Flame laser animation: flame_1-6 loop
+for n in range(FLAME_FRAMES):
+    write("flames", f"flame_{n + 1}", flame(n))
+
 write_favicon()
 
-print(f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames, {EXPLOSION_FRAMES} explosion frames, 14 safe zones and the favicon")
+print(
+    f"Generated {len(ships)} ships, {len(weapons)} weapon sprites, 7 warp frames, {EXPLOSION_FRAMES} explosion frames, "
+    f"{FLAME_FRAMES} flame frames, 14 safe zones and the favicon"
+)
