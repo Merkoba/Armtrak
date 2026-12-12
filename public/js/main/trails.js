@@ -31,6 +31,17 @@ const TRAIL_STYLES = {
     offset: 0.38,
     count: 2,
   },
+  ripple: {
+    interval: 0.012,
+    life: 0.34,
+    size: 0.24,
+    end_size: 0.03,
+    alpha: 0.42,
+    tint: 0xff8c2b,
+    jitter: 0.008,
+    offset: 0.12,
+    count: 1,
+  },
 }
 
 App.trail_particles = []
@@ -73,14 +84,13 @@ App.get_trail_sprite = () => {
   return sprite
 }
 
-App.spawn_trail_particle = (x, y, style) => {
+App.spawn_trail_particle = (x, y, style, ref_size = App.vars.ship_width) => {
   if (App.trail_particles.length >= TRAIL_MAX_PARTICLES) {
     return
   }
 
   let sprite = App.get_trail_sprite()
-  let ship_size = App.vars.ship_width
-  let jitter = style.jitter * ship_size
+  let jitter = style.jitter * ref_size
   sprite.x = x + ((Math.random() - 0.5) * jitter)
   sprite.y = y + ((Math.random() - 0.5) * jitter)
   sprite.tint = style.tint
@@ -91,8 +101,8 @@ App.spawn_trail_particle = (x, y, style) => {
     age: 0,
     life: style.life * (0.8 + (Math.random() * 0.4)),
     alpha: style.alpha,
-    start_scale: (style.size * ship_size) / TRAIL_TEXTURE_SIZE,
-    end_scale: (style.end_size * ship_size) / TRAIL_TEXTURE_SIZE,
+    start_scale: (style.size * ref_size) / TRAIL_TEXTURE_SIZE,
+    end_scale: (style.end_size * ref_size) / TRAIL_TEXTURE_SIZE,
   })
 
   sprite.scale.set(App.trail_particles.at(-1).start_scale)
@@ -137,6 +147,58 @@ App.emit_trails = (delta) => {
   }
 }
 
+// Drop glowing plasma wakes behind weaving ripple bolts so their wave ribbons linger in space
+App.emit_laser_trails = (delta) => {
+  if (!App.lasers) {
+    return
+  }
+
+  let style = TRAIL_STYLES.ripple
+
+  for (let laser of App.lasers) {
+    if (!laser.active || (laser.type !== `ripple`) || !laser.image || !laser.image.visible) {
+      continue
+    }
+
+    laser.trail_time = (laser.trail_time || 0) + delta
+
+    if (laser.trail_time < style.interval) {
+      continue
+    }
+
+    let rad = App.to_radians(laser.image.angle || 0)
+    let back = style.offset * (laser.height || App.vars.laser_height)
+    let x = laser.image.x - (Math.sin(rad) * back)
+    let y = laser.image.y + (Math.cos(rad) * back)
+    let ref_size = laser.width || App.vars.laser_width
+    let steps = Math.floor(laser.trail_time / style.interval)
+    laser.trail_time -= steps * style.interval
+
+    // Spread multi-step frames smoothly between the previous and current tail point
+    // so the ribbon stays seamless even on slower frames, skipping map wraps or warps
+    let prev_x = laser.last_trail_x
+    let prev_y = laser.last_trail_y
+    let dist = prev_x !== undefined ? Math.hypot(x - prev_x, y - prev_y) : Infinity
+
+    // Skip if the bolt stalled past max range (lost removal packet) so glow doesn't pile up
+    if (dist < 0.1) {
+      continue
+    }
+
+    let can_interp = dist < 80
+
+    for (let i = 1; i <= steps; i++) {
+      let frac = can_interp ? i / steps : 1
+      let px = can_interp ? prev_x + ((x - prev_x) * frac) : x
+      let py = can_interp ? prev_y + ((y - prev_y) * frac) : y
+      App.spawn_trail_particle(px, py, style, ref_size)
+    }
+
+    laser.last_trail_x = x
+    laser.last_trail_y = y
+  }
+}
+
 // Age particles: fade and shrink them, returning finished ones to the pool
 App.age_trails = (delta) => {
   let particles = App.trail_particles
@@ -166,4 +228,5 @@ App.update_trails = (delta) => {
   let step = Math.min(delta, 0.1)
   App.age_trails(step)
   App.emit_trails(step)
+  App.emit_laser_trails(step)
 }

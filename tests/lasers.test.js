@@ -468,3 +468,177 @@ test(`admin upgrade command upgrades self, named player, prev, and handles caps 
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(buddy.upgrades, before)
 })
+
+test(`triple fires a well-spaced 3-round staggered burst and cancels on interruption`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(400)
+  let ship = game.add_ship(`burst`, x, y, 0)
+  ship.laser_type = `triple`
+
+  App.fire_laser(ship)
+  let first_lock = ship.laser_lock
+  assert.equal(game.live(`triple`).length, 1)
+  assert.equal(first_lock, game.clock.now + 500)
+
+  // Still 1 bolt until the 8th tick spawns round 2 with clear separation (> sprite size)
+  game.tick(7)
+  assert.equal(game.live(`triple`).length, 1)
+  game.tick(1)
+  let bolts = game.live(`triple`)
+  assert.equal(bolts.length, 2)
+  assert.equal(ship.laser_lock, first_lock)
+  let gap = Math.hypot(bolts[0].x - bolts[1].x, bolts[0].y - bolts[1].y)
+  assert.ok(gap >= 40, `expected clear spacing between triple bolts, got ${gap}`)
+
+  // Rotating the ship mid-burst must NOT bend the already-fired triple volley
+  ship.rotation = 90
+  game.tick(8)
+  bolts = game.live(`triple`)
+  assert.equal(bolts.length, 3)
+  assert.equal(bolts[2].rotation, 0)
+  assert.equal(bolts[2].x, bolts[0].x)
+  assert.equal(ship.laser_burst, null)
+
+  // Switching lasers mid-burst cancels remaining rounds
+  game.run(600)
+  let fired_before_switch = ship.lasers_fired
+  App.fire_laser(ship)
+  assert.equal(ship.lasers_fired, fired_before_switch + 1)
+  game.tick(2)
+  ship.laser_type = `double`
+  game.tick(20)
+  assert.equal(ship.laser_burst, null)
+  assert.equal(ship.lasers_fired, fired_before_switch + 1)
+
+  // Destruction mid-burst also cancels remaining rounds
+  ship.laser_type = `triple`
+  ship.laser_lock = 0
+  let fired_before_death = ship.lasers_fired
+  App.fire_laser(ship)
+  assert.equal(ship.lasers_fired, fired_before_death + 1)
+  game.tick(2)
+  ship.on_destroyed()
+  assert.equal(ship.laser_burst, null)
+  game.tick(20)
+  assert.equal(ship.lasers_fired, fired_before_death + 1)
+})
+
+test(`ripple weaves in smooth blooming opposing sine waves with banked tangents and trailing pair`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(500)
+  let ship = game.add_ship(`waver`, x, y, 0)
+  ship.laser_type = `ripple`
+
+  // First opposing pair launches immediately with mirrored banked tangents
+  App.fire_laser(ship)
+  let pair1 = game.live(`ripple`)
+  assert.equal(pair1.length, 2)
+  let center_x = pair1[0].x
+  let obj1 = pair1[0].to_obj()
+  let obj2 = pair1[1].to_obj()
+  assert.ok(obj1.vx > 0, `mode 1 should initially curve right, got vx=${obj1.vx}`)
+  assert.ok(obj2.vx < 0, `mode 2 should initially curve left, got vx=${obj2.vx}`)
+  assert.ok(Math.abs(obj1.vx + obj2.vx) < 0.05)
+  assert.ok((obj1.rotation > 15) && (obj1.rotation < 60), `expected banked right angle, got ${obj1.rotation}`)
+  assert.ok((obj2.rotation > 300) && (obj2.rotation < 345), `expected banked left angle, got ${obj2.rotation}`)
+
+  // Server base rotation stays straight so warps/reflections preserve base heading,
+  // and to_obj() exports base_vx/base_vy/mode/ripple_step for smooth client curves
+  assert.equal(pair1[0].rotation, 0)
+  assert.equal(pair1[1].rotation, 0)
+  assert.equal(obj1.base_vx, 0)
+  assert.equal(obj1.base_vy, -3.2)
+  assert.equal(obj1.mode, 1)
+  assert.equal(obj1.ripple_step, 0)
+  assert.equal(obj1.max_distance, 155)
+
+  // Steady ripple flight does not spam 20Hz sync packets; course changes sync immediately
+  game.tick(3)
+  assert.equal(App.laser_needs_sync(pair1[0], pair1[0].to_obj(), game.clock.now), false)
+  let bounced = {...pair1[0].to_obj(), base_vy: 3.2}
+  assert.equal(App.laser_needs_sync(pair1[0], bounced, game.clock.now), true)
+
+  // Rotating the ship right after firing must NOT bend the trailing ripple pair
+  ship.rotation = 120
+
+  // Second pair launches 11 ticks behind along the original wave axis
+  let max_early = 0
+  let max_late = 0
+  let crossings = 0
+  let prev_side = 0
+
+  for (let step = 4; step <= 130; step++) {
+    game.tick(1)
+
+    if (step === 11) {
+      let all = game.live(`ripple`)
+      assert.equal(all.length, 4)
+      assert.equal(all[2].rotation, 0)
+      assert.equal(all[3].rotation, 0)
+
+      // Trailing pair starts on the original centerline while leading pair is near its crest
+      assert.ok(Math.abs(all[0].x - center_x) > 5)
+      assert.ok(Math.abs(all[2].x - center_x) < 1)
+    }
+
+    let dx1 = pair1[0].x - center_x
+    let dx2 = pair1[1].x - center_x
+
+    // Opposing bolts remain symmetric around the centerline with zero linear drift
+    assert.ok(Math.abs(dx1 + dx2) < 0.01, `expected symmetric weave at step ${step}, got ${dx1} vs ${dx2}`)
+
+    if (step <= 20) {
+      max_early = Math.max(max_early, Math.abs(dx1))
+    }
+    else if (step >= 85) {
+      max_late = Math.max(max_late, Math.abs(dx1))
+    }
+
+    let side = Math.sign(dx1)
+
+    if ((prev_side !== 0) && (side !== 0) && (side !== prev_side)) {
+      crossings += 1
+    }
+
+    if (side !== 0) {
+      prev_side = side
+    }
+  }
+
+  assert.ok(crossings >= 5, `expected smooth multi-cycle crossings, got ${crossings}`)
+  assert.ok((max_late > (max_early + 4)) && (max_late <= 14), `expected gentle blooming wave (${max_early} -> ${max_late})`)
+})
+
+test(`spores skip 20Hz resends during flight, damp drift after berserk, and sync on warps or bounces`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(500)
+  let ship = game.add_ship(`sporer`, x, y, 0)
+  ship.laser_type = `spores`
+
+  App.fire_laser(ship)
+  let spores = game.live(`spores`)
+  assert.equal(spores.length, 3)
+  let s = spores[0]
+  let initial = s.to_obj()
+  assert.equal(typeof initial.rng_state, `number`)
+  assert.equal(initial.spore_step, 0)
+  assert.equal(initial.course_seq, 0)
+
+  // Steady flight skips 20Hz resends even while drift and rotation change every tick
+  game.tick(5)
+  assert.equal(s.spore_step, 5)
+  assert.equal(App.laser_needs_sync(s, s.to_obj(), game.clock.now), false)
+
+  // Warping increments course_seq and triggers immediate sync
+  let warp = {active: true, rx: 1200, ry: 1200, warps: 0}
+  App.warp_laser(s, warp)
+  assert.equal(s.course_seq, 1)
+  assert.equal(App.laser_needs_sync(s, s.to_obj(), game.clock.now), true)
+
+  // After berserk_ticks (60 ticks), drift damps cleanly down near zero
+  game.tick(90)
+  assert.ok(Math.hypot(s.drift_vx, s.drift_vy) < 0.25, `expected damped drift, got ${s.drift_vx},${s.drift_vy}`)
+})

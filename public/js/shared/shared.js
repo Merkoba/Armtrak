@@ -29,14 +29,21 @@ function shared_funcs(App, io) {
       return s >>> 0
     }
 
-    // Returns the next random number in the sequence (a float between 0 and 1)
-    random() {
-      this.state = (this.state + 0x6D2B79F5) >>> 0
-      let t = this.state
+    // Stateless mulberry32 step: returns [value_in_0_1, next_state]
+    static step(state) {
+      let next = (state + 0x6D2B79F5) >>> 0
+      let t = next
       t = Math.imul(t ^ (t >>> 15), t | 1)
       t ^= Math.imul(t ^ (t >>> 7), t | 61)
       t ^= t >>> 14
-      return (t >>> 0) / 4294967296
+      return [(t >>> 0) / 4294967296, next]
+    }
+
+    // Returns the next random number in the sequence (a float between 0 and 1)
+    random() {
+      let [val, next] = App.SeededRNG.step(this.state)
+      this.state = next
+      return val
     }
   }
 
@@ -63,6 +70,98 @@ function shared_funcs(App, io) {
   // Blades sit on the edges of an equilateral triangle around their ship, this
   // many ship widths per side. Shared so clients can spin them smoothly by themselves
   App.blade_side_scale = 4.4
+
+  // Smooth blooming sine wave for ripple lasers, shared so clients render the exact
+  // continuous curve and tangent angle every frame instead of 20Hz stepped snapshots
+  App.ripple_config = {
+    cycle: 38,
+    start_amp: 7,
+    end_amp: 13,
+    bloom_steps: 80,
+  }
+
+  // Lateral offset (px) and exact derivative (px/tick) along a ripple wave at `step`
+  App.ripple_wave = (step, mode = 1) => {
+    let {cycle, start_amp, end_amp, bloom_steps} = App.ripple_config
+    let sign = mode === 2 ? -1 : 1
+    let progress = Math.min(1, Math.max(0, step / bloom_steps))
+    let ease = progress * progress * (3 - (2 * progress))
+    let amp = start_amp + ((end_amp - start_amp) * ease)
+    let omega = (Math.PI * 2) / cycle
+    let phase = step * omega
+
+    let damp = (step > 0) && (step < bloom_steps)
+      ? ((end_amp - start_amp) * 6 * progress * (1 - progress)) / bloom_steps
+      : 0
+
+    let offset = sign * amp * Math.sin(phase)
+    let slope = sign * ((damp * Math.sin(phase)) + (amp * omega * Math.cos(phase)))
+    return {offset, slope}
+  }
+
+  // Recover the straight centerline point behind a ripple bolt's wave offset
+  App.ripple_center = (x, y, base_vx, base_vy, step, mode, mw, mh) => {
+    let speed = Math.hypot(base_vx || 0, base_vy || 0)
+
+    if (speed <= 0) {
+      return [x, y]
+    }
+
+    let {offset} = App.ripple_wave(step || 0, mode || 1)
+    let cx = x - ((-base_vy / speed) * offset)
+    let cy = y - ((base_vx / speed) * offset)
+
+    if (mw) {
+      cx = ((cx % mw) + mw) % mw
+    }
+
+    if (mh) {
+      cy = ((cy % mh) + mh) % mh
+    }
+
+    return [cx, cy]
+  }
+
+  // Chaotic random-walk drift parameters for spores, shared so clients simulate
+  // the exact same trajectory smoothly without 20Hz position resends
+  App.spore_config = {
+    berserk_ticks: 60,
+    jitter: 0.35,
+    max_drift: 3.2,
+    damp: 0.9,
+  }
+
+  // Advance one simulation tick of a spore's seeded random-walk drift without allocations
+  App.step_spore = (base_vx, base_vy, drift_vx, drift_vy, rng_state, spore_step) => {
+    let {berserk_ticks, jitter, max_drift, damp} = App.spore_config
+    let [r1, s1] = App.SeededRNG.step(rng_state >>> 0)
+    let [r2, s2] = App.SeededRNG.step(s1)
+    drift_vx += ((r1 * 2) - 1) * jitter
+    drift_vy += ((r2 * 2) - 1) * jitter
+    let dv = Math.hypot(drift_vx, drift_vy)
+
+    if (dv > max_drift) {
+      drift_vx *= max_drift / dv
+      drift_vy *= max_drift / dv
+    }
+
+    let vx = base_vx + drift_vx
+    let vy = base_vy + drift_vy
+
+    if (spore_step >= berserk_ticks) {
+      drift_vx *= damp
+      drift_vy *= damp
+    }
+
+    return {
+      vx,
+      vy,
+      drift_vx,
+      drift_vy,
+      rng_state: s2,
+      spore_step: spore_step + 1,
+    }
+  }
 
   // Center and angle of one blade (index 1 to 3) on the triangle around (x, y)
   // whose top vertex points at `spin` degrees (0 is up)

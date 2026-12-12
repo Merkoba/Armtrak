@@ -200,6 +200,7 @@ module.exports = (io, App) => {
 
     laser.x = warp.rx
     laser.y = warp.ry
+    laser.course_seq = (laser.course_seq || 0) + 1
     laser.calc_velocities()
     laser.update_box()
     warp.warps += 1
@@ -411,6 +412,11 @@ module.exports = (io, App) => {
     // Map (vx, vy) to this compass-style angle (y+ is down):
     let angle_deg = (Math.atan2(laser.vx, -laser.vy) * 180 / Math.PI + 360) % 360
     laser.rotation = angle_deg
+    laser.course_seq = (laser.course_seq || 0) + 1
+
+    if (laser.type === `ripple`) {
+      laser.sync_ripple_wave()
+    }
 
     laser.movetimes(App.vars.bounce_times)
   }

@@ -157,3 +157,24 @@ test(`holding fire with the blade never charges a shot`, (t) => {
 
   assert.equal(game.live(`charge`).length, 0)
 })
+
+test(`spinning blades skip 20Hz resends while moving and still resync after 1s`, (t) => {
+  let {game, ship} = blade_game(t)
+  let {App} = game
+  ship.fire_press = true
+  ship.up_arrow = true
+  game.tick(1)
+  let blades = game.live(`blade`)
+
+  game.tick(5)
+
+  for (let blade of blades) {
+    assert.equal(App.laser_needs_sync(blade, blade.to_obj(), game.clock.now), false)
+  }
+
+  game.run(1000)
+
+  for (let blade of blades) {
+    assert.equal(App.laser_needs_sync(blade, blade.to_obj(), game.clock.now), true)
+  }
+})

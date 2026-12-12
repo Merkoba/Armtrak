@@ -157,3 +157,21 @@ test(`holding fire with the flame never charges a shot`, (t) => {
 
   assert.equal(game.live(`charge`).length, 0)
 })
+
+test(`active flame skips 20Hz position resends while moving and still resyncs after 1s`, (t) => {
+  let {game, ship} = flame_game(t)
+  let {App} = game
+  ship.fire_press = true
+  ship.up_arrow = true
+  ship.right_arrow = true
+  game.tick(1)
+  let flame = game.live(`flame`)[0]
+
+  // Moving and turning changes x, y, rotation every tick, but clients attach to the ship
+  game.tick(5)
+  assert.equal(App.laser_needs_sync(flame, flame.to_obj(), game.clock.now), false)
+
+  // Keepalive resync still fires after 1 second
+  game.run(1000)
+  assert.equal(App.laser_needs_sync(flame, flame.to_obj(), game.clock.now), true)
+})

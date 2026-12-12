@@ -4,6 +4,58 @@ const LASER_THRESHOLD = 80
 const INTERPOLATION_FACTOR_LASER = 0.3
 const INTERPOLATION_FACTOR_POSITION = 0.25
 const LASER_SNAP_THRESHOLD = 120
+const ROTATION_SNAP_THRESHOLD = 30
+const RIPPLE_STEP_LERP = 0.15
+const RIPPLE_JITTER_STEPS = 18
+const RIPPLE_RAY_TOLERANCE = 12
+const RIPPLE_EXTRAPOLATION_GRACE = 15
+const SPORE_JITTER_STEPS = 18
+const SPORE_CATCHUP_STEPS = 4
+const SPORE_EXTRAPOLATION_GRACE = 15
+
+// Wrap a single world coordinate into [0, size)
+function wrap_coord(v, size) {
+  if (!size) {
+    return v
+  }
+
+  return ((v % size) + size) % size
+}
+
+// Recover the straight centerline point behind a ripple bolt's current wave offset
+function ripple_center_from_data(data, mw, mh) {
+  if (!App.ripple_center) {
+    return [data.x, data.y]
+  }
+
+  return App.ripple_center(data.x, data.y, data.base_vx, data.base_vy, data.ripple_step, data.mode, mw, mh)
+}
+
+// Initialize or reset a spore's deterministic simulator with one lookahead tick
+// so sub-frame interpolation smoothly glides between consecutive server ticks
+function init_spore_sim(laser, data, mw, mh) {
+  let bvx = data.base_vx || 0
+  let bvy = data.base_vy || 0
+
+  let next = App.step_spore(
+    bvx,
+    bvy,
+    data.drift_vx || 0,
+    data.drift_vy || 0,
+    data.rng_state || 0,
+    data.spore_step || 0,
+  )
+
+  laser.prev_sim_x = data.x
+  laser.prev_sim_y = data.y
+  laser.sim_x = wrap_coord(data.x + next.vx, mw)
+  laser.sim_y = wrap_coord(data.y + next.vy, mh)
+  laser.sim_drift_vx = next.drift_vx
+  laser.sim_drift_vy = next.drift_vy
+  laser.sim_rng_state = next.rng_state
+  laser.sim_spore_step = next.spore_step
+  laser.sim_frac = 0
+}
 
 // How long a new flame takes to shoot out to full length
 const FLAME_IGNITE_MS = 180
@@ -61,6 +113,36 @@ class Laser {
     }
     else {
       this.image = App.create_sprite(App.laser_sheet, 0)
+    }
+
+    if ((data.type === `blade`) && App.blade_layout) {
+      let edge_angle = App.blade_layout(0, 0, 1, 0, this.blade_index).rotation
+      this.blade_spin = App.normalize_angle(this.rotation - edge_angle)
+    }
+
+    if ((data.type === `ripple`) && App.ripple_wave && (data.base_vx !== undefined)) {
+      this.base_vx = data.base_vx
+      this.base_vy = data.base_vy
+      this.mode = data.mode || 1
+      this.ripple_step = data.ripple_step || 0
+      this.course_seq = data.course_seq || 0
+      this.wave_step = this.ripple_step
+      let [cx, cy] = ripple_center_from_data(data, App.vars.bg_width, App.vars.bg_height)
+      this.center_x = cx
+      this.center_y = cy
+      this.target_cx = cx
+      this.target_cy = cy
+    }
+
+    if ((data.type === `spores`) && App.step_spore && (data.rng_state !== undefined)) {
+      this.base_vx = data.base_vx
+      this.base_vy = data.base_vy
+      this.drift_vx = data.drift_vx || 0
+      this.drift_vy = data.drift_vy || 0
+      this.rng_state = data.rng_state
+      this.spore_step = data.spore_step || 0
+      this.course_seq = data.course_seq || 0
+      init_spore_sim(this, data, App.vars.bg_width, App.vars.bg_height)
     }
 
     this.image.x = this.x
@@ -324,10 +406,91 @@ App.get_or_create_laser = (data) => {
     App.lasers.push(laser)
   }
   else {
+    let prev_bvx = laser.base_vx
+    let prev_bvy = laser.base_vy
+    let prev_seq = laser.course_seq
     App.copy_obj(data, laser)
     laser.target_x = laser.x
     laser.target_y = laser.y
     laser.last_server_update = Date.now()
+
+    // Keep ripple's analytical centerline and wave phase synced with server snapshots
+    // without yanking backwards when a packet arrives late on a laggy connection
+    if ((laser.type === `ripple`) && App.ripple_wave && (data.base_vx !== undefined)) {
+      let mw = App.vars.bg_width
+      let mh = App.vars.bg_height
+      let [tcx, tcy] = ripple_center_from_data(data, mw, mh)
+      let incoming_step = data.ripple_step || 0
+
+      let turned = (prev_bvx !== undefined) &&
+        ((Math.abs(data.base_vx - prev_bvx) > 0.05) || (Math.abs(data.base_vy - prev_bvy) > 0.05))
+
+      let course_changed = (prev_seq !== undefined) && ((data.course_seq || 0) !== prev_seq)
+
+      if (turned || course_changed || (laser.center_x === undefined)) {
+        laser.center_x = tcx
+        laser.center_y = tcy
+        laser.target_cx = tcx
+        laser.target_cy = tcy
+        laser.wave_step = incoming_step
+      }
+      else {
+        let lag = laser.wave_step - incoming_step
+        let proj_x = wrap_coord(tcx + (data.base_vx * lag), mw)
+        let proj_y = wrap_coord(tcy + (data.base_vy * lag), mh)
+
+        let ray_err = Math.hypot(
+          App.wrap_delta(proj_x - laser.center_x, mw),
+          App.wrap_delta(proj_y - laser.center_y, mh),
+        )
+
+        let raw_err = Math.hypot(
+          App.wrap_delta(tcx - laser.center_x, mw),
+          App.wrap_delta(tcy - laser.center_y, mh),
+        )
+
+        // If the packet is just slightly late along the exact same straight ray, ignore
+        // the backward lag so the wave never hitches on jittery connections
+        if ((lag >= 0) && (lag <= RIPPLE_JITTER_STEPS) && (ray_err <= RIPPLE_RAY_TOLERANCE)) {
+          laser.target_cx = proj_x
+          laser.target_cy = proj_y
+        }
+        else if ((raw_err > LASER_SNAP_THRESHOLD) || (Math.abs(lag) > RIPPLE_JITTER_STEPS)) {
+          // Large desync (e.g. backgrounded tab): snap position and phase together
+          laser.center_x = tcx
+          laser.center_y = tcy
+          laser.target_cx = tcx
+          laser.target_cy = tcy
+          laser.wave_step = incoming_step
+        }
+        else {
+          laser.target_cx = tcx
+          laser.target_cy = tcy
+          laser.wave_step += (incoming_step - laser.wave_step) * RIPPLE_STEP_LERP
+        }
+      }
+    }
+
+    // Resync spore simulation immediately on warps or bounces, ignore normal transit lag
+    if ((laser.type === `spores`) && App.step_spore && (data.rng_state !== undefined)) {
+      let turned = (prev_bvx !== undefined) &&
+        ((Math.abs(data.base_vx - prev_bvx) > 0.05) || (Math.abs(data.base_vy - prev_bvy) > 0.05))
+
+      let course_changed = (prev_seq !== undefined) && ((data.course_seq || 0) !== prev_seq)
+
+      if (turned || course_changed || (laser.sim_x === undefined)) {
+        init_spore_sim(laser, data, App.vars.bg_width, App.vars.bg_height)
+      }
+      else {
+        let client_step = (laser.sim_spore_step - 1) + laser.sim_frac
+        let incoming_step = data.spore_step || 0
+        let lag = client_step - incoming_step
+
+        if ((lag < -SPORE_CATCHUP_STEPS) || (lag > SPORE_JITTER_STEPS)) {
+          init_spore_sim(laser, data, App.vars.bg_width, App.vars.bg_height)
+        }
+      }
+    }
   }
 
   return laser
@@ -379,18 +542,20 @@ App.move_lasers = (delta) => {
       }
     }
 
-    // Blades spin around the ship on their own. The server's last angle (read back
-    // from the blade's rotation) is carried forward at the spin speed, and the
-    // triangle is laid out around the drawn ship so it always sits at the center
+    // Blades spin smoothly around the drawn ship at blade_spin_speed on their own.
+    // Advancing a local spin angle avoids phase snaps when 1s resyncs arrive with latency
     if (laser.type === `blade`) {
       let owner = App.get_ship_by_username(laser.username)
 
       if (owner && owner.visible && owner.container && owner.image) {
-        let edge_angle = App.blade_layout(0, 0, 1, 0, laser.blade_index).rotation
-        let elapsed = now - laser.last_server_update
-        let spin = laser.rotation - edge_angle + ((App.vars.blade_spin_speed * elapsed) / 1000)
+        if (laser.blade_spin === undefined) {
+          let edge_angle = App.blade_layout(0, 0, 1, 0, laser.blade_index).rotation
+          laser.blade_spin = App.normalize_angle(laser.rotation - edge_angle)
+        }
+
+        laser.blade_spin = App.normalize_angle(laser.blade_spin + (App.vars.blade_spin_speed * dt))
         let width = owner.width || App.vars.ship_width
-        let spot = App.blade_layout(owner.container.x, owner.container.y, width, spin, laser.blade_index)
+        let spot = App.blade_layout(owner.container.x, owner.container.y, width, laser.blade_spin, laser.blade_index)
         laser.image.x = spot.x
         laser.image.y = spot.y
         laser.image.angle = spot.rotation
@@ -402,6 +567,104 @@ App.move_lasers = (delta) => {
       laser.image.x = laser.x
       laser.image.y = laser.y
       laser.image.angle = laser.rotation
+      continue
+    }
+
+    // Evaluate ripple's exact analytical sine curve and tangent every render frame
+    // so the wave stays butter-smooth even on high-latency or lossy connections
+    if ((laser.type === `ripple`) && App.ripple_wave && (laser.base_vx !== undefined)) {
+      let bvx = laser.base_vx || 0
+      let bvy = laser.base_vy || 0
+      let speed = Math.hypot(bvx, bvy)
+
+      if (speed > 0) {
+        if (laser.center_x === undefined) {
+          let [cx, cy] = ripple_center_from_data(laser, mw, mh)
+          laser.center_x = cx
+          laser.center_y = cy
+          laser.target_cx = cx
+          laser.target_cy = cy
+          laser.wave_step = laser.ripple_step || 0
+        }
+
+        // Keep simulating deterministically across the full flight even if a resync
+        // packet is dropped; cap just past max_distance so a lost removal can't drift forever
+        let max_steps = (laser.max_distance || 155) + RIPPLE_EXTRAPOLATION_GRACE
+        let step_inc = laser.wave_step < max_steps ? Math.min(sim_step, max_steps - laser.wave_step) : 0
+        laser.target_cx = wrap_coord(laser.target_cx + (bvx * step_inc), mw)
+        laser.target_cy = wrap_coord(laser.target_cy + (bvy * step_inc), mh)
+        laser.center_x = wrap_coord(laser.center_x + (bvx * step_inc), mw)
+        laser.center_y = wrap_coord(laser.center_y + (bvy * step_inc), mh)
+        let cdx = App.wrap_delta(laser.target_cx - laser.center_x, mw)
+        let cdy = App.wrap_delta(laser.target_cy - laser.center_y, mh)
+
+        if (Math.hypot(cdx, cdy) > LASER_SNAP_THRESHOLD) {
+          laser.center_x = laser.target_cx
+          laser.center_y = laser.target_cy
+        }
+        else {
+          laser.center_x = wrap_coord(laser.center_x + (cdx * pos_lerp), mw)
+          laser.center_y = wrap_coord(laser.center_y + (cdy * pos_lerp), mh)
+        }
+
+        laser.wave_step += step_inc
+        let {offset, slope} = App.ripple_wave(laser.wave_step, laser.mode || 1)
+        let perp_x = -bvy / speed
+        let perp_y = bvx / speed
+        laser.image.x = wrap_coord(laser.center_x + (perp_x * offset), mw)
+        laser.image.y = wrap_coord(laser.center_y + (perp_y * offset), mh)
+        let tvx = bvx + (perp_x * slope)
+        let tvy = bvy + (perp_y * slope)
+        laser.image.angle = App.normalize_angle((Math.atan2(tvx, -tvy) * 180) / Math.PI)
+        laser.distance += step_inc
+        continue
+      }
+    }
+
+    // Simulate spores deterministically tick-by-tick and interpolate sub-frames so
+    // their chaotic drift stays silky smooth even on laggy or lossy connections
+    if ((laser.type === `spores`) && App.step_spore && (laser.rng_state !== undefined)) {
+      if (laser.sim_x === undefined) {
+        init_spore_sim(laser, laser, mw, mh)
+      }
+
+      let max_steps = (laser.max_distance || 120) + SPORE_EXTRAPOLATION_GRACE
+      let current_step = (laser.sim_spore_step - 1) + laser.sim_frac
+      let step_inc = current_step < max_steps ? Math.min(sim_step, max_steps - current_step) : 0
+      laser.sim_frac += step_inc
+
+      while (laser.sim_frac >= 1) {
+        laser.sim_frac -= 1
+        laser.prev_sim_x = laser.sim_x
+        laser.prev_sim_y = laser.sim_y
+
+        let next = App.step_spore(
+          laser.base_vx || 0,
+          laser.base_vy || 0,
+          laser.sim_drift_vx,
+          laser.sim_drift_vy,
+          laser.sim_rng_state,
+          laser.sim_spore_step,
+        )
+
+        laser.sim_x = wrap_coord(laser.sim_x + next.vx, mw)
+        laser.sim_y = wrap_coord(laser.sim_y + next.vy, mh)
+        laser.sim_drift_vx = next.drift_vx
+        laser.sim_drift_vy = next.drift_vy
+        laser.sim_rng_state = next.rng_state
+        laser.sim_spore_step = next.spore_step
+      }
+
+      let sdx = App.wrap_delta(laser.sim_x - laser.prev_sim_x, mw)
+      let sdy = App.wrap_delta(laser.sim_y - laser.prev_sim_y, mh)
+      laser.image.x = wrap_coord(laser.prev_sim_x + (sdx * laser.sim_frac), mw)
+      laser.image.y = wrap_coord(laser.prev_sim_y + (sdy * laser.sim_frac), mh)
+
+      if (laser.spin_speed) {
+        laser.image.angle = App.normalize_angle(laser.image.angle + (laser.spin_speed * dt))
+      }
+
+      laser.distance += step_inc
       continue
     }
 
@@ -504,7 +767,7 @@ App.move_lasers = (delta) => {
     else {
       let rot_diff = App.angle_diff(laser.image.angle, laser.rotation)
 
-      if (Math.abs(rot_diff) > 30) {
+      if (Math.abs(rot_diff) > ROTATION_SNAP_THRESHOLD) {
         laser.image.angle = laser.rotation
       }
       else {

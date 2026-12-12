@@ -82,6 +82,7 @@ module.exports = (io, App) => {
     App.update_bots()
     App.move_ships()
     App.move_lasers()
+    App.check_bursts()
     App.check_lasers()
     App.check_laser_charges()
     App.check_fuel()
@@ -151,13 +152,53 @@ module.exports = (io, App) => {
       return true
     }
 
-    // Flames and blades follow their ship, and ripples weave around their base
-    // velocity, so none of them can be predicted from x/y and velocity alone
-    if ([`flame`, `blade`, `ripple`].includes(laser.type)) {
-      return true
+    let prev = last.obj
+
+    // Flames and blades are attached to and spun around their owner ship on clients,
+    // so x, y, and rotation don't need 20Hz resends—only property changes or 1s resync
+    if (App.melee_lasers.includes(laser.type)) {
+      return (obj.width !== prev.width) ||
+        (obj.height !== prev.height) ||
+        (obj.username !== prev.username) ||
+        (obj.blade_index !== prev.blade_index)
     }
 
-    let prev = last.obj
+    // Clients simulate spore drift and spin locally from rng_state and spore_step,
+    // so only resend on warps, bounces/reflections (course_seq/velocity), or 1s resync
+    if (laser.type === `spores`) {
+      return (obj.base_vx !== prev.base_vx) ||
+        (obj.base_vy !== prev.base_vy) ||
+        (obj.course_seq !== prev.course_seq) ||
+        (obj.width !== prev.width) ||
+        (obj.height !== prev.height) ||
+        (obj.username !== prev.username)
+    }
+
+    // Clients simulate ripple's sine wave locally from base velocity and wave step,
+    // so only resend on course changes (bounces/reflections), warps, or centerline drift
+    if (laser.type === `ripple`) {
+      let same_course = (obj.base_vx === prev.base_vx) &&
+        (obj.base_vy === prev.base_vy) &&
+        (obj.course_seq === prev.course_seq) &&
+        (obj.mode === prev.mode) &&
+        (obj.width === prev.width) &&
+        (obj.height === prev.height) &&
+        (obj.username === prev.username)
+
+      if (!same_course) {
+        return true
+      }
+
+      let mw = App.vars.bg_width
+      let mh = App.vars.bg_height
+      let [cx, cy] = App.ripple_center(obj.x, obj.y, obj.base_vx, obj.base_vy, obj.ripple_step, obj.mode, mw, mh)
+      let [pcx, pcy] = App.ripple_center(prev.x, prev.y, prev.base_vx, prev.base_vy, prev.ripple_step, prev.mode, mw, mh)
+      let steps = ((now - last.date) / 1000) * App.vars.simulation_fps
+      let dx = App.wrap_delta(cx - (pcx + (prev.base_vx * steps)), mw)
+      let dy = App.wrap_delta(cy - (pcy + (prev.base_vy * steps)), mh)
+      let tolerance = LASER_DRIFT_PX + (Math.hypot(prev.base_vx, prev.base_vy) * LASER_DRIFT_TICKS)
+      return Math.hypot(dx, dy) > tolerance
+    }
 
     // Any change besides the position (velocity, rotation, size, owner) is sent right away
     for (let key in obj) {

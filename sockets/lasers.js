@@ -7,11 +7,17 @@ const MID_LASER = 32
 const BIG_LASER = 60
 const NORMAL_DISTANCE = 110
 const MORE_DISTANCE = 120
-const BERSERK_MS = 1 * SECOND
 const SPEED_1 = 4
-const SPEED_2 = 5
-const RIPPLE_MIN_SEPARATION = 0.2
+const SPEED_2 = 5.5
+const RIPPLE_SPEED = 3.2
+const RIPPLE_DISTANCE = 155
 const MAX_MINES = 20
+const RIPPLE_LASER = 26
+
+// Staggered burst delays (in simulation ticks) for triple and ripple's trailing wave pair
+const TRIPLE_BURST_DELAY = 8
+const RIPPLE_BURST_DELAY = 11
+const BURST_MAX_DRIFT = 120
 
 // The flame's hit area: most of its drawn length (the faded tip doesn't count)
 // and half its width, like the other hitboxes that are half their sprite size
@@ -72,7 +78,7 @@ module.exports = (io, App) => {
         height: SMALL_LASER,
       },
       triple: {
-        lock: 400,
+        lock: 500,
         damage: 12,
         speed: SPEED_2,
         max_distance: NORMAL_DISTANCE,
@@ -98,10 +104,10 @@ module.exports = (io, App) => {
       ripple: {
         lock: 500,
         damage: 12,
-        speed: SPEED_1,
-        max_distance: NORMAL_DISTANCE,
-        width: MID_LASER,
-        height: MID_LASER,
+        speed: RIPPLE_SPEED,
+        max_distance: RIPPLE_DISTANCE,
+        width: RIPPLE_LASER,
+        height: RIPPLE_LASER,
       },
       bomb: {
         lock: 600,
@@ -207,17 +213,18 @@ module.exports = (io, App) => {
       laser.vx = 0
       laser.vy = 0
       laser.changed = true
-      laser.ripple_counter = 0
-      laser.ripple_amplitude = 1.2
-      laser.ripple_cycle = 33
+      laser.ripple_step = 0
+      laser.wave_vx = 0
+      laser.wave_vy = 0
       laser.hits = 0
       laser.slowdown = 0
       laser.mode = 1
       laser.date = Date.now()
-      laser.berserk_until = 0
       laser.spin_speed = 0
       laser.drift_vx = 0
       laser.drift_vy = 0
+      laser.spore_step = 0
+      laser.course_seq = 0
       laser.last_tick = laser.date
       laser.prepare()
       App.Laser.id += 1
@@ -243,6 +250,23 @@ module.exports = (io, App) => {
 
     to_obj() {
       let is_spores = this.type === `spores`
+      let is_ripple = this.type === `ripple`
+      let vx = this.vx
+      let vy = this.vy
+      let rotation = this.rotation
+
+      if (is_spores) {
+        vx += this.drift_vx
+        vy += this.drift_vy
+      }
+      else if (is_ripple) {
+        vx += this.wave_vx
+        vy += this.wave_vy
+
+        if ((vx !== 0) || (vy !== 0)) {
+          rotation = App.normalize_angle((Math.atan2(vx, -vy) * 180) / Math.PI)
+        }
+      }
 
       let obj = {
         id: this.id,
@@ -251,9 +275,9 @@ module.exports = (io, App) => {
         type: this.type,
         x: round2(this.x),
         y: round2(this.y),
-        vx: round2(is_spores ? this.vx + this.drift_vx : this.vx),
-        vy: round2(is_spores ? this.vy + this.drift_vy : this.vy),
-        rotation: round2(this.rotation),
+        vx: round2(vx),
+        vy: round2(vy),
+        rotation: round2(rotation),
         speed: this.speed,
         max_distance: this.max_distance,
         width: this.width,
@@ -262,6 +286,22 @@ module.exports = (io, App) => {
 
       if (is_spores) {
         obj.spin_speed = round2(this.spin_speed)
+        obj.base_vx = round2(this.vx)
+        obj.base_vy = round2(this.vy)
+        obj.drift_vx = round2(this.drift_vx)
+        obj.drift_vy = round2(this.drift_vy)
+        obj.rng_state = this.rng ? this.rng.state : 0
+        obj.spore_step = this.spore_step
+        obj.course_seq = this.course_seq
+      }
+
+      // Clients evaluate the exact sine wave at render fps from the base velocity and step
+      if (is_ripple) {
+        obj.base_vx = round2(this.vx)
+        obj.base_vy = round2(this.vy)
+        obj.mode = this.mode
+        obj.ripple_step = this.ripple_step
+        obj.course_seq = this.course_seq
       }
 
       // Clients spin blades on their own and need to know which edge each one is
@@ -278,7 +318,6 @@ module.exports = (io, App) => {
 
       if ([`spores`].includes(this.type)) {
         this.rng = new App.SeededRNG(`${this.date}_${this.id}`)
-        this.berserk_until = this.date + BERSERK_MS
         this.spin_speed = (240 + (this.rng.random() * (420 - 240))) * (this.rng.random() < 0.5 ? 1 : -1)
         let drift_speed = 1.2 + (this.rng.random() * (2.2 - 1.2))
         let drift_angle = this.rng.random() * 360
@@ -495,6 +534,30 @@ module.exports = (io, App) => {
       this.rotation = spot.rotation
     }
 
+    // Lateral offset (px) from the base travel line at a given wave tick
+    ripple_lateral(step) {
+      return App.ripple_wave(step, this.mode).offset
+    }
+
+    // Instantaneous perpendicular wave velocity for one tick along the sine curve
+    ripple_wave_velocity(step) {
+      let speed = Math.hypot(this.vx, this.vy)
+
+      if (speed <= 0) {
+        return [0, 0]
+      }
+
+      let delta = this.ripple_lateral(step + 1) - this.ripple_lateral(step)
+      return [(-this.vy / speed) * delta, (this.vx / speed) * delta]
+    }
+
+    // Cache the upcoming step's wave velocity so to_obj() carries the live tangent
+    sync_ripple_wave() {
+      let [wvx, wvy] = this.ripple_wave_velocity(this.ripple_step)
+      this.wave_vx = wvx
+      this.wave_vy = wvy
+    }
+
     do_move() {
       let now = Date.now()
 
@@ -528,81 +591,26 @@ module.exports = (io, App) => {
         let vx = this.vx
         let vy = this.vy
 
-        // Check for either ripple type
-        if ([`ripple`].includes(this.type)) {
-          let speed = Math.sqrt((vx * vx) + (vy * vy))
-          let final_vx = vx
-          let final_vy = vy
-
-          if (speed > 0) {
-            // Find the perpendicular push vector
-            let perp_vx = (-vy / speed) * this.ripple_amplitude
-            let perp_vy = (vx / speed) * this.ripple_amplitude
-            let half_cycle = this.ripple_cycle / 2
-
-            // Add minimum separation offset to prevent lasers from getting too close
-            let min_separation = this.ripple_amplitude * RIPPLE_MIN_SEPARATION
-            let separation_offset_vx = (-vy / speed) * min_separation
-            let separation_offset_vy = (vx / speed) * min_separation
-
-            if (this.mode === 1) {
-              if (this.ripple_counter < half_cycle) {
-                final_vx = vx + perp_vx + separation_offset_vx
-                final_vy = vy + perp_vy + separation_offset_vy
-              }
-              else {
-                final_vx = vx - perp_vx + separation_offset_vx
-                final_vy = vy - perp_vy + separation_offset_vy
-              }
-            }
-            else if (this.mode === 2) {
-              if (this.ripple_counter < half_cycle) {
-                final_vx = vx - perp_vx - separation_offset_vx
-                final_vy = vy - perp_vy - separation_offset_vy
-              }
-              else {
-                final_vx = vx + perp_vx - separation_offset_vx
-                final_vy = vy + perp_vy - separation_offset_vy
-              }
-            }
-          }
-
-          // Counter update is the same for both
-          this.ripple_counter = (this.ripple_counter + 1) % this.ripple_cycle
-
-          vx = final_vx
-          vy = final_vy
+        if (this.type === `ripple`) {
+          let [wvx, wvy] = this.ripple_wave_velocity(this.ripple_step)
+          vx += wvx
+          vy += wvy
+          this.ripple_step += 1
+          this.sync_ripple_wave()
         }
 
-        // Apply chaotic movement for spore shards
+        // Apply deterministic chaotic movement for spore shards (shared with clients)
         if (this.type === `spores`) {
-          // Autorotate around its point
-          let dt = Math.min(60, now - (this.last_tick || now)) // ms
+          let dt = Math.min(60, now - (this.last_tick || now))
           this.last_tick = now
           this.rotation = (this.rotation + (this.spin_speed * (dt / 1000)) + 360) % 360
-
-          // Random walk drift changes a bit each tick
-          let jitter = 0.35
-          this.drift_vx += (this.rng.random() * 2 - 1) * jitter
-          this.drift_vy += (this.rng.random() * 2 - 1) * jitter
-
-          // Slightly clamp drift magnitude
-          let dv = Math.hypot(this.drift_vx, this.drift_vy)
-
-          if (dv > 3.2) {
-            this.drift_vx *= 3.2 / dv
-            this.drift_vy *= 3.2 / dv
-          }
-
-          // Mix base velocity with drift
-          vx = vx + this.drift_vx
-          vy = vy + this.drift_vy
-
-          // After berserk window, gradually damp the drift
-          if (now > this.berserk_until) {
-            this.drift_vx *= 0.90
-            this.drift_vy *= 0.90
-          }
+          let next = App.step_spore(this.vx, this.vy, this.drift_vx, this.drift_vy, this.rng.state, this.spore_step)
+          vx = next.vx
+          vy = next.vy
+          this.drift_vx = next.drift_vx
+          this.drift_vy = next.drift_vy
+          this.rng.state = next.rng_state
+          this.spore_step = next.spore_step
         }
 
         this.move([vx, vy])
@@ -870,6 +878,95 @@ module.exports = (io, App) => {
     return true
   }
 
+  // Compute the nose spawn point for a ship's current position and heading
+  App.ship_nose = (ship) => {
+    let forward_rad = App.to_radians(ship.rotation)
+    let nose_offset = (ship.height / 2) * 0.5
+    return [
+      ship.x + (nose_offset * Math.sin(forward_rad)),
+      ship.y - (nose_offset * Math.cos(forward_rad)),
+    ]
+  }
+
+  // Build one opposing pair of ripple bolts (mode 1 and mode 2) ready for flight
+  App.build_ripple_pair = (ship, x, y, rotation = ship.rotation, source = `ship`) => {
+    let pair = []
+
+    for (let mode of [1, 2]) {
+      let laser = App.Laser.build(`ripple`, source, ship, rotation, x, y)
+      laser.mode = mode
+      laser.sync_ripple_wave()
+      pair.push(laser)
+    }
+
+    return pair
+  }
+
+  // Fire queued follow-up rounds for staggered burst weapons (triple, ripple)
+  App.check_bursts = () => {
+    for (let ship of App.ships) {
+      let burst = ship.laser_burst
+
+      if (!burst) {
+        continue
+      }
+
+      // Cancel remaining shots if the ship died, went AFK, entered safety, or switched weapons
+      if (!ship.visible || ship.in_safe_zone || ship.skull || (ship.laser_type !== burst.expected_type)) {
+        ship.laser_burst = null
+        continue
+      }
+
+      burst.wait -= 1
+
+      if (burst.wait > 0) {
+        continue
+      }
+
+      // Lock follow-up shots to the original firing angle and ray so rotating the ship
+      // never bends an in-flight volley, while forward movement keeps them near the nose
+      let dx = App.wrap_delta(ship.x - burst.origin_x, App.vars.bg_width)
+      let dy = App.wrap_delta(ship.y - burst.origin_y, App.vars.bg_height)
+
+      // Cancel if the ship warped far away mid-burst
+      if (Math.hypot(dx, dy) > BURST_MAX_DRIFT) {
+        ship.laser_burst = null
+        continue
+      }
+
+      let rad = App.to_radians(burst.rotation)
+      let sin_r = Math.sin(rad)
+      let cos_r = Math.cos(rad)
+      let fwd = Math.max(0, (dx * sin_r) - (dy * cos_r))
+      let x = burst.nose_x + (fwd * sin_r)
+      let y = burst.nose_y - (fwd * cos_r)
+      let lasers = []
+
+      if (burst.type === `triple`) {
+        lasers.push(App.Laser.build(`triple`, `ship`, ship, burst.rotation, x, y))
+      }
+      else if (burst.type === `ripple`) {
+        lasers.push(...App.build_ripple_pair(ship, x, y, burst.rotation))
+      }
+
+      for (let laser of lasers) {
+        App.wrap_coords(laser)
+        laser.update_box()
+      }
+
+      // Follow-up rounds keep the original trigger's cooldown lock
+      App.send_lasers(ship, lasers, false)
+      burst.remaining -= 1
+
+      if (burst.remaining <= 0) {
+        ship.laser_burst = null
+      }
+      else {
+        burst.wait = burst.delay
+      }
+    }
+  }
+
   App.fire_laser = (ship, laser_type = ``) => {
     if (!ship.visible || ship.in_safe_zone) {
       return false
@@ -896,47 +993,17 @@ module.exports = (io, App) => {
     ship.laser_charging = false
     let source = `ship`
 
-    // 1. Get ship's forward direction vector (assuming 0 degrees is UP)
-    let forward_rad = App.to_radians(ship.rotation)
-    let sin_fwd = Math.sin(forward_rad)
-    let cos_fwd = Math.cos(forward_rad)
+    let [x_1, y_1] = App.ship_nose(ship)
 
-    // 2. Calculate the spawn position.
-    //    Multiply by a value less than 1.0 to move it back from the nose.
-    let nose_offset = (ship.height / 2) * 0.5 // <-- ADJUST THIS MULTIPLIER
-    let nose_x = ship.x + nose_offset * sin_fwd
-    let nose_y = ship.y - nose_offset * cos_fwd // Use minus because Y increases downwards
-
-    // 3. Get ship's "right" direction vector for side-mounted lasers
-    let side_offset = ship.width / 2 * 0.75 // A good distance for wing cannons
+    // Side-mounted wing cannon offsets perpendicular to the ship's heading
+    let side_offset = (ship.width / 2) * 0.75
     let right_rad = App.to_radians(ship.rotation + 90)
     let sin_right = Math.sin(right_rad)
     let cos_right = Math.cos(right_rad)
-
-    // 4. Define the final spawn coordinates
-    let x_1 = nose_x // Center of the nose
-    let y_1 = nose_y
-
-    let x_2 = nose_x + side_offset * sin_right // Right side of the nose
-    let y_2 = nose_y - side_offset * cos_right
-    let x_3 = nose_x - side_offset * sin_right // Left side of the nose
-    let y_3 = nose_y + side_offset * cos_right
-
-    // --- END OF FIX ---
-
-    function triple(times) {
-      let laser = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        ship.rotation,
-        x_1, // Spawns from the nose now
-        y_1,
-      )
-
-      laser.movetimes(times)
-      lasers.push(laser)
-    }
+    let x_2 = x_1 + (side_offset * sin_right)
+    let y_2 = y_1 - (side_offset * cos_right)
+    let x_3 = x_1 - (side_offset * sin_right)
+    let y_3 = y_1 + (side_offset * cos_right)
 
     function quad() {
       // Spawn two from the side positions (now relative to the nose)
@@ -1054,9 +1121,28 @@ module.exports = (io, App) => {
       ))
     }
     else if (laser_type === `triple`) {
-      triple(1)
-      triple(4)
-      triple(8)
+      lasers.push(App.Laser.build(
+        laser_type,
+        source,
+        ship,
+        ship.rotation,
+        x_1,
+        y_1,
+      ))
+
+      // Queue two follow-up bolts locked to this trigger's aim ray
+      ship.laser_burst = {
+        type: `triple`,
+        expected_type: ship.laser_type,
+        rotation: ship.rotation,
+        origin_x: ship.x,
+        origin_y: ship.y,
+        nose_x: x_1,
+        nose_y: y_1,
+        remaining: 2,
+        delay: TRIPLE_BURST_DELAY,
+        wait: TRIPLE_BURST_DELAY,
+      }
     }
     else if (laser_type === `quad`) {
       quad(4, 100)
@@ -1072,53 +1158,21 @@ module.exports = (io, App) => {
       ))
     }
     else if (laser_type === `ripple`) {
-      let laser = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        ship.rotation,
-        x_1,
-        y_1,
-      )
+      lasers.push(...App.build_ripple_pair(ship, x_1, y_1, ship.rotation, source))
 
-      lasers.push(laser)
-
-      laser = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        ship.rotation,
-        x_1,
-        y_1,
-      )
-
-      laser.mode = 2
-      lasers.push(laser)
-
-      laser = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        ship.rotation,
-        x_1,
-        y_1,
-      )
-
-      laser.movetimes(6)
-      lasers.push(laser)
-
-      laser = App.Laser.build(
-        laser_type,
-        source,
-        ship,
-        ship.rotation,
-        x_1,
-        y_1,
-      )
-
-      laser.mode = 2
-      laser.movetimes(6)
-      lasers.push(laser)
+      // Launch a second opposing pair locked to the same wave axis shortly behind
+      ship.laser_burst = {
+        type: `ripple`,
+        expected_type: ship.laser_type,
+        rotation: ship.rotation,
+        origin_x: ship.x,
+        origin_y: ship.y,
+        nose_x: x_1,
+        nose_y: y_1,
+        remaining: 1,
+        delay: RIPPLE_BURST_DELAY,
+        wait: RIPPLE_BURST_DELAY,
+      }
     }
     else if (laser_type === `bomb`) {
       let laser = App.Laser.build(
@@ -1260,7 +1314,7 @@ module.exports = (io, App) => {
     }
   }
 
-  App.send_lasers = (ship, lasers) => {
+  App.send_lasers = (ship, lasers, update_lock = true) => {
     if (!lasers.length) {
       return
     }
@@ -1283,9 +1337,12 @@ module.exports = (io, App) => {
     }
 
     App.Laser.group += 1
-    ship.last_fired = Date.now()
-    let lock = lasers[0].laser_obj().lock || 0
-    ship.laser_lock = ship.last_fired + lock
+
+    if (update_lock) {
+      ship.last_fired = Date.now()
+      let lock = lasers[0].laser_obj().lock || 0
+      ship.laser_lock = ship.last_fired + lock
+    }
 
     App.emit_all(`update`, {
       type: `lasers_fired`,

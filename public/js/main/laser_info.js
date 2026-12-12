@@ -53,7 +53,7 @@ App.laser_info = {
     still_time: 0.46,
     stats: [
       {label: `Damage`, value: `12 × 3`, accent: true},
-      {label: `Cooldown`, value: `0.4s`},
+      {label: `Cooldown`, value: `0.5s`},
       {label: `Pattern`, value: `3-burst`},
       {label: `Special`, value: `Fast shot`, accent: true},
     ],
@@ -780,14 +780,14 @@ function draw_laser_scene(ctx, type, t) {
     draw_scene_linear(ctx, t, {
       color: `yellow`,
       glow: `#fde047`,
-      period: 1.05,
+      period: 1.15,
       count: 2,
       speed: 340,
       size: 34,
       offsets: [
         {dy: 0, angle: 0, delay: 0},
-        {dy: 0, angle: 0, delay: 0.085},
-        {dy: 0, angle: 0, delay: 0.17},
+        {dy: 0, angle: 0, delay: 0.135},
+        {dy: 0, angle: 0, delay: 0.27},
       ],
     })
   }
@@ -915,23 +915,31 @@ function draw_scene_big(ctx, t) {
   }
 }
 
-// Dual opposing sinusoidal streams with faint glowing wave guide paths
+// Dual opposing gentle blooming sinusoidal streams with long silky wakes
 function draw_scene_ripple(ctx, t) {
   let ship_x = 84
   let sy = draw_preview_ship(ctx, ship_x, ACTION_Y, 90, t)
   let sprite = App.get_tinted_preview_sprite(`laser_1`, `orange`)
   let start_x = ship_x + 24
+  let wave_k = (Math.PI * 2) / 122
 
-  // Faint ribbon lines trace both opposing sine envelopes so the wave pattern reads instantly
+  // Gentle, slower, longer blooming double-helix matching the live game's ripple curve
+  let wave_at = (dx, mode) => {
+    let p = Math.min(1, Math.max(0, dx / 256))
+    let ease = p * p * (3 - (2 * p))
+    let amp = 7 + (6 * ease)
+    return sy + (mode * amp * Math.sin(dx * wave_k))
+  }
+
+  // Faint ribbon lines trace both opposing sine waves so the double helix reads instantly
   for (let mode of [-1, 1]) {
     ctx.save()
-    ctx.strokeStyle = hex_rgba(`#fb923c`, 0.14)
-    ctx.lineWidth = 1.5
+    ctx.strokeStyle = hex_rgba(`#fb923c`, 0.16)
+    ctx.lineWidth = 1.3
     ctx.beginPath()
 
-    for (let dx = 0; dx <= 360; dx += 8) {
-      let env = Math.min(1, dx / 45)
-      let wy = sy + (mode * (6 + (Math.sin(dx * 0.048) * 18)) * env)
+    for (let dx = 0; dx <= 360; dx += 4) {
+      let wy = wave_at(dx, mode)
 
       if (dx === 0) {
         ctx.moveTo(start_x + dx, wy)
@@ -945,8 +953,8 @@ function draw_scene_ripple(ctx, t) {
     ctx.restore()
   }
 
-  let period = 1.05
-  let stagger = [0, 0.14]
+  let period = 1.25
+  let stagger = [0, 0.183]
 
   for (let wave = 0; wave < 2; wave++) {
     let base_age = (t + (wave * period)) % (period * 2)
@@ -958,21 +966,35 @@ function draw_scene_ripple(ctx, t) {
         continue
       }
 
-      let dx = age * 225
+      let dx = age * 192
 
       if (dx > 380) {
         continue
       }
 
       let fade = Math.min(1, Math.max(0, (380 - dx) / 70))
-      let env = Math.min(1, dx / 45)
 
       for (let mode of [-1, 1]) {
-        let wy = sy + (mode * (6 + (Math.sin(dx * 0.048) * 18)) * env)
-        let slope = mode * Math.cos(dx * 0.048) * 18 * 0.048 * env
+        let wy = wave_at(dx, mode)
+        let prev_dx = Math.max(0, dx - 2)
+        let slope = (wy - wave_at(prev_dx, mode)) / Math.max(0.001, dx - prev_dx)
         let tilt = (Math.atan(slope) * 180) / Math.PI
-        draw_glow(ctx, start_x + dx, wy, 16, `#fb923c`, 0.35 * fade)
-        draw_sprite(ctx, sprite, start_x + dx, wy, 32, 32, 90 + tilt, fade)
+
+        // Long silky orange wake ribbon trailing along the gentle sine curve
+        for (let k = 1; k <= 10; k++) {
+          let tdx = dx - (k * 6)
+
+          if (tdx < 0) {
+            break
+          }
+
+          let twy = wave_at(tdx, mode)
+          let tf = (1 - (k / 11)) * fade
+          draw_glow(ctx, start_x + tdx, twy, 8 * (1 - (k * 0.08)), `#ff8c2b`, 0.28 * tf)
+        }
+
+        draw_glow(ctx, start_x + dx, wy, 12, `#fb923c`, 0.34 * fade)
+        draw_sprite(ctx, sprite, start_x + dx, wy, 26, 26, 90 + tilt, fade)
       }
     }
   }

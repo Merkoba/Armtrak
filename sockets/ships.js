@@ -91,6 +91,7 @@ module.exports = (io, App) => {
       this.last_fired = now
       this.laser_charge = 0
       this.laser_charging = false
+      this.laser_burst = null
       this.kills = 0
       this.deaths = 0
       this.vx = 0
@@ -241,6 +242,7 @@ module.exports = (io, App) => {
       this.visible = false
       this.laser_charge = 0
       this.laser_charging = false
+      this.laser_burst = null
       this.deaths += 1
       this.health = 0
     }
@@ -549,6 +551,7 @@ module.exports = (io, App) => {
       this.remove_attached_lasers()
       this.laser_charge = 0
       this.laser_charging = false
+      this.laser_burst = null
       this.afk = true
       this.visible = false
     }
@@ -937,6 +940,7 @@ module.exports = (io, App) => {
       this.boom_charging = false
       this.laser_charge = 0
       this.laser_charging = false
+      this.laser_burst = null
       this.about_to_explode = false
       this.skull = false
       this.confused = false
@@ -1097,6 +1101,12 @@ module.exports = (io, App) => {
       let velocities = laser.get_vector_velocities()
       laser.vx = velocities[0]
       laser.vy = velocities[1]
+      laser.course_seq = (laser.course_seq || 0) + 1
+
+      if (laser.type === `ripple`) {
+        laser.sync_ripple_wave()
+      }
+
       laser.movetimes(amount)
     }
   }
