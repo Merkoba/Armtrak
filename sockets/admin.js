@@ -240,7 +240,7 @@ module.exports = (io, App) => {
       let logged = /^(admin_password|youtube_key)\b/.test(rest) ? rest.split(` `)[0] : rest
       console.info(`Admin command by ${socket.ak_ship.username}: ${logged}`)
 
-      App.run_command(rest, reply).catch(err => {
+      App.run_command(rest, reply, socket).catch(err => {
         reply(`Command failed: ${err.message}`)
       })
     }

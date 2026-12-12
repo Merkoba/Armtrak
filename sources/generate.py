@@ -396,14 +396,14 @@ def bolt(color, pal):
 
 
 def orb(color, pal):
-    # Plasma comet: big orb with a spinning ring and a short tail
+    # Plasma comet: big orb with a perpendicular energy ring and a tapering tail
     return (
-        f'<path d="M36 34 Q48 96 60 34 Z" fill="url(#{pal}_v)" opacity="0.8" filter="url(#soft)"/>'
+        f'<path d="M35 34 Q42 66 48 88 Q54 66 61 34 Z" fill="url(#{pal}_v)" opacity="0.88" filter="url(#soft)"/>'
+        + '<path d="M42 34 Q46 58 48 74 Q50 58 54 34 Z" fill="#fff" opacity="0.55" filter="url(#soft)"/>'
         + glow(48, 32, 30, 30, color)
         + f'<circle cx="48" cy="32" r="15" fill="url(#{pal}_r)" stroke="#fff" stroke-width="1.5" stroke-opacity="0.6"/>'
-        + '<ellipse cx="48" cy="32" rx="22" ry="7" fill="none" stroke="#fff" stroke-width="2" opacity="0.7" transform="rotate(-25 48 32)"/>'
-        + '<circle cx="48" cy="32" r="7" fill="#fff"/>'
-        + '<circle cx="43" cy="27" r="3" fill="#fff" opacity="0.9"/>'
+        + '<ellipse cx="48" cy="32" rx="22" ry="7" fill="none" stroke="#fff" stroke-width="2" opacity="0.7"/>'
+        + '<circle cx="48" cy="32" r="7.5" fill="#fff"/>'
     )
 
 

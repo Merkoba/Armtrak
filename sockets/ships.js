@@ -113,6 +113,7 @@ module.exports = (io, App) => {
       this.speed_level = 0
       this.changed = true
       this.laser_type = DEFAULT_LASER
+      this.init_laser_order()
       this.confusion_date = 0
       this.slowdown = 0
       this.slowdown_date = 0
@@ -627,27 +628,76 @@ module.exports = (io, App) => {
       })
     }
 
+    // Eligible lasers for random upgrades (excludes single, double, charge, skull)
+    random_laser_types() {
+      return Object.keys(App.Laser.types).filter(k => !EXCLUDED_UPGRADE_LASERS.includes(k))
+    }
+
+    // Builds a shuffled upgrade order for this ship's life so random upgrades loop evenly
+    init_laser_order() {
+      let order = this.random_laser_types()
+
+      for (let i = order.length - 1; i > 0; i--) {
+        let j = App.random_int(0, i)
+        let tmp = order[i]
+        order[i] = order[j]
+        order[j] = tmp
+      }
+
+      this.laser_order = order
+      this.laser_index = 0
+    }
+
+    // Moves an explicitly chosen laser to the just-used slot so it waits a full cycle to repeat
+    mark_laser_used(type) {
+      let pos = this.laser_order.indexOf(type)
+
+      if (pos === -1) {
+        return
+      }
+
+      this.laser_order.splice(pos, 1)
+
+      if (pos < this.laser_index) {
+        this.laser_index -= 1
+      }
+
+      this.laser_order.splice(this.laser_index, 0, type)
+      this.laser_index = (this.laser_index + 1) % this.laser_order.length
+    }
+
+    // Returns the next laser in this ship's settled random order, looping once exhausted
+    pick_random_laser() {
+      if (this.laser_order.length === 0) {
+        this.init_laser_order()
+      }
+
+      let type = this.laser_order[this.laser_index]
+      this.laser_index = (this.laser_index + 1) % this.laser_order.length
+
+      // Guard against manually assigned laser_type matching the next slot
+      if ((type === this.laser_type) && (this.laser_order.length > 1)) {
+        type = this.laser_order[this.laser_index]
+        this.laser_index = (this.laser_index + 1) % this.laser_order.length
+      }
+
+      return type
+    }
+
     change_laser_type(announce = true, type = ``) {
       if (!type) {
         if (this.laser_type === DEFAULT_LASER) {
           type = FIRST_UPGRADE_LASER
         }
         else {
-          let keys = Object.keys(App.Laser.types)
-          let exclude = EXCLUDED_UPGRADE_LASERS.map(k => keys.indexOf(k))
-
-          if (this.laser_type) {
-            exclude.push(keys.indexOf(this.laser_type))
-          }
-
-          let index = App.random_number({
-            min: 0,
-            max: App.Laser.num_types() - 1,
-            exclude,
-          })
-
-          type = keys[index]
+          type = this.pick_random_laser()
         }
+      }
+      else if (type === DEFAULT_LASER) {
+        this.init_laser_order()
+      }
+      else {
+        this.mark_laser_used(type)
       }
 
       let og_type = this.laser_type
@@ -900,6 +950,7 @@ module.exports = (io, App) => {
       this.stop_big()
       this.reset_arrows(true)
       this.get_speed_level()
+      this.init_laser_order()
 
       // Set directly, change_laser_type() would count it as an upgrade
       this.laser_type = DEFAULT_LASER

@@ -4,7 +4,7 @@ const HELP = [
   `images | rmimage <name> | rmimages <user> | clear_images`,
   `stop_youtube | youtube <query>`,
   `enable_nsfw | disable_nsfw | media (status of image search and YouTube)`,
-  `laser <user> [type] | skull <user> | picker <user>`,
+  `laser <user> [type] | upgrade [user] | skull <user> | picker <user>`,
   `bots [on | off | auto | <n>]`,
   `instances | instance <url> | instance add <url> | instance rm <n|url> | instance test [n|url]`,
   `scraper [name] | youtube_key <key>`,
@@ -240,7 +240,7 @@ module.exports = (io, App) => {
 
   // Runs an admin command from the terminal, the control socket (bin/console) or an in-game admin.
   // Feedback goes through `out` so it reaches whoever ran the command.
-  App.run_command = async (cmd, out = console.info) => {
+  App.run_command = async (cmd, out = console.info, caller = null) => {
     if (cmd === `prev`) {
       App.read_file(`command`)
 
@@ -249,7 +249,7 @@ module.exports = (io, App) => {
         return
       }
 
-      return App.run_command(App.command, out)
+      return App.run_command(App.command, out, caller)
     }
 
     let split = cmd.split(` `)
@@ -268,6 +268,16 @@ module.exports = (io, App) => {
       }
 
       return socket
+    }
+
+    // Applies one normal upgrade step to a ship and reports the outcome
+    let upgrade_ship = (ship) => {
+      if (ship.upgrade()) {
+        out(`Upgraded ${ship.username}`)
+      }
+      else {
+        out(`${ship.username} can't be upgraded further`)
+      }
     }
 
     if (split.length === 1) {
@@ -308,6 +318,14 @@ module.exports = (io, App) => {
       }
       else if (cmd === `bots`) {
         bots_command([], out)
+      }
+      else if (cmd === `upgrade`) {
+        if (caller?.ak_ship) {
+          upgrade_ship(caller.ak_ship)
+        }
+        else {
+          out(`Usage: upgrade <user>`)
+        }
       }
       else if (cmd === `images`) {
         if (!App.images.length) {
@@ -388,6 +406,13 @@ module.exports = (io, App) => {
 
       socket.ak_ship.change_laser_type(true, type)
       out(`Changed laser of ${socket.ak_ship.username}`)
+    }
+    else if (split[0] === `upgrade`) {
+      let socket = get_target()
+
+      if (socket) {
+        upgrade_ship(socket.ak_ship)
+      }
     }
     else if (split[0] === `instance`) {
       await instance_command(split.slice(1).filter(Boolean), out)

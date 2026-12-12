@@ -96,26 +96,77 @@ test(`first upgrade from single is always double unless lasers are excluded`, (t
   assert.equal(skull.laser_type, `single`)
 })
 
-test(`laser upgrades follow single -> double -> any other laser`, (t) => {
+test(`laser upgrades follow single -> double -> repeating settled random order`, (t) => {
   let game = create_game(t)
+  let {App} = game
   let [x, y] = game.outside_zone(120)
   let ship = game.add_ship(`pilot`, x, y)
+  let excluded = new Set([`single`, `double`, `charge`, `skull`])
+  let expected = Object.keys(App.Laser.types).filter(k => !excluded.has(k)).sort()
+  assert.deepEqual(ship.laser_order.slice().sort(), expected)
+  let settled = ship.laser_order.slice()
   ship.change_laser_type(false)
   assert.equal(ship.laser_type, `double`)
-  let seen = new Set()
 
-  for (let i = 0; i < 200; i++) {
-    let prev = ship.laser_type
-    ship.change_laser_type(false)
-    assert.notEqual(ship.laser_type, prev)
-    seen.add(ship.laser_type)
+  // Each cycle follows the exact same settled order so no recent laser repeats early
+  for (let cycle = 0; cycle < 5; cycle++) {
+    let seen = []
+
+    for (let i = 0; i < expected.length; i++) {
+      let prev = ship.laser_type
+      ship.change_laser_type(false)
+      assert.notEqual(ship.laser_type, prev)
+      assert.equal(excluded.has(ship.laser_type), false)
+      seen.push(ship.laser_type)
+    }
+
+    assert.deepEqual(seen, settled)
   }
 
-  assert.equal(seen.has(`single`), false)
-  assert.equal(seen.has(`double`), false)
-  assert.equal(seen.has(`charge`), false)
-  assert.equal(seen.has(`skull`), false)
-  assert.ok(seen.size > 1)
+  // Reset starts a fresh single -> double -> settled cycle with a reshuffled order
+  let orders = new Set([settled.join(`,`)])
+
+  for (let i = 0; i < 10; i++) {
+    ship.change_laser_type(false)
+    ship.reset()
+    assert.equal(ship.laser_type, `single`)
+    orders.add(ship.laser_order.join(`,`))
+  }
+
+  assert.ok(orders.size > 1, `reset should generate new shuffled orders`)
+  let after_reset_order = ship.laser_order.slice()
+  ship.change_laser_type(false)
+  assert.equal(ship.laser_type, `double`)
+  let after_reset = []
+
+  for (let i = 0; i < expected.length; i++) {
+    ship.change_laser_type(false)
+    after_reset.push(ship.laser_type)
+  }
+
+  assert.deepEqual(after_reset, after_reset_order)
+
+  // Explicit picker selections move to the just-used slot so they wait a full cycle to repeat
+  let picker = game.add_ship(`picker`, x, y)
+  picker.socket.ak_ship = picker
+  picker.laser_picker_date = game.clock.now
+  App.pick_laser(picker.socket, {laser: `quad`})
+  assert.equal(picker.laser_type, `quad`)
+  let rest = [`quad`]
+
+  for (let i = 0; i < expected.length - 1; i++) {
+    let prev = picker.laser_type
+    picker.change_laser_type(false)
+    assert.notEqual(picker.laser_type, prev)
+    assert.equal(rest.includes(picker.laser_type), false)
+    rest.push(picker.laser_type)
+  }
+
+  assert.deepEqual(rest.slice().sort(), expected)
+
+  // Next upgrade loops back to quad at the end of the cycle
+  picker.change_laser_type(false)
+  assert.equal(picker.laser_type, `quad`)
 })
 
 test(`pick_laser rejects single, charge, and skull while allowing upgrades`, (t) => {
@@ -323,4 +374,97 @@ test(`laser_charging syncs start, steady ticks, release, cancel, and blocked sta
   ship.on_destroyed()
   assert.equal(ship.laser_charging, false)
   assert.equal(ship.laser_charge, 0)
+})
+
+test(`admin upgrade command upgrades self, named player, prev, and handles caps or console usage`, async (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(200)
+  let admin = game.add_ship(`admin`, x, y)
+  let buddy = game.add_ship(`buddy`, x + 60, y)
+  admin.socket.ak_ship = admin
+  admin.socket.ak_admin = true
+  buddy.socket.ak_ship = buddy
+  let sockets = new Map([[`admin`, admin.socket], [`buddy`, buddy.socket]])
+  let io = {sockets: {sockets}}
+
+  // Avoid leaking sockets/admin.js's background lockout timer after the test ends
+  let real_set_interval = globalThis.setInterval
+  let intervals = []
+
+  globalThis.setInterval = (fn, ms) => {
+    let id = real_set_interval(fn, ms)
+    intervals.push(id)
+    return id
+  }
+
+  t.after(() => {
+    globalThis.setInterval = real_set_interval
+
+    for (let id of intervals) {
+      clearInterval(id)
+    }
+  })
+
+  require(path.join(root, `sockets/commands.js`))(io, App)
+  require(path.join(root, `sockets/admin.js`))(io, App)
+  let saved_cmd = ``
+
+  App.write_file = (what, val) => {
+    if (what === `command`) {
+      saved_cmd = val
+    }
+  }
+
+  App.read_file = (what) => {
+    if (what === `command`) {
+      App.command = saved_cmd
+    }
+  }
+
+  App.get_socket_by_username = (name) => Array.from(sockets.values()).find(s => s.ak_ship.username === name) || null
+  let replies = []
+  let out = (msg) => replies.push(msg)
+
+  // /a upgrade upgrades the calling admin directly (single -> double)
+  assert.equal(App.check_admin_chat(admin.socket, `/a upgrade`), true)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(admin.laser_type, `double`)
+  assert.equal(admin.upgrades, 1)
+
+  // /a prev repeats upgrade on the calling admin (double -> health)
+  assert.equal(App.check_admin_chat(admin.socket, `/a prev`), true)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(admin.max_health, 110)
+  assert.equal(admin.upgrades, 2)
+
+  // /a upgrade <username> upgrades another player
+  assert.equal(App.check_admin_chat(admin.socket, `/a upgrade buddy`), true)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(buddy.laser_type, `double`)
+  assert.equal(buddy.upgrades, 1)
+
+  // Console/terminal call without a caller requires a username
+  replies.length = 0
+  await App.run_command(`upgrade`, out)
+  assert.equal(replies[0], `Usage: upgrade <user>`)
+
+  // Unknown username reports not found
+  replies.length = 0
+  await App.run_command(`upgrade ghost`, out, admin.socket)
+  assert.equal(replies[0], `User not found: ghost`)
+
+  // Maxed skull can't be upgraded further
+  buddy.skull = true
+  buddy.max_health = 200
+  buddy.max_speed = 2.2
+  replies.length = 0
+  await App.run_command(`upgrade buddy`, out, admin.socket)
+  assert.equal(replies[0], `buddy can't be upgraded further`)
+
+  // Non-admins are rejected
+  let before = buddy.upgrades
+  assert.equal(App.check_admin_chat(buddy.socket, `/a upgrade`), true)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(buddy.upgrades, before)
 })
