@@ -470,28 +470,48 @@ App.laser_explosion = (data) => {
   App.show_explosion(data.laser.x, data.laser.y)
 }
 
+// Display names for laser types, the ids stay lowercase everywhere else
+App.laser_names = {
+  single: `Single`,
+  double: `Double`,
+  triple: `Triple`,
+  quad: `Quad`,
+  big: `Big`,
+  ripple: `Ripple`,
+  bomb: `Bomb`,
+  mirror: `Mirror`,
+  freeze: `Freeze`,
+  confusion: `Confusion`,
+  flame: `Flame`,
+  mines: `Mines`,
+  blade: `Blade`,
+  spores: `Spores`,
+  charge: `Charge`,
+  skull: `Skull`,
+}
+
+// Display name of a laser type, capitalized as a fallback for unknown ones
+App.laser_name = (type) => {
+  if (!type) {
+    return ``
+  }
+
+  return App.laser_names[type] || (type.charAt(0).toUpperCase() + type.slice(1))
+}
+
+// Types the Laser Picker offers (special ones like charge and skull are earned)
+App.pickable_lasers = [
+  `single`, `double`, `triple`, `quad`, `big`, `ripple`, `bomb`,
+  `mirror`, `freeze`, `confusion`, `flame`, `mines`, `blade`, `spores`,
+]
+
 App.pick_laser = () => {
   App.reset_arrows()
   clearTimeout(App.context_timeout)
   let c = DOM.el(`#laser_picker`)
 
   if (!App.pick_laser_created) {
-    let opts = [
-      [`single`, `Single`],
-      [`double`, `Double`],
-      [`triple`, `Triple`],
-      [`quad`, `Quad`],
-      [`big`, `Big`],
-      [`ripple`, `Ripple`],
-      [`bomb`, `Bomb`],
-      [`mirror`, `Mirror`],
-      [`freeze`, `Freeze`],
-      [`confusion`, `Confusion`],
-      [`flame`, `Flame`],
-      [`mines`, `Mines`],
-      [`blade`, `Blade`],
-      [`spores`, `Spores`],
-    ]
+    let opts = App.pickable_lasers.map(type => [type, App.laser_name(type)])
 
     opts.sort((a, b) => a[1].localeCompare(b[1]))
 

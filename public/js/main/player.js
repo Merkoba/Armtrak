@@ -190,7 +190,7 @@ App.update_hud = () => {
   DOM.el(`#health_bar`).style.width = `${ratio * 100}%`
   DOM.el(`#max_speed`).innerText = speed.toFixed(2)
   DOM.el(`#booster_bar`).style.width = `${booster_ratio * 100}%`
-  DOM.el(`#laser_type`).innerText = `Laser: ${App.ship.laser_type}`
+  DOM.el(`#laser_type`).innerText = `Laser: ${App.laser_name(App.ship.laser_type)}`
 
   // Red at self-destruct range, amber below 60%
   let container = DOM.el(`#health_container`)
@@ -229,7 +229,7 @@ App.on_upgrade = (data) => {
   let color
 
   if (data.what === `laser`) {
-    text = `Laser: ${data.ship.laser_type}`
+    text = `Laser: ${App.laser_name(data.ship.laser_type)}`
     color = `#a68bfa`
   }
   else if (data.what === `health`) {

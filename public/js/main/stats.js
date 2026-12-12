@@ -86,7 +86,7 @@ App.show_ship_stats = (uname) => {
     let infos = []
     infos.push(`Health: ${ship.max_health}`)
     infos.push(`Speed: ${ship.max_speed.toFixed(2)}`)
-    infos.push(`Laser: ${ship.laser_type}`)
+    infos.push(`Laser: ${App.laser_name(ship.laser_type)}`)
     infos.push(`Kills: ${ship.kills}`)
     infos.push(`Deaths: ${ship.deaths}`)
     infos.push(`Lasers Fired: ${ship.lasers_fired}`)
