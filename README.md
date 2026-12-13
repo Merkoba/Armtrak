@@ -1,10 +1,14 @@
 # Armtrak
 
-![Armtrak](screenshots/4.jpg)
-
 New Look:
 
 ![Armtrak](screenshots/screenshot.jpg)
+
+![Armtrak](screenshots/about.jpg)
+
+![Armtrak](screenshots/ships.jpg)
+
+![Armtrak](screenshots/confusion.jpg)
 
 **An original multiplayer 2D space shooter built with Node.js, Socket.IO, and PixiJS — featuring a lockable Safe Zone, a shared image canvas, 16 wild laser types, destructible warps, boost-reflection, and a shared YouTube jukebox.**
 
