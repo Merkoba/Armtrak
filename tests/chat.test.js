@@ -554,4 +554,56 @@ test(`@mention dropdown autocompletes online players including self with keyboar
   item_row.emit_event(`mousedown`, {preventDefault() {}})
   assert.equal(chat_input.value, `@Star Pilot `)
   assert.equal(App.mention_menu.open, false)
+
+  // Clicking the menu header/scrollbar prevents blur so the dropdown stays open
+  chat_input.value = `@al`
+  chat_input.setSelectionRange(3, 3)
+  chat_input.emit_event(`input`)
+  assert.equal(App.mention_menu.open, true)
+  let menu_prevented = false
+
+  mention_menu.emit_event(`mousedown`, {
+    preventDefault() {
+      menu_prevented = true
+    },
+  })
+
+  assert.equal(menu_prevented, true)
+  assert.equal(App.mention_menu.open, true)
+
+  // IME composition passes keys through; selecting a text range (e.g. Ctrl+A) closes the menu
+  assert.equal(App.check_mention_keys({key: `Enter`, isComposing: true, preventDefault() {}}), false)
+  assert.equal(App.mention_menu.open, true)
+  chat_input.setSelectionRange(0, 3)
+  assert.equal(App.check_mention_keys(make_key(`Enter`)), false)
+  assert.equal(App.mention_menu.open, false)
+
+  // Disconnecting/replacing closes an open dropdown
+  chat_input.value = `@al`
+  chat_input.setSelectionRange(3, 3)
+  chat_input.emit_event(`input`)
+  assert.equal(App.mention_menu.open, true)
+  App.on_replaced()
+  assert.equal(App.mention_menu.open, false)
+})
+
+test(`@mentions disambiguate exact-case names when two players differ only by capitalization`, () => {
+  let {App, chat_area} = load_chat_client({
+    ship: {username: `alice`},
+    ships: [
+      {username: `Alice`, is_bot: false},
+      {username: `alice`, is_bot: false},
+      {username: `Bob`, is_bot: false},
+    ],
+  })
+
+  // Mentioning "@Alice" targets Alice, not lowercase alice
+  App.on_player_chat_msg({username: `Bob`, msg: `hey @Alice`}, `global`)
+  assert.equal(chat_area.children.at(-1).classList.contains(`chat_mentioned`), false)
+  assert.equal(App.msg_mentions_self(`hey @Alice`), false)
+
+  // Mentioning "@alice" targets lowercase alice
+  App.on_player_chat_msg({username: `Bob`, msg: `hey @alice`}, `global`)
+  assert.equal(chat_area.children.at(-1).classList.contains(`chat_mentioned`), true)
+  assert.equal(App.msg_mentions_self(`hey @alice`), true)
 })

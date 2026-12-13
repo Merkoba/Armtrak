@@ -210,6 +210,7 @@ App.start_socket = () => {
       App.close_rift(true)
     }
 
+    App.close_mention_menu?.()
     App.rejoining = false
     App.msg_spectate?.close()
 

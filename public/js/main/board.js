@@ -25,8 +25,11 @@ App.board = {
   max_body: 2000,
   latest_id: 0,
   seen_id: 0,
+  init_latest_id: 0,
+  catalog_unread_ids: new Map(),
   thread_latest_id: 0,
   thread_seen_id: 0,
+  thread_unread_ids: new Set(),
   pending_replies: 0,
   submitting: false,
   submit_scope: ``,
@@ -132,7 +135,9 @@ App.setup_board = () => {
 // Record initial latest post id sent by server on join so unread dot is accurate
 App.init_board_state = (data) => {
   let b = App.board
-  b.latest_id = Math.max(b.latest_id, Number(data?.board_latest_id) || 0)
+  let id = Number(data?.board_latest_id) || 0
+  b.init_latest_id = Math.max(b.init_latest_id, id)
+  b.latest_id = Math.max(b.latest_id, id)
   App.update_board_unread()
 }
 
@@ -172,6 +177,8 @@ App.mark_board_seen = (id) => {
       b.thread_seen_id = thread_target
     }
 
+    b.thread_unread_ids.clear()
+
     if (thread_target > b.seen_id) {
       b.seen_id = thread_target
       board_storage_set(BOARD_SEEN_KEY, thread_target)
@@ -188,6 +195,7 @@ App.mark_board_seen = (id) => {
     board_storage_set(BOARD_SEEN_KEY, target)
   }
 
+  b.catalog_unread_ids.clear()
   App.update_board_unread()
 }
 
@@ -480,7 +488,7 @@ App.open_board = (thread_id = null) => {
   b.open = true
   DOM.show(`#board_overlay`)
   DOM.el(`#board_button`)?.classList.add(`active`)
-  App.mark_board_seen()
+  App.update_board_unread()
 
   if (!b.age_timer) {
     b.age_timer = setInterval(() => {
@@ -514,7 +522,19 @@ App.close_board = () => {
   App.hide_board_preview()
   DOM.hide(`#board_overlay`)
   DOM.el(`#board_button`)?.classList.remove(`active`)
-  App.mark_board_seen()
+
+  // Closing mid-load before a thread arrives falls back to catalog without swallowing catalog unread state
+  if ((b.view === `thread`) && !b.thread) {
+    b.view = `catalog`
+    b.thread_latest_id = 0
+    b.thread_seen_id = 0
+    b.thread_unread_ids.clear()
+    App.update_board_unread()
+  }
+  else {
+    App.mark_board_seen()
+  }
+
   App.focus_canvas()
 }
 
@@ -550,6 +570,7 @@ App.show_board_catalog = (fetch_list = true) => {
   b.thread_pruned = false
   b.thread_latest_id = 0
   b.thread_seen_id = 0
+  b.thread_unread_ids.clear()
   b.post_map.clear()
   b.backlinks.clear()
   b.pending_replies = 0
@@ -580,6 +601,7 @@ App.open_board_thread = (id) => {
   b.thread_pruned = false
   b.thread_latest_id = 0
   b.thread_seen_id = 0
+  b.thread_unread_ids.clear()
   b.composer_open = false
   b.pending_replies = 0
   App.hide_board_preview()
@@ -1469,11 +1491,8 @@ App.on_board_list = (data) => {
     b.latest_id = Math.max(b.latest_id, thread.id)
   }
 
-  if (b.open) {
-    App.mark_board_seen()
-  }
-
   if (b.open && (b.view === `catalog`)) {
+    App.mark_board_seen()
     App.sync_board_chrome()
     App.render_board_catalog()
   }
@@ -1515,6 +1534,7 @@ App.on_board_thread = (data) => {
   b.latest_id = Math.max(b.latest_id, thread_max)
   b.thread_latest_id = thread_max
   b.thread_seen_id = thread_max
+  b.thread_unread_ids.clear()
   App.mark_board_seen()
   App.render_board_thread()
   let scroll = DOM.el(`#board_scroll`)
@@ -1535,13 +1555,37 @@ App.on_board_new_thread = (data) => {
 
   b.latest_id = Math.max(b.latest_id, thread.id)
   let pruned = new Set(Array.isArray(data.pruned) ? data.pruned : [])
+
+  if (!b.open || (b.view !== `catalog`)) {
+    b.catalog_unread_ids.set(thread.id, thread.id)
+  }
+
+  for (let [post_id, tid] of b.catalog_unread_ids) {
+    if (pruned.has(tid)) {
+      b.catalog_unread_ids.delete(post_id)
+    }
+  }
+
   b.threads = [thread, ...b.threads.filter(t => (t.id !== thread.id) && !pruned.has(t.id))]
 
   if (b.thread && pruned.has(b.thread.id)) {
-    b.thread_pruned = true
+    if (b.open) {
+      b.thread_pruned = true
 
-    if (b.open && (b.view === `thread`)) {
-      App.sync_board_chrome()
+      if (b.view === `thread`) {
+        App.sync_board_chrome()
+      }
+    }
+    else {
+      // A pruned thread can never receive new replies; return to catalog tracking
+      b.view = `catalog`
+      b.thread = null
+      b.replies = []
+      b.loading_thread_id = 0
+      b.thread_pruned = false
+      b.thread_latest_id = 0
+      b.thread_seen_id = 0
+      b.thread_unread_ids.clear()
     }
   }
 
@@ -1641,8 +1685,16 @@ App.on_board_new_reply = (data) => {
   if (!post.sage) {
     b.latest_id = Math.max(b.latest_id, post.id)
 
+    if (!b.open || (b.view !== `catalog`)) {
+      b.catalog_unread_ids.set(post.id, data.thread_id)
+    }
+
     if (is_watched_thread) {
       b.thread_latest_id = Math.max(b.thread_latest_id, post.id)
+
+      if (!b.open) {
+        b.thread_unread_ids.add(post.id)
+      }
     }
   }
 
@@ -1718,8 +1770,26 @@ App.on_board_replied = (data) => {
   DOM.el(`#board_reply_error`).textContent = ``
   App.update_board_counts()
 
-  if (data?.post && ((b.view !== `thread`) || (b.thread?.id === data.thread_id))) {
-    App.mark_board_seen(data.post.id)
+  if (data?.post) {
+    if (b.open) {
+      if ((b.view !== `thread`) || (b.thread?.id === data.thread_id)) {
+        App.mark_board_seen(data.post.id)
+      }
+    }
+    else {
+      // If the user closed the board before the ack arrived, clear only their own post
+      if (b.catalog_unread_ids.delete(data.post.id)) {
+        b.latest_id = Math.max(b.seen_id, b.init_latest_id, ...b.catalog_unread_ids.keys())
+      }
+
+      if ((b.thread?.id === data.thread_id) && b.thread_unread_ids.delete(data.post.id)) {
+        b.thread_latest_id = b.thread_unread_ids.size
+          ? Math.max(...b.thread_unread_ids)
+          : b.thread_seen_id
+      }
+
+      App.update_board_unread()
+    }
   }
 
   if (b.open && (b.view === `thread`)) {
@@ -1731,7 +1801,16 @@ App.on_board_replied = (data) => {
 App.on_board_deleted = (data) => {
   let b = App.board
 
+  let removed_catalog_unread = false
+
   if (data.is_thread) {
+    for (let [post_id, tid] of b.catalog_unread_ids) {
+      if (tid === data.thread_id) {
+        b.catalog_unread_ids.delete(post_id)
+        removed_catalog_unread = true
+      }
+    }
+
     b.threads = b.threads.filter(t => t.id !== data.thread_id)
     let viewing = (b.thread && (b.thread.id === data.thread_id)) || (b.loading_thread_id === data.thread_id)
 
@@ -1748,10 +1827,15 @@ App.on_board_deleted = (data) => {
       b.thread_pruned = false
       b.thread_latest_id = 0
       b.thread_seen_id = 0
-      App.update_board_unread()
+      b.thread_unread_ids.clear()
+      removed_catalog_unread = true
     }
   }
   else {
+    if (b.catalog_unread_ids.delete(data.id)) {
+      removed_catalog_unread = true
+    }
+
     let t = b.threads.find(item => item.id === data.thread_id)
 
     if (t) {
@@ -1764,11 +1848,24 @@ App.on_board_deleted = (data) => {
       b.pending_replies = Math.min(b.pending_replies, b.replies.length)
       App.update_board_new_pill()
 
+      if (!b.open && b.thread_unread_ids.delete(data.id)) {
+        b.thread_latest_id = b.thread_unread_ids.size
+          ? Math.max(...b.thread_unread_ids)
+          : b.thread_seen_id
+
+        App.update_board_unread()
+      }
+
       if (b.open && (b.view === `thread`)) {
         App.render_board_thread()
         return
       }
     }
+  }
+
+  if (removed_catalog_unread) {
+    b.latest_id = Math.max(b.seen_id, b.init_latest_id, ...b.catalog_unread_ids.keys())
+    App.update_board_unread()
   }
 
   if (b.open && (b.view === `catalog`)) {
@@ -1786,8 +1883,11 @@ App.on_board_cleared = () => {
   b.loading_thread_id = 0
   b.thread_pruned = false
   b.latest_id = 0
+  b.init_latest_id = 0
+  b.catalog_unread_ids.clear()
   b.thread_latest_id = 0
   b.thread_seen_id = 0
+  b.thread_unread_ids.clear()
   b.post_map.clear()
   b.backlinks.clear()
   App.update_board_unread()

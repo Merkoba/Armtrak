@@ -214,6 +214,46 @@ function get_mention_candidates() {
     .sort((a, b) => b.name.length - a.name.length)
 }
 
+// Match the longest candidate starting at text[at + 1], preferring exact case on equal-length ties
+function match_mention_at(text, at, candidates) {
+  let best = null
+
+  for (let cand of candidates) {
+    if (best && (cand.lower.length < best.lower.length)) {
+      break
+    }
+
+    let end = at + 1 + cand.lower.length
+
+    if (end > text.length) {
+      continue
+    }
+
+    let slice = text.slice(at + 1, end)
+
+    if (slice.toLowerCase() !== cand.lower) {
+      continue
+    }
+
+    // Require a non-word boundary after the username so @Al doesn't match inside @Alice
+    if ((end < text.length) && MENTION_WORD_CHAR.test(text[end])) {
+      continue
+    }
+
+    let exact = slice === cand.name
+
+    if (!best || exact) {
+      best = {name: cand.name, lower: cand.lower, end}
+
+      if (exact) {
+        break
+      }
+    }
+  }
+
+  return best
+}
+
 // Append a plain chat text segment, turning valid @player mentions into styled clickable chips
 function append_chat_text(container, text, options = {}) {
   if (!text) {
@@ -232,7 +272,7 @@ function append_chat_text(container, text, options = {}) {
     return
   }
 
-  let self_lower = (App.ship?.username || ``).toLowerCase()
+  let self_name = App.ship?.username || ``
   let last_index = 0
   let i = 0
 
@@ -249,27 +289,7 @@ function append_chat_text(container, text, options = {}) {
       continue
     }
 
-    let matched = null
-
-    for (let cand of candidates) {
-      let end = at + 1 + cand.lower.length
-
-      if (end > text.length) {
-        continue
-      }
-
-      if (text.slice(at + 1, end).toLowerCase() !== cand.lower) {
-        continue
-      }
-
-      // Require a non-word boundary after the username so @Al doesn't match inside @Alice
-      if ((end < text.length) && MENTION_WORD_CHAR.test(text[end])) {
-        continue
-      }
-
-      matched = {name: cand.name, lower: cand.lower, end}
-      break
-    }
+    let matched = match_mention_at(text, at, candidates)
 
     if (!matched) {
       i = at + 1
@@ -280,7 +300,7 @@ function append_chat_text(container, text, options = {}) {
       container.append(document.createTextNode(text.slice(last_index, at)))
     }
 
-    let is_self = Boolean(self_lower && (matched.lower === self_lower))
+    let is_self = Boolean(self_name && (matched.name === self_name))
     let cls = is_self ? `chat_mention chat_mention_self` : `chat_mention`
     let span = DOM.create(`span`, cls)
     span.textContent = text.slice(at, matched.end)
@@ -307,89 +327,15 @@ function append_chat_text(container, text, options = {}) {
   }
 }
 
-// Check whether a player chat string contains an @mention targeting the current player
-App.msg_mentions_self = (msg) => {
-  let self_name = App.ship?.username
-
-  if (!self_name || (typeof msg !== `string`) || !msg.includes(`@`)) {
-    return false
-  }
-
-  let clean = App.clean_string(msg)
-  let self_lower = self_name.toLowerCase()
-  let candidates = get_mention_candidates()
-
-  // Walk the same URL-excluded slices as chat_urlize so URLs containing @name never false-positive
-  let last_index = 0
-  let match
-  URLIZE_REGEX.lastIndex = 0
-
-  let check_slice = (slice) => {
-    let i = 0
-
-    while (i < slice.length) {
-      let at = slice.indexOf(`@`, i)
-
-      if (at === -1) {
-        return false
-      }
-
-      if ((at > 0) && MENTION_WORD_CHAR.test(slice[at - 1])) {
-        i = at + 1
-        continue
-      }
-
-      let matched = null
-
-      for (let cand of candidates) {
-        let end = at + 1 + cand.lower.length
-
-        if ((end <= slice.length) &&
-          (slice.slice(at + 1, end).toLowerCase() === cand.lower) &&
-          ((end === slice.length) || !MENTION_WORD_CHAR.test(slice[end]))) {
-          matched = {lower: cand.lower, end}
-          break
-        }
-      }
-
-      if (!matched) {
-        i = at + 1
-        continue
-      }
-
-      if (matched.lower === self_lower) {
-        return true
-      }
-
-      i = matched.end
-    }
-
-    return false
-  }
-
-  while ((match = URLIZE_REGEX.exec(clean)) !== null) {
-    if ((match.index > last_index) && check_slice(clean.slice(last_index, match.index))) {
-      return true
-    }
-
-    last_index = URLIZE_REGEX.lastIndex
-  }
-
-  if (last_index < clean.length) {
-    return check_slice(clean.slice(last_index))
-  }
-
-  return false
-}
-
-App.chat_urlize = (container, msg, options = {}) => {
+// Walk a message with the exact same URL/image splitting as chat_urlize, calling callbacks per segment
+function scan_chat_segments(msg, on_text, on_image, on_link) {
   let last_index = 0
   let match
   URLIZE_REGEX.lastIndex = 0
 
   while ((match = URLIZE_REGEX.exec(msg)) !== null) {
     if (match.index > last_index) {
-      append_chat_text(container, msg.slice(last_index, match.index), options)
+      on_text(msg.slice(last_index, match.index))
     }
 
     let raw = match[0]
@@ -400,13 +346,13 @@ App.chat_urlize = (container, msg, options = {}) => {
     let image = has_scheme ? null : App.images.find(img => img.name === raw)
 
     if (image) {
-      container.append(App.image_name_link(image, raw))
+      on_image(image, raw)
       continue
     }
 
     // Other file names aren't domains, keep them as text
     if (!has_scheme && FILE_EXT_REGEX.test(raw.split(`/`)[0])) {
-      append_chat_text(container, raw, options)
+      on_text(raw)
       continue
     }
 
@@ -425,21 +371,87 @@ App.chat_urlize = (container, msg, options = {}) => {
     }
 
     if (safe_url) {
+      on_link(safe_url, raw)
+    }
+    else {
+      on_text(raw)
+    }
+  }
+
+  if (last_index < msg.length) {
+    on_text(msg.slice(last_index))
+  }
+}
+
+// Check whether a player chat string contains an @mention targeting the current player
+App.msg_mentions_self = (msg) => {
+  let self_name = App.ship?.username
+
+  if (!self_name || (typeof msg !== `string`) || !msg.includes(`@`)) {
+    return false
+  }
+
+  let clean = App.clean_string(msg)
+  let candidates = get_mention_candidates()
+  let found = false
+
+  let check_slice = (slice) => {
+    if (found || !slice.includes(`@`)) {
+      return
+    }
+
+    let i = 0
+
+    while (i < slice.length) {
+      let at = slice.indexOf(`@`, i)
+
+      if (at === -1) {
+        return
+      }
+
+      if ((at > 0) && MENTION_WORD_CHAR.test(slice[at - 1])) {
+        i = at + 1
+        continue
+      }
+
+      let matched = match_mention_at(slice, at, candidates)
+
+      if (!matched) {
+        i = at + 1
+        continue
+      }
+
+      if (matched.name === self_name) {
+        found = true
+        return
+      }
+
+      i = matched.end
+    }
+  }
+
+  scan_chat_segments(clean, check_slice, () => {}, () => {})
+  return found
+}
+
+App.chat_urlize = (container, msg, options = {}) => {
+  scan_chat_segments(
+    msg,
+    (text) => {
+      append_chat_text(container, text, options)
+    },
+    (image, raw) => {
+      container.append(App.image_name_link(image, raw))
+    },
+    (safe_url, raw) => {
       let link = DOM.create(`a`, `chat`)
       link.target = `_blank`
       link.rel = `noopener noreferrer`
       link.href = safe_url
       link.textContent = raw
       container.append(link)
-    }
-    else {
-      append_chat_text(container, raw, options)
-    }
-  }
-
-  if (last_index < msg.length) {
-    append_chat_text(container, msg.slice(last_index), options)
-  }
+    },
+  )
 }
 
 App.local_chat_msg = (args = {}) => {
@@ -594,6 +606,7 @@ App.append_msg_parts = (container, parts) => {
 
 App.on_kicked = () => {
   App.kicked = true
+  App.close_mention_menu()
 
   if (App.close_board) {
     App.close_board()
@@ -606,6 +619,7 @@ App.on_kicked = () => {
 // Our ship was taken over by a reconnect from another tab or window of this browser
 App.on_replaced = () => {
   App.kicked = true
+  App.close_mention_menu()
 
   if (App.close_board) {
     App.close_board()
@@ -776,8 +790,8 @@ App.close_mention_menu = () => {
   }
 }
 
-// Sync active highlight class and keep the selected row scrolled into view
-App.select_mention_index = (index) => {
+// Sync active highlight class and optionally keep the selected row scrolled into view
+App.select_mention_index = (index, scroll = true) => {
   let m = App.mention_menu
 
   if (!m.open || !m.items.length) {
@@ -786,16 +800,15 @@ App.select_mention_index = (index) => {
 
   let len = m.items.length
   m.index = ((index % len) + len) % len
-  let menu = DOM.el(`#chat_mention_menu`)
+  let list = DOM.el(`.chat_mention_list`, DOM.el(`#chat_mention_menu`))
 
-  if (!menu) {
+  if (!list) {
     return
   }
 
-  let rows = menu.children
   let item_idx = 0
 
-  for (let child of rows) {
+  for (let child of list.children) {
     if (!child.classList?.contains(`chat_mention_item`)) {
       continue
     }
@@ -804,7 +817,7 @@ App.select_mention_index = (index) => {
     child.classList.toggle(`selected`, selected)
     child.setAttribute?.(`aria-selected`, selected ? `true` : `false`)
 
-    if (selected) {
+    if (selected && scroll) {
       child.scrollIntoView?.({block: `nearest`})
     }
 
@@ -897,7 +910,8 @@ App.update_mention_menu = () => {
   let hint = DOM.create(`span`, `chat_mention_hint`)
   hint.textContent = `↑↓ · Tab`
   header.append(title, hint)
-  menu.append(header)
+  let list = DOM.create(`div`, `chat_mention_list`)
+  menu.append(header, list)
 
   for (let [i, item] of items.entries()) {
     let row = DOM.create(`div`, `chat_mention_item`)
@@ -926,8 +940,11 @@ App.update_mention_menu = () => {
       row.append(tag)
     }
 
-    DOM.ev(row, `mouseenter`, () => {
-      App.select_mention_index(i)
+    // Sync hover only on real pointer motion without jumping scroll under the cursor
+    DOM.ev(row, `mousemove`, () => {
+      if (App.mention_menu.index !== i) {
+        App.select_mention_index(i, false)
+      }
     })
 
     DOM.ev(row, `mousedown`, (e) => {
@@ -935,7 +952,7 @@ App.update_mention_menu = () => {
       App.apply_mention(i)
     })
 
-    menu.append(row)
+    list.append(row)
   }
 
   menu.classList.remove(`hidden`)
@@ -944,7 +961,14 @@ App.update_mention_menu = () => {
 
 // Intercept chat input navigation keys while the @mention dropdown is open
 App.check_mention_keys = (e) => {
-  if (!App.mention_menu.open) {
+  if (!App.mention_menu.open || e.isComposing) {
+    return false
+  }
+
+  let input = DOM.el(`#chat_input`)
+
+  if (input && (input.selectionStart !== input.selectionEnd)) {
+    App.close_mention_menu()
     return false
   }
 
@@ -1015,6 +1039,10 @@ App.setup_chat = () => {
     App.update_mention_menu()
   })
 
+  DOM.ev(input, `select`, () => {
+    App.update_mention_menu()
+  })
+
   DOM.ev(input, `keyup`, (e) => {
     if ([`ArrowLeft`, `ArrowRight`, `Home`, `End`].includes(e.key)) {
       App.update_mention_menu()
@@ -1024,6 +1052,15 @@ App.setup_chat = () => {
   DOM.ev(input, `blur`, () => {
     App.close_mention_menu()
   })
+
+  // Keep clicks on the dropdown header or scrollbar from blurring #chat_input and closing the menu
+  let mention_menu = DOM.el(`#chat_mention_menu`)
+
+  if (mention_menu) {
+    DOM.ev(mention_menu, `mousedown`, (e) => {
+      e.preventDefault()
+    })
+  }
 
   DOM.ev(`#chat_tab_global`, `click`, () => {
     App.show_global_chat()

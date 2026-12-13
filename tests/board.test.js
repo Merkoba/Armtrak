@@ -535,5 +535,61 @@ test(`board_latest_id and client Board button activity indicator ignore saged re
   client_app.mark_board_seen()
   assert.equal(board_btn.classList.contains(`unread`), false)
   assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // Deleting the only unread reply in a watched thread clears the indicator cleanly
+  client_app.on_board_new_reply({
+    thread_id: 10,
+    post: {id: 15, thread_id: 10, body: `ephemeral`, sage: false, created_at: 6},
+    reply_count: 3,
+    bumped_at: 6,
+    bumped: true,
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), true)
+  client_app.on_board_deleted({is_thread: false, thread_id: 10, id: 15, reply_count: 2})
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // Pruning the watched thread while closed falls back to catalog so new threads still notify
+  client_app.on_board_new_thread({
+    thread: {id: 16, subject: `Pushes 10 out`, body: `New`, sage: false, created_at: 7, bumped_at: 7, reply_count: 0},
+    pruned: [10],
+  })
+
+  assert.equal(client_app.board.view, `catalog`)
+  assert.equal(client_app.board.thread, null)
+  assert.equal(board_btn.classList.contains(`unread`), true)
+  assert.equal(board_dot.classList.contains(`hidden`), false)
+
+  // Closing the board mid-load before a thread arrives falls back to catalog without wiping catalog unread
+  client_app.board.open = true
+  client_app.board.view = `thread`
+  client_app.board.thread = null
+  client_app.board.loading_thread_id = 16
+  client_app.close_board()
+  assert.equal(client_app.board.view, `catalog`)
+  assert.equal(board_btn.classList.contains(`unread`), true)
+
+  // Deleting the only unread catalog thread (and its replies) while closed turns the indicator off
+  client_app.mark_board_seen()
+  assert.equal(board_btn.classList.contains(`unread`), false)
+
+  client_app.on_board_new_thread({
+    thread: {id: 17, subject: `Spam`, body: `Temp`, sage: false, created_at: 8, bumped_at: 8, reply_count: 0},
+    pruned: [],
+  })
+
+  client_app.on_board_new_reply({
+    thread_id: 17,
+    post: {id: 18, thread_id: 17, body: `Reply to spam`, sage: false, created_at: 9},
+    reply_count: 1,
+    bumped_at: 9,
+    bumped: true,
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), true)
+  client_app.on_board_deleted({is_thread: true, thread_id: 17, id: 17, reply_count: 0})
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
 })
 

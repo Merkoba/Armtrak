@@ -1159,27 +1159,25 @@ a.chat:hover {
 	right: 0.4rem;
 	bottom: calc(var(--bar_height) + 0.25rem);
 	z-index: 20;
-	max-height: 12.5rem;
-	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
 	background: linear-gradient(180deg, rgba(27, 34, 51, 0.98), rgba(13, 17, 28, 0.98));
 	border: 1px solid var(--line_strong);
 	border-radius: var(--radius);
 	box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(94, 225, 245, 0.12);
 	backdrop-filter: blur(8px);
-	padding: 0.25rem;
 	box-sizing: border-box;
 	user-select: none;
 	animation: chat_in 0.12s ease-out;
 }
 
 .chat_mention_header {
-	position: sticky;
-	top: -0.25rem;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 0.22rem 0.45rem 0.28rem;
-	margin: -0.25rem -0.25rem 0.2rem;
+	flex-shrink: 0;
+	padding: 0.24rem 0.5rem 0.26rem;
 	background-color: rgba(19, 25, 39, 0.96);
 	border-bottom: 1px solid var(--line);
 	font-family: var(--panel_font_family);
@@ -1187,6 +1185,13 @@ a.chat:hover {
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 	color: var(--text_muted);
+}
+
+.chat_mention_list {
+	overflow-y: auto;
+	max-height: 11rem;
+	padding: 0.25rem;
+	box-sizing: border-box;
 }
 
 .chat_mention_hint {
