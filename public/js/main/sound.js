@@ -540,3 +540,175 @@ App.stop_boom_sound = () => {
     console.error(`Failed to stop boom sound:`, err)
   }
 }
+
+// Start a subtle, sleek sci-fi harmonic pad while suspended inside a warp rift
+App.start_rift_drone = () => {
+  if (!App.sound_on() || App.rift_drone_nodes) {
+    return
+  }
+
+  try {
+    let ctx = App.audio_context
+    let now = ctx.currentTime
+    let master = ctx.createGain()
+    master.gain.setValueAtTime(0.0001, now)
+    master.gain.exponentialRampToValueAtTime(0.065, now + 0.5)
+
+    let filter = ctx.createBiquadFilter()
+    filter.type = `lowpass`
+    filter.frequency.setValueAtTime(420, now)
+    filter.Q.value = 1.2
+    filter.connect(master)
+    master.connect(App.fx_gain)
+
+    // Clean warm sci-fi fifth pad (A2 + E3 + B3) with gentle stereo-like shimmer
+    let osc1 = ctx.createOscillator()
+    osc1.type = `sine`
+    osc1.frequency.setValueAtTime(110, now)
+    let osc2 = ctx.createOscillator()
+    osc2.type = `triangle`
+    osc2.frequency.setValueAtTime(164.8, now)
+    let osc3 = ctx.createOscillator()
+    osc3.type = `sine`
+    osc3.frequency.setValueAtTime(220.6, now)
+
+    let osc2_gain = ctx.createGain()
+    osc2_gain.gain.setValueAtTime(0.4, now)
+    let osc3_gain = ctx.createGain()
+    osc3_gain.gain.setValueAtTime(0.22, now)
+    osc1.connect(filter)
+    osc2.connect(osc2_gain)
+    osc2_gain.connect(filter)
+    osc3.connect(osc3_gain)
+    osc3_gain.connect(filter)
+
+    osc1.start(now)
+    osc2.start(now)
+    osc3.start(now)
+
+    let nodes = {master, filter, osc1, osc2, osc3, osc2_gain, osc3_gain}
+    App.rift_drone_nodes = nodes
+
+    osc1.onended = () => {
+      if (App.rift_drone_nodes === nodes) {
+        App.rift_drone_nodes = null
+      }
+
+      osc1.disconnect()
+      osc2.disconnect()
+      osc3.disconnect()
+      osc2_gain.disconnect()
+      osc3_gain.disconnect()
+      filter.disconnect()
+      master.disconnect()
+    }
+  }
+  catch (err) {
+    console.error(`Failed to start rift drone:`, err)
+  }
+}
+
+// Smoothly fade out and tear down the warp rift ambient pad
+App.stop_rift_drone = (fade_sec = 0.3) => {
+  let nodes = App.rift_drone_nodes
+  App.rift_drone_nodes = null
+
+  if (!nodes) {
+    return
+  }
+
+  try {
+    let now = App.audio_context.currentTime
+    let dur = Math.max(0.04, fade_sec)
+    let stop_time = now + dur
+    App.fade_out_gain(nodes.master, now, dur)
+    nodes.osc1.stop(stop_time)
+    nodes.osc2.stop(stop_time)
+    nodes.osc3.stop(stop_time)
+  }
+  catch (err) {
+    console.error(`Failed to stop rift drone:`, err)
+  }
+}
+
+// Play crisp neon arcade synth cues for warp rift pattern minigames and transitions
+App.rift_tone = (kind) => {
+  if (!App.sound_on()) {
+    return
+  }
+
+  try {
+    let ctx = App.audio_context
+    let now = ctx.currentTime
+
+    let play_note = (freq, end_freq, duration, type = `sine`, peak = 0.14, delay = 0) => {
+      let start = now + delay
+      let osc = ctx.createOscillator()
+      let gain = ctx.createGain()
+      osc.type = type
+      osc.frequency.setValueAtTime(freq, start)
+
+      if (end_freq && (end_freq !== freq)) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, end_freq), start + duration)
+      }
+
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.linearRampToValueAtTime(peak, start + 0.012)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+      osc.connect(gain)
+      gain.connect(App.fx_gain)
+
+      osc.onended = () => {
+        osc.disconnect()
+        gain.disconnect()
+      }
+
+      osc.start(start)
+      osc.stop(start + duration + 0.02)
+    }
+
+    // Distinct musical pentatonic pitches for the 4 arrow directions
+    if (kind === `dir_up`) {
+      play_note(523.25, 523.25, 0.18, `triangle`, 0.12)
+    }
+    else if (kind === `dir_right`) {
+      play_note(659.25, 659.25, 0.18, `triangle`, 0.12)
+    }
+    else if (kind === `dir_down`) {
+      play_note(440, 440, 0.18, `triangle`, 0.12)
+    }
+    else if (kind === `dir_left`) {
+      play_note(587.33, 587.33, 0.18, `triangle`, 0.12)
+    }
+    else if (kind === `step`) {
+      play_note(660, 784, 0.09, `triangle`, 0.1)
+    }
+    else if (kind === `lock`) {
+      play_note(440, 440, 0.22, `triangle`, 0.11)
+      play_note(659.25, 659.25, 0.28, `sine`, 0.1, 0.05)
+      play_note(880, 880, 0.34, `sine`, 0.08, 0.1)
+    }
+    else if (kind === `miss`) {
+      play_note(190, 130, 0.18, `sawtooth`, 0.09)
+      play_note(145, 105, 0.2, `triangle`, 0.08, 0.04)
+    }
+    else if (kind === `win`) {
+      play_note(523.25, 523.25, 0.28, `triangle`, 0.12)
+      play_note(659.25, 659.25, 0.32, `triangle`, 0.12, 0.07)
+      play_note(783.99, 783.99, 0.38, `sine`, 0.12, 0.14)
+      play_note(1046.5, 1046.5, 0.52, `sine`, 0.11, 0.21)
+    }
+    else if (kind === `fail`) {
+      play_note(260, 118, 0.48, `sawtooth`, 0.09)
+      play_note(196, 92, 0.56, `sine`, 0.11, 0.06)
+    }
+    else if (kind === `materialize`) {
+      play_note(220, 587.33, 0.45, `sine`, 0.12)
+      play_note(440, 880, 0.52, `triangle`, 0.08, 0.08)
+      play_note(110, 68, 0.34, `sine`, 0.1, 0.32)
+    }
+  }
+  catch (err) {
+    console.error(`Failed to play rift tone:`, err)
+  }
+}

@@ -1,9 +1,19 @@
 const MINUTE = 60 * 1000
 const WARP_DELAY = 5 * MINUTE
 const WARP_HEALTH = 300
+const RIFT_GAMES = [`echo`, `cipher`, `align`]
+const RIFT_DEFAULT_TIME = 14000
+const RIFT_GRACE_MS = 1500
+const RIFT_MIN_WIN_MS = 500
+const RIFT_EXIT_ANIM_MS = 850
+
+let next_rift_id = 1
 
 module.exports = (io, App) => {
   App.warps = []
+  App.RIFT_GAMES = RIFT_GAMES
+  App.RIFT_GRACE_MS = RIFT_GRACE_MS
+  App.RIFT_EXIT_ANIM_MS = RIFT_EXIT_ANIM_MS
 
   App.Warp = class extends App.Thing {
     constructor(n) {
@@ -103,14 +113,9 @@ module.exports = (io, App) => {
         })
       }
 
-      let n = App.random_int(1, 100)
-
-      if ((n <= App.vars.laser_picker_chance) && !ship.skull) {
-        ship.pick_laser()
-      }
-      else {
-        ship.upgrade()
-      }
+      // Destroying a warp always grants one predictable upgrade; the Laser Picker
+      // is earned instead by surviving the pocket dimension when flying into a warp
+      ship.upgrade()
     }
   }
 
@@ -166,9 +171,337 @@ module.exports = (io, App) => {
     return null
   }
 
+  // Decide whether a ship flying through an active warp slips into the pocket dimension
+  App.should_enter_rift = (ship, warp) => {
+    if (!ship || !warp || !warp.active || ship.is_bot || ship.afk || ship.in_rift || ship.skull || ship.destroyed) {
+      return false
+    }
+
+    if (!ship.get_socket()) {
+      return false
+    }
+
+    let chance = Number(App.vars.warp_rift_chance) || 0
+
+    if (chance <= 0) {
+      return false
+    }
+
+    let cooldown = (Number(App.vars.warp_rift_cooldown_seconds) || 0) * 1000
+
+    if ((cooldown > 0) && ship.last_rift_date && ((Date.now() - ship.last_rift_date) < cooldown)) {
+      return false
+    }
+
+    return App.random_int(1, 100) <= chance
+  }
+
+  // Pick a random rift minigame, avoiding repeating the player's last one when possible
+  App.pick_rift_game = (ship, requested = ``) => {
+    if (requested && RIFT_GAMES.includes(requested)) {
+      return requested
+    }
+
+    let pool = RIFT_GAMES.filter(game => game !== ship?.last_rift_game)
+
+    if (!pool.length) {
+      pool = RIFT_GAMES
+    }
+
+    return pool[App.random_int(0, pool.length - 1)]
+  }
+
+  // Pull a ship out of arena time into a pocket-dimension trial, locking in the warp's
+  // exit coordinates so the destination survives even if the warp moves or is destroyed
+  App.enter_rift = (ship, warp = null, options = {}) => {
+    if (!ship || ship.destroyed || ship.in_rift) {
+      return false
+    }
+
+    if (ship.afk && !options.force) {
+      return false
+    }
+
+    let socket = ship.get_socket()
+
+    if (!socket) {
+      return false
+    }
+
+    // Clear AFK cleanly when an admin forces an AFK pilot into a rift
+    if (ship.afk) {
+      ship.afk = false
+
+      App.emit(socket, `update`, {
+        type: `afk_off`,
+      })
+    }
+
+    let exit_x = Number.isFinite(options.exit_x) ? options.exit_x : warp?.rx
+    let exit_y = Number.isFinite(options.exit_y) ? options.exit_y : warp?.ry
+
+    if (!Number.isFinite(exit_x) || !Number.isFinite(exit_y)) {
+      let [rx, ry] = App.get_far_coords(ship, 500, 500)
+      exit_x = rx
+      exit_y = ry
+    }
+
+    let now = Date.now()
+    let duration = Number(App.vars.warp_rift_time) || RIFT_DEFAULT_TIME
+    let game = App.pick_rift_game(ship, options.game || ``)
+    let id = next_rift_id
+    next_rift_id += 1
+
+    // Freeze the ship completely in time: hide from the arena and clear transient weapons/state
+    ship.remove_attached_lasers()
+    ship.laser_charge = 0
+    ship.laser_charging = false
+    ship.laser_burst = null
+    ship.about_to_explode = false
+    ship.boom_charge = 0
+    ship.boom_charging = false
+    ship.burning = false
+    ship.burner = null
+    ship.boost = 0
+    ship.speed = 0
+    ship.vx = 0
+    ship.vy = 0
+    ship.reset_arrows(true)
+    ship.visible = false
+    ship.in_rift = true
+    ship.last_rift_game = game
+
+    if (!options.force) {
+      ship.last_rift_date = now
+    }
+
+    ship.rift = {
+      id,
+      game,
+      phase: `trial`,
+      exit_x,
+      exit_y,
+      warp_name: warp ? warp.name : `Warp`,
+      started_at: now,
+      deadline: now + duration + RIFT_GRACE_MS,
+      exit_at: 0,
+      won: false,
+      apply_confusion: false,
+      laser: ``,
+      kept: false,
+      reason: ``,
+    }
+
+    if (warp) {
+      warp.warps += 1
+    }
+
+    App.emit(socket, `update`, {
+      type: `rift_enter`,
+      id,
+      game,
+      duration,
+      exit_x,
+      exit_y,
+      warp_name: ship.rift.warp_name,
+    })
+
+    App.emit_all(`update`, {
+      type: `rift_entered`,
+      username: ship.username,
+      x: warp ? warp.x : ship.x,
+      y: warp ? warp.y : ship.y,
+    })
+
+    return true
+  }
+
+  // Handle a player's completed or failed minigame report from the pocket dimension
+  App.on_rift_result = (socket, data) => {
+    let ship = socket?.ak_ship
+
+    if (!ship || !ship.in_rift || !ship.rift || (ship.rift.phase !== `trial`)) {
+      return
+    }
+
+    if (!data || (data.id !== ship.rift.id)) {
+      return
+    }
+
+    let now = Date.now()
+    let outcome = data.outcome === `win` ? `win` : `fail`
+    let reason = typeof data.reason === `string` ? data.reason.slice(0, 60) : ``
+
+    // Reject impossible sub-second wins (e.g. forged immediate packets) as failures
+    if ((outcome === `win`) && ((now - ship.rift.started_at) < RIFT_MIN_WIN_MS)) {
+      outcome = `fail`
+    }
+
+    if (outcome === `win`) {
+      if (ship.skull) {
+        App.begin_rift_exit(ship, {won: true, confused: false, kept: true})
+        return
+      }
+
+      let picker_ms = Number(App.vars.laser_picker_time) || 12000
+      ship.rift.phase = `picker`
+      ship.rift.won = true
+      ship.rift.deadline = now + picker_ms + RIFT_GRACE_MS
+      ship.pick_laser(true)
+      return
+    }
+
+    App.begin_rift_exit(ship, {won: false, confused: true, reason})
+  }
+
+  // Handle dismissing or keeping the current laser after winning a rift trial
+  App.on_rift_dismiss = (socket, data) => {
+    let ship = socket?.ak_ship
+
+    if (!ship || !ship.in_rift || !ship.rift || (ship.rift.phase !== `picker`)) {
+      return
+    }
+
+    if (data && data.id && (data.id !== ship.rift.id)) {
+      return
+    }
+
+    ship.laser_picker_date = 0
+    App.begin_rift_exit(ship, {won: true, confused: false, kept: true})
+  }
+
+  // Move the ship to its saved warp exit coordinates and play the brief materialization
+  // transition while still untouchable, before snapping back into the live arena
+  App.begin_rift_exit = (ship, {won = false, confused = false, laser = ``, kept = false, reason = ``} = {}) => {
+    if (!ship || !ship.in_rift || !ship.rift || (ship.rift.phase === `exiting`)) {
+      return
+    }
+
+    let rift = ship.rift
+    ship.x = rift.exit_x
+    ship.y = rift.exit_y
+    ship.rotation = App.random_int(0, 359)
+    ship.speed = 0
+    ship.calc_velocities()
+    ship.update_box()
+    ship.check_safe_zone()
+
+    rift.phase = `exiting`
+    rift.won = Boolean(won)
+    rift.apply_confusion = Boolean(confused)
+    rift.laser = laser || ``
+    rift.kept = Boolean(kept)
+    rift.reason = reason || ``
+    rift.exit_at = Date.now() + RIFT_EXIT_ANIM_MS
+
+    let socket = ship.get_socket()
+
+    if (socket) {
+      App.emit(socket, `update`, {
+        type: `rift_exiting`,
+        id: rift.id,
+        x: rift.exit_x,
+        y: rift.exit_y,
+        won: rift.won,
+        confused: rift.apply_confusion,
+        laser: rift.laser,
+        kept: rift.kept,
+        reason: rift.reason,
+        duration: RIFT_EXIT_ANIM_MS,
+      })
+    }
+
+    App.emit_all(`update`, {
+      type: `rift_materialize`,
+      username: ship.username,
+      x: rift.exit_x,
+      y: rift.exit_y,
+      won: rift.won,
+      laser: rift.laser,
+      duration: RIFT_EXIT_ANIM_MS,
+    })
+  }
+
+  // Finalize the rift exit: reveal the ship in the arena and apply confusion if failed
+  App.finish_rift_exit = (ship) => {
+    if (!ship || !ship.in_rift || !ship.rift) {
+      return
+    }
+
+    let rift = ship.rift
+    let x = rift.exit_x
+    let y = rift.exit_y
+    let won = rift.won
+    let confused = rift.apply_confusion
+    let laser = rift.laser
+    let kept = rift.kept
+    let reason = rift.reason
+
+    ship.in_rift = false
+    ship.rift = null
+    ship.visible = true
+    ship.last_input_date = Date.now()
+
+    if (confused) {
+      ship.confuse()
+    }
+
+    let socket = ship.get_socket()
+
+    if (socket) {
+      App.emit(socket, `update`, {
+        type: `rift_exit`,
+        ship: ship.to_obj(),
+        x,
+        y,
+        won,
+        confused,
+        laser,
+        kept,
+        reason,
+      })
+    }
+  }
+
+  // Advance rift timeouts and exit materialization timers inside the main simulation loop
+  App.check_rifts = () => {
+    let now = Date.now()
+
+    for (let ship of App.ships) {
+      if (!ship.in_rift || !ship.rift) {
+        continue
+      }
+
+      let rift = ship.rift
+
+      if (rift.phase === `exiting`) {
+        if (now >= rift.exit_at) {
+          App.finish_rift_exit(ship)
+        }
+      }
+      else if ((rift.phase === `picker`) && ship.skull) {
+        ship.laser_picker_date = 0
+        App.begin_rift_exit(ship, {won: true, confused: false, kept: true})
+      }
+      else if (now >= rift.deadline) {
+        if (rift.phase === `trial`) {
+          App.begin_rift_exit(ship, {won: false, confused: true, reason: `timeout`})
+        }
+        else if (rift.phase === `picker`) {
+          ship.laser_picker_date = 0
+          App.begin_rift_exit(ship, {won: true, confused: false, kept: true})
+        }
+      }
+    }
+  }
+
   App.warp = (ship, warp, feedback = true) => {
     if (!warp.active) {
       return false
+    }
+
+    if (feedback && App.should_enter_rift(ship, warp)) {
+      return App.enter_rift(ship, warp)
     }
 
     ship.x = warp.rx

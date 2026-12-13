@@ -17,6 +17,8 @@ module.exports = (io, App) => {
     media_results: `media_search`,
     get_images: `get_images`,
     pick_laser: `pick_laser`,
+    rift_result: `rift_result`,
+    rift_dismiss: `rift_dismiss`,
     afk: `afk`,
     self_destruct: `self_destruct`,
     admin_remove_image: `admin_action`,
@@ -284,6 +286,18 @@ module.exports = (io, App) => {
     socket.on(`pick_laser`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.laser === `string`)) {
         App.pick_laser(socket, data)
+      }
+    })
+
+    socket.on(`rift_result`, (data) => {
+      if (socket.ak_ship && is_obj(data)) {
+        App.on_rift_result(socket, data)
+      }
+    })
+
+    socket.on(`rift_dismiss`, (data) => {
+      if (socket.ak_ship) {
+        App.on_rift_dismiss(socket, is_obj(data) ? data : {})
       }
     })
 

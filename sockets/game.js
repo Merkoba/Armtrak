@@ -80,6 +80,7 @@ module.exports = (io, App) => {
 
   App.update_simulation = () => {
     App.update_bots()
+    App.check_rifts()
     App.move_ships()
     App.move_lasers()
     App.check_bursts()
@@ -524,7 +525,7 @@ module.exports = (io, App) => {
   App.go_afk = (socket) => {
     let ship = socket.ak_ship
 
-    if (!ship) {
+    if (!ship || ship.in_rift) {
       return
     }
 

@@ -145,7 +145,22 @@ App.start_socket = () => {
       App.afk_off()
     }
     else if (data.type === `pick_laser`) {
-      App.pick_laser()
+      App.pick_laser(data)
+    }
+    else if (data.type === `rift_enter`) {
+      App.on_rift_enter(data)
+    }
+    else if (data.type === `rift_entered`) {
+      App.on_rift_entered(data)
+    }
+    else if (data.type === `rift_exiting`) {
+      App.on_rift_exiting(data)
+    }
+    else if (data.type === `rift_materialize`) {
+      App.on_rift_materialize(data)
+    }
+    else if (data.type === `rift_exit`) {
+      App.on_rift_exit(data)
     }
     else if (data.type === `burning`) {
       App.ship_burning(data)
@@ -189,6 +204,10 @@ App.start_socket = () => {
 
     if (App.hide_laser_picker) {
       App.hide_laser_picker()
+    }
+
+    if (App.close_rift) {
+      App.close_rift(true)
     }
 
     App.rejoining = false

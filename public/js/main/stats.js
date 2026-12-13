@@ -325,7 +325,7 @@ App.stats_signature = (list, all_ships, uname, sort_key, filter_query = ``) => {
     s.id, s.username, s.model, App.effective_hp(s), s.max_health,
     Number(s.max_speed ?? 0).toFixed(2), s.laser_type, s.kills, s.deaths,
     s.lasers_fired, s.lasers_hit, s.self_destructs, s.crashes,
-    s.skull ? 1 : 0, s.is_bot ? 1 : 0, s.afk ? 1 : 0, s.destroyed ? 1 : 0,
+    s.skull ? 1 : 0, s.is_bot ? 1 : 0, s.afk ? 1 : 0, s.in_rift ? 1 : 0, s.destroyed ? 1 : 0,
     s.in_safe_zone ? 1 : 0,
   ].join(`,`))
 
@@ -349,7 +349,7 @@ App.make_ship_card = (ship, rank, show_rank) => {
     card.classList.add(`skull`)
   }
 
-  if (ship.afk || ship.destroyed) {
+  if (ship.afk || ship.in_rift || ship.destroyed) {
     card.classList.add(`dimmed`)
   }
 
@@ -367,6 +367,13 @@ App.make_ship_card = (ship, rank, show_rank) => {
   if (ship.destroyed) {
     emblem.classList.add(`respawning`)
     emblem.title = `Respawning`
+  }
+  else if (ship.in_rift) {
+    emblem.classList.add(`afk`)
+    emblem.title = `Between warps`
+    let tag = DOM.create(`span`, `ship_emblem_tag`)
+    tag.textContent = `RIFT`
+    emblem.append(tag)
   }
   else if (ship.afk) {
     emblem.classList.add(`afk`)

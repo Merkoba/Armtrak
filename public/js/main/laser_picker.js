@@ -1,4 +1,4 @@
-// Tactical grid overlay for choosing a laser after destroying a warp (or admin command).
+// Tactical grid overlay for choosing a laser after surviving a warp rift (or admin command).
 // Lives inside #center so it works across Full, Map, and Mini layouts without hiding chat
 
 const PICKER_WARN_MS = 4000
@@ -213,6 +213,7 @@ let picker_duration = PICKER_DEFAULT_TIME
 let picker_preview_type = undefined
 
 App.laser_picker_visible = false
+App.laser_picker_rift_id = 0
 
 // Return whether the tactical laser picker overlay is currently open
 App.laser_picker_open = () => {
@@ -238,7 +239,7 @@ App.random_pickable_laser = () => {
 }
 
 // Open (or refresh) the tactical laser picker overlay with a live countdown
-App.pick_laser = () => {
+App.pick_laser = (data = {}) => {
   if (App.ship?.skull) {
     return
   }
@@ -260,6 +261,12 @@ App.pick_laser = () => {
     App.pick_laser_created = true
   }
 
+  App.laser_picker_rift_id = data?.from_rift ? Number(data.rift_id) || 1 : 0
+
+  if (App.laser_picker_rift_id && App.set_rift_picker_mode) {
+    App.set_rift_picker_mode()
+  }
+
   let duration = Number(App.vars?.laser_picker_time) || PICKER_DEFAULT_TIME
   picker_duration = duration
   picker_deadline = Date.now() + duration
@@ -268,7 +275,7 @@ App.pick_laser = () => {
   App.start_laser_picker_timer()
 
   App.context_timeout = setTimeout(() => {
-    App.hide_laser_picker()
+    App.dismiss_laser_picker()
   }, duration)
 }
 
@@ -360,7 +367,7 @@ App.make_laser_picker = () => {
   })
 
   DOM.ev(close, `click`, () => {
-    App.hide_laser_picker()
+    App.dismiss_laser_picker()
     refocus_after_picker()
   })
 
@@ -533,7 +540,7 @@ App.select_picked_laser = (choice) => {
   }
 
   if (choice === `keep`) {
-    App.hide_laser_picker()
+    App.dismiss_laser_picker()
     refocus_after_picker()
     return true
   }
@@ -544,10 +551,23 @@ App.select_picked_laser = (choice) => {
     return false
   }
 
+  // The server's pick_laser handler starts the rift exit transition directly
+  App.laser_picker_rift_id = 0
   App.emit(App.socket, `pick_laser`, {laser})
   App.hide_laser_picker()
   refocus_after_picker()
   return true
+}
+
+// Dismiss the picker without swapping lasers, notifying the server if it came from a warp rift
+App.dismiss_laser_picker = () => {
+  let rift_id = App.laser_picker_rift_id
+  App.laser_picker_rift_id = 0
+  App.hide_laser_picker()
+
+  if (rift_id && App.socket && App.emit) {
+    App.emit(App.socket, `rift_dismiss`, {id: rift_id})
+  }
 }
 
 // Show the picker overlay and reveal the mouse cursor immediately so clicking is effortless
@@ -565,6 +585,7 @@ App.hide_laser_picker = () => {
   clearTimeout(App.context_timeout)
   App.stop_laser_picker_timer()
   App.laser_picker_visible = false
+  App.laser_picker_rift_id = 0
   picker_preview_type = undefined
   let c = DOM.el(`#laser_picker`)
 
@@ -594,7 +615,7 @@ App.start_laser_picker_timer = () => {
     let left = App.update_laser_picker_timer()
 
     if (left <= 0) {
-      App.hide_laser_picker()
+      App.dismiss_laser_picker()
       return
     }
 
@@ -660,7 +681,7 @@ App.check_laser_picker_keys = (e) => {
 
   if (e.key === `Escape`) {
     e.preventDefault()
-    App.hide_laser_picker()
+    App.dismiss_laser_picker()
     refocus_after_picker()
     return true
   }

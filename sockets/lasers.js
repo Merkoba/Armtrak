@@ -1478,10 +1478,21 @@ module.exports = (io, App) => {
     let disallowed = [`charge`, `skull`, `single`]
     let keys = Object.keys(App.Laser.types).filter(k => !disallowed.includes(k))
 
+    let in_rift_picker = Boolean(ship.in_rift && ship.rift && (ship.rift.phase === `picker`))
+    let window_ms = App.vars.laser_picker_time + (in_rift_picker ? App.RIFT_GRACE_MS || 1500 : 0)
+
     if (keys.includes(data.laser)) {
-      if ((Date.now() - ship.laser_picker_date) <= App.vars.laser_picker_time) {
+      if ((Date.now() - ship.laser_picker_date) <= window_ms) {
         ship.laser_picker_date = 0
         ship.change_laser_type(true, data.laser)
+
+        if (in_rift_picker) {
+          App.begin_rift_exit(ship, {won: true, confused: false, laser: data.laser})
+        }
+      }
+      else if (in_rift_picker) {
+        ship.laser_picker_date = 0
+        App.begin_rift_exit(ship, {won: true, confused: false, kept: true})
       }
     }
   }

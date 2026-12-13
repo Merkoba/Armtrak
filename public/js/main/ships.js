@@ -236,11 +236,12 @@ App.copy_ship = (src, ship = App.ship) => {
   let health = changed.includes(`health`)
   let slowdown = changed.includes(`slowdown`)
   let afk = changed.includes(`afk`)
+  let in_rift = changed.includes(`in_rift`)
   let boosted = boost || changed.includes(`booster`)
   let fueled = changed.includes(`laser_fuel`) || changed.includes(`fuel_locked`) || changed.includes(`laser_type`)
 
   if (ship === App.ship) {
-    if (upgraded || boosted || fueled || afk || !App.hud_updated) {
+    if (upgraded || boosted || fueled || afk || in_rift || !App.hud_updated) {
       App.update_hud()
     }
 

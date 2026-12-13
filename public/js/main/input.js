@@ -56,6 +56,11 @@ App.activate_key_detection = () => {
       return
     }
 
+    // Route keys to the active warp rift minigame (unless chat input was clicked explicitly)
+    if (App.check_rift_keys && App.check_rift_keys(e, false)) {
+      return
+    }
+
     // While the anonymous board is open, keep ship controls and auto-chat focus off
     // unless the player explicitly clicked the sidebar chat input
     if (App.check_board_keys(e)) {
@@ -171,6 +176,10 @@ App.activate_key_detection = () => {
 
     if (!App.started || !App.joined) {
       App.reset_arrows()
+      return
+    }
+
+    if (App.check_rift_keys && App.check_rift_keys(e, true)) {
       return
     }
 
@@ -316,6 +325,7 @@ App.setup_focus = () => {
   // while switching windows never get their keyup and stay pressed
   DOM.ev(window, `blur`, () => {
     App.stopper()
+    App.reset_rift_keys?.()
   })
 
   DOM.ev(window, `resize`, () => {
@@ -436,7 +446,9 @@ App.setup_cursor = () => {
 }
 
 App.hide_canvas_cursor = () => {
-  if ((App.board_open && App.board_open()) || (App.laser_picker_open && App.laser_picker_open())) {
+  if ((App.board_open && App.board_open()) ||
+    (App.laser_picker_open && App.laser_picker_open()) ||
+    (App.rift_open && App.rift_open())) {
     return
   }
 

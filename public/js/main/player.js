@@ -428,11 +428,17 @@ App.update_hud = () => {
   container.classList.toggle(`warn`, !low && (ratio < 0.6))
   DOM.el(`#canvas_wrap`).classList.toggle(`low_health`, low)
 
-  // Entering AFK needs full health, leaving it is always allowed
+  // Entering AFK needs full health (and is unavailable while inside a warp rift)
   let afk = DOM.el(`#afk_button`)
-  let afk_blocked = !App.ship.afk && (health < max_health)
+  let afk_blocked = Boolean(App.ship.in_rift) || (!App.ship.afk && (health < max_health))
   afk.classList.toggle(`disabled`, afk_blocked)
-  afk.title = afk_blocked ? `Go AFK (needs full health)` : `Go AFK (hide your ship while away)`
+
+  if (App.ship.in_rift) {
+    afk.title = `Unavailable while suspended in a warp rift`
+  }
+  else {
+    afk.title = afk_blocked ? `Go AFK (needs full health)` : `Go AFK (hide your ship while away)`
+  }
 
   App.hud_updated = true
 }
@@ -482,7 +488,10 @@ App.on_upgrade = (data) => {
   }
 
   App.copy_ship(data.ship)
-  App.float_text(App.ship, text, color)
+
+  if (!App.rift_open || !App.rift_open()) {
+    App.float_text(App.ship, text, color)
+  }
 }
 
 // Refresh the name chip in the top right corner (full name on hover, skull state)
@@ -494,7 +503,7 @@ App.update_name = () => {
   chip.classList.toggle(`dangerous`, Boolean(ship.skull))
 
   if (ship.skull && App.laser_picker_open && App.laser_picker_open()) {
-    App.hide_laser_picker()
+    App.dismiss_laser_picker()
   }
 }
 
@@ -549,7 +558,7 @@ App.start_self_destruct = () => {
     return
   }
 
-  if (!App.ship.visible || App.ship.destroyed) {
+  if (!App.ship.visible || App.ship.destroyed || (App.rift_open && App.rift_open())) {
     return
   }
 

@@ -152,6 +152,10 @@ App.on_leave = (data) => {
     App.hide_laser_picker()
   }
 
+  if (App.close_rift) {
+    App.close_rift(true)
+  }
+
   if (App.close_media) {
     App.close_media()
   }
@@ -230,6 +234,7 @@ App.game_tick = (ticker) => {
 
   // Move things first so the frame shows this tick's positions
   App.update_simulation(delta)
+  App.update_rift_rings?.(delta)
   App.update_stage()
   App.animate_warps()
 
@@ -240,7 +245,7 @@ App.game_tick = (ticker) => {
 }
 
 App.send_activity = () => {
-  if (!App.joined) {
+  if (!App.joined || (App.rift_open && App.rift_open())) {
     App.activity = false
     return
   }
@@ -328,6 +333,10 @@ App.on_destroyed = (data) => {
   if (App.my_thing(dd)) {
     App.activity = false
     App.stopper()
+
+    if (App.close_rift) {
+      App.close_rift(true)
+    }
   }
 
   App.show_explosion(dd.x, dd.y)

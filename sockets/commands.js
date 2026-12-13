@@ -5,7 +5,7 @@ const HELP = [
   `board | rmpost <id> [id...] | clear_board`,
   `stop_youtube | youtube <query>`,
   `enable_nsfw | disable_nsfw | media (status of image search and YouTube)`,
-  `laser <user> [type] | upgrade [user] | skull <user> | picker <user>`,
+  `laser <user> [type] | upgrade [user] | skull <user> | picker <user> | rift <user> [game]`,
   `bots [on | off | auto | <n>]`,
   `instances | instance <url> | instance add <url> | instance rm <n|url> | instance test [n|url]`,
   `scraper [name] | youtube_key <key>`,
@@ -24,6 +24,7 @@ const USAGE = {
   laser: `laser <user> [type]`,
   skull: `skull <user>`,
   picker: `picker <user>`,
+  rift: `rift <user> [echo|cipher|align]`,
   youtube: `youtube <query>`,
   youtube_key: `youtube_key <key>`,
   admin_password: `admin_password <password>`,
@@ -526,8 +527,39 @@ module.exports = (io, App) => {
       let socket = get_target()
 
       if (socket) {
-        socket.ak_ship.pick_laser()
-        out(`Laser picker shown to ${socket.ak_ship.username}`)
+        if (socket.ak_ship.in_rift) {
+          out(`${socket.ak_ship.username} is currently inside a warp rift`)
+        }
+        else {
+          socket.ak_ship.pick_laser()
+          out(`Laser picker shown to ${socket.ak_ship.username}`)
+        }
+      }
+    }
+    else if (split[0] === `rift`) {
+      let game = ``
+
+      if ((split.length >= 3) && App.RIFT_GAMES.includes(split[split.length - 1].toLowerCase())) {
+        game = split.pop().toLowerCase()
+      }
+
+      let socket = get_target()
+
+      if (socket) {
+        let ship = socket.ak_ship
+
+        if (ship.in_rift) {
+          out(`${ship.username} is already inside a warp rift`)
+        }
+        else if (ship.destroyed) {
+          out(`${ship.username} is currently destroyed`)
+        }
+        else {
+          let active_warps = App.warps.filter(w => w.active)
+          let warp = active_warps.length ? active_warps[App.random_int(0, active_warps.length - 1)] : null
+          App.enter_rift(ship, warp, {game, force: true})
+          out(`Sent ${ship.username} into a warp rift (${ship.rift.game})`)
+        }
       }
     }
     else if (split[0] === `bots`) {

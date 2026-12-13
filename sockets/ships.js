@@ -37,7 +37,7 @@ const SHIP_SYNC_FIELDS = new Set([
   `model`, `visible`, `destroyed`, `in_safe_zone`, `laser_type`, `kills`,
   `deaths`, `upgrades`, `lasers_fired`, `lasers_hit`, `self_destructs`,
   `crashes`, `boom_charging`, `about_to_explode`, `slowdown`, `skull`,
-  `confused`, `burning`, `afk`, `laser_fuel`, `fuel_locked`, `laser_charging`,
+  `confused`, `burning`, `afk`, `in_rift`, `laser_fuel`, `fuel_locked`, `laser_charging`,
 ])
 
 // Laser fuel is synced in steps of this size, so a draining or refilling
@@ -125,6 +125,10 @@ module.exports = (io, App) => {
       this.big_date = 0
       this.big = false
       this.afk = false
+      this.in_rift = false
+      this.rift = null
+      this.last_rift_date = 0
+      this.last_rift_game = ``
       this.laser_picker_date = 0
       this.burning = false
       this.burning_date = 0
@@ -198,6 +202,7 @@ module.exports = (io, App) => {
         confused: this.confused,
         burning: this.burning,
         afk: this.afk,
+        in_rift: this.in_rift,
         laser_fuel: this.laser_fuel,
         fuel_locked: this.fuel_locked,
         laser_charging: this.laser_charging,
@@ -240,6 +245,8 @@ module.exports = (io, App) => {
       this.remove_attached_lasers()
       this.destroyed = true
       this.visible = false
+      this.in_rift = false
+      this.rift = null
       this.laser_charge = 0
       this.laser_charging = false
       this.laser_burst = null
@@ -615,7 +622,7 @@ module.exports = (io, App) => {
       return false
     }
 
-    pick_laser() {
+    pick_laser(from_rift = false) {
       let socket = this.get_socket()
 
       if (!socket) {
@@ -628,6 +635,8 @@ module.exports = (io, App) => {
 
       App.emit(socket, `update`, {
         type: `pick_laser`,
+        from_rift: Boolean(from_rift),
+        rift_id: from_rift && this.rift ? this.rift.id : 0,
       })
     }
 
@@ -958,6 +967,8 @@ module.exports = (io, App) => {
       this.about_to_explode = false
       this.skull = false
       this.confused = false
+      this.in_rift = false
+      this.rift = null
       this.burning = false
       this.burner = null
       this.last_attacker = null
