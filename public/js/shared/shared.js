@@ -645,4 +645,32 @@ function shared_funcs(App, io) {
 
     return Array.from(word).join(` `)
   }
+
+  // Invisible formatting, zero-width spaces, and BiDi override characters that can spoof empty or reversed text
+  const INVISIBLE_CHARS = /\u034F|[\u00AD\u061C\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu
+
+  // Combining diacritic runs (Zalgo text): cap to at most 2 combining marks per base character
+  const EXCESS_COMBINING = /(\p{Mn}{2})\p{Mn}+/gu
+
+  // Normalize single-line text for chat and inputs: keep "<" and normal punctuation (rendered safely
+  // via textContent/createTextNode), while stripping control chars, BiDi/invisible spoofing chars,
+  // and Zalgo combining floods
+  App.clean_string = (s) => {
+    if ((s === null) || (s === undefined)) {
+      return ``
+    }
+
+    let text = String(s)
+      .replace(INVISIBLE_CHARS, ``)
+      .replace(EXCESS_COMBINING, `$1`)
+      .replace(/\p{Cc}/gu, ` `)
+      .trim()
+      .replace(/\s+/g, ` `)
+
+    if (!text || !text.replace(/\u200D/g, ``).trim()) {
+      return ``
+    }
+
+    return text
+  }
 }

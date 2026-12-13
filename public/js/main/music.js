@@ -3,7 +3,7 @@ App.volume_step = 5
 // How long a freshly loaded video may sit "unstarted" before it is treated as autoplay-blocked
 const YT_BLOCKED_CHECK_DELAY = 4 * 1000
 
-// How often the top bar player refreshes its progress bar and time
+// How often the top bar player refreshes its time counter
 const PLAYER_TICK_DELAY = 500
 
 // YouTube command configuration
@@ -94,7 +94,7 @@ App.setup_player = () => {
     App.set_volume(App.config.volume + step)
   })
 
-  setInterval(App.update_player_progress, PLAYER_TICK_DELAY)
+  setInterval(App.update_player_time, PLAYER_TICK_DELAY)
   App.update_player()
 }
 
@@ -221,24 +221,22 @@ App.update_player = () => {
     toggle.title = `Play / pause this song (only for you)`
   }
 
-  App.update_player_progress()
+  App.update_player_time()
 }
 
-App.update_player_progress = () => {
+// Keep the top bar time counter in sync with the YouTube player
+App.update_player_time = () => {
   let data = App.youtube
-  let fill = DOM.el(`#player_progress_fill`)
   let time = DOM.el(`#player_time`)
 
   if (!data || !App.config.music || !App.yt_ready || (App.loaded_youtube !== data.id) ||
     !App.yt_player?.getDuration) {
-    fill.style.width = `0%`
     time.textContent = ``
     return
   }
 
   let current = App.yt_player.getCurrentTime() || 0
   let duration = App.yt_player.getDuration() || 0
-  fill.style.width = duration ? `${Math.min(100, (current / duration) * 100)}%` : `0%`
   time.textContent = duration ? `${App.format_song_time(current)} / ${App.format_song_time(duration)}` : ``
 }
 

@@ -64,9 +64,14 @@ module.exports = (io, App) => {
       return
     }
 
-    // Chat input collapses spaces and strips "<", so those could never be typed in-game
-    if (/[\s<]/.test(password)) {
-      out(`Password can't contain spaces or "<"`)
+    // Chat input collapses whitespace and strips control/invisible chars, so those could never be typed in-game
+    if (/\s/.test(password)) {
+      out(`Password can't contain spaces`)
+      return
+    }
+
+    if (App.clean_string && (App.clean_string(password) !== password)) {
+      out(`Password contains unsupported characters`)
       return
     }
 

@@ -54,10 +54,6 @@ module.exports = (io, App) => {
     }
   }
 
-  App.clean_string = (s) => {
-    return s.replace(/</g, ``).trim().replace(/\s+/g, ` `)
-  }
-
   App.clean_username = (s) => {
     s = s.replace(/[^a-zA-Z0-9 ]/g, ``).trim()
     return s.replace(/\s+/g, ` `)

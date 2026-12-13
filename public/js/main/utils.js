@@ -7,14 +7,6 @@ App.clean_username = (s) => {
   return s.replace(/\s+/g, ` `)
 }
 
-App.clean_string = (s) => {
-  if (!s) {
-    return ``
-  }
-
-  return String(s).trim().replace(/\s+/g, ` `)
-}
-
 App.padnum = (num, amount = 3) => {
   return String(num).padStart(amount, `0`)
 }
