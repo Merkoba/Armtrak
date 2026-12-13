@@ -289,6 +289,7 @@ App.sync_spectator_ui = () => {
     input.tabIndex = spectating ? -1 : 0
 
     if (spectating) {
+      App.close_mention_menu?.()
       input.value = ``
       App.set_placeholder(`Launch to chat`)
     }

@@ -260,7 +260,7 @@ module.exports = (io, App) => {
       latest_id: db.prepare(`
         SELECT COALESCE(MAX(id), 0) AS max_id
         FROM posts
-        WHERE board = ?
+        WHERE board = ? AND sage = 0
       `),
       thread_count: db.prepare(`
         SELECT COUNT(*) AS count

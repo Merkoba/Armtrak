@@ -619,6 +619,17 @@ body, html {
 	background-color: rgba(255, 255, 255, 0.035);
 }
 
+/* Highlighted chat row when a message @mentions you (including mentioning yourself) */
+.chat_message_container.chat_mentioned {
+	background: linear-gradient(90deg, rgba(252, 211, 77, 0.16), rgba(94, 225, 245, 0.06) 70%, rgba(252, 211, 77, 0.03));
+	box-shadow: inset 3px 0 0 var(--warn), inset 0 0 0 1px rgba(252, 211, 77, 0.22);
+	animation: chat_mention_in 0.45s ease-out;
+}
+
+.chat_message_container.chat_mentioned:hover {
+	background: linear-gradient(90deg, rgba(252, 211, 77, 0.22), rgba(94, 225, 245, 0.09) 70%, rgba(252, 211, 77, 0.05));
+}
+
 @keyframes chat_in {
 	from {
 		opacity: 0;
@@ -627,6 +638,24 @@ body, html {
 	to {
 		opacity: 1;
 		transform: none;
+	}
+}
+
+@keyframes chat_mention_in {
+	0% {
+		opacity: 0;
+		transform: translateY(4px);
+		box-shadow: inset 3px 0 0 var(--warn), inset 0 0 0 1px rgba(252, 211, 77, 0.55), 0 0 14px rgba(252, 211, 77, 0.28);
+	}
+	60% {
+		opacity: 1;
+		transform: none;
+		box-shadow: inset 3px 0 0 var(--warn), inset 0 0 0 1px rgba(252, 211, 77, 0.4), 0 0 10px rgba(252, 211, 77, 0.16);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+		box-shadow: inset 3px 0 0 var(--warn), inset 0 0 0 1px rgba(252, 211, 77, 0.22);
 	}
 }
 
@@ -660,6 +689,33 @@ body, html {
 
 .chat_inline_name:hover {
 	text-shadow: var(--glow);
+}
+
+/* Inline @player mention pill inside chat messages */
+.chat_mention {
+	display: inline;
+	font-weight: bold;
+	color: var(--mention_color, var(--accent));
+	background-color: color-mix(in srgb, var(--mention_color, var(--accent)) 14%, transparent);
+	border-radius: 4px;
+	padding: 0 0.24rem;
+	cursor: pointer;
+	transition: background-color 0.15s, text-shadow 0.15s;
+}
+
+.chat_mention:hover {
+	background-color: color-mix(in srgb, var(--mention_color, var(--accent)) 24%, transparent);
+	text-shadow: 0 0 8px color-mix(in srgb, var(--mention_color, var(--accent)) 55%, transparent);
+}
+
+.chat_mention_self {
+	background-color: rgba(252, 211, 77, 0.2);
+	box-shadow: 0 0 0 1px rgba(252, 211, 77, 0.42);
+}
+
+.chat_mention_self:hover {
+	background-color: rgba(252, 211, 77, 0.3);
+	text-shadow: 0 0 8px rgba(252, 211, 77, 0.55);
 }
 
 .chat_username_colons {
@@ -1063,6 +1119,10 @@ a.chat:hover {
 	display: block;
 }
 
+.chat_tab.unread.mentioned .chat_tab_unread {
+	box-shadow: 0 0 9px var(--warn), 0 0 0 2px rgba(252, 211, 77, 0.28);
+}
+
 @keyframes tab_unread {
 	0% {
 		opacity: 1;
@@ -1090,6 +1150,113 @@ a.chat:hover {
 #main.hide_cursor #player_title,
 #main.hide_cursor .upload_close {
 	cursor: none;
+}
+
+/* Floating @mention autocomplete dropdown directly above the chat input */
+#chat_mention_menu {
+	position: absolute;
+	left: 0.4rem;
+	right: 0.4rem;
+	bottom: calc(var(--bar_height) + 0.25rem);
+	z-index: 20;
+	max-height: 12.5rem;
+	overflow-y: auto;
+	background: linear-gradient(180deg, rgba(27, 34, 51, 0.98), rgba(13, 17, 28, 0.98));
+	border: 1px solid var(--line_strong);
+	border-radius: var(--radius);
+	box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(94, 225, 245, 0.12);
+	backdrop-filter: blur(8px);
+	padding: 0.25rem;
+	box-sizing: border-box;
+	user-select: none;
+	animation: chat_in 0.12s ease-out;
+}
+
+.chat_mention_header {
+	position: sticky;
+	top: -0.25rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.22rem 0.45rem 0.28rem;
+	margin: -0.25rem -0.25rem 0.2rem;
+	background-color: rgba(19, 25, 39, 0.96);
+	border-bottom: 1px solid var(--line);
+	font-family: var(--panel_font_family);
+	font-size: 0.68rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--text_muted);
+}
+
+.chat_mention_hint {
+	opacity: 0.78;
+}
+
+.chat_mention_item {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.34rem 0.5rem;
+	border-radius: 5px;
+	cursor: pointer;
+	font-size: 0.92rem;
+	line-height: 1.25;
+	transition: background-color 0.1s, box-shadow 0.1s;
+}
+
+.chat_mention_item.selected {
+	background-color: var(--accent_soft);
+	box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.chat_mention_dot {
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+
+.chat_mention_label {
+	display: flex;
+	align-items: baseline;
+	min-width: 0;
+	flex: 1 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chat_mention_at {
+	color: var(--text_muted);
+	margin-right: 0.06rem;
+}
+
+.chat_mention_name {
+	font-weight: bold;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.chat_mention_tag {
+	font-family: var(--panel_font_family);
+	font-size: 0.68rem;
+	padding: 0.05rem 0.34rem;
+	border-radius: 4px;
+	flex-shrink: 0;
+	letter-spacing: 0.03em;
+}
+
+.chat_mention_tag.self {
+	color: var(--warn);
+	background-color: rgba(252, 211, 77, 0.14);
+	border: 1px solid rgba(252, 211, 77, 0.35);
+}
+
+.chat_mention_tag.bot {
+	color: var(--text_muted);
+	background-color: rgba(140, 170, 255, 0.1);
+	border: 1px solid var(--line);
 }
 
 #chat_bottom {
@@ -4529,9 +4696,24 @@ body .needcontext-separator {
 
 /* Anonymous textboard button in bottom stats bar */
 #board_button {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
-	gap: 0.4rem;
+	transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, text-shadow 0.2s;
+}
+
+#board_button.unread {
+	color: var(--accent);
+	background-color: rgba(94, 225, 245, 0.14);
+	border-color: rgba(94, 225, 245, 0.7);
+	text-shadow: 0 0 8px rgba(94, 225, 245, 0.45);
+	box-shadow: 0 0 0 1px rgba(94, 225, 245, 0.25), 0 0 11px rgba(94, 225, 245, 0.35);
+	animation: board_btn_glow 2.2s ease-in-out infinite;
+}
+
+#board_button.unread:hover {
+	background-color: rgba(94, 225, 245, 0.24);
+	border-color: var(--accent);
 }
 
 #board_button.active {
@@ -4540,18 +4722,44 @@ body .needcontext-separator {
 	color: var(--accent);
 }
 
+/* Corner activity beacon positioned out of flow so the button never changes size */
 #board_unread {
+	position: absolute;
+	top: -3px;
+	right: -3px;
 	width: 7px;
 	height: 7px;
 	border-radius: 50%;
 	background-color: var(--accent);
 	box-shadow: 0 0 8px var(--accent);
-	animation: board_pulse 1.8s ease-in-out infinite;
+	pointer-events: none;
 }
 
-@keyframes board_pulse {
-	0%, 100% { opacity: 1; transform: scale(1); }
-	50% { opacity: 0.45; transform: scale(0.8); }
+#board_unread::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: 50%;
+	border: 1px solid var(--accent);
+	animation: target_ping 2.2s ease-out infinite;
+}
+
+@keyframes board_btn_glow {
+	0%, 100% {
+		box-shadow: 0 0 0 1px rgba(94, 225, 245, 0.22), 0 0 9px rgba(94, 225, 245, 0.3);
+	}
+	50% {
+		box-shadow: 0 0 0 1px rgba(94, 225, 245, 0.5), 0 0 16px rgba(94, 225, 245, 0.55);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chat_message_container.chat_mentioned,
+	#chat_mention_menu,
+	#board_button.unread,
+	#board_unread::after {
+		animation: none;
+	}
 }
 
 /* Anonymous textboard overlay over the center pane (works in Full, Map, and Mini layouts) */

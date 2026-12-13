@@ -25,6 +25,8 @@ App.board = {
   max_body: 2000,
   latest_id: 0,
   seen_id: 0,
+  thread_latest_id: 0,
+  thread_seen_id: 0,
   pending_replies: 0,
   submitting: false,
   submit_scope: ``,
@@ -143,10 +145,43 @@ App.sync_board_admin = () => {
   }
 }
 
-// Mark all known posts up to latest_id as seen
+// Return whether the board has unread activity for whichever view is currently active (thread vs catalog)
+function board_has_unread() {
+  let b = App.board
+
+  if (b.open) {
+    return false
+  }
+
+  if ((b.view === `thread`) && b.thread) {
+    return b.thread_latest_id > b.thread_seen_id
+  }
+
+  return b.latest_id > b.seen_id
+}
+
+// Mark known posts for the active board view (current thread or full catalog) as seen
 App.mark_board_seen = (id) => {
   let b = App.board
-  let target = Math.max(b.seen_id, b.latest_id, Number(id) || 0)
+  let explicit_id = Number(id) || 0
+
+  if ((b.view === `thread`) && b.thread) {
+    let thread_target = Math.max(b.thread_seen_id, b.thread_latest_id, explicit_id)
+
+    if (thread_target > b.thread_seen_id) {
+      b.thread_seen_id = thread_target
+    }
+
+    if (thread_target > b.seen_id) {
+      b.seen_id = thread_target
+      board_storage_set(BOARD_SEEN_KEY, thread_target)
+    }
+
+    App.update_board_unread()
+    return
+  }
+
+  let target = Math.max(b.seen_id, b.latest_id, explicit_id)
 
   if (target > b.seen_id) {
     b.seen_id = target
@@ -156,16 +191,36 @@ App.mark_board_seen = (id) => {
   App.update_board_unread()
 }
 
-// Show or hide the pulsing unread dot on the Board button
+// Show or hide the activity indicator on the Board button without changing its size
 App.update_board_unread = () => {
+  let b = App.board
+  let btn = DOM.el(`#board_button`)
   let dot = DOM.el(`#board_unread`)
+  let has_unread = board_has_unread()
 
-  if (!dot) {
-    return
+  if (btn) {
+    btn.classList.toggle(`unread`, has_unread)
+
+    if (btn.dataset && !btn.dataset.title && btn.title) {
+      btn.dataset.title = btn.title
+    }
+
+    let base_title = btn.dataset?.title || `Anonymous text board (or type 'board' in chat)`
+
+    if (has_unread) {
+      let thread_open = (b.view === `thread`) && b.thread
+      btn.title = thread_open
+        ? `Anonymous text board — new replies in thread No. ${b.thread.id}! (or type 'board' in chat)`
+        : `Anonymous text board — new activity! (or type 'board' in chat)`
+    }
+    else {
+      btn.title = base_title
+    }
   }
 
-  let has_unread = !App.board.open && (App.board.latest_id > App.board.seen_id)
-  dot.classList.toggle(`hidden`, !has_unread)
+  if (dot) {
+    dot.classList.toggle(`hidden`, !has_unread)
+  }
 }
 
 // Build the board overlay DOM once on first open
@@ -493,6 +548,8 @@ App.show_board_catalog = (fetch_list = true) => {
   b.replies = []
   b.loading_thread_id = 0
   b.thread_pruned = false
+  b.thread_latest_id = 0
+  b.thread_seen_id = 0
   b.post_map.clear()
   b.backlinks.clear()
   b.pending_replies = 0
@@ -521,6 +578,8 @@ App.open_board_thread = (id) => {
   b.replies = []
   b.loading_thread_id = num
   b.thread_pruned = false
+  b.thread_latest_id = 0
+  b.thread_seen_id = 0
   b.composer_open = false
   b.pending_replies = 0
   App.hide_board_preview()
@@ -1445,12 +1504,17 @@ App.on_board_thread = (data) => {
   b.replies = Array.isArray(data.replies) ? data.replies : []
   b.bump_limit = Number(data.bump_limit) || b.bump_limit
   b.max_replies = Number(data.max_replies) || b.max_replies
-  b.latest_id = Math.max(b.latest_id, b.thread.id)
+  let thread_max = b.thread.id
 
   for (let reply of b.replies) {
-    b.latest_id = Math.max(b.latest_id, reply.id)
+    if (!reply.sage) {
+      thread_max = Math.max(thread_max, reply.id)
+    }
   }
 
+  b.latest_id = Math.max(b.latest_id, thread_max)
+  b.thread_latest_id = thread_max
+  b.thread_seen_id = thread_max
   App.mark_board_seen()
   App.render_board_thread()
   let scroll = DOM.el(`#board_scroll`)
@@ -1482,9 +1546,8 @@ App.on_board_new_thread = (data) => {
   }
 
   if (b.open) {
-    App.mark_board_seen(thread.id)
-
     if (b.view === `catalog`) {
+      App.mark_board_seen(thread.id)
       App.render_board_catalog()
     }
   }
@@ -1502,6 +1565,10 @@ App.on_board_created = (data) => {
   DOM.el(`#board_new_error`).textContent = ``
   App.update_board_counts()
   App.toggle_board_composer(false)
+
+  if (data?.thread) {
+    App.mark_board_seen(data.thread.id)
+  }
 
   if (b.open && data.thread) {
     App.open_board_thread(data.thread.id)
@@ -1568,7 +1635,17 @@ App.on_board_new_reply = (data) => {
     return
   }
 
-  b.latest_id = Math.max(b.latest_id, post.id)
+  let is_watched_thread = Boolean(b.thread && (b.thread.id === data.thread_id))
+
+  // Saged replies intentionally stay quiet and don't light the Board button indicator
+  if (!post.sage) {
+    b.latest_id = Math.max(b.latest_id, post.id)
+
+    if (is_watched_thread) {
+      b.thread_latest_id = Math.max(b.thread_latest_id, post.id)
+    }
+  }
+
   let existing = b.threads.find(t => t.id === data.thread_id)
 
   if (existing) {
@@ -1581,18 +1658,21 @@ App.on_board_new_reply = (data) => {
   }
 
   if (!b.open) {
-    App.update_board_unread()
+    if (!post.sage) {
+      App.update_board_unread()
+    }
+
     return
   }
 
-  App.mark_board_seen(post.id)
-
   if (b.view === `catalog`) {
+    App.mark_board_seen(post.id)
     App.render_board_catalog()
     return
   }
 
-  if (b.thread && (b.thread.id === data.thread_id)) {
+  if (is_watched_thread) {
+    App.mark_board_seen(post.id)
     let was_near_bottom = App.is_board_near_bottom()
     let is_new = !b.replies.some(r => r.id === post.id)
 
@@ -1621,7 +1701,7 @@ App.on_board_new_reply = (data) => {
 }
 
 // Socket update: our own reply succeeded
-App.on_board_replied = () => {
+App.on_board_replied = (data) => {
   let b = App.board
   App.reset_board_submit()
   let input = DOM.el(`#board_reply_input`)
@@ -1637,6 +1717,10 @@ App.on_board_replied = () => {
 
   DOM.el(`#board_reply_error`).textContent = ``
   App.update_board_counts()
+
+  if (data?.post && ((b.view !== `thread`) || (b.thread?.id === data.thread_id))) {
+    App.mark_board_seen(data.post.id)
+  }
 
   if (b.open && (b.view === `thread`)) {
     App.scroll_board_bottom(true)
@@ -1654,6 +1738,17 @@ App.on_board_deleted = (data) => {
     if (b.open && (b.view === `thread`) && viewing) {
       App.show_board_catalog(true)
       return
+    }
+
+    if (!b.open && viewing) {
+      b.view = `catalog`
+      b.thread = null
+      b.replies = []
+      b.loading_thread_id = 0
+      b.thread_pruned = false
+      b.thread_latest_id = 0
+      b.thread_seen_id = 0
+      App.update_board_unread()
     }
   }
   else {
@@ -1684,13 +1779,18 @@ App.on_board_deleted = (data) => {
 // Socket update: entire board was cleared by an admin
 App.on_board_cleared = () => {
   let b = App.board
+  b.view = `catalog`
   b.threads = []
   b.thread = null
   b.replies = []
   b.loading_thread_id = 0
   b.thread_pruned = false
+  b.latest_id = 0
+  b.thread_latest_id = 0
+  b.thread_seen_id = 0
   b.post_map.clear()
   b.backlinks.clear()
+  App.update_board_unread()
 
   if (b.open) {
     App.show_board_catalog(false)

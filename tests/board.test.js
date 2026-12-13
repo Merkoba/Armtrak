@@ -2,7 +2,9 @@
 // rolling pruning, post deletion cascades, cooldowns, and admin controls
 const {test} = require(`node:test`)
 const assert = require(`node:assert/strict`)
+const fs = require(`fs`)
 const path = require(`path`)
+const vm = require(`vm`)
 const {root} = require(`./helpers/game`)
 const real_now = Date.now
 
@@ -341,5 +343,197 @@ test(`handles unsafe integer ids, invalid vars.json config, and preserves compou
   assert.equal(emoji.ok, true)
   assert.equal(emoji.thread.body, `space 👨‍🚀 vibe`)
   assert.equal(App.board_create_thread({body: `\u200D\u200D`}).ok, false)
+})
+
+test(`board_latest_id and client Board button activity indicator ignore saged replies`, (t) => {
+  let {App: server, clock} = create_board(t)
+  let t1 = server.board_create_thread({body: `First topic`})
+  assert.equal(server.board_latest_id(), t1.thread.id)
+
+  // Saged reply must not advance board_latest_id on the server
+  clock.now += 1000
+  let sage_reply = server.board_create_reply({thread_id: t1.thread.id, body: `quiet sage`, sage: true})
+  assert.equal(sage_reply.ok, true)
+  assert.equal(server.board_latest_id(), t1.thread.id)
+
+  // Non-saged reply advances board_latest_id
+  clock.now += 1000
+  let normal_reply = server.board_create_reply({thread_id: t1.thread.id, body: `loud bump`, sage: false})
+  assert.equal(normal_reply.ok, true)
+  assert.equal(server.board_latest_id(), normal_reply.post.id)
+
+  // Load client board.js with a minimal fake DOM to test #board_button and #board_unread
+  let make_el = (cls = ``, title = ``) => {
+    let classes = new Set(cls ? cls.split(/\s+/).filter(Boolean) : [])
+
+    return {
+      title,
+      dataset: {},
+      classList: {
+        add(...names) { names.forEach(n => classes.add(n)) },
+        remove(...names) { names.forEach(n => classes.delete(n)) },
+        toggle(name, force) {
+          let on = force === undefined ? !classes.has(name) : Boolean(force)
+
+          if (on) {
+            classes.add(name)
+          }
+          else {
+            classes.delete(name)
+          }
+
+          return on
+        },
+        contains(name) { return classes.has(name) },
+      },
+    }
+  }
+
+  let board_btn = make_el(`select`, `Anonymous text board (or type 'board' in chat)`)
+  let board_dot = make_el(`hidden`)
+  let by_id = {"#board_button": board_btn, "#board_unread": board_dot}
+  let store = new Map([[`armtrak_board_seen_id`, String(t1.thread.id)]])
+
+  let client_app = {
+    vars: {},
+    emit() {},
+    stopper() {},
+    show_canvas_cursor() {},
+    focus_canvas() {},
+  }
+
+  let sandbox = {
+    App: client_app,
+    DOM: {
+      el: (sel) => by_id[sel] || null,
+      els: () => [],
+      ev() {},
+      show() {},
+      hide() {},
+    },
+    localStorage: {
+      getItem: (k) => store.has(k) ? store.get(k) : null,
+      setItem: (k, v) => store.set(k, String(v)),
+    },
+    setInterval,
+    clearInterval,
+    setTimeout,
+    clearTimeout,
+    Date,
+    console,
+  }
+
+  vm.createContext(sandbox)
+  vm.runInContext(fs.readFileSync(path.join(root, `public/js/main/board.js`), `utf8`), sandbox)
+  client_app.setup_board()
+  client_app.init_board_state({board_latest_id: t1.thread.id})
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // Saged reply arriving while board is closed must NOT light the Board button
+  client_app.on_board_new_reply({
+    thread_id: t1.thread.id,
+    post: sage_reply.post,
+    reply_count: 1,
+    bumped_at: t1.thread.bumped_at,
+    bumped: false,
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // Non-saged reply lights both #board_button.unread and #board_unread and updates tooltip
+  client_app.on_board_new_reply({
+    thread_id: t1.thread.id,
+    post: normal_reply.post,
+    reply_count: 2,
+    bumped_at: normal_reply.thread.bumped_at,
+    bumped: true,
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), true)
+  assert.equal(board_dot.classList.contains(`hidden`), false)
+  assert.match(board_btn.title, /new activity/i)
+
+  // Marking seen clears the indicator and restores the base tooltip
+  client_app.mark_board_seen()
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+  assert.equal(board_btn.title, `Anonymous text board (or type 'board' in chat)`)
+
+  // New thread while closed on catalog lights the indicator; clearing the board turns it off
+  client_app.on_board_new_thread({
+    thread: {id: normal_reply.post.id + 1, subject: `Fresh`, body: `Hello`, sage: false, created_at: 1, bumped_at: 1, reply_count: 0},
+    pruned: [],
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), true)
+  assert.equal(board_dot.classList.contains(`hidden`), false)
+  client_app.on_board_cleared()
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // When a specific thread is open in the board, only non-saged replies to THAT thread light the indicator
+  let watched_thread = {id: 10, subject: `Watched`, body: `Topic`, sage: false, created_at: 1, bumped_at: 1, reply_count: 0}
+  client_app.board.open = false
+  client_app.board.view = `thread`
+  client_app.board.thread = watched_thread
+  client_app.board.thread_latest_id = 10
+  client_app.board.thread_seen_id = 10
+  client_app.board.seen_id = 10
+  client_app.board.latest_id = 10
+  client_app.update_board_unread()
+  assert.equal(board_btn.classList.contains(`unread`), false)
+
+  // New thread on catalog does NOT light the indicator while watching thread 10
+  client_app.on_board_new_thread({
+    thread: {id: 11, subject: `Other`, body: `Elsewhere`, sage: false, created_at: 2, bumped_at: 2, reply_count: 0},
+    pruned: [],
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // Reply to a DIFFERENT thread (11) does NOT light the indicator while watching thread 10
+  client_app.on_board_new_reply({
+    thread_id: 11,
+    post: {id: 12, thread_id: 11, body: `other thread reply`, sage: false, created_at: 3},
+    reply_count: 1,
+    bumped_at: 3,
+    bumped: true,
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // Saged reply to the WATCHED thread (10) still stays quiet
+  client_app.on_board_new_reply({
+    thread_id: 10,
+    post: {id: 13, thread_id: 10, body: `quiet reply`, sage: true, created_at: 4},
+    reply_count: 1,
+    bumped_at: 1,
+    bumped: false,
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
+
+  // Non-saged reply to the WATCHED thread (10) DOES light the indicator
+  client_app.on_board_new_reply({
+    thread_id: 10,
+    post: {id: 14, thread_id: 10, body: `ping watched`, sage: false, created_at: 5},
+    reply_count: 2,
+    bumped_at: 5,
+    bumped: true,
+  })
+
+  assert.equal(board_btn.classList.contains(`unread`), true)
+  assert.equal(board_dot.classList.contains(`hidden`), false)
+  assert.match(board_btn.title, /thread No\. 10/)
+
+  // Marking the watched thread seen clears the indicator without falsely showing catalog unread
+  client_app.mark_board_seen()
+  assert.equal(board_btn.classList.contains(`unread`), false)
+  assert.equal(board_dot.classList.contains(`hidden`), true)
 })
 

@@ -119,6 +119,12 @@ App.activate_key_detection = () => {
       return
     }
 
+    // Let the @mention autocomplete dropdown consume navigation/accept/cancel keys first
+    if (focused && App.check_mention_keys && App.check_mention_keys(e)) {
+      App.activity = true
+      return
+    }
+
     if (e.key === `Tab`) {
       e.preventDefault()
       App.cycle_chat()

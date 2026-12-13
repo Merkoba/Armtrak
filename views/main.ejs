@@ -120,7 +120,7 @@
 
 						<div id="board_button" title="Anonymous text board (or type 'board' in chat)" class="select">
 							<span>Board</span>
-							<span id="board_unread" class="hidden" title="New board posts"></span>
+							<span id="board_unread" class="hidden" aria-hidden="true"></span>
 						</div>
 
 						<div class="sep narrow_hide_1">|</div>
@@ -180,6 +180,8 @@
 						<div id="local_chat_area_parent" class="chat_area_parent hidden">
 							<div id="local_chat_area" class="chat_area"></div>
 						</div>
+
+						<div id="chat_mention_menu" class="hidden" role="listbox" aria-label="Mention a player"></div>
 
 						<div id="chat_bottom">
 							<input id="chat_input" type="text" maxlength="<%= max_chat_message_length %>">

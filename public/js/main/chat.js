@@ -3,6 +3,7 @@ App.send_to_chat = () => {
     return
   }
 
+  App.close_mention_menu()
   let input = DOM.el(`#chat_input`)
   let msg = App.clean_string(input.value)
   input.value = ``
@@ -45,6 +46,7 @@ App.cycle_input_history = (dir) => {
     return
   }
 
+  App.close_mention_menu()
   let input = DOM.el(`#chat_input`)
   let index = App.input_history_index
 
@@ -167,14 +169,227 @@ App.image_name_link = (image, text) => {
   return link
 }
 
-App.chat_urlize = (container, msg) => {
+// Characters that count as part of a word around an @mention boundary
+const MENTION_WORD_CHAR = /[a-zA-Z0-9_]/
+
+// Collect unique online players (plus self) available for @mention matching and autocomplete
+App.get_mention_players = () => {
+  let players = []
+  let seen = new Set()
+  let self_name = App.ship?.username || ``
+
+  if (Array.isArray(App.ships)) {
+    for (let ship of App.ships) {
+      let uname = ship?.username
+
+      if (!uname || seen.has(uname)) {
+        continue
+      }
+
+      seen.add(uname)
+
+      players.push({
+        username: uname,
+        is_self: Boolean(self_name && (uname === self_name)),
+        is_bot: Boolean(ship.is_bot),
+      })
+    }
+  }
+
+  if (self_name && !seen.has(self_name)) {
+    players.push({
+      username: self_name,
+      is_self: true,
+      is_bot: false,
+    })
+  }
+
+  return players
+}
+
+// Return sorted candidate names (longest first) so multi-word and suffixed names match before prefixes
+function get_mention_candidates() {
+  return App.get_mention_players()
+    .map(p => ({name: p.username, lower: p.username.toLowerCase()}))
+    .sort((a, b) => b.name.length - a.name.length)
+}
+
+// Append a plain chat text segment, turning valid @player mentions into styled clickable chips
+function append_chat_text(container, text, options = {}) {
+  if (!text) {
+    return
+  }
+
+  if (!options.mentions || !text.includes(`@`)) {
+    container.append(document.createTextNode(text))
+    return
+  }
+
+  let candidates = get_mention_candidates()
+
+  if (!candidates.length) {
+    container.append(document.createTextNode(text))
+    return
+  }
+
+  let self_lower = (App.ship?.username || ``).toLowerCase()
+  let last_index = 0
+  let i = 0
+
+  while (i < text.length) {
+    let at = text.indexOf(`@`, i)
+
+    if (at === -1) {
+      break
+    }
+
+    // Ignore @ inside words or email addresses (e.g. "foo@Alice")
+    if ((at > 0) && MENTION_WORD_CHAR.test(text[at - 1])) {
+      i = at + 1
+      continue
+    }
+
+    let matched = null
+
+    for (let cand of candidates) {
+      let end = at + 1 + cand.lower.length
+
+      if (end > text.length) {
+        continue
+      }
+
+      if (text.slice(at + 1, end).toLowerCase() !== cand.lower) {
+        continue
+      }
+
+      // Require a non-word boundary after the username so @Al doesn't match inside @Alice
+      if ((end < text.length) && MENTION_WORD_CHAR.test(text[end])) {
+        continue
+      }
+
+      matched = {name: cand.name, lower: cand.lower, end}
+      break
+    }
+
+    if (!matched) {
+      i = at + 1
+      continue
+    }
+
+    if (at > last_index) {
+      container.append(document.createTextNode(text.slice(last_index, at)))
+    }
+
+    let is_self = Boolean(self_lower && (matched.lower === self_lower))
+    let cls = is_self ? `chat_mention chat_mention_self` : `chat_mention`
+    let span = DOM.create(`span`, cls)
+    span.textContent = text.slice(at, matched.end)
+    let color = App.get_player_color(matched.name)
+    span.style.color = color
+    span.style.setProperty?.(`--mention_color`, color)
+
+    DOM.ev(span, `click`, (e) => {
+      e.stopPropagation()
+      App.show_ship_stats(matched.name)
+    })
+
+    if (is_self) {
+      options.mentioned_self = true
+    }
+
+    container.append(span)
+    last_index = matched.end
+    i = matched.end
+  }
+
+  if (last_index < text.length) {
+    container.append(document.createTextNode(text.slice(last_index)))
+  }
+}
+
+// Check whether a player chat string contains an @mention targeting the current player
+App.msg_mentions_self = (msg) => {
+  let self_name = App.ship?.username
+
+  if (!self_name || (typeof msg !== `string`) || !msg.includes(`@`)) {
+    return false
+  }
+
+  let clean = App.clean_string(msg)
+  let self_lower = self_name.toLowerCase()
+  let candidates = get_mention_candidates()
+
+  // Walk the same URL-excluded slices as chat_urlize so URLs containing @name never false-positive
+  let last_index = 0
+  let match
+  URLIZE_REGEX.lastIndex = 0
+
+  let check_slice = (slice) => {
+    let i = 0
+
+    while (i < slice.length) {
+      let at = slice.indexOf(`@`, i)
+
+      if (at === -1) {
+        return false
+      }
+
+      if ((at > 0) && MENTION_WORD_CHAR.test(slice[at - 1])) {
+        i = at + 1
+        continue
+      }
+
+      let matched = null
+
+      for (let cand of candidates) {
+        let end = at + 1 + cand.lower.length
+
+        if ((end <= slice.length) &&
+          (slice.slice(at + 1, end).toLowerCase() === cand.lower) &&
+          ((end === slice.length) || !MENTION_WORD_CHAR.test(slice[end]))) {
+          matched = {lower: cand.lower, end}
+          break
+        }
+      }
+
+      if (!matched) {
+        i = at + 1
+        continue
+      }
+
+      if (matched.lower === self_lower) {
+        return true
+      }
+
+      i = matched.end
+    }
+
+    return false
+  }
+
+  while ((match = URLIZE_REGEX.exec(clean)) !== null) {
+    if ((match.index > last_index) && check_slice(clean.slice(last_index, match.index))) {
+      return true
+    }
+
+    last_index = URLIZE_REGEX.lastIndex
+  }
+
+  if (last_index < clean.length) {
+    return check_slice(clean.slice(last_index))
+  }
+
+  return false
+}
+
+App.chat_urlize = (container, msg, options = {}) => {
   let last_index = 0
   let match
   URLIZE_REGEX.lastIndex = 0
 
   while ((match = URLIZE_REGEX.exec(msg)) !== null) {
     if (match.index > last_index) {
-      container.append(document.createTextNode(msg.slice(last_index, match.index)))
+      append_chat_text(container, msg.slice(last_index, match.index), options)
     }
 
     let raw = match[0]
@@ -191,7 +406,7 @@ App.chat_urlize = (container, msg) => {
 
     // Other file names aren't domains, keep them as text
     if (!has_scheme && FILE_EXT_REGEX.test(raw.split(`/`)[0])) {
-      container.append(document.createTextNode(raw))
+      append_chat_text(container, raw, options)
       continue
     }
 
@@ -218,12 +433,12 @@ App.chat_urlize = (container, msg) => {
       container.append(link)
     }
     else {
-      container.append(document.createTextNode(raw))
+      append_chat_text(container, raw, options)
     }
   }
 
   if (last_index < msg.length) {
-    container.append(document.createTextNode(msg.slice(last_index)))
+    append_chat_text(container, msg.slice(last_index), options)
   }
 }
 
@@ -324,13 +539,18 @@ App.format_msg = (args = {}) => {
   }
 
   let mc = DOM.create(`span`, `chat_message`)
+  let mention_opts = {mentions: Boolean(args.uname), mentioned_self: false}
 
   // System messages can be a list of text and {uname} parts so player names get their tint
   if (Array.isArray(args.msg)) {
     App.append_msg_parts(mc, args.msg)
   }
   else {
-    App.chat_urlize(mc, App.clean_string(args.msg))
+    App.chat_urlize(mc, App.clean_string(args.msg), mention_opts)
+  }
+
+  if (mention_opts.mentioned_self) {
+    el.classList.add(`chat_mentioned`)
   }
 
   content_container.append(mc)
@@ -433,7 +653,7 @@ App.get_help_tips = () => [
   `The Image button (or "img something") searches images to place on the map for everyone. Image urls and drag and drop work too`,
   `The + in the top bar music player (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
   `The music player can pause a song just for you, show its video (click the title) or turn music off`,
-  `Tab switches between Global and Local chat. "afk" toggles AFK mode, "board" opens the anonymous text board`,
+  `Tab switches between Global and Local chat. Type @name to mention a player (with autocomplete). "afk" toggles AFK mode, "board" opens the anonymous text board`,
   `Click your name in the top right corner to change it, pick your ship and adjust settings. The icon in the top left (or "about") shows the credits`,
 ]
 
@@ -460,9 +680,299 @@ App.check_about_cmd = (msg) => {
 }
 
 App.clear_chat_input = () => {
+  App.close_mention_menu()
   DOM.el(`#chat_input`).value = ``
   App.input_history_index = -1
   App.input_history_draft = ``
+}
+
+// Autocomplete dropdown state for @player mentions in the chat input
+App.mention_menu = {
+  open: false,
+  items: [],
+  index: 0,
+  start: -1,
+  end: -1,
+}
+
+// Locate an active @query immediately before the caret, or null when not mentioning
+function find_mention_query(value, caret) {
+  if ((typeof value !== `string`) || (caret === null) || (caret === undefined) || (caret < 1)) {
+    return null
+  }
+
+  let before = value.slice(0, caret)
+  let at = before.lastIndexOf(`@`)
+
+  if (at === -1) {
+    return null
+  }
+
+  // Require start-of-input or non-word char before "@" so emails don't trigger autocomplete
+  if ((at > 0) && MENTION_WORD_CHAR.test(before[at - 1])) {
+    return null
+  }
+
+  let query = before.slice(at + 1)
+  let max_len = Number(App.vars?.max_username_length) || 30
+
+  if (/^\s/.test(query) || (query.length > max_len)) {
+    return null
+  }
+
+  return {start: at, end: caret, query}
+}
+
+// Filter and rank online players (including self) for the @mention dropdown
+App.filter_mention_players = (query = ``) => {
+  let q = String(query || ``).toLowerCase()
+  let players = App.get_mention_players()
+
+  if (q) {
+    players = players.filter(p => p.username.toLowerCase().includes(q))
+  }
+
+  return players.sort((a, b) => {
+    let al = a.username.toLowerCase()
+    let bl = b.username.toLowerCase()
+
+    if (q) {
+      let a_starts = al.startsWith(q)
+      let b_starts = bl.startsWith(q)
+
+      if (a_starts !== b_starts) {
+        return a_starts ? -1 : 1
+      }
+
+      let a_word = al.includes(` ${q}`)
+      let b_word = bl.includes(` ${q}`)
+
+      if (a_word !== b_word) {
+        return a_word ? -1 : 1
+      }
+    }
+
+    if (a.is_bot !== b.is_bot) {
+      return a.is_bot ? 1 : -1
+    }
+
+    return al.localeCompare(bl)
+  })
+}
+
+// Close and clear the @mention autocomplete dropdown
+App.close_mention_menu = () => {
+  let m = App.mention_menu
+  m.open = false
+  m.items = []
+  m.index = 0
+  m.start = -1
+  m.end = -1
+  let menu = DOM.el(`#chat_mention_menu`)
+
+  if (menu) {
+    menu.classList.add(`hidden`)
+    menu.textContent = ``
+  }
+}
+
+// Sync active highlight class and keep the selected row scrolled into view
+App.select_mention_index = (index) => {
+  let m = App.mention_menu
+
+  if (!m.open || !m.items.length) {
+    return
+  }
+
+  let len = m.items.length
+  m.index = ((index % len) + len) % len
+  let menu = DOM.el(`#chat_mention_menu`)
+
+  if (!menu) {
+    return
+  }
+
+  let rows = menu.children
+  let item_idx = 0
+
+  for (let child of rows) {
+    if (!child.classList?.contains(`chat_mention_item`)) {
+      continue
+    }
+
+    let selected = item_idx === m.index
+    child.classList.toggle(`selected`, selected)
+    child.setAttribute?.(`aria-selected`, selected ? `true` : `false`)
+
+    if (selected) {
+      child.scrollIntoView?.({block: `nearest`})
+    }
+
+    item_idx += 1
+  }
+}
+
+// Move the @mention dropdown selection up (-1) or down (+1)
+App.move_mention_selection = (delta) => {
+  App.select_mention_index(App.mention_menu.index + delta)
+}
+
+// Insert the chosen @player name into the chat input and close the dropdown
+App.apply_mention = (index = App.mention_menu.index) => {
+  let m = App.mention_menu
+  let input = DOM.el(`#chat_input`)
+  let item = m.items[index]
+
+  if (!m.open || !input || !item) {
+    return false
+  }
+
+  let before = input.value.slice(0, m.start)
+  let after = input.value.slice(m.end)
+  let suffix = after.startsWith(` `) ? `` : ` `
+  let insert = `@${item.username}${suffix}`
+  let max = Number(App.vars?.max_chat_message_length) || 500
+  let next_value = `${before}${insert}${after}`.slice(0, max)
+  input.value = next_value
+  let next_caret = Math.min(before.length + insert.length, next_value.length)
+  input.setSelectionRange?.(next_caret, next_caret)
+  input.focus?.()
+  App.close_mention_menu()
+  return true
+}
+
+// Rebuild the @mention dropdown list from the current input value and caret position
+App.update_mention_menu = () => {
+  if (!App.joined) {
+    App.close_mention_menu()
+    return
+  }
+
+  let input = DOM.el(`#chat_input`)
+  let menu = DOM.el(`#chat_mention_menu`)
+
+  if (!input || !menu) {
+    return
+  }
+
+  let sel_start = input.selectionStart ?? input.value.length
+  let sel_end = input.selectionEnd ?? sel_start
+
+  if (sel_start !== sel_end) {
+    App.close_mention_menu()
+    return
+  }
+
+  let found = find_mention_query(input.value, sel_start)
+
+  if (!found) {
+    App.close_mention_menu()
+    return
+  }
+
+  let items = App.filter_mention_players(found.query)
+
+  if (!items.length) {
+    App.close_mention_menu()
+    return
+  }
+
+  let m = App.mention_menu
+  let prev_name = m.open && m.items[m.index] ? m.items[m.index].username : ``
+  let next_index = prev_name ? items.findIndex(item => item.username === prev_name) : 0
+
+  if (next_index < 0) {
+    next_index = 0
+  }
+
+  m.open = true
+  m.items = items
+  m.index = next_index
+  m.start = found.start
+  m.end = found.end
+  menu.textContent = ``
+  let header = DOM.create(`div`, `chat_mention_header`)
+  let title = DOM.create(`span`, `chat_mention_title`)
+  title.textContent = `Mention player`
+  let hint = DOM.create(`span`, `chat_mention_hint`)
+  hint.textContent = `↑↓ · Tab`
+  header.append(title, hint)
+  menu.append(header)
+
+  for (let [i, item] of items.entries()) {
+    let row = DOM.create(`div`, `chat_mention_item`)
+    row.setAttribute?.(`role`, `option`)
+    let color = App.get_player_color(item.username)
+    let dot = DOM.create(`span`, `chat_mention_dot`)
+    dot.style.backgroundColor = color
+    dot.style.boxShadow = `0 0 6px ${color}`
+    let label = DOM.create(`span`, `chat_mention_label`)
+    let at = DOM.create(`span`, `chat_mention_at`)
+    at.textContent = `@`
+    let name = DOM.create(`span`, `chat_mention_name`)
+    name.textContent = item.username
+    name.style.color = color
+    label.append(at, name)
+    row.append(dot, label)
+
+    if (item.is_self) {
+      let tag = DOM.create(`span`, `chat_mention_tag self`)
+      tag.textContent = `you`
+      row.append(tag)
+    }
+    else if (item.is_bot) {
+      let tag = DOM.create(`span`, `chat_mention_tag bot`)
+      tag.textContent = `bot`
+      row.append(tag)
+    }
+
+    DOM.ev(row, `mouseenter`, () => {
+      App.select_mention_index(i)
+    })
+
+    DOM.ev(row, `mousedown`, (e) => {
+      e.preventDefault()
+      App.apply_mention(i)
+    })
+
+    menu.append(row)
+  }
+
+  menu.classList.remove(`hidden`)
+  App.select_mention_index(m.index)
+}
+
+// Intercept chat input navigation keys while the @mention dropdown is open
+App.check_mention_keys = (e) => {
+  if (!App.mention_menu.open) {
+    return false
+  }
+
+  if (e.key === `ArrowDown`) {
+    e.preventDefault()
+    App.move_mention_selection(1)
+    return true
+  }
+
+  if (e.key === `ArrowUp`) {
+    e.preventDefault()
+    App.move_mention_selection(-1)
+    return true
+  }
+
+  if ((e.key === `Tab`) || (e.key === `Enter`)) {
+    e.preventDefault()
+    App.apply_mention()
+    return true
+  }
+
+  if (e.key === `Escape`) {
+    e.preventDefault()
+    App.close_mention_menu()
+    return true
+  }
+
+  return false
 }
 
 App.searching = () => {
@@ -495,6 +1005,24 @@ App.setup_chat = () => {
     }
 
     App.reset_arrows()
+  })
+
+  DOM.ev(input, `input`, () => {
+    App.update_mention_menu()
+  })
+
+  DOM.ev(input, `click`, () => {
+    App.update_mention_menu()
+  })
+
+  DOM.ev(input, `keyup`, (e) => {
+    if ([`ArrowLeft`, `ArrowRight`, `Home`, `End`].includes(e.key)) {
+      App.update_mention_menu()
+    }
+  })
+
+  DOM.ev(input, `blur`, () => {
+    App.close_mention_menu()
   })
 
   DOM.ev(`#chat_tab_global`, `click`, () => {
@@ -536,7 +1064,12 @@ App.on_player_chat_msg = (data, mode) => {
     return
   }
 
-  DOM.el(`#chat_tab_${mode}`).classList.add(`unread`)
+  let tab = DOM.el(`#chat_tab_${mode}`)
+  tab.classList.add(`unread`)
+
+  if (App.msg_mentions_self(data.msg)) {
+    tab.classList.add(`mentioned`)
+  }
 }
 
 App.show_global_chat = () => {
@@ -563,7 +1096,7 @@ App.update_chat_tabs = () => {
     tab.classList.toggle(`selected`, selected)
 
     if (selected) {
-      tab.classList.remove(`unread`)
+      tab.classList.remove(`unread`, `mentioned`)
     }
   }
 }

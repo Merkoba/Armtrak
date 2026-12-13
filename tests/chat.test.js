@@ -23,9 +23,32 @@ function make_element(tag, cls = ``, id = ``) {
     target: ``,
     rel: ``,
     value: ``,
+    selectionStart: 0,
+    selectionEnd: 0,
+    focused: false,
+    attributes: {},
     scrollTop: 0,
     scrollHeight: 0,
     parentElement: null,
+    focus() {
+      this.focused = true
+    },
+    blur() {
+      this.focused = false
+    },
+    setSelectionRange(start, end) {
+      this.selectionStart = start
+      this.selectionEnd = end
+    },
+    setAttribute(name, val) {
+      this.attributes[name] = String(val)
+    },
+    scrollIntoView() {},
+    emit_event(type, event = {}) {
+      for (let fn of listeners[type] || []) {
+        fn(event)
+      }
+    },
     get firstElementChild() { return this.children[0] || null },
     get innerHTML() {
       throw new Error(`chat must not read innerHTML`)
@@ -130,10 +153,11 @@ function make_element(tag, cls = ``, id = ``) {
 }
 
 // Load public/js/shared/shared.js and public/js/main/chat.js into a sandboxed fake DOM
-function load_chat_client() {
+function load_chat_client(overrides = {}) {
   let chat_area = make_element(`div`, `chat_area`, `chat_area`)
   let local_chat_area = make_element(`div`, `chat_area`, `local_chat_area`)
   let chat_input = make_element(`input`, ``, `chat_input`)
+  let mention_menu = make_element(`div`, `hidden`, `chat_mention_menu`)
   let tab_global = make_element(`div`, `chat_tab`, `chat_tab_global`)
   let tab_local = make_element(`div`, `chat_tab`, `chat_tab_local`)
 
@@ -141,6 +165,7 @@ function load_chat_client() {
     "#chat_area": chat_area,
     "#local_chat_area": local_chat_area,
     "#chat_input": chat_input,
+    "#chat_mention_menu": mention_menu,
     "#chat_tab_global": tab_global,
     "#chat_tab_local": tab_local,
   }
@@ -177,13 +202,18 @@ function load_chat_client() {
   }
 
   let App = {
-    vars: {max_chat_message_length: 250},
+    vars: {max_chat_message_length: 250, max_username_length: 30},
     images: [],
+    ships: [],
+    ship: {},
+    joined: true,
     chat_mode: `global`,
     get_player_color: () => `#5ee1f5`,
     get_time: () => `12:00:00`,
     show_ship_stats: () => {},
     show_image_viewer: () => {},
+    reset_arrows: () => {},
+    ...overrides,
   }
 
   let sandbox = {
@@ -199,7 +229,7 @@ function load_chat_client() {
   vm.createContext(sandbox)
   vm.runInContext(fs.readFileSync(path.join(root, `public/js/shared/shared.js`), `utf8`), sandbox)
   vm.runInContext(fs.readFileSync(path.join(root, `public/js/main/chat.js`), `utf8`), sandbox)
-  return {App, chat_area, local_chat_area}
+  return {App, chat_area, local_chat_area, chat_input, mention_menu, tab_global, tab_local}
 }
 
 // Build a minimal server harness for sockets/chat.js and sockets/admin.js
@@ -392,4 +422,136 @@ test(`client chat urlizes safe http(s) URLs next to angle brackets while keeping
   assert.equal(sys_el.children.length, 1)
   assert.equal(sys_el.children[0].tagName, `SPAN`)
   assert.equal(sys_el.textContent, `<script>song</script> (Alice)`)
+})
+
+test(`@mentions highlight messages for the targeted player including own name, multi-word names, and case-insensitive matches`, () => {
+  let stats_clicks = []
+
+  let {App, chat_area, tab_local} = load_chat_client({
+    ship: {username: `Alice`},
+    ships: [
+      {username: `Alice`, is_bot: false},
+      {username: `Bob`, is_bot: false},
+      {username: `Star Pilot`, is_bot: false},
+      {username: `Vex`, is_bot: true},
+    ],
+    show_ship_stats: (name) => {
+      stats_clicks.push(name)
+    },
+  })
+
+  // Mentioning us highlights the whole message row and styles the inline pill
+  App.on_player_chat_msg({username: `Bob`, msg: `hey @alice, watch out!`}, `global`)
+  let row_for_me = chat_area.children.at(-1)
+  assert.equal(row_for_me.classList.contains(`chat_mentioned`), true)
+  let self_chip = row_for_me.querySelector(`.chat_mention_self`)
+  assert.ok(self_chip)
+  assert.equal(self_chip.textContent, `@alice`)
+  self_chip.emit_event(`click`, {stopPropagation() {}})
+  assert.deepEqual(stats_clicks, [`Alice`])
+
+  // Mentioning our own name highlights our own message too
+  App.on_player_chat_msg({username: `Alice`, msg: `pinging @Alice myself`}, `global`)
+  let own_row = chat_area.children.at(-1)
+  assert.equal(own_row.classList.contains(`chat_mentioned`), true)
+  assert.ok(own_row.querySelector(`.chat_mention_self`))
+
+  // Mentioning another player (including multi-word names) renders a mention chip without highlighting the row for us
+  App.on_player_chat_msg({username: `Bob`, msg: `nice shot @Star Pilot and @Vex!`}, `global`)
+  let other_row = chat_area.children.at(-1)
+  assert.equal(other_row.classList.contains(`chat_mentioned`), false)
+  let other_msg = other_row.querySelector(`.chat_message`)
+  assert.equal(other_msg.children.length, 2)
+  assert.equal(other_msg.children[0].textContent, `@Star Pilot`)
+  assert.equal(other_msg.children[0].classList.contains(`chat_mention`), true)
+  assert.equal(other_msg.children[0].classList.contains(`chat_mention_self`), false)
+  assert.equal(other_msg.children[1].textContent, `@Vex`)
+
+  // Emails and URLs containing @Alice must not falsely highlight or break links
+  App.on_player_chat_msg({username: `Bob`, msg: `mail foo@Alice or see https://example.com/@Alice`}, `global`)
+  let safe_row = chat_area.children.at(-1)
+  assert.equal(safe_row.classList.contains(`chat_mentioned`), false)
+  assert.equal(safe_row.querySelector(`.chat_mention`), null)
+  let link = safe_row.querySelector(`a`)
+  assert.ok(link)
+  assert.equal(link.href, `https://example.com/@Alice`)
+
+  // Mention arriving in the inactive chat tab marks the tab as both unread and mentioned, then clears on open
+  App.on_player_chat_msg({username: `Bob`, msg: `@Alice come to local`}, `local`)
+  assert.equal(tab_local.classList.contains(`unread`), true)
+  assert.equal(tab_local.classList.contains(`mentioned`), true)
+  App.show_local_chat()
+  assert.equal(tab_local.classList.contains(`unread`), false)
+  assert.equal(tab_local.classList.contains(`mentioned`), false)
+})
+
+test(`@mention dropdown autocompletes online players including self with keyboard and mouse`, () => {
+  let {App, chat_input, mention_menu} = load_chat_client({
+    ship: {username: `Alice`},
+    ships: [
+      {username: `Alice`, is_bot: false},
+      {username: `Alex`, is_bot: false},
+      {username: `Star Pilot`, is_bot: false},
+      {username: `Vex`, is_bot: true},
+    ],
+  })
+
+  App.setup_chat()
+
+  // Typing "@" opens the dropdown with humans sorted before bots, including own name
+  chat_input.value = `hi @`
+  chat_input.setSelectionRange(4, 4)
+  chat_input.emit_event(`input`)
+  assert.equal(App.mention_menu.open, true)
+  assert.equal(mention_menu.classList.contains(`hidden`), false)
+  assert.deepEqual(Array.from(App.mention_menu.items, i => i.username), [`Alex`, `Alice`, `Star Pilot`, `Vex`])
+
+  // Narrowing query filters and ranks prefix matches, ArrowDown cycles selection, Tab inserts
+  chat_input.value = `hi @al`
+  chat_input.setSelectionRange(6, 6)
+  chat_input.emit_event(`input`)
+  assert.deepEqual(Array.from(App.mention_menu.items, i => i.username), [`Alex`, `Alice`])
+
+  let prevented = 0
+
+  let make_key = (key) => ({
+    key,
+    preventDefault() {
+      prevented += 1
+    },
+  })
+
+  assert.equal(App.check_mention_keys(make_key(`ArrowDown`)), true)
+  assert.equal(App.mention_menu.index, 1)
+  assert.equal(App.check_mention_keys(make_key(`Tab`)), true)
+  assert.equal(chat_input.value, `hi @Alice `)
+  assert.equal(chat_input.selectionStart, 10)
+  assert.equal(App.mention_menu.open, false)
+  assert.equal(mention_menu.classList.contains(`hidden`), true)
+  assert.equal(prevented, 2)
+
+  // Multi-word name autocomplete works across spaces and Escape dismisses without clearing input
+  chat_input.value = `yo @star p`
+  chat_input.setSelectionRange(10, 10)
+  chat_input.emit_event(`input`)
+  assert.deepEqual(Array.from(App.mention_menu.items, i => i.username), [`Star Pilot`])
+  assert.equal(App.check_mention_keys(make_key(`Escape`)), true)
+  assert.equal(App.mention_menu.open, false)
+  assert.equal(chat_input.value, `yo @star p`)
+
+  // Email-like text before "@" does not trigger autocomplete
+  chat_input.value = `user@al`
+  chat_input.setSelectionRange(7, 7)
+  chat_input.emit_event(`input`)
+  assert.equal(App.mention_menu.open, false)
+
+  // Clicking a dropdown item (mousedown) inserts the mention cleanly
+  chat_input.value = `@st`
+  chat_input.setSelectionRange(3, 3)
+  chat_input.emit_event(`input`)
+  let item_row = mention_menu.querySelector(`.chat_mention_item`)
+  assert.ok(item_row)
+  item_row.emit_event(`mousedown`, {preventDefault() {}})
+  assert.equal(chat_input.value, `@Star Pilot `)
+  assert.equal(App.mention_menu.open, false)
 })
