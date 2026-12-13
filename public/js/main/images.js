@@ -471,18 +471,20 @@ App.create_upload_popup = (filename, opts = {}) => {
   }
 
   let dismiss = (immediate = false) => {
+    // Immediate eviction still needs to clear the leave timer and remove a leaving card
+    if (immediate) {
+      dismissed = true
+      clear_timers()
+      item.remove()
+      return
+    }
+
     if (dismissed) {
       return
     }
 
     dismissed = true
     clear_timers()
-
-    if (immediate) {
-      item.remove()
-      return
-    }
-
     item.classList.add(`leaving`)
 
     leave_timer = setTimeout(() => {
