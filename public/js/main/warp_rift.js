@@ -117,12 +117,17 @@ App.on_rift_enter = (data) => {
     App.cancel_laser_charge()
   }
 
-  if (App.stop_boost_sound) {
-    App.stop_boost_sound()
+  if (App.stop_all_arena_sounds) {
+    App.stop_all_arena_sounds()
   }
+  else {
+    if (App.stop_boost_sound) {
+      App.stop_boost_sound()
+    }
 
-  if (App.stop_boom_sound) {
-    App.stop_boom_sound()
+    if (App.stop_boom_sound) {
+      App.stop_boom_sound()
+    }
   }
 
   if (App.ship) {

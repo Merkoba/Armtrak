@@ -15,6 +15,7 @@ function make_element(tag, cls = ``, id = ``) {
     tagName: tag.toUpperCase(),
     id,
     dataset: {},
+    attributes: {},
     style: {
       vars: {},
       setProperty(k, v) { this.vars[k] = v },
@@ -26,7 +27,9 @@ function make_element(tag, cls = ``, id = ``) {
     title: ``,
     type: ``,
     parent: null,
-    setAttribute() {},
+    scrolled: 0,
+    setAttribute(k, v) { this.attributes[k] = v },
+    scrollIntoView() { this.scrolled += 1 },
     classList: {
       add(...names) { names.forEach(n => classes.add(n)) },
       remove(...names) { names.forEach(n => classes.delete(n)) },
@@ -129,6 +132,9 @@ function load_laser_picker() {
   let cursor_debounced = 0
   let canvas_focused = 0
   let arrows_reset = 0
+  let charge_cancelled = 0
+  let grid_columns = `100px 100px 100px 100px 100px`
+  let doc = {activeElement: null}
   let picker_root = make_element(`div`, `hidden`, `laser_picker`)
 
   let App = {
@@ -143,6 +149,7 @@ function load_laser_picker() {
     laser_name: (type) => type ? type.charAt(0).toUpperCase() + type.slice(1) : ``,
     emit: (socket, ev, data) => { emitted.push({socket, ev, data}) },
     reset_arrows: () => { arrows_reset += 1 },
+    cancel_laser_charge: () => { charge_cancelled += 1 },
     show_canvas_cursor: () => { cursor_shown += 1 },
     cursor_debouncer: {call: () => { cursor_debounced += 1 }},
     focus_canvas: () => { canvas_focused += 1 },
@@ -192,7 +199,16 @@ function load_laser_picker() {
     Number,
     parseInt,
     performance: {now: () => now},
-    window: {},
+    document: doc,
+    window: {
+      getComputedStyle: (el) => {
+        if (el && (el.id === `laser_picker_grid`)) {
+          return {gridTemplateColumns: grid_columns}
+        }
+
+        return {gridTemplateColumns: `none`}
+      },
+    },
     setTimeout: (fn, delay) => {
       let id = next_timer_id++
       timers.push({id, fn, at: now + delay, cancelled: false})
@@ -223,6 +239,11 @@ function load_laser_picker() {
     get_cursor_debounced: () => cursor_debounced,
     get_canvas_focused: () => canvas_focused,
     get_arrows_reset: () => arrows_reset,
+    get_charge_cancelled: () => charge_cancelled,
+    set_columns: (val) => {
+      grid_columns = typeof val === `number` ? Array(val).fill(`100px`).join(` `) : val
+    },
+    doc,
     advance: (ms) => {
       now += ms
 
@@ -371,11 +392,12 @@ test(`countdown bar tracks remaining time, urgency classes, and auto-closes at t
   assert.equal(env.picker_root.classList.contains(`hidden`), true)
 })
 
-test(`Escape dismisses the picker while leaving movement and combat keys unblocked`, () => {
+test(`keyboard arrows navigate across columns/rows and Space or Enter equips without a mouse`, () => {
   let env = load_laser_picker()
 
   let make_event = (key, extra = {}) => ({
     key,
+    repeat: false,
     ctrlKey: false,
     altKey: false,
     metaKey: false,
@@ -384,19 +406,196 @@ test(`Escape dismisses the picker while leaving movement and combat keys unblock
     ...extra,
   })
 
-  // Closed picker ignores Escape
+  // Closed picker ignores navigation, confirm, and dismiss keys
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowRight`)), false)
+  assert.equal(env.App.check_laser_picker_keys(make_event(` `)), false)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`Enter`)), false)
   assert.equal(env.App.check_laser_picker_keys(make_event(`Escape`)), false)
 
+  // Opening with an equipped pickable weapon starts selection on that weapon, scrolls it into view, and cancels charge
+  env.App.ship.laser_type = `bomb`
   env.App.pick_laser()
-  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowUp`)), false)
-  assert.equal(env.App.check_laser_picker_keys(make_event(` `)), false)
+  assert.equal(env.get_charge_cancelled(), 1)
+  assert.equal(env.App.get_laser_picker_selected(), `bomb`)
+  let bomb_card = env.DOM.els(`.laser_picker_card`).find(c => c.dataset.laser === `bomb`)
+  assert.equal(bomb_card.classList.contains(`selected`), true)
+  assert.equal(bomb_card.attributes[`aria-selected`], `true`)
+  assert.equal(bomb_card.scrolled, 1)
+  assert.equal(env.App.laser_picker_panel.style.vars[`--picker_accent`], env.App.laser_info.bomb.color)
+
+  // Stale key-repeat from a key already held before open is swallowed without drifting selection
+  let stale_repeat = make_event(`ArrowRight`, {repeat: true})
+  assert.equal(env.App.check_laser_picker_keys(stale_repeat), true)
+  assert.equal(stale_repeat.prevented, true)
+  assert.equal(env.App.get_laser_picker_selected(), `bomb`)
+
+  // Fresh ArrowRight moves to mines, and intentional hold-to-repeat after a fresh press advances
+  let right = make_event(`ArrowRight`)
+  assert.equal(env.App.check_laser_picker_keys(right), true)
+  assert.equal(right.prevented, true)
+  assert.equal(env.App.get_laser_picker_selected(), `mines`)
+  let mines_card = env.DOM.els(`.laser_picker_card`).find(c => c.dataset.laser === `mines`)
+  assert.equal(mines_card.classList.contains(`selected`), true)
+  assert.equal(bomb_card.classList.contains(`selected`), false)
+  assert.equal(mines_card.scrolled, 1)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowRight`, {repeat: true})), true)
+  assert.equal(env.App.get_laser_picker_selected(), `freeze`)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowLeft`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `mines`)
+
+  // ArrowDown moves down one row (mines -> spores) and wraps back to row 0 (spores -> quad)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowDown`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `spores`)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowDown`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `quad`)
+
+  // ArrowUp wraps from row 0 back to bottom row of the same column (quad -> spores)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowUp`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `spores`)
+
+  // Repeated Space/Enter is swallowed without accidentally picking
+  let held_space = make_event(` `, {repeat: true})
+  assert.equal(env.App.check_laser_picker_keys(held_space), true)
+  assert.equal(held_space.prevented, true)
+  assert.equal(env.App.laser_picker_open(), true)
+  assert.equal(env.emitted.length, 0)
+
+  // Tapping Space picks the selected weapon, closes picker, and refocuses canvas
+  let tap_space = make_event(` `)
+  assert.equal(env.App.check_laser_picker_keys(tap_space), true)
+  assert.equal(tap_space.prevented, true)
+  assert.equal(env.App.laser_picker_open(), false)
+  assert.equal(env.emitted.length, 1)
+  assert.equal(env.emitted[0].ev, `pick_laser`)
+  assert.equal(env.emitted[0].data.laser, `spores`)
+  assert.equal(env.get_canvas_focused(), 1)
+
+  // Opening with non-pickable single defaults selection to first card (double); Left wraps to Keep
+  env.App.ship.laser_type = `single`
+  env.App.pick_laser()
+  assert.equal(env.App.get_laser_picker_selected(), `double`)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowLeft`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `keep`)
+
+  // Enter on Keep dismisses cleanly without emitting pick_laser
+  let tap_enter = make_event(`Enter`)
+  assert.equal(env.App.check_laser_picker_keys(tap_enter), true)
+  assert.equal(tap_enter.prevented, true)
+  assert.equal(env.App.laser_picker_open(), false)
+  assert.equal(env.emitted.length, 1)
+
+  // Non-picker keys and modifier combos remain unblocked; Escape still dismisses
+  env.App.pick_laser()
   assert.equal(env.App.check_laser_picker_keys(make_event(`Shift`)), false)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`Tab`)), false)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`a`)), false)
   assert.equal(env.App.check_laser_picker_keys(make_event(`Escape`, {ctrlKey: true})), false)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowRight`, {altKey: true})), false)
   assert.equal(env.App.laser_picker_open(), true)
   let esc = make_event(`Escape`)
   assert.equal(env.App.check_laser_picker_keys(esc), true)
   assert.equal(esc.prevented, true)
   assert.equal(env.App.laser_picker_open(), false)
+})
+
+test(`responsive column wrapping, chat focus passthrough, and pointer sync stay glitch-free`, () => {
+  let env = load_laser_picker()
+
+  let make_event = (key, extra = {}) => ({
+    key,
+    repeat: false,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    prevented: false,
+    preventDefault() { this.prevented = true },
+    ...extra,
+  })
+
+  // 3-column layout: double (0) -> ripple (3) -> bomb (6), and Up wraps to bottom of col 0
+  env.set_columns(3)
+  env.App.ship.laser_type = `single`
+  env.App.pick_laser()
+  assert.equal(env.App.get_laser_picker_selected(), `double`)
+  env.App.check_laser_picker_keys(make_event(`ArrowDown`))
+  assert.equal(env.App.get_laser_picker_selected(), `ripple`)
+  env.App.check_laser_picker_keys(make_event(`ArrowUp`))
+  env.App.check_laser_picker_keys(make_event(`ArrowUp`))
+  assert.equal(env.App.get_laser_picker_selected(), `spores`)
+
+  // Unresolved repeat() CSS syntax still resolves the exact column count
+  env.set_columns(`repeat(3, minmax(0, 1fr))`)
+  env.App.pick_laser()
+  env.App.check_laser_picker_keys(make_event(`ArrowDown`))
+  assert.equal(env.App.get_laser_picker_selected(), `ripple`)
+
+  // Ragged 2-column layout (15 cards): col 1 bottom is index 13 (random), not out of bounds
+  env.set_columns(2)
+  env.App.pick_laser()
+  env.App.check_laser_picker_keys(make_event(`ArrowRight`))
+  assert.equal(env.App.get_laser_picker_selected(), `triple`)
+  env.App.check_laser_picker_keys(make_event(`ArrowUp`))
+  assert.equal(env.App.get_laser_picker_selected(), `random`)
+  env.App.check_laser_picker_keys(make_event(`ArrowDown`))
+  assert.equal(env.App.get_laser_picker_selected(), `triple`)
+
+  // Non-text inputs like #volume_slider (type=range) do not block picker keyboard controls
+  let slider = make_element(`input`, ``, `volume_slider`)
+  slider.type = `range`
+  env.doc.activeElement = slider
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowRight`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `quad`)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowLeft`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `triple`)
+
+  // Focused text input lets arrows/Space/Enter pass through; mousedown on panel blurs it cleanly
+  let chat = make_element(`input`, ``, `chat_input`)
+  chat.type = `text`
+  chat.blurred = false
+
+  chat.blur = () => {
+    chat.blurred = true
+    env.doc.activeElement = null
+  }
+
+  env.doc.activeElement = chat
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowLeft`)), false)
+  assert.equal(env.App.check_laser_picker_keys(make_event(` `)), false)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`Enter`)), false)
+  assert.equal(env.App.get_laser_picker_selected(), `triple`)
+  env.App.laser_picker_panel.dispatch(`mousedown`, {preventDefault() {}})
+  assert.equal(chat.blurred, true)
+  assert.equal(env.App.check_laser_picker_keys(make_event(`ArrowRight`)), true)
+  assert.equal(env.App.get_laser_picker_selected(), `quad`)
+
+  // Escape still dismisses even while chat input is focused
+  env.doc.activeElement = chat
+  assert.equal(env.App.check_laser_picker_keys(make_event(`Escape`)), true)
+  assert.equal(env.App.laser_picker_open(), false)
+  env.doc.activeElement = null
+
+  // Stationary mouseover with coordinates does not hijack selection; genuine mousemove does
+  env.set_columns(5)
+  env.App.pick_laser()
+  let grid = env.DOM.el(`#laser_picker_grid`)
+  let flame_card = env.DOM.els(`.laser_picker_card`).find(c => c.dataset.laser === `flame`)
+  let freeze_card = env.DOM.els(`.laser_picker_card`).find(c => c.dataset.laser === `freeze`)
+  grid.dispatch(`mouseover`, {target: flame_card, clientX: 200, clientY: 200})
+  assert.equal(env.App.get_laser_picker_selected(), `double`)
+  grid.dispatch(`mousemove`, {target: flame_card, clientX: 205, clientY: 200})
+  assert.equal(env.App.get_laser_picker_selected(), `flame`)
+
+  // After moving with arrows, identical pointer coords on mousemove don't yank selection back
+  env.App.check_laser_picker_keys(make_event(`ArrowRight`))
+  assert.equal(env.App.get_laser_picker_selected(), `blade`)
+  grid.dispatch(`mousemove`, {target: flame_card, clientX: 205, clientY: 200})
+  assert.equal(env.App.get_laser_picker_selected(), `blade`)
+  grid.dispatch(`mousemove`, {target: freeze_card, clientX: 220, clientY: 200})
+  assert.equal(env.App.get_laser_picker_selected(), `freeze`)
+
+  // Enter equips the pointer-selected weapon seamlessly
+  assert.equal(env.App.check_laser_picker_keys(make_event(`Enter`)), true)
+  assert.equal(env.emitted.at(-1).data.laser, `freeze`)
 })
 
 test(`main.ejs mounts #laser_picker inside #center instead of #sidebar`, () => {

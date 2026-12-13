@@ -4,6 +4,9 @@
 const PICKER_WARN_MS = 4000
 const PICKER_DANGER_MS = 2000
 const PICKER_DEFAULT_TIME = 12000
+const PICKER_DEFAULT_COLS = 5
+const PICKER_DEFAULT_HINT = `Arrows + Space / Enter or Click to equip · Esc to keep`
+const PICKER_NON_TEXT_INPUTS = [`range`, `checkbox`, `radio`, `button`, `submit`, `reset`, `color`, `file`]
 
 // Compact one-line perk tags shown under each weapon name on the grid
 const LASER_PICKER_TRAITS = {
@@ -211,6 +214,10 @@ let picker_raf = null
 let picker_deadline = 0
 let picker_duration = PICKER_DEFAULT_TIME
 let picker_preview_type = undefined
+let picker_selected_index = -1
+let picker_pointer_x = null
+let picker_pointer_y = null
+let picker_pressed_keys = {}
 
 App.laser_picker_visible = false
 App.laser_picker_rift_id = 0
@@ -248,8 +255,15 @@ App.pick_laser = (data = {}) => {
     App.reset_arrows()
   }
 
+  if (App.cancel_laser_charge) {
+    App.cancel_laser_charge()
+  }
+
   clearTimeout(App.context_timeout)
   App.stop_laser_picker_timer()
+  picker_pointer_x = null
+  picker_pointer_y = null
+  picker_pressed_keys = {}
   let c = DOM.el(`#laser_picker`)
 
   if (!c) {
@@ -270,8 +284,8 @@ App.pick_laser = (data = {}) => {
   let duration = Number(App.vars?.laser_picker_time) || PICKER_DEFAULT_TIME
   picker_duration = duration
   picker_deadline = Date.now() + duration
-  App.refresh_laser_picker_state(true)
   App.show_laser_picker()
+  App.refresh_laser_picker_state(true)
   App.start_laser_picker_timer()
 
   App.context_timeout = setTimeout(() => {
@@ -320,13 +334,31 @@ App.make_laser_picker = () => {
   grid.append(make_picker_utility_card(`keep`, `Keep`, ``, `#8a93ab`))
   let footer = DOM.create(`div`, ``, `laser_picker_footer`)
   let footer_hint = DOM.create(`span`, ``, `laser_picker_footer_hint`)
-  footer_hint.textContent = `Click any weapon to equip · Esc to keep current`
+  footer_hint.textContent = PICKER_DEFAULT_HINT
   footer.append(footer_hint)
-  panel.append(header, grid, footer)
+  let keys = DOM.create(`div`, ``, `laser_picker_keys`)
+  let sep_1 = DOM.create(`span`, `laser_picker_key_sep`)
+  sep_1.textContent = `·`
+  let sep_2 = DOM.create(`span`, `laser_picker_key_sep`)
+  sep_2.textContent = `·`
+
+  keys.append(
+    make_picker_key_group([`↑↓←→`], `Move`),
+    sep_1,
+    make_picker_key_group([`Space`, `Enter`], `Pick`),
+    sep_2,
+    make_picker_key_group([`Esc`], `Keep`),
+  )
+
+  panel.append(header, grid, footer, keys)
 
   // Prevent mouse clicks or dragged cancels from leaving focus on a card button,
-  // which would otherwise make pressing Space to fire accidentally activate that card
+  // while still blurring chat/board inputs when clicking back onto the picker panel
   DOM.ev(panel, `mousedown`, (e) => {
+    if (is_picker_input_focused()) {
+      document.activeElement.blur?.()
+    }
+
     e.preventDefault()
   })
 
@@ -340,30 +372,62 @@ App.make_laser_picker = () => {
     App.select_picked_laser(card.dataset.laser)
   })
 
-  DOM.ev(grid, `mouseover`, (e) => {
+  // Sync pointer selection only on actual mouse movement so a stationary cursor
+  // resting under the grid never hijacks keyboard navigation on open or scroll
+  DOM.ev(grid, `mousemove`, (e) => {
     let card = e.target.closest(`.laser_picker_card`)
 
-    if (card) {
-      App.set_laser_picker_preview(card.dataset.laser)
+    if (!card) {
+      return
+    }
+
+    if ((typeof e.clientX === `number`) && (typeof e.clientY === `number`)) {
+      if ((e.clientX === picker_pointer_x) && (e.clientY === picker_pointer_y)) {
+        return
+      }
+
+      picker_pointer_x = e.clientX
+      picker_pointer_y = e.clientY
+    }
+
+    let idx = get_picker_cards().indexOf(card)
+
+    if (idx !== -1) {
+      App.set_laser_picker_selected(idx, false)
+    }
+  })
+
+  // Support coordinate-less synthetic mouseover events without letting stationary cursors hijack selection
+  DOM.ev(grid, `mouseover`, (e) => {
+    if ((typeof e.clientX === `number`) && (typeof e.clientY === `number`)) {
+      return
+    }
+
+    let card = e.target.closest(`.laser_picker_card`)
+
+    if (!card) {
+      return
+    }
+
+    let idx = get_picker_cards().indexOf(card)
+
+    if (idx !== -1) {
+      App.set_laser_picker_selected(idx, false)
     }
   })
 
   DOM.ev(grid, `focusin`, (e) => {
     let card = e.target.closest(`.laser_picker_card`)
 
-    if (card) {
-      App.set_laser_picker_preview(card.dataset.laser)
+    if (!card) {
+      return
     }
-  })
 
-  DOM.ev(grid, `focusout`, (e) => {
-    if (!e.relatedTarget || !grid.contains?.(e.relatedTarget)) {
-      App.set_laser_picker_preview(null)
+    let idx = get_picker_cards().indexOf(card)
+
+    if (idx !== -1) {
+      App.set_laser_picker_selected(idx, false)
     }
-  })
-
-  DOM.ev(grid, `mouseleave`, () => {
-    App.set_laser_picker_preview(null)
   })
 
   DOM.ev(close, `click`, () => {
@@ -373,6 +437,28 @@ App.make_laser_picker = () => {
 
   App.laser_picker_panel = panel
   return panel
+}
+
+// Build a compact keyboard shortcut group with styled <kbd> badges for the legend strip
+function make_picker_key_group(keys, label) {
+  let group = DOM.create(`span`, `laser_picker_key_group`)
+
+  for (let i = 0; i < keys.length; i++) {
+    if (i > 0) {
+      let slash = DOM.create(`span`, `laser_picker_key_slash`)
+      slash.textContent = `/`
+      group.append(slash)
+    }
+
+    let kbd = DOM.create(`kbd`)
+    kbd.textContent = keys[i]
+    group.append(kbd)
+  }
+
+  let text = DOM.create(`span`)
+  text.textContent = label
+  group.append(text)
+  return group
 }
 
 // Create a grid card for one pickable weapon
@@ -454,7 +540,16 @@ App.refresh_laser_picker_state = (reset_preview = true) => {
 
   if (reset_preview) {
     picker_preview_type = undefined
-    App.set_laser_picker_preview(null)
+    let cards = get_picker_cards()
+
+    if (cards.length) {
+      let initial = cards.findIndex(card => card.dataset.laser === equipped)
+      App.set_laser_picker_selected(initial !== -1 ? initial : 0, true)
+    }
+    else {
+      picker_selected_index = -1
+      App.set_laser_picker_preview(null)
+    }
   }
   else if (picker_preview_type === `keep`) {
     picker_preview_type = undefined
@@ -462,6 +557,120 @@ App.refresh_laser_picker_state = (reset_preview = true) => {
   }
 
   App.update_laser_picker_timer()
+}
+
+// Return all rendered weapon and utility cards inside the laser picker panel
+function get_picker_cards() {
+  let panel = App.laser_picker_panel
+
+  if (!panel) {
+    return []
+  }
+
+  return DOM.els(`.laser_picker_card`, panel) || []
+}
+
+// Detect the active responsive grid column count (5, 3, or 2) with a safe default fallback
+function get_picker_columns() {
+  let panel = App.laser_picker_panel
+  let grid = panel ? DOM.el(`#laser_picker_grid`, panel) : null
+
+  if (grid && (typeof window !== `undefined`) && (typeof window.getComputedStyle === `function`)) {
+    let tracks = window.getComputedStyle(grid)?.gridTemplateColumns
+
+    if (tracks && (tracks !== `none`)) {
+      let trimmed = tracks.trim()
+      let repeat_match = trimmed.match(/^repeat\(\s*(\d+)\s*,/)
+
+      if (repeat_match) {
+        let count = parseInt(repeat_match[1])
+
+        if (count > 0) {
+          return count
+        }
+      }
+      else if (!trimmed.includes(`(`)) {
+        let count = trimmed.split(/\s+/).filter(Boolean).length
+
+        if (count > 0) {
+          return count
+        }
+      }
+    }
+  }
+
+  return PICKER_DEFAULT_COLS
+}
+
+// Return the currently selected card's laser/action key, or null when nothing is selected
+App.get_laser_picker_selected = () => {
+  let cards = get_picker_cards()
+
+  if ((picker_selected_index < 0) || (picker_selected_index >= cards.length)) {
+    return null
+  }
+
+  return cards[picker_selected_index]?.dataset?.laser || null
+}
+
+// Highlight one card as the active keyboard/mouse selection and sync its tactical footer readout
+App.set_laser_picker_selected = (index, scroll = false) => {
+  let cards = get_picker_cards()
+
+  if (!cards.length) {
+    picker_selected_index = -1
+    App.set_laser_picker_preview(null)
+    return null
+  }
+
+  let next = Math.max(0, Math.min(cards.length - 1, index))
+  picker_selected_index = next
+
+  for (let i = 0; i < cards.length; i++) {
+    let selected = i === next
+    cards[i].classList.toggle(`selected`, selected)
+    cards[i].setAttribute(`aria-selected`, selected ? `true` : `false`)
+  }
+
+  let active = cards[next]
+
+  if (scroll) {
+    active.scrollIntoView?.({block: `nearest`, inline: `nearest`})
+  }
+
+  let type = active.dataset.laser || null
+  App.set_laser_picker_preview(type)
+  return type
+}
+
+// Move the active selection by (dx, dy) across the responsive grid with clean wrapping
+App.move_laser_picker_selection = (dx, dy) => {
+  let cards = get_picker_cards()
+  let len = cards.length
+
+  if (!len) {
+    return null
+  }
+
+  let idx = (picker_selected_index >= 0) && (picker_selected_index < len) ? picker_selected_index : 0
+  let next = idx
+
+  if (dx !== 0) {
+    next = (idx + dx + len) % len
+  }
+  else if (dy !== 0) {
+    let cols = Math.min(len, get_picker_columns())
+    let col = idx % cols
+
+    if (dy > 0) {
+      next = (idx + cols) < len ? idx + cols : col
+    }
+    else {
+      next = (idx - cols) >= 0 ? idx - cols : col + (Math.floor((len - 1 - col) / cols) * cols)
+    }
+  }
+
+  return App.set_laser_picker_selected(next, true)
 }
 
 // Update the footer tactical readout and panel accent color for the hovered card
@@ -489,7 +698,7 @@ App.set_laser_picker_preview = (type) => {
   if (!next) {
     panel.style.removeProperty(`--picker_accent`)
     let hint = DOM.create(`span`, ``, `laser_picker_footer_hint`)
-    hint.textContent = `Click any weapon to equip · Esc to keep current`
+    hint.textContent = PICKER_DEFAULT_HINT
     footer.replaceChildren(hint)
     return
   }
@@ -587,6 +796,10 @@ App.hide_laser_picker = () => {
   App.laser_picker_visible = false
   App.laser_picker_rift_id = 0
   picker_preview_type = undefined
+  picker_selected_index = -1
+  picker_pointer_x = null
+  picker_pointer_y = null
+  picker_pressed_keys = {}
   let c = DOM.el(`#laser_picker`)
 
   if (c) {
@@ -669,7 +882,24 @@ App.update_laser_picker_timer = () => {
   return left
 }
 
-// Esc closes the picker without interfering with ship movement keys (arrows, Space, Shift)
+// Return whether a text/select control (like chat or a board composer) currently holds focus
+function is_picker_input_focused() {
+  if ((typeof document === `undefined`) || !document.activeElement) {
+    return false
+  }
+
+  let active = document.activeElement
+  let tag = active.tagName
+
+  if (tag === `INPUT`) {
+    let type = (active.type || `text`).toLowerCase()
+    return !PICKER_NON_TEXT_INPUTS.includes(type)
+  }
+
+  return (tag === `TEXTAREA`) || (tag === `SELECT`) || Boolean(active.isContentEditable)
+}
+
+// Route Arrow keys, Space/Enter, and Escape to the laser picker while keeping chat typing usable
 App.check_laser_picker_keys = (e) => {
   if (!App.laser_picker_open()) {
     return false
@@ -681,8 +911,60 @@ App.check_laser_picker_keys = (e) => {
 
   if (e.key === `Escape`) {
     e.preventDefault()
-    App.dismiss_laser_picker()
-    refocus_after_picker()
+
+    if (!e.repeat) {
+      App.dismiss_laser_picker()
+      refocus_after_picker()
+    }
+
+    return true
+  }
+
+  if (is_picker_input_focused()) {
+    return false
+  }
+
+  let dir = null
+
+  if (e.key === `ArrowLeft`) {
+    dir = [-1, 0]
+  }
+  else if (e.key === `ArrowRight`) {
+    dir = [1, 0]
+  }
+  else if (e.key === `ArrowUp`) {
+    dir = [0, -1]
+  }
+  else if (e.key === `ArrowDown`) {
+    dir = [0, 1]
+  }
+
+  if (dir) {
+    e.preventDefault()
+
+    // Ignore repeats of keys that were already held before the picker opened
+    // (e.g. steering in Phase Lock or flying), while allowing intentional hold-to-repeat
+    if (e.repeat && !picker_pressed_keys[e.key]) {
+      return true
+    }
+
+    picker_pressed_keys[e.key] = true
+    App.move_laser_picker_selection(dir[0], dir[1])
+    return true
+  }
+
+  if ((e.key === ` `) || (e.key === `Enter`)) {
+    e.preventDefault()
+
+    // Ignore key-repeat so holding Space/Enter across the rift transition never auto-picks
+    if (!e.repeat) {
+      let choice = App.get_laser_picker_selected()
+
+      if (choice) {
+        App.select_picked_laser(choice)
+      }
+    }
+
     return true
   }
 

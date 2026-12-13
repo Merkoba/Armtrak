@@ -77,6 +77,26 @@ App.sound_on = () => {
   )
 }
 
+// Arena combat SFX stay silent while suspended inside a warp rift so the rift stays peaceful
+App.arena_sound_on = () => {
+  if (App.rift_open && App.rift_open()) {
+    return false
+  }
+
+  return App.sound_on()
+}
+
+// Smoothly fade out all active arena combat sound effects when slipping into a warp rift
+App.stop_all_arena_sounds = () => {
+  for (let source of App.audios) {
+    App.fade_out_source(source)
+  }
+
+  App.audios = []
+  App.stop_boost_sound()
+  App.stop_boom_sound()
+}
+
 // Smoothly decay a GainNode from its current audio-thread value at `now` without
 // snapping back to an older event or the default intrinsic gain of 1.0
 App.fade_out_gain = (gain_node, now, duration) => {
@@ -164,7 +184,7 @@ App.audio_cache = {}
 App.play_audio = (what) => {
   let audio_buffer = App.audio_cache[what]
 
-  if (!App.sound_on() || !audio_buffer || (App.fx_volume <= 0)) {
+  if (!App.arena_sound_on() || !audio_buffer || (App.fx_volume <= 0)) {
     return
   }
 
@@ -227,7 +247,7 @@ App.stop_audio = (what) => {
 }
 
 App.boost_sound = () => {
-  if (!App.sound_on() || App.boost_nodes) {
+  if (!App.arena_sound_on() || App.boost_nodes) {
     return
   }
 
@@ -314,7 +334,7 @@ App.stop_boost_sound = () => {
 }
 
 App.warp_sound_effect = () => {
-  if (!App.sound_on()) {
+  if (!App.arena_sound_on()) {
     return
   }
 
@@ -353,7 +373,7 @@ App.warp_sound_effect = () => {
 }
 
 App.bounce_sound_effect = () => {
-  if (!App.sound_on()) {
+  if (!App.arena_sound_on()) {
     return
   }
 
@@ -400,7 +420,7 @@ App.bounce_sound_effect = () => {
 }
 
 App.nearby_sound = (x, y, callback) => {
-  if (!App.sound_on()) {
+  if (!App.arena_sound_on()) {
     return
   }
 
@@ -433,7 +453,7 @@ App.stop_charge_sound = () => {
 }
 
 App.start_boom_sound = () => {
-  if (!App.sound_on() || App.destruction_nodes) {
+  if (!App.arena_sound_on() || App.destruction_nodes) {
     return
   }
 

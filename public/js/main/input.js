@@ -51,7 +51,7 @@ App.activate_key_detection = () => {
       return
     }
 
-    // Esc dismisses the floating laser picker before affecting the board or chat
+    // Route keyboard navigation and selection to the floating laser picker before the board or chat
     if (App.check_laser_picker_keys && App.check_laser_picker_keys(e)) {
       return
     }

@@ -458,3 +458,33 @@ test(`sound_on returns false while AudioContext is suspended`, () => {
   App.audio_context.state = `running`
   assert.equal(App.sound_on(), true)
 })
+
+test(`arena sound effects stay silent inside a warp rift while rift synth cues still play`, () => {
+  let {App, audio} = load_sound()
+  App.audio_cache.laser = {fake: true}
+  App.audio_context.currentTime = 10
+
+  // Start an arena laser, then enter a warp rift -> existing SFX fade out and new ones are muted
+  App.play_audio(`laser`)
+  assert.equal(App.audios.length, 1)
+  let active = App.audios[0]
+
+  App.rift_open = () => true
+  App.stop_all_arena_sounds()
+  assert.equal(App.audios.length, 0)
+  assert.ok(active.stopped_at > 10)
+
+  App.play_audio(`laser`)
+  App.boost_sound()
+  App.start_boom_sound()
+  assert.equal(App.audios.length, 0)
+  assert.equal(App.boost_nodes, null)
+  assert.equal(App.destruction_nodes, null)
+
+  // Rift's own harmonic pad and cues still play cleanly
+  let before_oscs = audio.created_oscillators.length
+  App.start_rift_drone()
+  App.rift_tone(`dir_up`)
+  assert.ok(App.rift_drone_nodes)
+  assert.ok(audio.created_oscillators.length > before_oscs)
+})
