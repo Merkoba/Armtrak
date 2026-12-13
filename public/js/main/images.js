@@ -845,22 +845,41 @@ App.hide_image_viewer = () => {
   App.image_loader.cancel()
 }
 
-// Apply an opacity value (0-100) to the image layer without modifying saved config
+// Apply an opacity value (0-100) to the image layer without modifying saved config.
+// Uses AlphaFilter for partial opacity so overlapping images flatten cleanly instead
+// of bleeding through each other, while stars behind the layer still show through
 App.apply_images_opacity = (opacity) => {
   if (opacity === undefined) {
     opacity = App.vars.images_opacity
   }
 
-  if (opacity > 0) {
-    App.image_layer.visible = true
-    App.image_layer.alpha = opacity / 100
+  if (opacity <= 0) {
+    App.image_layer.visible = false
+    App.image_layer.filters = null
+    return
+  }
 
-    // Culling is skipped while at 0%, refresh it
-    App.cull_images()
+  App.image_layer.visible = true
+  App.image_layer.alpha = 1
+
+  if (opacity < 100) {
+    if (!App.image_alpha_filter) {
+      App.image_alpha_filter = new PIXI.AlphaFilter({alpha: opacity / 100})
+    }
+    else {
+      App.image_alpha_filter.alpha = opacity / 100
+    }
+
+    if (!App.image_layer.filters || (App.image_layer.filters[0] !== App.image_alpha_filter)) {
+      App.image_layer.filters = [App.image_alpha_filter]
+    }
   }
   else {
-    App.image_layer.visible = false
+    App.image_layer.filters = null
   }
+
+  // Culling is skipped while at 0%, refresh it
+  App.cull_images()
 }
 
 // Save a user-chosen opacity value and apply it to the image layer
