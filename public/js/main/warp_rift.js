@@ -11,6 +11,14 @@ const RIFT_WIN_PAUSE_MS = 380
 
 const RIFT_DIRS = [`up`, `right`, `down`, `left`]
 
+const RIFT_RETURN_KEYS = {
+  ArrowUp: `up_arrow`,
+  ArrowDown: `down_arrow`,
+  ArrowLeft: `left_arrow`,
+  ArrowRight: `right_arrow`,
+  Shift: `shift_press`,
+}
+
 const RIFT_DIR_STYLE = {
   up: {color: `#5ee1f5`, label: `↑`, dx: 0, dy: -1, angle: -Math.PI / 2, tone: `dir_up`},
   right: {color: `#fde047`, label: `→`, dx: 1, dy: 0, angle: 0, tone: `dir_right`},
@@ -44,6 +52,7 @@ let rift_raf = null
 let rift_last_ts = 0
 let rift_win_timer = null
 let rift_keys = {}
+let rift_exit_keys = {}
 
 App.rift_rings = []
 
@@ -57,9 +66,40 @@ App.rift_trial_open = () => {
   return Boolean(rift_state && (rift_state.phase === `trial`))
 }
 
-// Clear held minigame keys (e.g. on window blur so Phase Lock steering never sticks)
+// Return whether the rift is in its post-picker or exit materialization return window
+function is_rift_returning() {
+  return Boolean(rift_state && ((rift_state.phase === `exiting`) || rift_state.returning))
+}
+
+// Return whether buffered return movement keys can safely be handed off to ship controls
+function can_flush_rift_exit_keys() {
+  if (!App.joined) {
+    return false
+  }
+
+  let input = DOM.el(`#chat_input`)
+
+  if (input && (typeof document !== `undefined`) && (document.activeElement === input)) {
+    return false
+  }
+
+  if ((typeof document !== `undefined`) && document.activeElement && (document.activeElement.tagName === `SELECT`)) {
+    return false
+  }
+
+  if ((App.board_open && App.board_open()) ||
+    (App.any_modal_open && App.any_modal_open()) ||
+    (App.video_open && App.video_open())) {
+    return false
+  }
+
+  return true
+}
+
+// Clear held minigame and buffered return keys (e.g. on window blur so steering never sticks)
 App.reset_rift_keys = () => {
   rift_keys = {}
+  rift_exit_keys = {}
 }
 
 // Build the reusable #warp_rift overlay DOM once
@@ -165,6 +205,7 @@ App.on_rift_enter = (data) => {
   clearTimeout(rift_win_timer)
   rift_win_timer = null
   rift_keys = {}
+  rift_exit_keys = {}
 
   let container = DOM.el(`#warp_rift`)
 
@@ -198,6 +239,7 @@ App.on_rift_enter = (data) => {
     pulses: [],
     shake: 0,
     reported: false,
+    returning: false,
     win_flash: 0,
     exit: null,
   }
@@ -234,13 +276,25 @@ App.set_rift_picker_mode = () => {
   }
 
   rift_state.phase = `picker`
+  rift_state.returning = false
   rift_keys = {}
+  rift_exit_keys = {}
   let container = DOM.el(`#warp_rift`)
 
   if (container) {
     container.classList.add(`picker_mode`)
     container.classList.remove(`exiting_mode`)
   }
+}
+
+// Mark the rift as returning right after the Laser Picker closes so movement keys
+// pressed during the server round-trip before rift_exiting are buffered immediately
+App.set_rift_returning = () => {
+  if (!rift_state || (rift_state.phase === `trial`)) {
+    return
+  }
+
+  rift_state.returning = true
 }
 
 // Begin the re-materialization transition onto the stored warp exit coordinates
@@ -336,6 +390,9 @@ App.on_rift_exiting = (data) => {
   }
 
   rift_state.phase = `exiting`
+  rift_state.returning = true
+  rift_keys = {}
+
   rift_state.exit = {
     started_at: performance.now(),
     duration,
@@ -356,6 +413,7 @@ App.on_rift_exiting = (data) => {
 
 // Complete the rift return as the server makes the ship visible again at the exit
 App.on_rift_exit = (data) => {
+  let buffered = {...rift_exit_keys}
   App.close_rift(false)
 
   if (!data) {
@@ -365,6 +423,29 @@ App.on_rift_exit = (data) => {
   // Sync the fresh visible ship snapshot right away instead of waiting for the 20Hz tick
   if (data.ship && App.copy_ship) {
     App.copy_ship(data.ship)
+  }
+
+  // Reset the send cache because the server cleared arrows on rift entry, then hand off
+  // any movement keys held during the exit transition without waiting for another press
+  App.last_sent_activity = null
+
+  if (can_flush_rift_exit_keys()) {
+    let any_held = false
+
+    for (let prop of Object.values(RIFT_RETURN_KEYS)) {
+      if (buffered[prop]) {
+        App[prop] = true
+        any_held = true
+      }
+    }
+
+    if (any_held) {
+      App.activity = true
+
+      if (App.send_activity) {
+        App.send_activity()
+      }
+    }
   }
 
   if (App.center_camera_on && Number.isFinite(data.x) && Number.isFinite(data.y)) {
@@ -458,6 +539,7 @@ App.close_rift = (immediate = false) => {
 
   rift_state = null
   rift_keys = {}
+  rift_exit_keys = {}
   let container = DOM.el(`#warp_rift`)
 
   if (container) {
@@ -503,6 +585,8 @@ App.finish_rift_trial = (outcome, reason = ``) => {
     return
   }
 
+  rift_state.returning = true
+  rift_keys = {}
   App.emit(App.socket, `rift_result`, {id, outcome: `fail`, reason})
 }
 
@@ -517,12 +601,35 @@ App.check_rift_keys = (e, is_up = false) => {
 
   if (chat_focused) {
     rift_keys = {}
+    rift_exit_keys = {}
     return false
   }
 
-  // While the Laser Picker or exit transition is running, block raw ship controls cleanly
-  if (!App.rift_trial_open()) {
-    if ([`ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, ` `, `Shift`, `Enter`].includes(e.key)) {
+  // While the Laser Picker or exit transition is running, block raw ship controls cleanly,
+  // but buffer held movement/boost keys during the return window so they engage right on exit
+  if (!App.rift_trial_open() || rift_state.returning) {
+    let prop = RIFT_RETURN_KEYS[e.key]
+
+    if (prop) {
+      if (is_up) {
+        delete rift_exit_keys[prop]
+        return true
+      }
+
+      if (e.ctrlKey || e.altKey || e.metaKey) {
+        return false
+      }
+
+      e.preventDefault()
+
+      if (is_rift_returning() && can_flush_rift_exit_keys()) {
+        rift_exit_keys[prop] = true
+      }
+
+      return true
+    }
+
+    if ([` `, `Enter`].includes(e.key)) {
       if (!is_up) {
         e.preventDefault()
       }

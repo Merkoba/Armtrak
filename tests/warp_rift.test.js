@@ -538,3 +538,433 @@ test(`rift edge cases: AFK clearing on forced entry, picker grace window, skull 
   assert.equal(ace.visible, true)
   assert.equal(ace.confused, false)
 })
+
+test(`holding arrows while returning from the laser picker or warp rift moves the ship immediately on exit`, () => {
+  function make_el(tag, cls = ``, id = ``) {
+    let classes = new Set(cls ? cls.split(/\s+/).filter(Boolean) : [])
+    let listeners = {}
+
+    return {
+      tagName: tag.toUpperCase(),
+      id,
+      dataset: {},
+      style: {
+        vars: {},
+        setProperty(k, v) { this.vars[k] = v },
+        removeProperty(k) { delete this.vars[k] },
+      },
+      children: [],
+      textContent: ``,
+      innerHTML: ``,
+      title: ``,
+      type: ``,
+      parent: null,
+      clientWidth: 800,
+      clientHeight: 450,
+      width: 0,
+      height: 0,
+      setAttribute() {},
+      getContext() { return null },
+      classList: {
+        add(...names) { names.forEach(n => classes.add(n)) },
+        remove(...names) { names.forEach(n => classes.delete(n)) },
+        contains(n) { return classes.has(n) },
+        toggle(n, force) {
+          if (force === undefined) {
+            if (classes.has(n)) {
+              classes.delete(n)
+            }
+            else {
+              classes.add(n)
+            }
+          }
+          else if (force) {
+            classes.add(n)
+          }
+          else {
+            classes.delete(n)
+          }
+        },
+      },
+      append(...nodes) {
+        for (let node of nodes) {
+          if (node && (typeof node === `object`)) {
+            node.parent = this
+          }
+
+          this.children.push(node)
+        }
+      },
+      replaceChildren(...nodes) {
+        this.children = []
+        this.append(...nodes)
+      },
+      addEventListener(type, fn) {
+        if (!listeners[type]) {
+          listeners[type] = []
+        }
+
+        listeners[type].push(fn)
+      },
+      closest(sel) {
+        let cur = this
+
+        while (cur) {
+          if (sel.startsWith(`.`) && cur.classList.contains(sel.slice(1))) {
+            return cur
+          }
+
+          if (sel.startsWith(`#`) && (cur.id === sel.slice(1))) {
+            return cur
+          }
+
+          cur = cur.parent
+        }
+
+        return null
+      },
+    }
+  }
+
+  let rift_el = make_el(`div`, `hidden`, `warp_rift`)
+  let picker_el = make_el(`div`, `hidden`, `laser_picker`)
+  let chat_input = make_el(`input`, ``, `chat_input`)
+  let emitted = []
+  let timers = []
+
+  let by_id = {
+    warp_rift: rift_el,
+    laser_picker: picker_el,
+    chat_input,
+  }
+
+  let DOM = {
+    el(sel, scope) {
+      if (sel.startsWith(`#`)) {
+        let id = sel.slice(1)
+
+        if (!scope && by_id[id]) {
+          return by_id[id]
+        }
+
+        let walk = (node) => {
+          if (!node || (typeof node !== `object`)) {
+            return null
+          }
+
+          if (node.id === id) {
+            return node
+          }
+
+          for (let child of node.children || []) {
+            let found = walk(child)
+
+            if (found) {
+              return found
+            }
+          }
+
+          return null
+        }
+
+        return walk(scope || rift_el)
+      }
+
+      return null
+    },
+    els() { return [] },
+    create: make_el,
+    ev(el, type, fn) { el?.addEventListener?.(type, fn) },
+    show(el) {
+      let node = typeof el === `string` ? DOM.el(el) : el
+      node?.classList.remove(`hidden`)
+    },
+    hide(el) {
+      let node = typeof el === `string` ? DOM.el(el) : el
+      node?.classList.add(`hidden`)
+    },
+  }
+
+  let App = {
+    vars: {laser_picker_time: 12000, warp_rift_time: 14000},
+    pickable_lasers: [`double`, `triple`, `spores`],
+    laser_info: {spores: {color: `#5eead4`, category: `Homing`, tagline: `Seeks`, stats: []}},
+    ship: {username: `pilot`, laser_type: `double`, skull: false, visible: false},
+    joined: true,
+    socket: {},
+    up_arrow: false,
+    down_arrow: false,
+    left_arrow: false,
+    right_arrow: false,
+    shift_press: false,
+    charge_press: false,
+    fire_press: false,
+    activity: false,
+    // Simulate stale pre-rift activity where up_arrow was already true before warping
+    last_sent_activity: {
+      up_arrow: true,
+      down_arrow: false,
+      left_arrow: false,
+      right_arrow: false,
+      charge_press: false,
+      shift_press: false,
+      fire_press: false,
+    },
+    laser_name(type) { return type[0].toUpperCase() + type.slice(1) },
+    emit(sock, ev, data) { emitted.push({ev, data}) },
+    center_camera_on() {},
+    focus_canvas() {},
+    chat_msg() {},
+    reset_arrows() {
+      App.up_arrow = false
+      App.down_arrow = false
+      App.left_arrow = false
+      App.right_arrow = false
+      App.shift_press = false
+      App.charge_press = false
+      App.fire_press = false
+      App.activity = true
+    },
+    // Mimic copy_ship's presence -> stopper -> reset_arrows wipe on visible false -> true
+    copy_ship(src) {
+      let presence = src.visible !== App.ship.visible
+      App.ship.visible = src.visible
+
+      if (presence) {
+        App.activity = false
+        App.reset_arrows()
+      }
+    },
+    send_activity() {
+      if (!App.joined || App.rift_open()) {
+        App.activity = false
+        return
+      }
+
+      if (!App.activity) {
+        return
+      }
+
+      let state = {
+        up_arrow: App.up_arrow,
+        down_arrow: App.down_arrow,
+        left_arrow: App.left_arrow,
+        right_arrow: App.right_arrow,
+        charge_press: App.charge_press,
+        shift_press: App.shift_press,
+        fire_press: App.fire_press,
+      }
+
+      let prev = App.last_sent_activity
+
+      let changed = !prev ||
+        (prev.up_arrow !== state.up_arrow) ||
+        (prev.down_arrow !== state.down_arrow) ||
+        (prev.left_arrow !== state.left_arrow) ||
+        (prev.right_arrow !== state.right_arrow) ||
+        (prev.charge_press !== state.charge_press) ||
+        (prev.shift_press !== state.shift_press) ||
+        (prev.fire_press !== state.fire_press)
+
+      if (changed) {
+        App.emit(App.socket, `ship_update`, state)
+        App.last_sent_activity = state
+      }
+
+      App.activity = false
+    },
+  }
+
+  let sandbox = {
+    App,
+    DOM,
+    document: {activeElement: null},
+    window: {devicePixelRatio: 1},
+    performance: {now: () => 1000},
+    Date,
+    Math,
+    Number,
+    Boolean,
+    String,
+    Array,
+    Object,
+    setTimeout(fn) {
+      let id = timers.length + 1
+      timers.push({id, fn, active: true})
+      return id
+    },
+    clearTimeout(id) {
+      let entry = timers.find(item => item.id === id)
+
+      if (entry) {
+        entry.active = false
+      }
+    },
+  }
+
+  let rift_src = fs.readFileSync(path.join(root, `public`, `js`, `main`, `warp_rift.js`), `utf8`)
+  let picker_src = fs.readFileSync(path.join(root, `public`, `js`, `main`, `laser_picker.js`), `utf8`)
+  vm.runInNewContext(`${rift_src}\n${picker_src}`, sandbox)
+
+  let key_ev = (key, extra = {}) => ({
+    key,
+    repeat: false,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    preventDefault() {},
+    ...extra,
+  })
+
+  // 1. Win trial, open picker, pick spores -> press ArrowUp right after picking (before rift_exiting arrives)
+  App.on_rift_enter({id: 11, game: `cipher`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  App.finish_rift_trial(`win`)
+  timers.filter(item => item.active).forEach(item => {
+    item.active = false
+    item.fn()
+  })
+  App.pick_laser({from_rift: true, rift_id: 11})
+  assert.equal(App.select_picked_laser(`spores`), true)
+  assert.equal(App.check_rift_keys(key_ev(`ArrowUp`), false), true)
+
+  // Server starts exit animation; player also presses Shift and Space (Space must NOT buffer)
+  App.on_rift_exiting({id: 11, x: 1200, y: 1300, won: true, laser: `spores`, duration: 850})
+  assert.equal(App.check_rift_keys(key_ev(`Shift`), false), true)
+  assert.equal(App.check_rift_keys(key_ev(` `), false), true)
+
+  // Server completes exit -> buffered ArrowUp + Shift survive copy_ship's reset and emit ship_update immediately
+  emitted.length = 0
+  App.on_rift_exit({ship: {visible: true}, x: 1200, y: 1300, won: true, laser: `spores`})
+  assert.equal(App.up_arrow, true)
+  assert.equal(App.shift_press, true)
+  assert.equal(App.fire_press, false)
+  let update_ev = emitted.find(e => e.ev === `ship_update`)
+  assert.ok(update_ev, `buffered movement keys must send ship_update immediately on exit`)
+  assert.equal(update_ev.data.up_arrow, true)
+  assert.equal(update_ev.data.shift_press, true)
+
+  // 2. Releasing a buffered arrow before rift_exit cancels it cleanly
+  App.ship.visible = false
+  App.on_rift_enter({id: 12, game: `echo`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  App.finish_rift_trial(`fail`, `woke`)
+  assert.equal(App.check_rift_keys(key_ev(`ArrowUp`), false), true)
+  App.on_rift_exiting({id: 12, x: 1200, y: 1300, won: false, confused: true, duration: 850})
+  assert.equal(App.check_rift_keys(key_ev(`ArrowUp`), true), true)
+  emitted.length = 0
+  App.on_rift_exit({ship: {visible: true}, x: 1200, y: 1300, won: false, confused: true})
+  assert.equal(App.up_arrow, false)
+  assert.equal(emitted.filter(e => e.ev === `ship_update`).length, 0)
+
+  // 3. Aborting a rift trial with Esc and holding ArrowRight right away engages on exit; window blur clears buffer
+  App.ship.visible = false
+  App.on_rift_enter({id: 13, game: `align`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  assert.equal(App.check_rift_keys(key_ev(`Escape`), false), true)
+  assert.equal(App.check_rift_keys(key_ev(`ArrowRight`), false), true)
+  App.on_rift_exiting({id: 13, x: 1200, y: 1300, won: false, confused: true, duration: 850})
+  App.on_rift_exit({ship: {visible: true}, x: 1200, y: 1300, won: false, confused: true})
+  assert.equal(App.right_arrow, true)
+
+  // Window blur during exiting clears buffered keys so they never stick
+  App.ship.visible = false
+  App.on_rift_enter({id: 14, game: `align`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  App.on_rift_exiting({id: 14, x: 1200, y: 1300, won: false, confused: true, duration: 850})
+  assert.equal(App.check_rift_keys(key_ev(`ArrowUp`), false), true)
+  App.reset_rift_keys()
+  App.on_rift_exit({ship: {visible: true}, x: 1200, y: 1300, won: false, confused: true})
+  assert.equal(App.up_arrow, false)
+})
+
+test(`input key-repeat recovers held movement keys after a reset without re-firing one-shot actions`, () => {
+  let doc_listeners = {}
+  let chat_input = {tagName: `INPUT`, blur() {}, focus() {}}
+  let charge_started = 0
+
+  let DOM = {
+    el(sel) {
+      if (sel === `#chat_input`) {
+        return chat_input
+      }
+
+      return null
+    },
+    ev(target, type, fn) {
+      if (target === document_mock) {
+        if (!doc_listeners[type]) {
+          doc_listeners[type] = []
+        }
+
+        doc_listeners[type].push(fn)
+      }
+    },
+  }
+
+  let document_mock = {activeElement: null}
+
+  let App = {
+    SECOND: 1000,
+    started: true,
+    joined: true,
+    up_arrow: false,
+    down_arrow: false,
+    left_arrow: false,
+    right_arrow: false,
+    shift_press: false,
+    charge_press: false,
+    fire_press: false,
+    laser_fire_down: false,
+    activity: false,
+    ship: {in_safe_zone: false, visible: true, laser_type: `single`, skull: false},
+    melee_lasers: [`flame`, `blade`],
+    check_viewer_keys: () => false,
+    check_laser_info_keys: () => false,
+    check_media_keys: () => false,
+    any_modal_open: () => false,
+    video_open: () => false,
+    check_laser_picker_keys: () => false,
+    check_rift_keys: () => false,
+    check_board_keys: () => false,
+    unselect_text() {},
+    create_debouncer: () => ({call() { charge_started += 1 }, cancel() {}}),
+    stop_charge_sound() {},
+    start_self_destruct() { throw new Error(`repeat Enter must not start self-destruct`) },
+  }
+
+  let sandbox = {
+    App,
+    DOM,
+    NeedContext: {open: false},
+    document: document_mock,
+    window: {},
+    Date,
+    setTimeout,
+    clearTimeout,
+  }
+
+  let input_src = fs.readFileSync(path.join(root, `public`, `js`, `main`, `input.js`), `utf8`)
+  vm.runInNewContext(input_src, sandbox)
+  App.activate_key_detection()
+
+  let fire_keydown = (ev) => {
+    for (let fn of doc_listeners.keydown || []) {
+      fn({ctrlKey: false, altKey: false, metaKey: false, repeat: false, preventDefault() {}, ...ev})
+    }
+  }
+
+  // Holding ArrowUp across a transition that reset arrows recovers on repeat
+  App.up_arrow = false
+  App.activity = false
+  fire_keydown({key: `ArrowUp`, repeat: true})
+  assert.equal(App.up_arrow, true)
+  assert.equal(App.activity, true)
+
+  // Once already held, subsequent repeats do not churn activity
+  App.activity = false
+  fire_keydown({key: `ArrowUp`, repeat: true})
+  assert.equal(App.activity, false)
+
+  // Repeat Space and Enter are still ignored
+  fire_keydown({key: ` `, repeat: true})
+  assert.equal(App.fire_press, false)
+  assert.equal(charge_started, 0)
+  fire_keydown({key: `Enter`, repeat: true})
+})

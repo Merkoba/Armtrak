@@ -761,9 +761,15 @@ App.select_picked_laser = (choice) => {
   }
 
   // The server's pick_laser handler starts the rift exit transition directly
+  let from_rift = Boolean(App.laser_picker_rift_id)
   App.laser_picker_rift_id = 0
   App.emit(App.socket, `pick_laser`, {laser})
   App.hide_laser_picker()
+
+  if (from_rift && App.set_rift_returning) {
+    App.set_rift_returning()
+  }
+
   refocus_after_picker()
   return true
 }
@@ -774,8 +780,14 @@ App.dismiss_laser_picker = () => {
   App.laser_picker_rift_id = 0
   App.hide_laser_picker()
 
-  if (rift_id && App.socket && App.emit) {
-    App.emit(App.socket, `rift_dismiss`, {id: rift_id})
+  if (rift_id) {
+    if (App.set_rift_returning) {
+      App.set_rift_returning()
+    }
+
+    if (App.socket && App.emit) {
+      App.emit(App.socket, `rift_dismiss`, {id: rift_id})
+    }
   }
 }
 

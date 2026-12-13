@@ -3,6 +3,14 @@ const LASER_CHARGE_DEB_DELAY = 200
 const SELF_DESTRUCT_DELAY = 250
 const CURSOR_DELAY = 1.2 * App.SECOND
 
+const MOVE_KEY_PROPS = {
+  ArrowUp: `up_arrow`,
+  ArrowDown: `down_arrow`,
+  ArrowLeft: `left_arrow`,
+  ArrowRight: `right_arrow`,
+  Shift: `shift_press`,
+}
+
 App.activate_key_detection = () => {
   DOM.ev(`#canvas`, `click`, () => {
     DOM.el(`#chat_input`).blur()
@@ -83,8 +91,16 @@ App.activate_key_detection = () => {
     let focused = input === document.activeElement
     let enabled = !focused
 
-    // Ignore OS key-repeat for game controls to avoid packet spam and timer resets
+    // Ignore OS key-repeat for one-shot actions (Enter, Space, Tab, Escape), while letting
+    // held movement/boost keys recover if a transition (respawn, picker, modal) cleared them
     if (enabled && e.repeat) {
+      let prop = MOVE_KEY_PROPS[e.key]
+
+      if (prop && !App[prop]) {
+        App[prop] = true
+        App.activity = true
+      }
+
       return
     }
 
