@@ -82,6 +82,7 @@ App.check_chat = (msg) => {
     App.check_img_command,
     App.check_yt_command,
     App.check_afk_cmd,
+    App.check_board_cmd,
     App.check_help_cmd,
     App.check_about_cmd,
   ]
@@ -369,6 +370,11 @@ App.append_msg_parts = (container, parts) => {
 
 App.on_kicked = () => {
   App.kicked = true
+
+  if (App.close_board) {
+    App.close_board()
+  }
+
   App.chat_msg({icon: `😭`, msg: `You were disconnected`})
   DOM.el(`#canvas_container`).classList.add(`kicked`)
 }
@@ -376,6 +382,11 @@ App.on_kicked = () => {
 // Our ship was taken over by a reconnect from another tab or window of this browser
 App.on_replaced = () => {
   App.kicked = true
+
+  if (App.close_board) {
+    App.close_board()
+  }
+
   App.chat_msg({icon: `🪟`, msg: `You joined from another tab or window`})
 }
 
@@ -413,7 +424,7 @@ App.get_help_tips = () => [
   `The Image button (or "img something") searches images to place on the map for everyone. Image urls and drag and drop work too`,
   `The + in the top bar music player (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
   `The music player can pause a song just for you, show its video (click the title) or turn music off`,
-  `Tab switches between Global and Local chat. "afk" toggles AFK mode`,
+  `Tab switches between Global and Local chat. "afk" toggles AFK mode, "board" opens the anonymous text board`,
   `Click your name in the top right corner to change it, pick your ship and adjust settings. The icon in the top left (or "about") shows the credits`,
 ]
 

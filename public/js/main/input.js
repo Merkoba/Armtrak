@@ -51,6 +51,12 @@ App.activate_key_detection = () => {
       return
     }
 
+    // While the anonymous board is open, keep ship controls and auto-chat focus off
+    // unless the player explicitly clicked the sidebar chat input
+    if (App.check_board_keys(e)) {
+      return
+    }
+
     let active = document.activeElement
 
     if (active) {
@@ -405,6 +411,10 @@ App.setup_cursor = () => {
 }
 
 App.hide_canvas_cursor = () => {
+  if (App.board_open && App.board_open()) {
+    return
+  }
+
   DOM.el(`#main`).classList.add(`hide_cursor`)
 }
 

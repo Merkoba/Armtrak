@@ -29,6 +29,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 - **Skull Mode & Kamikaze Self-Destruct** — Rack up **10 kills** to become a **Skull** (triple high-damage skull blasts, barred from the Safe Zone, worth **3 upgrades** to whoever takes you down). When critically damaged (`≤ 30 HP`), hold `Enter` to overload your ship in a `200`-damage blast against nearby ships and warps.
 - **AI Bots** — AI-controlled ships roam the arena, shoot warps for upgrades, fight humans and each other with any laser (including melee fuel, boost, charged shots and mines), retreat to heal at low health, steer around deadly warps, and occasionally drop casual sentiment-based chat messages after killing or being destroyed by a human (marked with `🤖` in the leaderboard and ship stats). By default bots fill the server up to `bot_target_ships` (5), leave silently as humans join, yield slots when the server is full, and freeze when no active humans are online. Tune them in `vars.json` (`bots_enabled`, `bot_target_ships`, `bot_min`, `bot_max`, `bot_think_ms`, `bot_reaction_ms`, `bot_fire_delay_ms`, `bot_aim_jitter`, `bot_fire_cone`, `bot_view_distance`, `bot_idle_minutes`, `bot_chat_chance`, `bot_names`) or control them live with the `bots` console command.
 - **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and whisper-range **Local Chat** (only ships within a small `300 × 300` area around you can hear it) with `Tab` or the **Global Chat** / **Local Chat** tabs under the minimap; a pulsing dot on a tab means players wrote there while you weren't looking. The Local tab opens with a short note on using it as a hidden room: meet at an agreed image or corner, then go `afk` to stay out of sight. Every player gets a stable color tint (derived from their name) on their chat name, chat notices (joins, leaves, renames, images, songs, warps), kill feed entries and leaderboard row; ship labels on the map stay white.
+- **Anonymous Text Board** — Click **Board** in the bottom bar (or type `board`) to open a dark, translucent chan-style textboard over the arena while keeping the music player and chat sidebar visible—ideal for hanging out while `afk`. Every post is completely nameless (`Anonymous`) with global sequential post numbers (`No. 1`, `No. 2`, …), catalog grid/list views with live filtering, `>greentext`, clickable `>>id` quote links with hover previews and backlinks, bump-on-reply with optional `sage` and bump/reply limits, live Socket.IO updates, rolling thread pruning, and zero-dependency SQLite persistence (`data/board.db` via built-in `node:sqlite`). Tune limits and cooldowns in `vars.json` (`board_max_threads`, `board_bump_limit`, `board_max_replies`, `board_max_subject_length`, `board_max_body_length`, `board_cooldown_seconds`, `board_thread_cooldown_seconds`, `board_grace_seconds`, `board_max_threads_per_hour`, `board_max_posts_per_hour`).
 
 ---
 
@@ -85,6 +86,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | `img <query>` or `img <url>` | Search images via 4get and pick one to place at your ship, or place a URL right away (also `.img` / `/img`) |
 | `yt <query>` or `yt <url>` | Search YouTube and pick a track to play for all players, or play a URL right away (also `.yt` / `/yt`) |
 | `afk` | Toggle AFK mode (requires full health to enter) |
+| `board` | Open or close the anonymous text board (also `.board` / `/board`) |
 | `help` | Show gameplay tips and commands in chat (also `.help` / `/help`) |
 | `about` | Show the version and credits (also `.about` / `/about`) |
 | `/prev` | Repeat your previous chat message or command |
@@ -119,7 +121,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 
 ### Prerequisites
 
-- **Node.js** `20.19+` / `22.13+` (or **Nix** with Flakes enabled)
+- **Node.js** `22.13+` (built-in `node:sqlite`, or **Nix** with Flakes enabled)
 - Optional: a [YouTube Data API v3](https://developers.google.com/youtube/v3) key for `yt` search, and a [4get](https://4get.ca) instance URL for `img` search.
 
 ### Setup
@@ -182,6 +184,9 @@ Commands can be run from three places, all sharing the same command set:
 | `rmimage <name> [name...]` | Remove specific images for everyone and delete their files (extension optional) |
 | `rmimages <username>` | Remove every image placed under that name |
 | `clear_images` | Remove all placed images from the map |
+| `board` | List active anonymous board threads (newest bumped first) with their post numbers, subjects/snippets, reply counts and age |
+| `rmpost <id> [id...]` | Delete specific board posts (deleting a thread's OP removes the entire thread and its replies) |
+| `clear_board` | Wipe all threads and replies from the anonymous board |
 | `enable_nsfw` / `disable_nsfw` | Toggle NSFW filtering for image search results |
 | `kick <username>` | Disconnect a player |
 | `ban <username>` | Ban a player's IP and disconnect everyone on it (alts/other tabs included) |

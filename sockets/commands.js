@@ -2,6 +2,7 @@
 const HELP = [
   `kick <user> | ban <user> | unban <ip> | bans`,
   `images | rmimage <name> | rmimages <user> | clear_images`,
+  `board | rmpost <id> [id...] | clear_board`,
   `stop_youtube | youtube <query>`,
   `enable_nsfw | disable_nsfw | media (status of image search and YouTube)`,
   `laser <user> [type] | upgrade [user] | skull <user> | picker <user>`,
@@ -28,6 +29,7 @@ const USAGE = {
   admin_password: `admin_password <password>`,
   rmimage: `rmimage <name> (see "images" for names)`,
   rmimages: `rmimages <user> (the name they had when placing them)`,
+  rmpost: `rmpost <id> [id...] (see "board" for thread ids)`,
 }
 
 // Strips control characters from user-provided text before printing it, so titles can't
@@ -301,6 +303,22 @@ module.exports = (io, App) => {
         App.clear_images()
         out(`Images cleared`)
       }
+      else if (cmd === `board`) {
+        let threads = App.board_list_threads()
+
+        if (!threads.length) {
+          out(`No board threads`)
+        }
+
+        for (let thread of threads) {
+          let label = thread.subject || thread.body.split(`\n`)[0].slice(0, 50)
+          out(`No. ${thread.id} | ${printable(label)} (${thread.reply_count} replies) ${format_age(thread.bumped_at)} ago`)
+        }
+      }
+      else if (cmd === `clear_board`) {
+        let removed = App.board_clear()
+        out(`Board cleared (${removed} post(s) removed)`)
+      }
       else if (cmd === `stop_youtube`) {
         App.stop_youtube()
         out(`YouTube stopped`)
@@ -479,6 +497,22 @@ module.exports = (io, App) => {
       // Case-insensitive so a quickly typed name still works
       let removed = App.remove_images(image => (typeof image.username === `string`) && (image.username.toLowerCase() === lower))
       out(removed.length ? `Removed ${removed.length} image(s) by ${username}` : `No images by ${username}`)
+    }
+    else if (split[0] === `rmpost`) {
+      let ids = split.slice(1).map(item => item.trim()).filter(Boolean)
+
+      for (let raw of ids) {
+        let id = Number(raw.replace(/^#+/, ``))
+        let removed = App.board_remove_post(id)
+
+        if (!removed) {
+          out(`Post not found: ${raw}`)
+        }
+        else {
+          let kind = removed.is_thread ? `thread` : `post`
+          out(`Removed ${kind} No. ${removed.id}`)
+        }
+      }
     }
     else if (split[0] === `skull`) {
       let socket = get_target()

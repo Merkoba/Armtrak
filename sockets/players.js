@@ -173,6 +173,8 @@ module.exports = (io, App) => {
       safe_zone_locked: App.safe_zone.locked,
       warps: App.warp_objs(),
       ship: ship.to_obj(),
+      board_latest_id: App.board_latest_id ? App.board_latest_id() : 0,
+      board_thread_count: App.board_thread_count ? App.board_thread_count() : 0,
     })
 
     socket.broadcast.emit(`update`, {

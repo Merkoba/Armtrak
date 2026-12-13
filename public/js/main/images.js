@@ -824,6 +824,10 @@ App.on_admin_status = (data) => {
   else {
     DOM.hide(`#image_viewer_delete`)
   }
+
+  if (App.sync_board_admin) {
+    App.sync_board_admin()
+  }
 }
 
 // Asks the server to delete the image shown in the viewer, for everyone (admins only)

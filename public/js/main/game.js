@@ -36,6 +36,7 @@ App.on_join = (data) => {
   App.update_minimap()
   App.setup_minimap_drag()
   App.setup_stats()
+  App.init_board_state(data)
   App.on_player_join(data.username)
   App.config.username = data.username
   App.save_config()

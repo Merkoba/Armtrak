@@ -143,11 +143,42 @@ App.start_socket = () => {
     else if (data.type === `burning`) {
       App.ship_burning(data)
     }
+    else if (data.type === `board_list`) {
+      App.on_board_list(data)
+    }
+    else if (data.type === `board_thread`) {
+      App.on_board_thread(data)
+    }
+    else if (data.type === `board_new_thread`) {
+      App.on_board_new_thread(data)
+    }
+    else if (data.type === `board_created`) {
+      App.on_board_created(data)
+    }
+    else if (data.type === `board_new_reply`) {
+      App.on_board_new_reply(data)
+    }
+    else if (data.type === `board_replied`) {
+      App.on_board_replied(data)
+    }
+    else if (data.type === `board_deleted`) {
+      App.on_board_deleted(data)
+    }
+    else if (data.type === `board_cleared`) {
+      App.on_board_cleared(data)
+    }
+    else if (data.type === `board_error`) {
+      App.on_board_error(data)
+    }
   })
 
   // Also handled before joining, a server restart at the name prompt left the page stuck
   App.socket.on(`disconnect`, (reason) => {
     App.fail_media_search(`Connection lost`)
+
+    if (App.reset_board_submit) {
+      App.reset_board_submit(`Connection lost`)
+    }
 
     if (App.reconnecting || (reason === `io client disconnect`)) {
       return

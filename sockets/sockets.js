@@ -19,6 +19,11 @@ module.exports = (io, App) => {
     afk: `afk`,
     self_destruct: `self_destruct`,
     admin_remove_image: `admin_action`,
+    board_list: `board_read`,
+    board_thread: `board_read`,
+    board_create_thread: `board_post`,
+    board_reply: `board_post`,
+    board_delete: `admin_action`,
   }
 
   // Whether this IP holds more sockets than max_connections_per_ip (the new one included,
@@ -73,6 +78,13 @@ module.exports = (io, App) => {
       if (key && !App.rate_limit(socket, key)) {
         if ((event === `media_results`) && is_obj(data)) {
           App.emit_media_error(socket, data, `Too many searches, wait a bit`)
+        }
+        else if ((event === `board_create_thread`) || (event === `board_reply`)) {
+          App.emit(socket, `update`, {
+            type: `board_error`,
+            scope: event === `board_create_thread` ? `create` : `reply`,
+            message: `Too many requests, wait a bit`,
+          })
         }
 
         return
@@ -268,6 +280,36 @@ module.exports = (io, App) => {
     socket.on(`admin_remove_image`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.name === `string`)) {
         App.admin_remove_image(socket, data.name)
+      }
+    })
+
+    socket.on(`board_list`, () => {
+      if (socket.ak_ship) {
+        App.on_board_list(socket)
+      }
+    })
+
+    socket.on(`board_thread`, (data) => {
+      if (socket.ak_ship && is_obj(data)) {
+        App.on_board_thread(socket, data)
+      }
+    })
+
+    socket.on(`board_create_thread`, (data) => {
+      if (socket.ak_ship && is_obj(data)) {
+        App.on_board_create_thread(socket, data)
+      }
+    })
+
+    socket.on(`board_reply`, (data) => {
+      if (socket.ak_ship && is_obj(data)) {
+        App.on_board_reply(socket, data)
+      }
+    })
+
+    socket.on(`board_delete`, (data) => {
+      if (socket.ak_ship && is_obj(data)) {
+        App.on_board_delete(socket, data)
       }
     })
 
