@@ -107,7 +107,7 @@ App.setup_images = () => {
     DOM.el(`#image_viewer_text`).textContent = `Loading...`
   }, App.SECOND)
 
-  App.change_images_opacity(App.config.opacity)
+  App.apply_images_opacity(App.get_opacity())
 }
 
 App.get_unloaded_image = () => {
@@ -366,7 +366,7 @@ App.image_is_visible = (image, cull_box) => {
 }
 
 App.cull_images = () => {
-  if (App.config.opacity === 0) {
+  if (App.get_opacity() === 0) {
     return
   }
 
@@ -845,16 +845,15 @@ App.hide_image_viewer = () => {
   App.image_loader.cancel()
 }
 
-App.change_images_opacity = (opacity) => {
+// Apply an opacity value (0-100) to the image layer without modifying saved config
+App.apply_images_opacity = (opacity) => {
   if (opacity === undefined) {
-    opacity = 100
+    opacity = App.vars.images_opacity
   }
-
-  App.config.opacity = opacity
 
   if (opacity > 0) {
     App.image_layer.visible = true
-    App.image_layer.alpha = App.config.opacity / 100
+    App.image_layer.alpha = opacity / 100
 
     // Culling is skipped while at 0%, refresh it
     App.cull_images()
@@ -862,7 +861,16 @@ App.change_images_opacity = (opacity) => {
   else {
     App.image_layer.visible = false
   }
+}
 
+// Save a user-chosen opacity value and apply it to the image layer
+App.change_images_opacity = (opacity) => {
+  if (opacity === undefined) {
+    opacity = App.vars.images_opacity
+  }
+
+  App.config.opacity = opacity
+  App.apply_images_opacity(opacity)
   App.save_config()
 }
 

@@ -123,7 +123,7 @@ App.create_stage = async () => {
   App.stage.pivot.set(0, 0)
   App.add_to_stage(star_field, `star`)
   let opacity = App.get_opacity()
-  App.change_images_opacity(opacity)
+  App.apply_images_opacity(opacity)
   let container = DOM.el(`#canvas_container`)
 
   DOM.ev(container, `wheel`, (e) => {
