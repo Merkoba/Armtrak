@@ -1518,22 +1518,12 @@ test(`client remove_images unstages covered images, frees textures, and updates 
   assert.equal(context.App.image_viewer_current, null)
 })
 
-test(`client image opacity defaults to 50%, uses AlphaFilter without saving on boot, and clears filter at 0% and 100%`, () => {
+test(`client image brightness defaults to 50%, dims via layer tint so stars stay hidden, and migrates legacy opacity`, () => {
   let vars = JSON.parse(fs.readFileSync(path.join(root, `vars.json`), `utf8`))
-  assert.equal(vars.images_opacity, 50)
-
+  assert.equal(vars.images_brightness, 50)
   let saves = 0
-  let filter_creations = 0
   let culled = 0
-
-  class FakeAlphaFilter {
-    constructor(opts = {}) {
-      this.alpha = opts.alpha ?? 1
-      filter_creations += 1
-    }
-  }
-
-  let image_layer = {visible: true, alpha: 1, filters: null}
+  let image_layer = {visible: true, alpha: 1, tint: 0xffffff, filters: null}
 
   let App = {
     SECOND: 1000,
@@ -1552,7 +1542,7 @@ test(`client image opacity defaults to 50%, uses AlphaFilter without saving on b
       create: (tag, cls) => make_element(tag, cls),
       ev: (el, type, fn) => el.addEventListener(type, fn),
     },
-    PIXI: {AlphaFilter: FakeAlphaFilter, Texture: {EMPTY: {}}},
+    PIXI: {Texture: {EMPTY: {}}},
   })
 
   vm.runInContext(fs.readFileSync(path.join(root, `public/js/main/images.js`), `utf8`), context)
@@ -1563,35 +1553,40 @@ test(`client image opacity defaults to 50%, uses AlphaFilter without saving on b
     orig_cull()
   }
 
-  // Startup applies default 50% via AlphaFilter without persisting to config
-  assert.equal(context.App.get_opacity(), 50)
-  context.App.apply_images_opacity(context.App.get_opacity())
+  // Startup applies default 50% via layer tint without persisting to config
+  assert.equal(context.App.get_brightness(), 50)
+  context.App.apply_images_brightness(context.App.get_brightness())
   assert.equal(saves, 0)
-  assert.equal(context.App.config.opacity, undefined)
+  assert.equal(context.App.config.brightness, undefined)
   assert.equal(image_layer.visible, true)
   assert.equal(image_layer.alpha, 1)
-  assert.equal(filter_creations, 1)
-  assert.equal(image_layer.filters.length, 1)
-  assert.equal(image_layer.filters[0].alpha, 0.5)
+  assert.equal(image_layer.tint, 0x808080)
+  assert.equal(image_layer.filters, null)
   assert.equal(culled, 1)
 
-  // User slider change reuses the filter, updates alpha, and saves config
-  context.App.change_images_opacity(75)
-  assert.equal(saves, 1)
-  assert.equal(context.App.config.opacity, 75)
-  assert.equal(filter_creations, 1)
-  assert.equal(image_layer.filters[0].alpha, 0.75)
+  // Legacy saved opacity config is respected until the user changes brightness
+  context.App.config.opacity = 35
+  assert.equal(context.App.get_brightness(), 35)
 
-  // 100% removes the filter for zero offscreen overhead
-  context.App.change_images_opacity(100)
+  // User slider change updates tint, migrates legacy config key, and saves config
+  context.App.change_images_brightness(75)
+  assert.equal(saves, 1)
+  assert.equal(context.App.config.brightness, 75)
+  assert.equal(context.App.config.opacity, undefined)
+  assert.equal(image_layer.alpha, 1)
+  assert.equal(image_layer.tint, 0xbfbfbf)
+  assert.equal(image_layer.filters, null)
+
+  // 100% restores full white tint
+  context.App.change_images_brightness(100)
   assert.equal(image_layer.visible, true)
   assert.equal(image_layer.alpha, 1)
+  assert.equal(image_layer.tint, 0xffffff)
   assert.equal(image_layer.filters, null)
 
-  // 0% hides the layer, clears filters, and skips culling
+  // 0% hides the layer and skips culling
   let culled_before_zero = culled
-  context.App.change_images_opacity(0)
+  context.App.change_images_brightness(0)
   assert.equal(image_layer.visible, false)
-  assert.equal(image_layer.filters, null)
   assert.equal(culled, culled_before_zero)
 })

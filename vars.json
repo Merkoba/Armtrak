@@ -37,7 +37,7 @@
     "min_max_speed": 1.5,
     "boom_distance": 33,
     "skull_kills": 10,
-    "images_opacity": 50,
+    "images_brightness": 50,
     "max_username_length": 30,
     "canvas_width": 500,
     "zoom_step": 35,

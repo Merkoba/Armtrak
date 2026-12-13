@@ -107,7 +107,7 @@ App.setup_images = () => {
     DOM.el(`#image_viewer_text`).textContent = `Loading...`
   }, App.SECOND)
 
-  App.apply_images_opacity(App.get_opacity())
+  App.apply_images_brightness(App.get_brightness())
 }
 
 App.get_unloaded_image = () => {
@@ -375,7 +375,7 @@ App.image_is_visible = (image, cull_box) => {
 }
 
 App.cull_images = () => {
-  if (App.get_opacity() === 0) {
+  if (App.get_brightness() === 0) {
     return
   }
 
@@ -860,58 +860,49 @@ App.hide_image_viewer = () => {
   App.image_loader.cancel()
 }
 
-// Apply an opacity value (0-100) to the image layer without modifying saved config.
-// Uses AlphaFilter for partial opacity so overlapping images flatten cleanly instead
-// of bleeding through each other, while stars behind the layer still show through
-App.apply_images_opacity = (opacity) => {
-  if (opacity === undefined) {
-    opacity = App.vars.images_opacity
+// Apply a brightness value (0-100) to the image layer without modifying saved config.
+// Dims RGB via Container.tint instead of lowering alpha so images fade smoothly
+// toward the black canvas without letting the starfield underneath bleed through
+App.apply_images_brightness = (brightness) => {
+  if (brightness === undefined) {
+    brightness = App.vars.images_brightness
   }
 
-  if (opacity <= 0) {
+  if (brightness <= 0) {
     App.image_layer.visible = false
-    App.image_layer.filters = null
     return
   }
 
+  let level = Math.round((Math.min(100, brightness) / 100) * 255)
   App.image_layer.visible = true
   App.image_layer.alpha = 1
-
-  if (opacity < 100) {
-    if (!App.image_alpha_filter) {
-      App.image_alpha_filter = new PIXI.AlphaFilter({alpha: opacity / 100})
-    }
-    else {
-      App.image_alpha_filter.alpha = opacity / 100
-    }
-
-    if (!App.image_layer.filters || (App.image_layer.filters[0] !== App.image_alpha_filter)) {
-      App.image_layer.filters = [App.image_alpha_filter]
-    }
-  }
-  else {
-    App.image_layer.filters = null
-  }
+  App.image_layer.tint = level * 0x010101
 
   // Culling is skipped while at 0%, refresh it
   App.cull_images()
 }
 
-// Save a user-chosen opacity value and apply it to the image layer
-App.change_images_opacity = (opacity) => {
-  if (opacity === undefined) {
-    opacity = App.vars.images_opacity
+// Save a user-chosen brightness value and apply it to the image layer
+App.change_images_brightness = (brightness) => {
+  if (brightness === undefined) {
+    brightness = App.vars.images_brightness
   }
 
-  App.config.opacity = opacity
-  App.apply_images_opacity(opacity)
+  App.config.brightness = brightness
+  delete App.config.opacity
+  App.apply_images_brightness(brightness)
   App.save_config()
 }
 
-App.get_opacity = () => {
+// Return the active image brightness, preserving legacy saved opacity configs
+App.get_brightness = () => {
+  if (App.config.brightness !== undefined) {
+    return App.config.brightness
+  }
+
   if (App.config.opacity !== undefined) {
     return App.config.opacity
   }
 
-  return App.vars.images_opacity
+  return App.vars.images_brightness
 }

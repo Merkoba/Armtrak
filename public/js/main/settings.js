@@ -1,7 +1,7 @@
 // Settings shown under the name field in the window opened from the name chip:
-// ship model, layout, image opacity and sound effects (music lives in the top bar player)
+// ship model, layout, image brightness and sound effects (music lives in the top bar player)
 
-const OPACITY_STEP = 5
+const BRIGHTNESS_STEP = 5
 const SOUND_STEP = 5
 
 const LAYOUTS = [
@@ -55,15 +55,15 @@ App.setup_settings = () => {
 
   c.append(App.settings_row(`Layout`, layout))
 
-  let opacity = App.settings_slider({
-    step: OPACITY_STEP,
-    get: () => App.get_opacity(),
-    set: (v) => App.set_opacity(v),
+  let brightness = App.settings_slider({
+    step: BRIGHTNESS_STEP,
+    get: () => App.get_brightness(),
+    set: (v) => App.set_brightness(v),
   })
 
-  els.opacity_slider = opacity.slider
-  els.opacity_value = opacity.value
-  c.append(App.settings_row(`Image opacity`, opacity.wrap))
+  els.brightness_slider = brightness.slider
+  els.brightness_value = brightness.value
+  c.append(App.settings_row(`Brightness`, brightness.wrap))
 
   let sound = App.settings_slider({
     step: SOUND_STEP,
@@ -77,7 +77,7 @@ App.setup_settings = () => {
   App.settings_panel = c
   App.update_settings_ship()
   App.update_settings_layout()
-  App.update_opacity_value()
+  App.update_brightness_value()
 }
 
 // A label on the left and a control on the right
@@ -228,17 +228,17 @@ App.update_settings_layout = () => {
   }
 }
 
-// Apply and save an opacity value, keeping the slider in sync
-App.set_opacity = (value) => {
+// Apply and save a brightness value, keeping the slider in sync
+App.set_brightness = (value) => {
   value = Math.min(100, Math.max(0, value))
-  App.change_images_opacity(value)
-  App.update_opacity_value()
+  App.change_images_brightness(value)
+  App.update_brightness_value()
 }
 
-App.update_opacity_value = () => {
-  let value = App.get_opacity()
-  App.settings_els.opacity_slider.value = value
-  App.settings_els.opacity_value.textContent = `${value}%`
+App.update_brightness_value = () => {
+  let value = App.get_brightness()
+  App.settings_els.brightness_slider.value = value
+  App.settings_els.brightness_value.textContent = `${value}%`
 }
 
 App.update_sound_value = () => {

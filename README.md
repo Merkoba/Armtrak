@@ -71,7 +71,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Clear Chat & Focus Game | `Escape` |
 | Switch Global / Local Chat | `Tab`, or click the `Global Chat` / `Local Chat` tabs under the minimap |
 | Launch / Return to Spectator Mode | Click **Launch** in the top right to pick your callsign and deploy; click **Spectate** (with a quick confirmation) to leave the arena and keep watching or browsing |
-| Change Your Name & Settings (Ship Model, Layout, Image Opacity, Sound Effects Volume) | Click your name chip (or the **⚙** button while spectating) in the top right corner (mousewheel over a slider nudges it) |
+| Change Your Name & Settings (Ship Model, Layout, Image Brightness, Sound Effects Volume) | Click your name chip (or the **⚙** button while spectating) in the top right corner (mousewheel over a slider nudges it) |
 | Laser Picker | `ArrowUp` / `ArrowDown` / `ArrowLeft` / `ArrowRight` to move, `Space` / `Enter` (or click) to pick, `Escape` to keep current |
 | Laser Details & Visual Preview | Click your laser name in the top HUD bar, or any ship's laser pill in the Fleet Roster (`←` / `→` or footer dots browse all 16 lasers) |
 | Fleet Roster & Pilot Stats | Click `Ships` or `Hit Rate` in the bottom bar (type to filter by name, laser, hull, or tag; sort by Name, Kills, Hit Rate, Speed, or HP), or click any player's name in chat for their dossier |

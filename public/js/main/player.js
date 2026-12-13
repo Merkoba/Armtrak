@@ -143,7 +143,7 @@ App.prompt_username = (launching = true) => {
 
     // Pilots already in the game also get their settings here
     if (!launching) {
-      App.update_opacity_value()
+      App.update_brightness_value()
       c.append(App.settings_panel)
     }
 
@@ -195,7 +195,7 @@ App.open_settings = () => {
   let c = DOM.create(`div`, ``, `username_container`)
   let title = DOM.create(`div`, ``, `username_title`)
   title.textContent = `Settings`
-  App.update_opacity_value()
+  App.update_brightness_value()
   App.update_settings_ship()
   App.update_settings_layout()
   App.update_sound_value()
