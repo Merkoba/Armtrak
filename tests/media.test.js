@@ -7,7 +7,7 @@ const vm = require(`vm`)
 const {root} = require(`./helpers/game`)
 
 // Minimal fake DOM element for testing media.js without a browser
-function make_element(tag, cls = ``) {
+function make_element(tag, cls = ``, doc = null) {
   let classes = new Set(cls ? cls.split(/\s+/).filter(Boolean) : [])
   let listeners = {}
   let attrs = {}
@@ -21,6 +21,8 @@ function make_element(tag, cls = ``) {
     title: ``,
     disabled: false,
     focused: false,
+    selected_text: false,
+    scrolled: 0,
     parentElement: null,
     get firstElementChild() { return this.children[0] || null },
 
@@ -34,11 +36,41 @@ function make_element(tag, cls = ``) {
 
     focus() {
       this.focused = true
+
+      if (doc) {
+        doc.activeElement = this
+      }
+    },
+
+    select() {
+      this.selected_text = true
+    },
+
+    scrollIntoView() {
+      this.scrolled += 1
+    },
+
+    closest(selector) {
+      let cur = this
+
+      while (cur) {
+        if (selector.startsWith(`.`) && cur.classList.contains(selector.slice(1))) {
+          return cur
+        }
+
+        cur = cur.parentElement
+      }
+
+      return null
     },
 
     remove() {
       if (!this.parentElement) {
         return
+      }
+
+      if (doc && (doc.activeElement === this)) {
+        doc.activeElement = null
       }
 
       this.parentElement.children = this.parentElement.children.filter(c => c !== this)
@@ -116,6 +148,8 @@ function load_media_client() {
   let next_timer = 1
   let file_picker_opened = 0
   let canvas_focused = 0
+  let doc = {activeElement: null}
+  let grid_columns = `150px 150px 150px 150px`
 
   let App = {
     SECOND: 1000,
@@ -132,9 +166,9 @@ function load_media_client() {
   }
 
   let DOM = {
-    create: (tag, cls) => make_element(tag, cls),
+    create: (tag, cls) => make_element(tag, cls, doc),
     ev: (el, type, fn) => el.addEventListener(type, fn),
-    el: () => make_element(`div`),
+    el: () => make_element(`div`, ``, doc),
   }
 
   let Msg = {
@@ -144,6 +178,7 @@ function load_media_client() {
 
       return {
         is_open: () => open,
+        is_highest: () => open,
         set: (el) => { content = el },
         get_content: () => content,
         show: () => {
@@ -189,6 +224,17 @@ function load_media_client() {
     Math,
     Number,
     String,
+    parseInt,
+    document: doc,
+    window: {
+      getComputedStyle: (el) => {
+        if (el && el.classList.contains(`media_grid`)) {
+          return {gridTemplateColumns: grid_columns}
+        }
+
+        return {gridTemplateColumns: `none`}
+      },
+    },
     setTimeout: fake_set_timeout,
     clearTimeout: fake_clear_timeout,
     setInterval: () => 1,
@@ -202,6 +248,10 @@ function load_media_client() {
     App,
     emitted,
     timers,
+    doc,
+    set_columns: (val) => {
+      grid_columns = typeof val === `number` ? Array(val).fill(`150px`).join(` `) : val
+    },
     get_file_picker_opened: () => file_picker_opened,
     get_canvas_focused: () => canvas_focused,
     run_timers(min_delay = 0) {
@@ -393,6 +443,141 @@ test(`stalled, timed-out, disconnected, or stale searches never leave the popup 
   assert.equal(ui.searching, false)
   assert.equal(ui.submit.classList.contains(`disabled`), false)
   assert.equal(ui.status.textContent, `Not connected to the server`)
+})
+
+test(`image and YouTube result pickers support WASD, arrows, Space/Enter, and dead-tile recovery`, () => {
+  let env = load_media_client()
+  let {App, emitted} = env
+
+  let make_key = (key, extra = {}) => ({
+    key,
+    repeat: false,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    prevented: false,
+    preventDefault() { this.prevented = true },
+    stopPropagation() {},
+    ...extra,
+  })
+
+  // Image search with 6 results in a 4-column grid (row 0: 0..3, row 1: 4..5)
+  App.show_image_prompt(`space`)
+  let ui = App.media_ui
+  let search_id = emitted[0].data.id
+
+  App.on_media_results({
+    kind: `image`,
+    query: `space`,
+    id: search_id,
+    results: Array.from({length: 6}, (_, i) => ({
+      url: `https://example.com/${i}.jpg`,
+      thumb: `https://example.com/${i}t.jpg`,
+      title: `Pic ${i}`,
+    })),
+  })
+
+  // Results auto-select and focus the first tile so WASD / Space work immediately
+  assert.equal(ui.selected_index, 0)
+  assert.equal(env.doc.activeElement, ui.results.children[0])
+  assert.equal(ui.results.children[0].classList.contains(`selected`), true)
+  assert.equal(ui.results.children[0].getAttribute(`aria-selected`), `true`)
+
+  // Stale key-repeat before a fresh press is ignored without drifting selection
+  let stale = make_key(`d`, {repeat: true})
+  assert.equal(App.check_media_keys(stale), true)
+  assert.equal(stale.prevented, true)
+  assert.equal(ui.selected_index, 0)
+
+  // WASD moves cleanly across the 4-col grid (0 -> 1 -> 5 -> 1 -> 5 -> 4)
+  assert.equal(App.check_media_keys(make_key(`d`)), true)
+  assert.equal(ui.selected_index, 1)
+  assert.equal(App.check_media_keys(make_key(`s`)), true)
+  assert.equal(ui.selected_index, 5)
+  assert.equal(App.check_media_keys(make_key(`s`)), true)
+  assert.equal(ui.selected_index, 1)
+
+  // W on row 0 wraps cleanly to the bottom of that column instead of jumping into the text input
+  assert.equal(App.check_media_keys(make_key(`w`)), true)
+  assert.equal(ui.selected_index, 5)
+  assert.equal(env.doc.activeElement, ui.results.children[5])
+  assert.equal(App.check_media_keys(make_key(`a`)), true)
+  assert.equal(ui.selected_index, 4)
+
+  // ArrowUp from row 0 focuses the search input; typing WASD there stays in the input; ArrowDown returns
+  assert.equal(App.check_media_keys(make_key(`w`)), true)
+  assert.equal(ui.selected_index, 0)
+  assert.equal(App.check_media_keys(make_key(`ArrowUp`)), true)
+  assert.equal(env.doc.activeElement, ui.input)
+  assert.equal(App.check_media_keys(make_key(`w`)), false)
+  assert.equal(App.check_media_keys(make_key(` `)), false)
+  ui.input.dispatch(`keydown`, make_key(`ArrowDown`))
+  assert.equal(env.doc.activeElement, ui.results.children[0])
+
+  // Slash jumps to search input and selects its text
+  assert.equal(App.check_media_keys(make_key(`/`)), true)
+  assert.equal(env.doc.activeElement, ui.input)
+  assert.equal(ui.input.selected_text, true)
+  ui.input.dispatch(`keydown`, make_key(`ArrowDown`))
+
+  // Dead selected thumbnail removes itself and hands selection + focus to the next tile
+  let first_img = ui.results.children[0].children[0]
+  first_img.dispatch(`error`)
+  assert.equal(ui.results.children.length, 5)
+  assert.equal(ui.selected_index, 0)
+  assert.equal(ui.results.children[0].title, `Pic 1`)
+  assert.equal(env.doc.activeElement, ui.results.children[0])
+
+  // Repeated Space is ignored; fresh Space picks the selected image and closes the modal
+  let held_space = make_key(` `, {repeat: true})
+  assert.equal(App.check_media_keys(held_space), true)
+  assert.equal(emitted.length, 1)
+  let pick_space = make_key(` `)
+  assert.equal(App.check_media_keys(pick_space), true)
+  assert.equal(pick_space.prevented, true)
+  assert.equal(emitted.length, 2)
+  assert.equal(emitted[1].event, `image_url`)
+  assert.equal(emitted[1].data.url, `https://example.com/1.jpg`)
+  assert.equal(App.msg_media, undefined)
+
+  // YouTube vertical list: WASD + Arrows wrap cleanly and Enter picks the selected song
+  App.show_song_prompt(`synth`)
+  let yt_ui = App.media_ui
+  let yt_id = emitted[2].data.id
+
+  App.on_media_results({
+    kind: `youtube`,
+    query: `synth`,
+    id: yt_id,
+    results: [
+      {id: `vid00000001`, title: `Track 1`, channel: `Ch 1`, thumb: ``},
+      {id: `vid00000002`, title: `Track 2`, channel: `Ch 2`, thumb: ``},
+      {id: `vid00000003`, title: `Track 3`, channel: `Ch 3`, thumb: ``},
+    ],
+  })
+
+  assert.equal(yt_ui.selected_index, 0)
+  assert.equal(App.check_media_keys(make_key(`w`)), true)
+  assert.equal(yt_ui.selected_index, 2)
+  assert.equal(App.check_media_keys(make_key(`s`)), true)
+  assert.equal(yt_ui.selected_index, 0)
+  assert.equal(App.check_media_keys(make_key(`s`)), true)
+  assert.equal(yt_ui.selected_index, 1)
+
+  // Stationary mousemove with identical coordinates doesn't override keyboard selection; moving mouse does
+  yt_ui.results.dispatch(`mousemove`, {target: yt_ui.results.children[2], clientX: 100, clientY: 200})
+  assert.equal(yt_ui.selected_index, 2)
+  assert.equal(App.check_media_keys(make_key(`w`)), true)
+  assert.equal(yt_ui.selected_index, 1)
+  yt_ui.results.dispatch(`mousemove`, {target: yt_ui.results.children[2], clientX: 100, clientY: 200})
+  assert.equal(yt_ui.selected_index, 1)
+
+  let pick_enter = make_key(`Enter`)
+  assert.equal(App.check_media_keys(pick_enter), true)
+  assert.equal(pick_enter.prevented, true)
+  assert.equal(emitted.at(-1).event, `youtube_search`)
+  assert.equal(emitted.at(-1).data.video_id, `vid00000002`)
+  assert.equal(App.msg_media, undefined)
 })
 
 test(`server always replies with a media_results error on empty query, grace lock, rate limit, or crash`, async () => {

@@ -78,8 +78,8 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | About / Credits | Click the game icon in the top left corner, or type `about` |
 | Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap) |
 | Music Player | Top bar: play / pause the current song just for you, click the title to watch its video in a popup (closing it keeps the song playing), speaker toggles music on / off, slider or mousewheel for volume |
-| Place Image on Map | Click **Image** (search and pick, link or upload), or drag & drop an image onto the window |
-| Play a Song | Click **＋** in the top bar music player (search and pick, or a YouTube link) |
+| Place Image on Map | Click **Image** (search and pick with `WASD` / Arrows + `Space` / `Enter` or click, `/` to re-search, link or upload), or drag & drop an image onto the window |
+| Play a Song | Click **＋** in the top bar music player (search and pick with `WASD` / Arrows + `Space` / `Enter` or click, `/` to re-search, or a YouTube link) |
 
 ### Chat Commands
 

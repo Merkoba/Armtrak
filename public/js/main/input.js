@@ -39,9 +39,9 @@ App.activate_key_detection = () => {
   let enter_hold_timeout = null
 
   DOM.ev(document, `keydown`, (e) => {
-    // The image viewer and laser info modals use arrow keys to browse, and open
-    // modals block the game keys below, so handle them first
-    if (App.check_viewer_keys(e) || App.check_laser_info_keys(e)) {
+    // The image viewer, laser info, and media search modals use keyboard navigation,
+    // and open modals block the game keys below, so handle them first
+    if (App.check_viewer_keys(e) || App.check_laser_info_keys(e) || App.check_media_keys(e)) {
       return
     }
 

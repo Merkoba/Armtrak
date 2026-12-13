@@ -3602,12 +3602,17 @@ a.chat:hover {
 	border-radius: var(--radius);
 	background-color: var(--surface_1);
 	outline: none;
-	transition: border-color 0.15s, box-shadow 0.15s;
+	transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 
-.media_result:hover,
-.media_result:focus {
+.media_result:hover:not(.selected) {
+	border-color: rgba(94, 225, 245, 0.45);
+}
+
+.media_result.selected,
+.media_result:focus-visible {
 	border-color: var(--accent);
+	background-color: var(--surface_2);
 	box-shadow: 0 0 0 3px var(--accent_soft);
 }
 

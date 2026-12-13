@@ -9,6 +9,7 @@ const MEDIA_QUERY_MAX = 200
 
 // Just above the server's search cap, so a dropped or stalled search can't lock the popup
 const MEDIA_SEARCH_TIMEOUT = 15 * App.SECOND
+const MEDIA_DEFAULT_GRID_COLS = 4
 
 App.setup_media = () => {
   DOM.ev(`#image_button`, `click`, () => {
@@ -259,6 +260,14 @@ App.media_prompt = (opts) => {
     App.msg_media.close()
   }
 
+  if (App.reset_arrows) {
+    App.reset_arrows()
+  }
+
+  if (App.cancel_laser_charge) {
+    App.cancel_laser_charge()
+  }
+
   let input = DOM.create(`input`, `media_input`)
   let ui
 
@@ -270,7 +279,12 @@ App.media_prompt = (opts) => {
       // Deferred, the chat's Enter handler focuses the canvas right after a typed command opens this
       setTimeout(() => {
         if ((App.media_ui === ui) && !ui.searching) {
-          input.focus()
+          if (ui.results.children.length && (ui.selected_index >= 0)) {
+            App.select_media_result(ui.selected_index, true)
+          }
+          else {
+            input.focus()
+          }
         }
       }, 0)
     },
@@ -342,6 +356,10 @@ App.media_prompt = (opts) => {
     query: ``,
     searching: false,
     search_id: 0,
+    selected_index: -1,
+    pointer_x: null,
+    pointer_y: null,
+    pressed_keys: {},
   }
 
   // Validate inline so an empty submit explains itself instead of silently doing nothing
@@ -378,9 +396,49 @@ App.media_prompt = (opts) => {
     else if (e.key === `Escape`) {
       App.close_media()
     }
-    else if ((e.key === `ArrowDown`) && results.firstElementChild) {
+    else if ((e.key === `ArrowDown`) && results.children.length) {
       e.preventDefault()
-      results.firstElementChild.focus()
+      let idx = (ui.selected_index >= 0) && (ui.selected_index < results.children.length) ? ui.selected_index : 0
+      App.select_media_result(idx, true)
+    }
+  })
+
+  // Sync hover selection only on genuine pointer motion so scrolling with WASD/Arrows
+  // under a stationary mouse cursor never yanks selection back
+  DOM.ev(results, `mousemove`, (e) => {
+    let item = e.target?.closest?.(`.media_result`)
+
+    if (!item) {
+      return
+    }
+
+    if ((typeof e.clientX === `number`) && (typeof e.clientY === `number`)) {
+      if ((e.clientX === ui.pointer_x) && (e.clientY === ui.pointer_y)) {
+        return
+      }
+
+      ui.pointer_x = e.clientX
+      ui.pointer_y = e.clientY
+    }
+
+    let idx = Array.from(results.children).indexOf(item)
+
+    if (idx !== -1) {
+      App.select_media_result(idx, false)
+    }
+  })
+
+  DOM.ev(results, `focusin`, (e) => {
+    let item = e.target?.closest?.(`.media_result`)
+
+    if (!item) {
+      return
+    }
+
+    let idx = Array.from(results.children).indexOf(item)
+
+    if (idx !== -1) {
+      App.select_media_result(idx, false)
     }
   })
 
@@ -490,6 +548,10 @@ App.media_search = (kind, query) => {
   ui.kind = kind
   ui.query = query
   ui.search_id = search_id
+  ui.selected_index = -1
+  ui.pointer_x = null
+  ui.pointer_y = null
+  ui.pressed_keys = {}
   ui.results.replaceChildren()
   ui.results.classList.add(`hidden`)
   ui.container.classList.remove(`media_wide`)
@@ -535,7 +597,7 @@ App.on_media_results = (data) => {
     return
   }
 
-  App.media_status(`Pick one to share it with everyone`)
+  App.media_status(`Pick one to share · WASD / Arrows · Space / Enter`)
   ui.results.classList.toggle(`media_grid`, data.kind === `image`)
   ui.results.classList.toggle(`media_list`, data.kind === `youtube`)
   ui.container.classList.toggle(`media_wide`, data.kind === `image`)
@@ -545,40 +607,256 @@ App.on_media_results = (data) => {
     ui.results.append(el)
   }
 
+  ui.pointer_x = null
+  ui.pointer_y = null
+  ui.pressed_keys = {}
   ui.results.classList.remove(`hidden`)
+  App.select_media_result(0, true)
 }
 
-// Make a result clickable and reachable with Tab / arrow keys, Enter picks it
-App.media_result_events = (el, on_pick) => {
-  el.tabIndex = 0
-  DOM.ev(el, `click`, on_pick)
+// Detect the active column count for the media results area (1 for YouTube list, responsive grid for images)
+function get_media_columns(ui) {
+  if (!ui || (ui.kind !== `image`)) {
+    return 1
+  }
 
-  DOM.ev(el, `keydown`, (e) => {
-    e.stopPropagation()
+  let grid = ui.results
 
-    if (e.key === `Enter`) {
-      e.preventDefault()
-      on_pick()
-    }
-    else if (e.key === `Escape`) {
-      App.close_media()
-    }
-    else if ([`ArrowRight`, `ArrowDown`].includes(e.key)) {
-      e.preventDefault()
-      el.nextElementSibling?.focus()
-    }
-    else if ([`ArrowLeft`, `ArrowUp`].includes(e.key)) {
-      e.preventDefault()
-      let prev = el.previousElementSibling
+  if (grid && (typeof window !== `undefined`) && (typeof window.getComputedStyle === `function`)) {
+    let tracks = window.getComputedStyle(grid)?.gridTemplateColumns
 
-      if (prev) {
-        prev.focus()
+    if (tracks && (tracks !== `none`)) {
+      let trimmed = tracks.trim()
+      let repeat_match = trimmed.match(/^repeat\(\s*(\d+)\s*,/)
+
+      if (repeat_match) {
+        let count = parseInt(repeat_match[1])
+
+        if (count > 0) {
+          return count
+        }
+      }
+      else if (!trimmed.includes(`(`)) {
+        let count = trimmed.split(/\s+/).filter(Boolean).length
+
+        if (count > 0) {
+          return count
+        }
+      }
+    }
+  }
+
+  // Fallback to measuring how many tiles share the first row when layout rects are available
+  let items = grid ? Array.from(grid.children) : []
+
+  if ((items.length >= 2) && (typeof items[0].getBoundingClientRect === `function`)) {
+    let first_top = items[0].getBoundingClientRect().top
+    let cols = 0
+
+    for (let item of items) {
+      let rect = item.getBoundingClientRect()
+
+      if ((rect.width > 0) && (Math.abs(rect.top - first_top) <= 4)) {
+        cols += 1
       }
       else {
-        App.media_ui?.input.focus()
+        break
       }
     }
-  })
+
+    if (cols > 0) {
+      return cols
+    }
+  }
+
+  return MEDIA_DEFAULT_GRID_COLS
+}
+
+// Highlight one media result item and optionally focus and scroll it into view
+App.select_media_result = (index, focus_el = false) => {
+  let ui = App.media_ui
+
+  if (!ui) {
+    return null
+  }
+
+  let items = Array.from(ui.results.children)
+
+  if (!items.length) {
+    ui.selected_index = -1
+    return null
+  }
+
+  let next = Math.max(0, Math.min(items.length - 1, index))
+  ui.selected_index = next
+
+  for (let i = 0; i < items.length; i++) {
+    let selected = i === next
+    items[i].classList.toggle(`selected`, selected)
+    items[i].setAttribute(`aria-selected`, selected ? `true` : `false`)
+  }
+
+  let active = items[next]
+
+  if (focus_el) {
+    active.focus?.({preventScroll: true})
+    active.scrollIntoView?.({block: `nearest`, inline: `nearest`})
+  }
+
+  return active
+}
+
+// Move the active media result selection across the image grid or YouTube list
+App.move_media_result = (dx, dy, allow_input_jump = false) => {
+  let ui = App.media_ui
+
+  if (!ui) {
+    return null
+  }
+
+  let items = Array.from(ui.results.children)
+  let len = items.length
+
+  if (!len) {
+    return null
+  }
+
+  let idx = (ui.selected_index >= 0) && (ui.selected_index < len) ? ui.selected_index : 0
+  let cols = Math.min(len, get_media_columns(ui))
+  let next = idx
+
+  if (dx !== 0) {
+    next = (idx + dx + len) % len
+  }
+  else if (dy !== 0) {
+    if ((dy < 0) && (idx < cols) && allow_input_jump) {
+      ui.input.focus?.()
+      return null
+    }
+
+    let col = idx % cols
+
+    if (dy > 0) {
+      next = (idx + cols) < len ? idx + cols : col
+    }
+    else {
+      next = (idx - cols) >= 0 ? idx - cols : col + (Math.floor((len - 1 - col) / cols) * cols)
+    }
+  }
+
+  return App.select_media_result(next, true)
+}
+
+// Pick the currently selected media result item (equivalent to clicking it)
+App.pick_selected_media_result = () => {
+  let ui = App.media_ui
+
+  if (!ui || ui.searching) {
+    return false
+  }
+
+  let items = Array.from(ui.results.children)
+
+  if (!items.length) {
+    return false
+  }
+
+  let idx = (ui.selected_index >= 0) && (ui.selected_index < items.length) ? ui.selected_index : 0
+  let active = items[idx]
+
+  if (!active || !active.on_media_pick) {
+    return false
+  }
+
+  active.on_media_pick()
+  return true
+}
+
+// Route WASD, Arrow keys, Space/Enter, and / to the active media results modal
+App.check_media_keys = (e) => {
+  let modal = App.msg_media
+  let ui = App.media_ui
+
+  if (!modal || !modal.is_open() || !ui || ui.searching) {
+    return false
+  }
+
+  if (modal.is_highest && !modal.is_highest()) {
+    return false
+  }
+
+  if (e.ctrlKey || e.altKey || e.metaKey) {
+    return false
+  }
+
+  // Let typing and editing inside the search input work normally
+  if ((typeof document !== `undefined`) && (document.activeElement === ui.input)) {
+    return false
+  }
+
+  if (!ui.results.children.length) {
+    return false
+  }
+
+  let raw = e.key
+  let lower = typeof raw === `string` ? raw.toLowerCase() : ``
+
+  // Slash jumps straight back to the search input without needing the mouse
+  if (raw === `/`) {
+    e.preventDefault()
+    ui.input.focus?.()
+    ui.input.select?.()
+    return true
+  }
+
+  let dir = null
+  let allow_input_jump = false
+
+  if ((raw === `ArrowLeft`) || (lower === `a`)) {
+    dir = [-1, 0]
+  }
+  else if ((raw === `ArrowRight`) || (lower === `d`)) {
+    dir = [1, 0]
+  }
+  else if ((raw === `ArrowUp`) || (lower === `w`)) {
+    dir = [0, -1]
+    allow_input_jump = raw === `ArrowUp`
+  }
+  else if ((raw === `ArrowDown`) || (lower === `s`)) {
+    dir = [0, 1]
+  }
+
+  if (dir) {
+    e.preventDefault()
+
+    // Ignore repeats of keys already held before results appeared
+    if (e.repeat && !ui.pressed_keys[lower]) {
+      return true
+    }
+
+    ui.pressed_keys[lower] = true
+    App.move_media_result(dir[0], dir[1], allow_input_jump)
+    return true
+  }
+
+  if ((raw === ` `) || (raw === `Enter`)) {
+    e.preventDefault()
+
+    if (!e.repeat) {
+      App.pick_selected_media_result()
+    }
+
+    return true
+  }
+
+  return false
+}
+
+// Make a result clickable and focusable while App.check_media_keys handles keyboard navigation
+App.media_result_events = (el, on_pick) => {
+  el.tabIndex = 0
+  el.on_media_pick = on_pick
+  DOM.ev(el, `click`, on_pick)
 }
 
 // Thumbnail tile. Thumbnails load from the search engine's servers, without sending a referrer
@@ -594,12 +872,32 @@ App.image_result_item = (item) => {
   DOM.ev(img, `error`, () => {
     let ui = App.media_ui
     let in_results = ui && (el.parentElement === ui.results)
+    let idx = in_results ? Array.from(ui.results.children).indexOf(el) : -1
     el.remove()
 
-    if (in_results && !ui.results.children.length) {
+    if (!in_results) {
+      return
+    }
+
+    if (!ui.results.children.length) {
+      ui.selected_index = -1
       ui.results.classList.add(`hidden`)
       ui.container.classList.remove(`media_wide`)
       App.media_status(`Couldn't load any previews, try another search`, true)
+      ui.input.focus?.()
+      return
+    }
+
+    // Keep keyboard selection alive and on the right tile when a broken thumbnail disappears
+    if (idx !== -1) {
+      if (ui.selected_index === idx) {
+        let next = Math.min(idx, ui.results.children.length - 1)
+        let keep_focus = (typeof document === `undefined`) || (document.activeElement !== ui.input)
+        App.select_media_result(next, keep_focus)
+      }
+      else if (ui.selected_index > idx) {
+        ui.selected_index -= 1
+      }
     }
   })
 
