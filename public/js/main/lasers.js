@@ -1176,54 +1176,10 @@ App.laser_name = (type) => {
 
 // Types the Laser Picker offers (single is the default starter; charge and skull are earned)
 App.pickable_lasers = [
-  `double`, `triple`, `quad`, `big`, `ripple`, `bomb`,
-  `mirror`, `freeze`, `confusion`, `flame`, `mines`, `blade`, `spores`,
+  `double`, `triple`, `quad`, `ripple`, `mirror`,
+  `big`, `bomb`, `mines`, `freeze`, `confusion`,
+  `flame`, `blade`, `spores`,
 ]
-
-App.pick_laser = () => {
-  App.reset_arrows()
-  clearTimeout(App.context_timeout)
-  let c = DOM.el(`#laser_picker`)
-
-  if (!App.pick_laser_created) {
-    let opts = App.pickable_lasers.map(type => [type, App.laser_name(type)])
-
-    opts.sort((a, b) => a[1].localeCompare(b[1]))
-
-    for (let o of opts) {
-      let el = DOM.create(`div`)
-      el.textContent = `👲🏻 Pick ${o[1]}`
-
-      DOM.ev(el, `click`, () => {
-        App.emit(App.socket, `pick_laser`, {laser: o[0]})
-        App.hide_laser_picker()
-      })
-
-      c.append(el)
-    }
-
-    App.pick_laser_created = true
-  }
-
-  App.show_laser_picker()
-
-  App.context_timeout = setTimeout(() => {
-    App.hide_laser_picker()
-  }, App.vars.laser_picker_time)
-}
-
-// The picker takes the chat's place, tabs included, since switching tabs would do nothing visible
-App.show_laser_picker = () => {
-  DOM.show(`#laser_picker`)
-  DOM.hide(`#chat_tabs`)
-  DOM.hide(`#chat_main`)
-}
-
-App.hide_laser_picker = () => {
-  DOM.hide(`#laser_picker`)
-  DOM.show(`#chat_tabs`)
-  DOM.show(`#chat_main`)
-}
 
 // Flames and blades last for as long as fire is held, so the sound shouldn't outlast them.
 // Blades share the sound, so it only stops once neither is left

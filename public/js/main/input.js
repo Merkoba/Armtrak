@@ -51,6 +51,11 @@ App.activate_key_detection = () => {
       return
     }
 
+    // Esc dismisses the floating laser picker before affecting the board or chat
+    if (App.check_laser_picker_keys && App.check_laser_picker_keys(e)) {
+      return
+    }
+
     // While the anonymous board is open, keep ship controls and auto-chat focus off
     // unless the player explicitly clicked the sidebar chat input
     if (App.check_board_keys(e)) {
@@ -411,7 +416,7 @@ App.setup_cursor = () => {
 }
 
 App.hide_canvas_cursor = () => {
-  if (App.board_open && App.board_open()) {
+  if ((App.board_open && App.board_open()) || (App.laser_picker_open && App.laser_picker_open())) {
     return
   }
 

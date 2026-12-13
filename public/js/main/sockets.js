@@ -180,6 +180,10 @@ App.start_socket = () => {
       App.reset_board_submit(`Connection lost`)
     }
 
+    if (App.hide_laser_picker) {
+      App.hide_laser_picker()
+    }
+
     if (App.reconnecting || (reason === `io client disconnect`)) {
       return
     }

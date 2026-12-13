@@ -303,6 +303,10 @@ App.update_name = () => {
   let chip = DOM.el(`#name_chip`)
   chip.title = `${ship.username} (click for your name and settings)`
   chip.classList.toggle(`dangerous`, Boolean(ship.skull))
+
+  if (ship.skull && App.laser_picker_open && App.laser_picker_open()) {
+    App.hide_laser_picker()
+  }
 }
 
 App.toggle_afk = () => {

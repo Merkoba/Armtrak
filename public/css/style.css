@@ -3585,33 +3585,458 @@ a.chat:hover {
 	text-decoration-color: var(--accent);
 }
 
+/* Tactical Laser Picker overlay centered over #center (works in Full, Map, and Mini layouts) */
 #laser_picker {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: var(--stats_height, var(--bar_height));
+	z-index: 6;
 	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
-	padding: 0.5rem;
-	max-height: 100%;
-	overflow: auto;
-	background-color: var(--surface_1);
+	align-items: center;
+	justify-content: center;
+	padding: 0.85rem;
+	box-sizing: border-box;
+	pointer-events: none;
+	user-select: none;
+	container-type: inline-size;
 }
 
 #laser_picker.hidden {
 	display: none !important;
 }
 
-#laser_picker div {
-	color: var(--text);
-	cursor: pointer;
-	display: block;
-	user-select: none;
-	padding: 0.25rem 0.5rem;
-	border-radius: var(--radius);
-	transition: background-color 0.15s;
+#laser_picker_panel {
+	--picker_accent: var(--accent);
+	pointer-events: auto;
+	width: min(680px, 100%);
+	max-height: 100%;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background: rgba(13, 17, 28, 0.93);
+	backdrop-filter: blur(10px);
+	border: 1px solid var(--line_strong);
+	border-top: 2px solid var(--picker_accent);
+	border-radius: 10px;
+	box-shadow:
+		0 22px 54px rgba(0, 0, 0, 0.72),
+		0 0 28px color-mix(in srgb, var(--picker_accent) 18%, transparent);
+	transition: border-top-color 0.18s, box-shadow 0.18s;
+	animation: laser_picker_in 0.16s cubic-bezier(0.2, 0.85, 0.3, 1);
 }
 
-#laser_picker div:hover {
-	background-color: var(--accent_soft);
+@keyframes laser_picker_in {
+	from {
+		opacity: 0;
+		transform: scale(0.95) translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+}
+
+#laser_picker_header {
+	position: relative;
+	flex-shrink: 0;
+	overflow: hidden;
+	background:
+		radial-gradient(ellipse at 16% 0%, color-mix(in srgb, var(--picker_accent) 18%, transparent), transparent 58%),
+		linear-gradient(180deg, rgba(24, 31, 49, 0.96), rgba(13, 17, 28, 0.94));
+	border-bottom: 1px solid var(--line);
+}
+
+#laser_picker_grid_bg {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background-image:
+		linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+		linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+	background-size: 28px 28px;
+	mask-image: radial-gradient(ellipse at 35% 50%, #000 20%, transparent 85%);
+}
+
+#laser_picker_title_row {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6rem 0.9rem;
+	padding: 0.72rem 0.95rem 0.68rem 1.05rem;
+	flex-wrap: wrap;
+}
+
+#laser_picker_title_group {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+#laser_picker_title {
+	font-size: 1.12rem;
+	letter-spacing: 0.15em;
+	text-transform: uppercase;
+	color: #ffffff;
+	text-shadow: 0 0 14px color-mix(in srgb, var(--picker_accent) 48%, transparent);
+	white-space: nowrap;
+}
+
+#laser_picker_current,
+#laser_picker_countdown {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.38rem;
+	padding: 0.16rem 0.58rem;
+	border-radius: 999px;
+	font-family: var(--panel_font_family);
+	font-size: 0.7rem;
+	background: rgba(7, 10, 18, 0.72);
+	border: 1px solid var(--line);
+	white-space: nowrap;
+}
+
+#laser_picker_current {
+	color: var(--text_muted);
+}
+
+#laser_picker_current_dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+
+#laser_picker_header_right {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+#laser_picker_countdown {
 	color: var(--accent);
+	border-color: rgba(94, 225, 245, 0.34);
+	min-width: 4.1rem;
+	justify-content: center;
+	transition: color 0.2s, border-color 0.2s;
+}
+
+#laser_picker_countdown_dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background-color: var(--accent);
+	box-shadow: 0 0 6px var(--accent);
+	flex-shrink: 0;
+	transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+#laser_picker_countdown.warn {
+	color: var(--warn);
+	border-color: rgba(252, 211, 77, 0.42);
+}
+
+#laser_picker_countdown.warn #laser_picker_countdown_dot {
+	background-color: var(--warn);
+	box-shadow: 0 0 6px var(--warn);
+}
+
+#laser_picker_countdown.danger {
+	color: var(--bad);
+	border-color: rgba(247, 134, 157, 0.55);
+}
+
+#laser_picker_countdown.danger #laser_picker_countdown_dot {
+	background-color: var(--bad);
+	box-shadow: 0 0 8px var(--bad);
+	animation: credits_pulse 0.65s ease-in-out infinite;
+}
+
+#laser_picker_close {
+	width: 1.7rem;
+	height: 1.7rem;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid var(--line);
+	background: var(--surface_2);
+	color: var(--text_muted);
+	font-family: Nova Square;
+	font-size: 1.15rem;
+	line-height: 1;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	outline: none;
+	transition: color 0.14s, border-color 0.14s, background-color 0.14s;
+}
+
+#laser_picker_close:hover,
+#laser_picker_close:focus-visible {
+	color: var(--text);
+	border-color: var(--line_strong);
+	background: var(--surface_3);
+}
+
+#laser_picker_timer {
+	position: relative;
+	z-index: 1;
+	height: 3px;
+	width: 100%;
+	background: rgba(7, 10, 18, 0.65);
+}
+
+#laser_picker_timer_fill {
+	height: 100%;
+	width: 100%;
+	background: linear-gradient(90deg, var(--accent_2), var(--accent));
+	box-shadow: 0 0 10px rgba(94, 225, 245, 0.6);
+	transition: background 0.25s, box-shadow 0.25s;
+}
+
+#laser_picker_timer_fill.warn {
+	background: linear-gradient(90deg, #fb923c, var(--warn));
+	box-shadow: 0 0 10px rgba(252, 211, 77, 0.55);
+}
+
+#laser_picker_timer_fill.danger {
+	background: linear-gradient(90deg, #ef4444, var(--bad));
+	box-shadow: 0 0 12px rgba(247, 134, 157, 0.7);
+}
+
+#laser_picker_grid {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.55rem;
+	padding: 0.85rem 0.95rem;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.laser_picker_card {
+	--laser_color: var(--accent);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.2rem;
+	padding: 0.58rem 0.35rem 0.52rem;
+	border-radius: 9px;
+	border: 1px solid var(--line);
+	background:
+		radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--laser_color) 11%, transparent) 0%, transparent 72%),
+		linear-gradient(180deg, var(--surface_3), var(--surface_1));
+	color: var(--text);
+	font-family: Nova Square;
+	cursor: pointer;
+	outline: none;
+	text-align: center;
+	transition: transform 0.14s, border-color 0.14s, background 0.14s, box-shadow 0.14s;
+}
+
+.laser_picker_card:hover,
+.laser_picker_card:focus-visible {
+	transform: translateY(-2px);
+	border-color: color-mix(in srgb, var(--laser_color) 75%, transparent);
+	background:
+		radial-gradient(ellipse at 50% 10%, color-mix(in srgb, var(--laser_color) 24%, transparent) 0%, transparent 78%),
+		linear-gradient(180deg, var(--surface_4), var(--surface_2));
+	box-shadow:
+		0 8px 18px rgba(0, 0, 0, 0.45),
+		0 0 16px color-mix(in srgb, var(--laser_color) 28%, transparent);
+}
+
+.laser_picker_card:active {
+	transform: translateY(0) scale(0.97);
+}
+
+.laser_picker_card.equipped {
+	border-color: rgba(134, 239, 172, 0.48);
+	box-shadow: inset 0 0 0 1px rgba(134, 239, 172, 0.16);
+}
+
+.laser_picker_card.utility {
+	border-style: dashed;
+	border-color: var(--line_strong);
+	background:
+		radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--laser_color) 9%, transparent) 0%, transparent 72%),
+		linear-gradient(180deg, rgba(24, 30, 46, 0.9), rgba(11, 15, 25, 0.95));
+}
+
+.laser_picker_card.utility:hover,
+.laser_picker_card.utility:focus-visible {
+	border-style: solid;
+	border-color: color-mix(in srgb, var(--laser_color) 75%, transparent);
+}
+
+.laser_picker_equipped_dot {
+	display: none;
+	position: absolute;
+	top: 7px;
+	right: 7px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--good);
+	box-shadow: 0 0 7px var(--good);
+}
+
+.laser_picker_card.equipped .laser_picker_equipped_dot {
+	display: block;
+}
+
+.laser_picker_emblem {
+	width: 40px;
+	height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	filter: drop-shadow(0 0 5px color-mix(in srgb, var(--laser_color) 36%, transparent));
+	transition: transform 0.15s, filter 0.15s;
+}
+
+.laser_picker_emblem svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.laser_picker_card:hover .laser_picker_emblem,
+.laser_picker_card:focus-visible .laser_picker_emblem {
+	transform: scale(1.12);
+	filter: drop-shadow(0 0 9px color-mix(in srgb, var(--laser_color) 65%, transparent));
+}
+
+.laser_picker_name {
+	font-size: 0.85rem;
+	letter-spacing: 0.03em;
+	color: #ffffff;
+	line-height: 1.15;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 100%;
+}
+
+.laser_picker_card:hover .laser_picker_name,
+.laser_picker_card:focus-visible .laser_picker_name {
+	text-shadow: 0 0 10px color-mix(in srgb, var(--laser_color) 55%, transparent);
+}
+
+.laser_picker_trait {
+	font-family: var(--panel_font_family);
+	font-size: 0.62rem;
+	color: var(--text_muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 100%;
+	transition: color 0.14s;
+}
+
+.laser_picker_card:hover .laser_picker_trait,
+.laser_picker_card:focus-visible .laser_picker_trait {
+	color: var(--text);
+}
+
+#laser_picker_footer {
+	flex-shrink: 0;
+	min-height: 2.25rem;
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	padding: 0.45rem 0.95rem;
+	background: var(--surface_1);
+	border-top: 1px solid var(--line);
+	overflow: hidden;
+}
+
+#laser_picker_footer_hint {
+	width: 100%;
+	text-align: center;
+	font-family: var(--panel_font_family);
+	font-size: 0.7rem;
+	color: var(--text_muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.laser_picker_footer_badge {
+	flex-shrink: 0;
+	padding: 0.14rem 0.5rem;
+	border-radius: 999px;
+	font-family: var(--panel_font_family);
+	font-size: 0.63rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--picker_accent);
+	background: rgba(7, 10, 18, 0.75);
+	border: 1px solid color-mix(in srgb, var(--picker_accent) 45%, transparent);
+}
+
+.laser_picker_footer_text {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: 0.78rem;
+	color: var(--text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.laser_picker_footer_stats {
+	flex-shrink: 0;
+	font-family: var(--panel_font_family);
+	font-size: 0.72rem;
+	color: var(--picker_accent);
+	white-space: nowrap;
+}
+
+@container (max-width: 580px) {
+	#laser_picker_grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.45rem;
+		padding: 0.7rem;
+	}
+
+	.laser_picker_card {
+		padding: 0.48rem 0.28rem 0.44rem;
+	}
+
+	.laser_picker_emblem {
+		width: 34px;
+		height: 34px;
+	}
+
+	.laser_picker_footer_stats {
+		display: none;
+	}
+}
+
+@container (max-width: 360px) {
+	#laser_picker_grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#laser_picker_panel,
+	#laser_picker_countdown.danger #laser_picker_countdown_dot {
+		animation: none;
+	}
+
+	.laser_picker_card,
+	.laser_picker_emblem {
+		transition: none;
+	}
 }
 
 #afk_button.active {

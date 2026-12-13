@@ -244,6 +244,10 @@ App.copy_ship = (src, ship = App.ship) => {
       App.update_hud()
     }
 
+    if (changed.includes(`laser_type`) && App.laser_picker_open && App.laser_picker_open()) {
+      App.refresh_laser_picker_state(false)
+    }
+
     if (boosted) {
       if (ship.boost && ship.visible) {
         App.boost_sound()
