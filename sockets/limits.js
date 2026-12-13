@@ -5,6 +5,7 @@ const SECOND = 1000
 // `notify` sends a chat notice to the client (at most once per window).
 const LIMITS = {
   add_user: {max: 5, window: 10 * SECOND},
+  leave_game: {max: 5, window: 10 * SECOND},
   ship_update: {max: 60, window: 1 * SECOND},
   fire_laser: {max: 20, window: 1 * SECOND},
   sendchat: {max: 6, window: 6 * SECOND, notify: `You're sending messages too fast`},

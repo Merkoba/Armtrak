@@ -8,8 +8,68 @@ App.prepare_game = async () => {
   await App.create_stage()
   App.setup_images()
   App.scroll_to_bottom()
+  App.sync_spectator_ui()
   App.start_socket()
-  App.get_username()
+  App.check_rejoin()
+}
+
+// One-time world bootstrap shared by spectator load and active join
+App.init_world = () => {
+  if (App.world_ready) {
+    return
+  }
+
+  App.world_ready = true
+  App.show_safe_zone()
+  App.update_warps()
+  App.update_minimap()
+  App.setup_minimap_drag()
+  App.setup_stats()
+  App.start_safe_zone_loop()
+  App.start_ticker()
+}
+
+// Start rendering the live arena in spectator mode on connect
+App.on_observe = (data) => {
+  if (App.joined) {
+    return
+  }
+
+  App.started = true
+  App.youtube = data.youtube
+  App.update_player()
+  App.warps = data.warps || []
+  App.safe_zone_locked = Boolean(data.safe_zone_locked)
+  App.init_world()
+  App.update_safe_zone_color()
+  App.update_warps()
+  App.update_ships({ships: data.ships || []})
+  App.update_lasers({lasers: data.lasers || [], removed_lasers: [], full_lasers: true})
+  App.init_board_state(data)
+  App.sync_spectator_ui()
+  App.update_stats()
+
+  if (!App.spectator_intro_shown && !App.rejoining) {
+    App.spectator_intro_shown = true
+    App.show_spectator_intro()
+  }
+
+  // Late visitors only hear the current song if it was picked recently (join_music_minutes)
+  if (data.youtube_recent && (App.loaded_youtube !== data.youtube?.id)) {
+    App.play_youtube(true)
+  }
+
+  if (!App.joined) {
+    App.center_camera_on_safe_zone()
+  }
+
+  setTimeout(() => {
+    App.refresh_stage()
+
+    if (!App.joined && !App.camera_dragging && !App.minimap_dragging && !App.last_drag_time) {
+      App.center_camera_on_safe_zone()
+    }
+  }, 250)
 }
 
 App.on_join = (data) => {
@@ -17,9 +77,19 @@ App.on_join = (data) => {
     return
   }
 
+  App.rejoining = false
   App.joined = true
   App.started = true
   App.last_sent_activity = null
+  App.hud_updated = false
+  App.msg_settings?.close()
+  App.msg_username?.close()
+
+  // Close the board when launching so the new ship isn't hidden behind it
+  if (App.board_open && App.board_open()) {
+    App.close_board()
+  }
+
   App.youtube = data.youtube
   App.update_player()
   App.set_media_grace(data.media_grace_left)
@@ -30,32 +100,81 @@ App.on_join = (data) => {
 
   App.warps = data.warps
   App.safe_zone_locked = data.safe_zone_locked
-  App.show_safe_zone()
-  App.ship = App.create_ship(data.ship)
+  App.init_world()
+  App.update_safe_zone_color()
+  App.ship = App.get_or_create_ship(data.ship)
+  App.copy_ship(data.ship, App.ship)
   App.update_warps()
   App.update_minimap()
-  App.setup_minimap_drag()
-  App.setup_stats()
   App.init_board_state(data)
   App.on_player_join(data.username)
   App.config.username = data.username
   App.save_config()
-  App.show_intro()
+
+  if (!App.intro_shown) {
+    App.intro_shown = true
+    App.show_intro()
+  }
+
   App.update_name()
-  App.start_safe_zone_loop()
-  App.start_ticker()
+  App.update_hud()
+  App.sync_spectator_ui()
+  App.update_stats()
 
   // Late joiners only hear the current song if it was picked recently (join_music_minutes).
   // If autoplay is blocked it resumes on the first input
-  if (data.youtube_recent) {
+  if (data.youtube_recent && (App.loaded_youtube !== data.youtube?.id)) {
     App.play_youtube(true)
   }
 
+  App.last_drag_time = 0
+  App.refresh_stage()
+  App.refresh_camera()
+
   setTimeout(() => {
+    if (!App.joined) {
+      return
+    }
+
     App.refresh_stage()
     App.focus_canvas()
     App.refresh_camera()
   }, 250)
+}
+
+// Cleanly drop the player's ship and return to spectator mode
+App.on_leave = (data) => {
+  App.stopper()
+  App.last_sent_activity = null
+  App.msg_spectate?.close()
+
+  if (App.hide_laser_picker) {
+    App.hide_laser_picker()
+  }
+
+  if (App.close_media) {
+    App.close_media()
+  }
+
+  if (data?.username) {
+    App.remove_ship(data.username)
+  }
+
+  App.joined = false
+  App.ship = {}
+  App.hud_updated = false
+  DOM.el(`#canvas_wrap`)?.classList.remove(`low_health`)
+  DOM.el(`#hit_flash`)?.classList.remove(`flash`)
+  DOM.el(`#afk_button`)?.classList.remove(`active`, `disabled`)
+  DOM.el(`#name_chip`)?.classList.remove(`dangerous`)
+
+  if (App.chat_mode === `local`) {
+    App.show_global_chat()
+  }
+
+  App.sync_spectator_ui()
+  App.update_stats()
+  App.chat_msg({icon: `👁️`, msg: `You returned to spectator mode`})
 }
 
 // The shared ticker also drives sprite animations, so everything advances in the same frame
@@ -121,6 +240,11 @@ App.game_tick = (ticker) => {
 }
 
 App.send_activity = () => {
+  if (!App.joined) {
+    App.activity = false
+    return
+  }
+
   if (App.activity) {
     let state = {
       up_arrow: App.up_arrow,

@@ -1,4 +1,8 @@
 App.send_to_chat = () => {
+  if (!App.joined) {
+    return
+  }
+
   let input = DOM.el(`#chat_input`)
   let msg = App.clean_string(input.value)
   input.value = ``
@@ -395,6 +399,11 @@ App.intro_msg = (msg) => {
   App.chat_msg({icon, msg})
 }
 
+// A single pointer on spectator load before launching
+App.show_spectator_intro = () => {
+  App.intro_msg(`Spectating — drag to pan, open Board, or click Launch in the top right to play`)
+}
+
 // A single pointer on join, the full tips are printed on demand with "help"
 App.show_intro = () => {
   App.intro_msg(`Welcome! Type "help" for tips and commands`)
@@ -469,7 +478,22 @@ App.check_prev_cmd = (msg) => {
 }
 
 App.setup_chat = () => {
-  DOM.ev(`#chat_input`, `focus`, () => {
+  let input = DOM.el(`#chat_input`)
+
+  // Clicking the read-only chat bar while spectating opens Launch; ignore stray focus (e.g. Tab)
+  DOM.ev(input, `click`, () => {
+    if (!App.joined) {
+      input.blur()
+      App.launch_game()
+    }
+  })
+
+  DOM.ev(input, `focus`, () => {
+    if (!App.joined) {
+      input.blur()
+      return
+    }
+
     App.reset_arrows()
   })
 
@@ -478,6 +502,10 @@ App.setup_chat = () => {
   })
 
   DOM.ev(`#chat_tab_local`, `click`, () => {
+    if (!App.joined) {
+      return
+    }
+
     App.show_local_chat()
   })
 

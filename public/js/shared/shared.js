@@ -631,7 +631,7 @@ function shared_funcs(App, io) {
   }
 
   App.my_thing = (thing) => {
-    if (!App.ship) {
+    if (!App.ship || !App.ship.username || !thing) {
       return false
     }
 

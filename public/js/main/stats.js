@@ -642,7 +642,7 @@ App.update_stats = () => {
   }
 
   let fps = Math.round(App.measure_fps())
-  let hit_rate = App.get_hit_rate(App.ship, false)
+  let hit_rate = App.joined ? App.get_hit_rate(App.ship, false) : 0
   let num_images = App.images.length
   let num_players = App.ships.length
   DOM.el(`#fps`).textContent = fps

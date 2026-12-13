@@ -956,7 +956,8 @@ module.exports = (io, App) => {
       }
 
       let kind = removed.is_thread ? `thread` : `post`
-      console.info(`Admin command by ${socket.ak_ship.username}: rmpost ${removed.id} (${kind})`)
+      let actor = socket.ak_ship ? socket.ak_ship.username : `admin`
+      console.info(`Admin command by ${actor}: rmpost ${removed.id} (${kind})`)
     }
     catch (err) {
       console.error(`Board delete failed:`, err.message)

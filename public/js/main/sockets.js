@@ -28,8 +28,14 @@ App.start_socket = () => {
     else if (data.type === `joined`) {
       App.on_player_join(data.username)
     }
+    else if (data.type === `on_observe`) {
+      App.on_observe(data)
+    }
     else if (data.type === `on_join`) {
       App.on_join(data)
+    }
+    else if (data.type === `on_leave`) {
+      App.on_leave(data)
     }
     else if (data.type === `youtube_result`) {
       App.youtube = data
@@ -60,6 +66,7 @@ App.start_socket = () => {
       App.chat_msg({msg: data.message})
     }
     else if (data.type === `error`) {
+      App.rejoining = false
       App.chat_msg({msg: data.message})
     }
     else if (data.type === `destroyed`) {
@@ -183,6 +190,9 @@ App.start_socket = () => {
     if (App.hide_laser_picker) {
       App.hide_laser_picker()
     }
+
+    App.rejoining = false
+    App.msg_spectate?.close()
 
     if (App.reconnecting || (reason === `io client disconnect`)) {
       return

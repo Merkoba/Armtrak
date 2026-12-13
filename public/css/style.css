@@ -692,6 +692,153 @@ a.chat:hover {
 	text-decoration-color: var(--accent);
 }
 
+/* Top-right controls: Launch + Settings when spectating, Name chip + Spectate when playing */
+#top_actions {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	flex-shrink: 0;
+	margin-right: 0.8rem;
+}
+
+.top_btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 1.6rem;
+	box-sizing: border-box;
+	padding: 0 0.75rem;
+	border-radius: 999px;
+	font-family: var(--panel_font_family);
+	font-size: 0.82rem;
+	letter-spacing: 0.02em;
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+	transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.top_btn:active {
+	transform: translateY(1px);
+}
+
+.top_btn.primary {
+	color: var(--bg);
+	font-weight: 600;
+	background: var(--accent);
+	border: 1px solid var(--accent);
+	box-shadow: 0 0 10px rgba(94, 225, 245, 0.25);
+}
+
+.top_btn.primary:hover {
+	box-shadow: var(--glow);
+}
+
+.top_btn.subtle {
+	color: var(--text_muted);
+	border: 1px solid var(--line);
+	background: linear-gradient(180deg, var(--surface_3), var(--surface_2));
+}
+
+.top_btn.subtle:hover {
+	color: var(--text);
+	border-color: rgba(94, 225, 245, 0.45);
+	box-shadow: 0 0 0 2px var(--accent_soft);
+}
+
+.top_icon_btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.6rem;
+	height: 1.6rem;
+	box-sizing: border-box;
+	border-radius: 999px;
+	border: 1px solid var(--line_strong);
+	background: linear-gradient(180deg, var(--surface_4), var(--surface_3));
+	color: var(--text_muted);
+	cursor: pointer;
+	user-select: none;
+	transition: border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.top_icon_btn:hover {
+	color: var(--accent);
+	border-color: rgba(94, 225, 245, 0.5);
+	box-shadow: 0 0 0 3px var(--accent_soft);
+}
+
+.top_icon_btn:hover svg {
+	transform: rotate(30deg);
+}
+
+.top_icon_btn svg {
+	transition: transform 0.25s;
+}
+
+.top_icon_btn:active {
+	transform: translateY(1px);
+}
+
+/* Spectator indicator shown in place of ship HUD bars */
+#spectator_badge {
+	display: none;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.18rem 0.65rem;
+	border-radius: 999px;
+	border: 1px solid rgba(94, 225, 245, 0.28);
+	background: rgba(94, 225, 245, 0.08);
+	color: var(--accent);
+	font-size: 0.8rem;
+	letter-spacing: 0.03em;
+}
+
+.spectator_dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 8px var(--accent);
+}
+
+/* Swap HUD, top-right controls, and footer items between spectator and active play */
+#launch_button,
+#settings_button {
+	display: none;
+}
+
+#main.spectating #spectator_badge {
+	display: inline-flex;
+}
+
+#main.spectating #health_container,
+#main.spectating #max_speed_container,
+#main.spectating #laser_container,
+#main.spectating .hud_ship_sep,
+#main.spectating #name_chip,
+#main.spectating #spectate_button,
+#main.spectating #afk_button,
+#main.spectating #hit_rate_stats,
+#main.spectating #hit_rate_sep {
+	display: none;
+}
+
+#main.spectating #launch_button,
+#main.spectating #settings_button {
+	display: inline-flex;
+}
+
+#main.spectating #chat_tab_local {
+	opacity: 0.45;
+	cursor: default;
+}
+
+#main.spectating #chat_input {
+	cursor: pointer;
+	color: var(--text_muted);
+}
+
 /* Name chip in the top right corner of the HUD bar */
 #name_chip {
 	display: flex;
@@ -701,7 +848,6 @@ a.chat:hover {
 	max-width: 16rem;
 	height: 1.6rem;
 	box-sizing: border-box;
-	margin-right: 0.8rem;
 	padding: 0 0.65rem 0 0.5rem;
 	border-radius: 999px;
 	border: 1px solid var(--line_strong);
@@ -935,6 +1081,9 @@ a.chat:hover {
 }
 
 #main.hide_cursor #name_chip,
+#main.hide_cursor #launch_button,
+#main.hide_cursor #spectate_button,
+#main.hide_cursor #settings_button,
 #main.hide_cursor #laser_type,
 #main.hide_cursor .chat_tab,
 #main.hide_cursor .player_button,
@@ -3271,6 +3420,9 @@ a.chat:hover {
 .username_button {
 	user-select: none;
 	cursor: pointer;
+	font-family: inherit;
+	font-size: inherit;
+	color: var(--text);
 	padding: 0.4rem 1.1rem;
 	border-radius: var(--radius);
 	border: 1px solid var(--line_strong);
@@ -3282,14 +3434,35 @@ a.chat:hover {
 	background-color: var(--surface_4);
 }
 
-#username_submit {
+.username_button:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--accent_soft);
+}
+
+#username_submit,
+#spectate_confirm_btn {
 	color: var(--bg);
 	background-color: var(--accent);
 	border-color: var(--accent);
 }
 
-#username_submit:hover {
+#username_submit:hover,
+#spectate_confirm_btn:hover {
 	box-shadow: var(--glow);
+}
+
+#spectate_confirm {
+	width: 360px;
+	max-width: calc(100vw - 4rem);
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+}
+
+#spectate_confirm_text {
+	font-size: 0.92rem;
+	line-height: 1.45;
+	color: var(--text_muted);
 }
 
 /* Image / song popups (same look as the username prompt) */

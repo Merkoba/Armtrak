@@ -212,7 +212,9 @@ App.update_player = () => {
   let toggle = DOM.el(`#player_toggle`)
 
   if (!data) {
-    toggle.title = `Nothing is playing, click to pick a song for everyone`
+    toggle.title = App.joined === false
+      ? `Nothing is playing (launch to pick a song)`
+      : `Nothing is playing, click to pick a song for everyone`
   }
   else if (!App.config.music) {
     toggle.title = `Turn music on and play this song`

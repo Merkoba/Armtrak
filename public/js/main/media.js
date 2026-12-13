@@ -116,6 +116,25 @@ App.youtube_wait_text = () => {
 
 // Dim the media buttons and show the countdown in their tooltips while locked
 App.update_media_lock = () => {
+  let img_el = DOM.el(`#image_button`)
+  let yt_el = DOM.el(`#play_song`)
+
+  // Spectators can listen to music and view images, but sharing requires launching first
+  if (App.joined === false) {
+    if (img_el) {
+      img_el.classList.add(`media_locked`)
+      img_el.title = `Launch to place images`
+    }
+
+    if (yt_el) {
+      yt_el.classList.add(`media_locked`)
+      yt_el.title = `Launch to play a song`
+    }
+
+    clearInterval(App.media_grace_interval)
+    return
+  }
+
   let now = Date.now()
 
   // Advance local image charges as each refill completes so the tooltip never stays stale
@@ -133,8 +152,6 @@ App.update_media_lock = () => {
   let grace_locked = App.media_grace_left() > 0
   let img_locked = App.image_wait_left() > 0
   let yt_locked = App.youtube_wait_left() > 0
-  let img_el = DOM.el(`#image_button`)
-  let yt_el = DOM.el(`#play_song`)
 
   if (!img_locked && (App.image_max > 0) && (App.image_charges === 0)) {
     App.image_charges = 1
@@ -635,6 +652,11 @@ App.song_result_item = (item) => {
 // Search for an image, fetch an image URL, or upload a file, placed at the ship for everyone.
 // A query opens the popup with its results already loading
 App.show_image_prompt = (query = ``) => {
+  if (App.joined === false) {
+    App.launch_game?.()
+    return
+  }
+
   if (App.check_image_lock()) {
     return
   }
@@ -673,6 +695,11 @@ App.show_image_prompt = (query = ``) => {
 
 // Search YouTube or play a YouTube URL for everyone
 App.show_song_prompt = (query = ``) => {
+  if (App.joined === false) {
+    App.launch_game?.()
+    return
+  }
+
   if (App.check_youtube_lock()) {
     return
   }

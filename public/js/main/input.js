@@ -62,6 +62,11 @@ App.activate_key_detection = () => {
       return
     }
 
+    // Spectators can browse modals and the board, but ship controls and chat typing stay off
+    if (!App.joined) {
+      return
+    }
+
     let active = document.activeElement
 
     if (active) {
@@ -164,7 +169,7 @@ App.activate_key_detection = () => {
   DOM.ev(document, `keyup`, (e) => {
     App.activity = true
 
-    if (!App.started) {
+    if (!App.started || !App.joined) {
       App.reset_arrows()
       return
     }
@@ -292,6 +297,18 @@ App.setup_clicks = () => {
   DOM.ev(`#afk_button`, `click`, () => {
     App.toggle_afk()
   })
+
+  DOM.ev(`#launch_button`, `click`, () => {
+    App.launch_game()
+  })
+
+  DOM.ev(`#spectate_button`, `click`, () => {
+    App.confirm_spectate()
+  })
+
+  DOM.ev(`#settings_button`, `click`, () => {
+    App.open_settings()
+  })
 }
 
 App.setup_focus = () => {
@@ -394,7 +411,10 @@ App.reset_arrows = () => {
   App.charge_press = false
   App.shift_press = false
   App.fire_press = false
-  App.activity = true
+
+  if (App.joined) {
+    App.activity = true
+  }
 }
 
 App.unselect_text = () => {

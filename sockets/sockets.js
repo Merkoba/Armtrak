@@ -5,6 +5,7 @@ module.exports = (io, App) => {
   // Socket event -> rate limit bucket (see limits.js)
   let event_limits = {
     add_user: `add_user`,
+    leave_game: `leave_game`,
     ship_update: `ship_update`,
     fire_laser: `fire_laser`,
     sendchat: `sendchat`,
@@ -93,6 +94,11 @@ module.exports = (io, App) => {
       next()
     })
 
+    // Send live world state right away so visitors start in spectator mode
+    if (App.on_observe) {
+      App.on_observe(socket)
+    }
+
     socket.on(`disconnect`, () => {
       let ship = socket.ak_ship
 
@@ -118,6 +124,10 @@ module.exports = (io, App) => {
       }
 
       App.on_add_user(socket, data)
+    })
+
+    socket.on(`leave_game`, () => {
+      App.on_leave_game(socket)
     })
 
     socket.on(`sendchat`, (data) => {
@@ -283,32 +293,31 @@ module.exports = (io, App) => {
       }
     })
 
+    // The anonymous board works both while spectating and while playing
     socket.on(`board_list`, () => {
-      if (socket.ak_ship) {
-        App.on_board_list(socket)
-      }
+      App.on_board_list(socket)
     })
 
     socket.on(`board_thread`, (data) => {
-      if (socket.ak_ship && is_obj(data)) {
+      if (is_obj(data)) {
         App.on_board_thread(socket, data)
       }
     })
 
     socket.on(`board_create_thread`, (data) => {
-      if (socket.ak_ship && is_obj(data)) {
+      if (is_obj(data)) {
         App.on_board_create_thread(socket, data)
       }
     })
 
     socket.on(`board_reply`, (data) => {
-      if (socket.ak_ship && is_obj(data)) {
+      if (is_obj(data)) {
         App.on_board_reply(socket, data)
       }
     })
 
     socket.on(`board_delete`, (data) => {
-      if (socket.ak_ship && is_obj(data)) {
+      if (is_obj(data)) {
         App.on_board_delete(socket, data)
       }
     })

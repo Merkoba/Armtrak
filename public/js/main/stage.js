@@ -483,6 +483,23 @@ App.set_view_width = (width) => {
   App.apply_view()
 }
 
+// Center the camera on the Safe Zone (used when entering spectator mode or resetting while spectating)
+App.center_camera_on_safe_zone = () => {
+  if (!App.stage || !App.view) {
+    return
+  }
+
+  let world_width = App.vars.bg_width
+  let world_height = App.vars.bg_height
+  let screen_width = App.view.width
+  let screen_height = App.view.height
+  let target_x = (world_width / 2) - (screen_width / 2)
+  let target_y = (world_height / 2) - (screen_height / 2)
+  target_x = Math.max(0, Math.min(target_x, world_width - screen_width))
+  target_y = Math.max(0, Math.min(target_y, world_height - screen_height))
+  App.move_stage(target_x, target_y)
+}
+
 App.reset_stage = () => {
   if (App.view.width !== App.vars.canvas_width) {
     App.set_view_width(App.vars.canvas_width)
@@ -493,6 +510,11 @@ App.reset_stage = () => {
   App.camera_dragging = false
   App.minimap_dragging = false
   App.last_drag_time = 0
+
+  if (!App.joined || !App.ship_ready()) {
+    App.center_camera_on_safe_zone()
+    return
+  }
 
   if (App.ship.speed === 0) {
     App.smooth_camera()

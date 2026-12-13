@@ -61,12 +61,16 @@ App.after_sound_volume = () => {
 }
 
 // At 0 nothing is played at all, so muted effects don't build audio nodes.
-// The game runs behind the name prompt too, so stay quiet until joined
-// instead of playing far-off lasers and explosions around the map's corner.
+// Spectators hear nearby combat where their camera is looking (once the AudioContext resumes),
+// except while browsing the board so reading stays quiet.
 // Also skip while the AudioContext is suspended so queued sounds don't burst at once on resume
 App.sound_on = () => {
+  if (!App.joined && App.board_open && App.board_open()) {
+    return false
+  }
+
   return Boolean(
-    App.joined &&
+    (App.joined || App.started) &&
     (App.config.sound_volume > 0) &&
     App.audio_context &&
     (App.audio_context.state === `running`),

@@ -152,6 +152,114 @@ module.exports = (io, App) => {
     })
   }
 
+  // Whether the current song was picked recently enough to start automatically
+  function is_youtube_recent() {
+    let join_music_ms = (Number(App.vars.join_music_minutes) || 0) * 60 * 1000
+    return Boolean(App.youtube) && ((Date.now() - App.youtube.date) <= join_music_ms)
+  }
+
+  // Send placed images once per socket so joining after spectating doesn't duplicate them
+  function send_existing_images(socket) {
+    if (socket.ak_images_sent) {
+      return
+    }
+
+    socket.ak_images_sent = true
+
+    if (Array.isArray(App.images) && App.images.length) {
+      for (let image of App.images) {
+        // Don't mutate the stored image objects or expose server-only owner keys
+        let pub = App.public_image ? App.public_image(image) : image
+        App.emit(socket, `update`, {...pub, silent: true})
+      }
+    }
+  }
+
+  // Send the initial world snapshot on connect so visitors land directly in spectator mode
+  App.on_observe = (socket) => {
+    let emit_snapshot = () => {
+      // Skip if disconnected or already joined (e.g. fast reconnect rejoin)
+      if (!socket.connected || socket.ak_ship) {
+        return
+      }
+
+      App.emit(socket, `update`, {
+        type: `on_observe`,
+        youtube: App.public_youtube ? App.public_youtube(App.youtube) : App.youtube,
+        youtube_recent: is_youtube_recent(),
+        safe_zone_locked: Boolean(App.safe_zone?.locked),
+        warps: App.warp_objs ? App.warp_objs() : [],
+        ships: App.ships.map(ship => ship.to_obj()),
+        lasers: App.lasers.filter(laser => !laser.removed).map(laser => laser.to_obj()),
+        board_latest_id: App.board_latest_id ? App.board_latest_id() : 0,
+        board_thread_count: App.board_thread_count ? App.board_thread_count() : 0,
+      })
+
+      send_existing_images(socket)
+    }
+
+    if (socket.request?.session) {
+      App.update_session(socket, (session) => {
+        if (!session.ak_first_seen) {
+          session.ak_first_seen = Date.now()
+        }
+      }, (session) => {
+        socket.ak_first_seen = session.ak_first_seen
+        emit_snapshot()
+      })
+    }
+    else {
+      if (!socket.ak_first_seen) {
+        socket.ak_first_seen = Date.now()
+      }
+
+      emit_snapshot()
+    }
+  }
+
+  // Remove the player's ship and return their socket to spectator mode without disconnecting
+  App.on_leave_game = (socket) => {
+    let ship = socket.ak_ship
+
+    if (!ship) {
+      return
+    }
+
+    let username = ship.username
+    let ship_id = ship.id
+    socket.ak_ship = null
+    App.remove_ship(ship)
+
+    if (socket.request?.session) {
+      App.update_session(socket, (session) => {
+        let ids = App.session_ship_ids(session).filter(id => id !== ship_id)
+        session.ak_ids = ids
+      }, () => {})
+    }
+
+    App.emit(socket, `update`, {
+      type: `on_leave`,
+      username,
+    })
+
+    if (socket.broadcast) {
+      socket.broadcast.emit(`update`, {
+        type: `disconnection`,
+        username,
+      })
+    }
+    else {
+      App.emit_all(`update`, {
+        type: `disconnection`,
+        username,
+      })
+    }
+
+    if (App.broadcast_media_state) {
+      App.broadcast_media_state()
+    }
+  }
+
   // The rest of a join, once the session is saved (media grace needs ak_first_seen)
   App.finish_join = (socket, ship) => {
     // The player may have disconnected while the session was loading
@@ -159,15 +267,11 @@ module.exports = (io, App) => {
       return
     }
 
-    // Only songs picked recently start for players joining, judged on the server's clock
-    let join_music_ms = (Number(App.vars.join_music_minutes) || 0) * 60 * 1000
-    let youtube_recent = Boolean(App.youtube) && ((Date.now() - App.youtube.date) <= join_music_ms)
-
     App.emit(socket, `update`, {
       type: `on_join`,
       username: ship.username,
       youtube: App.public_youtube ? App.public_youtube(App.youtube) : App.youtube,
-      youtube_recent,
+      youtube_recent: is_youtube_recent(),
       media_grace_left: App.media_grace_left(socket),
       media_state: App.media_state_for ? App.media_state_for(socket) : undefined,
       safe_zone_locked: App.safe_zone.locked,
@@ -182,13 +286,7 @@ module.exports = (io, App) => {
       username: ship.username,
     })
 
-    if (App.images.length) {
-      for (let image of App.images) {
-        // Don't mutate the stored image objects or expose server-only owner keys
-        let pub = App.public_image ? App.public_image(image) : image
-        App.emit(socket, `update`, {...pub, silent: true})
-      }
-    }
+    send_existing_images(socket)
 
     if (App.broadcast_media_state) {
       App.broadcast_media_state(socket)

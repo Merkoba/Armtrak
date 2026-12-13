@@ -32,6 +32,7 @@ App.charge_press_date = Date.now()
 App.audios = []
 App.volume = 100
 App.hit_rate = 0
+App.joined = false
 App.started = false
 App.safe_zone_locked = false
 App.last_msg = ``

@@ -175,12 +175,15 @@ App.model_picker = () => {
   App.msg_models.show()
 }
 
-// Save the chosen model, update the settings row and tell the server
+// Save the chosen model, update the settings row and tell the server if playing
 App.set_model = (value) => {
   App.config.model = value
   App.save_config()
   App.update_settings_ship()
-  App.emit(App.socket, `model_change`, {model: value})
+
+  if (App.joined) {
+    App.emit(App.socket, `model_change`, {model: value})
+  }
 }
 
 // Names come from vars.json (ship_names), extra models without one fall back to a number

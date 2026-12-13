@@ -122,6 +122,15 @@ App.get_unloaded_image = () => {
 }
 
 App.add_image = (data) => {
+  if (data.name) {
+    let exists = App.images.some(img => img.name === data.name) ||
+      Array.from(App.loading_images).some(img => img.name === data.name)
+
+    if (exists) {
+      return
+    }
+  }
+
   data.x = parseInt(data.x)
   data.y = parseInt(data.y)
   let image = new PlacedImage(data)
