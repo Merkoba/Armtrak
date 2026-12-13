@@ -300,11 +300,28 @@ App.sync_spectator_ui = () => {
     }
   }
 
+  let global_tab = DOM.el(`#chat_tab_global`)
+
+  if (global_tab) {
+    // Save the template's playing tooltip once so toggling back from spectator restores it cleanly
+    if (global_tab.dataset && !global_tab.dataset.title && global_tab.title) {
+      global_tab.dataset.title = global_tab.title
+    }
+
+    let base_title = global_tab.dataset?.title || `Talk to everyone in the arena (Tab to switch)`
+    global_tab.title = spectating ? `Read everyone's chat (Launch to chat)` : base_title
+  }
+
   let local_tab = DOM.el(`#chat_tab_local`)
 
   if (local_tab) {
+    if (local_tab.dataset && !local_tab.dataset.title && local_tab.title) {
+      local_tab.dataset.title = local_tab.title
+    }
+
+    let base_title = local_tab.dataset?.title || `Whisper to nearby ships only (Tab to switch)`
     local_tab.classList.toggle(`disabled`, spectating)
-    local_tab.title = spectating ? `Launch to use Local chat` : ``
+    local_tab.title = spectating ? `Whisper to nearby ships only (Launch to use)` : base_title
   }
 
   if (App.update_media_lock) {

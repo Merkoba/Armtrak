@@ -398,3 +398,75 @@ test(`client on_join closes an open board and ignores late on_observe snapshots`
   assert.equal(spectator_intro_count, 0)
 })
 
+test(`sync_spectator_ui updates and restores Global and Local chat tab tooltips`, () => {
+  function make_tab(initial_title) {
+    let classes = new Set()
+
+    return {
+      title: initial_title,
+      dataset: {},
+      classList: {
+        toggle(name, force) {
+          if (force) {
+            classes.add(name)
+          }
+          else {
+            classes.delete(name)
+          }
+        },
+        contains: (name) => classes.has(name),
+      },
+    }
+  }
+
+  let global_base = `Talk to everyone in the arena (Tab to switch)`
+  let local_base = `Whisper to nearby ships only (Tab to switch)`
+  let main_el = make_tab(``)
+  let global_tab = make_tab(global_base)
+  let local_tab = make_tab(local_base)
+  let input = {readOnly: false, tabIndex: 0, value: `draft`}
+
+  let elements = {
+    "#main": main_el,
+    "#chat_input": input,
+    "#chat_tab_global": global_tab,
+    "#chat_tab_local": local_tab,
+  }
+
+  let App = {
+    joined: false,
+    ship: {},
+    set_placeholder() {},
+    default_placeholder() {},
+  }
+
+  let context = vm.createContext({
+    App,
+    DOM: {el: (sel) => elements[sel] || null},
+    console,
+  })
+
+  let source = fs.readFileSync(path.join(root, `public/js/main/player.js`), `utf8`)
+  vm.runInContext(source, context)
+
+  // While spectating, both tabs get spectator tooltips and Local is disabled
+  App.sync_spectator_ui()
+  assert.equal(global_tab.title, `Read everyone's chat (Launch to chat)`)
+  assert.equal(local_tab.title, `Whisper to nearby ships only (Launch to use)`)
+  assert.equal(local_tab.classList.contains(`disabled`), true)
+
+  // After launching, both tabs restore their playing tooltips (never an empty title="")
+  App.joined = true
+  App.sync_spectator_ui()
+  assert.equal(global_tab.title, global_base)
+  assert.equal(local_tab.title, local_base)
+  assert.equal(local_tab.classList.contains(`disabled`), false)
+
+  // Returning to spectator mode swaps them back cleanly
+  App.joined = false
+  App.sync_spectator_ui()
+  assert.equal(global_tab.title, `Read everyone's chat (Launch to chat)`)
+  assert.equal(local_tab.title, `Whisper to nearby ships only (Launch to use)`)
+  assert.equal(local_tab.classList.contains(`disabled`), true)
+})
+
