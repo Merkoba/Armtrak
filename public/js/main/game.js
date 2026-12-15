@@ -406,7 +406,12 @@ App.get_sudoku_msg = (num) => {
 }
 
 App.on_self_destroy = (data) => {
-  App.stop_stuff()
+  // Everyone gets this event. Stopping unconditionally let any player's self destruct
+  // cancel our own charged shot and cut our boost and charge sounds
+  if (App.my_thing(data.ship)) {
+    App.stop_stuff()
+  }
+
   App.show_explosion(data.ship.x, data.ship.y)
   App.feed(`🤪`, [{uname: data.ship.username}, ` went crazy`], App.my_thing(data.ship))
   App.update_minimap()

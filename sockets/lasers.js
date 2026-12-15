@@ -525,7 +525,9 @@ module.exports = (io, App) => {
           }
         }
 
-        ship.register_hit()
+        // The hit belongs to whoever fired it. Crediting the ship that was hit raised
+        // the victim's accuracy and never counted bombs and mines for their owner
+        this.ship.register_hit()
         this.explode()
       }
       else {

@@ -812,3 +812,22 @@ test(`safe zone reflects charge shots and bounces blocked ships at the outer rim
   assert.equal(graze.course_seq, 1, `grazing equatorial chord should reflect off the safe zone`)
   assert.ok(graze.vx > 0, `grazing chord on right rim should deflect outward (+x)`)
 })
+
+test(`bomb and mine hits are credited to the ship that fired them`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(400)
+  let shooter = game.add_ship(`shooter`, x, y, 0)
+
+  // Far enough that the blast doesn't reach the shooter too
+  let victim = game.add_ship(`victim`, x, y - 200, 0)
+
+  victim.max_health = 200
+  victim.health = 200
+  App.fire_laser(shooter, `bomb`)
+  game.tick(60)
+  assert.equal(game.live(`bomb`).length, 0, `the bomb should have gone off on the victim`)
+  assert.ok(victim.health < 200)
+  assert.equal(shooter.lasers_hit, 1)
+  assert.equal(victim.lasers_hit, 0)
+})

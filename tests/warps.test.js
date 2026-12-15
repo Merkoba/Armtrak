@@ -185,3 +185,20 @@ test(`destroyed warp reflects wide, shallow, ripple, and spore lasers cleanly an
   assert.equal(bounced_ripple, true, `ripple should reflect off destroyed warp`)
   assert.equal(bounced_spore, true, `spores should reflect off destroyed warp`)
 })
+
+test(`after all warps move, no destination lands on another warp`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  App.start_warps()
+
+  // Destinations used to be picked while later warps were still in their old spots,
+  // so about 1 in 30 cycles left one on top of a warp that moved there afterwards
+  for (let i = 0; i < 400; i++) {
+    App.move_warps()
+
+    for (let warp of App.warps) {
+      assert.equal(App.near_other_warp(warp.x, warp.y, warp), false)
+      assert.equal(App.near_other_warp(warp.rx, warp.ry, warp), false)
+    }
+  }
+})

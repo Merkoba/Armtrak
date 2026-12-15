@@ -125,12 +125,25 @@ module.exports = (io, App) => {
     }
   }
 
+  // Relocate every warp. A reset picks the warp's destination against where the other
+  // warps are at that moment, and the ones after it in the list haven't moved yet, so a
+  // destination could end up on top of a warp that moved there later (about 1 in 30
+  // cycles). Ships warping there fell straight into that second warp, a deadly one killed
+  // them on arrival. Destinations are picked again once every warp is in its final place
+  App.move_warps = () => {
+    for (let warp of App.warps) {
+      warp.reset()
+    }
+
+    for (let warp of App.warps) {
+      warp.coords()
+    }
+  }
+
   App.start_warp_loop = () => {
     function move() {
       App.safe_run(`warp`, () => {
-        for (let warp of App.warps) {
-          warp.reset()
-        }
+        App.move_warps()
 
         App.emit_all(`update`, {
           type: `warps_moved`,
