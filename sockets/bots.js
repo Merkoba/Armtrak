@@ -154,8 +154,15 @@ module.exports = (io, App) => {
     let max_allowed = Math.max(0, max_players - humans)
     let wanted
 
+    let show = Number(App.vars.bot_spectator_ships) || 0
+
     if (App.bot_fixed_count !== null) {
       wanted = App.bot_fixed_count
+    }
+    else if ((humans === 0) && (show > 0)) {
+      // Nobody is flying, so the bots are the whole show for whoever is spectating.
+      // A bigger crowd makes fights frequent, and it thins out again as pilots launch
+      wanted = show
     }
     else {
       let target = Number(App.vars.bot_target_ships) || 0

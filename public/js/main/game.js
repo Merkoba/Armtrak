@@ -66,7 +66,8 @@ App.on_observe = (data) => {
   setTimeout(() => {
     App.refresh_stage()
 
-    if (!App.joined && !App.camera_dragging && !App.minimap_dragging && !App.last_drag_time) {
+    // Not once the spectator camera is following a ship, it would snap back to the center
+    if (!App.joined && !App.camera_dragging && !App.minimap_dragging && !App.last_drag_time && !App.spectate_target) {
       App.center_camera_on_safe_zone()
     }
   }, 250)
@@ -167,6 +168,9 @@ App.on_leave = (data) => {
   App.joined = false
   App.ship = {}
   App.hud_updated = false
+
+  // A drag made while flying must not keep the spectator camera from following
+  App.last_drag_time = 0
   DOM.el(`#canvas_wrap`)?.classList.remove(`low_health`)
   DOM.el(`#hit_flash`)?.classList.remove(`flash`)
   DOM.el(`#afk_button`)?.classList.remove(`active`, `disabled`)
@@ -234,6 +238,7 @@ App.game_tick = (ticker) => {
 
   // Move things first so the frame shows this tick's positions
   App.update_simulation(delta)
+  App.update_spectator_camera(delta)
   App.update_rift_rings?.(delta)
   App.update_stage()
   App.animate_warps()

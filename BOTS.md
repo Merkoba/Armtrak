@@ -68,6 +68,7 @@ No new dependencies.
 ```json
 "bots_enabled": true,
 "bot_target_ships": 5,
+"bot_spectator_ships": 10,
 "bot_min": 0,
 "bot_max": 5,
 "bot_think_ms": 100,
@@ -82,12 +83,14 @@ No new dependencies.
 - Wanted bot count:
   - `0` when bots are off (`App.bots_enabled` false).
   - `App.bot_fixed_count` when an admin set a fixed number (`bots <n>`).
+  - With no humans flying (auto): `bot_spectator_ships`, a bigger crowd so
+    spectators get a show. `0` or a missing value turns it off.
   - Otherwise (auto): `clamp(bot_target_ships - humans, bot_min, bot_max)`, where
     `humans` = all non-bot ships (AFK included, they still hold a slot). With
     `bot_min: 0`, bots all leave once `bot_target_ships` humans are on.
   - Always capped so bots never push the total past `max_players`.
 - Idle does **not** change the count, it only freezes the bots (see Idle rule).
-  So an empty server keeps `bot_target_ships` frozen bots waiting.
+  So an empty server keeps `bot_spectator_ships` frozen bots waiting.
 - Adjust gradually in auto mode: at most one bot added or removed every few
   seconds, so it doesn't churn when people join and leave. Admin changes
   (`bots off`, `bots <n>`) apply immediately.

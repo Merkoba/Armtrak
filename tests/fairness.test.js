@@ -168,3 +168,25 @@ test(`bots stay awake for a spectator whose tab is showing`, (t) => {
   ship.afk = true
   assert.equal(App.are_bots_idle(), true)
 })
+
+test(`an arena with nobody flying gets the bigger spectator crowd, which thins out as pilots launch`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  App.vars.bot_spectator_ships = 8
+  App.start_bots()
+  assert.equal(App.get_bots().length, 8)
+
+  // One pilot in, back to the normal fill rule (target minus humans)
+  game.add_ship(`pilot`, 500, 500)
+  assert.equal(App.wanted_bot_count(), App.vars.bot_target_ships - 1)
+
+  // A fixed count set by an admin always wins
+  App.ships = App.ships.filter(ship => ship.is_bot)
+  App.bot_fixed_count = 2
+  assert.equal(App.wanted_bot_count(), 2)
+
+  // And 0 turns the bigger crowd off
+  App.bot_fixed_count = null
+  App.vars.bot_spectator_ships = 0
+  assert.equal(App.wanted_bot_count(), App.vars.bot_target_ships)
+})

@@ -28,6 +28,10 @@ function create_game(t) {
     vars.num_models = vars.ship_names.length
   }
 
+  // The bigger bot crowd of an empty arena is opt-in here, so tests of the
+  // normal fill rules don't depend on it. Tests about it set the var themselves
+  delete vars.bot_spectator_ships
+
   let App = {vars}
   let io = {}
   let step_ms = 1000 / vars.simulation_fps

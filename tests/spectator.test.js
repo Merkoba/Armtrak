@@ -470,3 +470,142 @@ test(`sync_spectator_ui updates and restores Global and Local chat tab tooltips`
   assert.equal(local_tab.classList.contains(`disabled`), true)
 })
 
+// Load the spectator camera with a fake stage and a few ships to watch
+function load_spectate_camera(ships) {
+  let moves = []
+
+  let App = {
+    SECOND: 1000,
+    vars: {bg_width: 3000, bg_height: 3000, simulation_fps: 60},
+    ships,
+    joined: false,
+    camera_dragging: false,
+    minimap_dragging: false,
+    last_drag_time: 0,
+    view: {width: 500, height: 400},
+    stage: {pivot: {x: 1250, y: 1300}},
+    get_ship_by_id: (id) => ships.find(ship => ship.id === id),
+    wrap_delta: (delta, size) => {
+      if (delta > (size / 2)) {
+        return delta - size
+      }
+
+      if (delta < -(size / 2)) {
+        return delta + size
+      }
+
+      return delta
+    },
+  }
+
+  App.move_stage = (x, y) => {
+    App.stage.pivot.x = x
+    App.stage.pivot.y = y
+    moves.push([x, y])
+  }
+
+  let source = fs.readFileSync(path.join(root, `public/js/main/spectate.js`), `utf8`)
+  vm.runInNewContext(source, {App, Math, Date, Boolean, Infinity})
+  return {App, moves}
+}
+
+function watch_ship(id, x, y) {
+  return {id, visible: true, container: {x, y, destroyed: false}}
+}
+
+test(`the spectator camera follows the fight, and leaves the camera alone once it's dragged`, (t) => {
+  let real_now = Date.now
+  let now = 1e12
+  Date.now = () => now
+
+  t.after(() => {
+    Date.now = real_now
+  })
+
+  let loner = watch_ship(1, 300, 300)
+  let fighter = watch_ship(2, 2000, 2000)
+  let rival = watch_ship(3, 2100, 2000)
+  let {App, moves} = load_spectate_camera([loner, fighter, rival])
+
+  // Two ships close together beat one alone
+  App.update_spectator_camera(1 / 60)
+  assert.ok([2, 3].includes(App.spectate_target))
+  let followed = App.spectate_target
+
+  // It glides there instead of jumping
+  assert.equal(moves.length, 1)
+  assert.ok(moves[0][0] > 1250)
+  assert.ok(moves[0][0] < 1700)
+
+  for (let i = 0; i < 300; i++) {
+    App.update_spectator_camera(1 / 60)
+  }
+
+  let ship = App.get_ship_by_id(followed)
+  assert.ok(Math.abs((App.stage.pivot.x + 250) - ship.container.x) < 2)
+  assert.ok(Math.abs((App.stage.pivot.y + 200) - ship.container.y) < 2)
+
+  // A followed ship that dies is dropped on the next look
+  ship.visible = false
+  now += 1500
+  App.update_spectator_camera(1 / 60)
+  assert.notEqual(App.spectate_target, followed)
+  assert.notEqual(App.spectate_target, null)
+
+  // Dragging takes the camera over, a reset (which clears the drag) hands it back
+  let before = moves.length
+  App.last_drag_time = now
+  App.update_spectator_camera(1 / 60)
+  assert.equal(App.spectate_target, null)
+  assert.equal(moves.length, before)
+  App.last_drag_time = 0
+  now += 1500
+  App.update_spectator_camera(1 / 60)
+  assert.notEqual(App.spectate_target, null)
+
+  // Pilots keep their own camera
+  before = moves.length
+  App.joined = true
+  App.update_spectator_camera(1 / 60)
+  assert.equal(moves.length, before)
+})
+
+test(`the spectator camera takes turns in a quiet arena and rests on the Safe Zone when it's empty`, (t) => {
+  let real_now = Date.now
+  let now = 1e12
+  Date.now = () => now
+
+  t.after(() => {
+    Date.now = real_now
+  })
+
+  let a = watch_ship(1, 300, 300)
+  let b = watch_ship(2, 2500, 2500)
+  let {App} = load_spectate_camera([a, b])
+  App.update_spectator_camera(1 / 60)
+  let first = App.spectate_target
+  assert.notEqual(first, null)
+
+  // Kept for a while, so the camera doesn't jump around
+  now += 3000
+  App.update_spectator_camera(1 / 60)
+  assert.equal(App.spectate_target, first)
+
+  // After a long turn the other ship gets the camera
+  now += 30000
+  App.update_spectator_camera(1 / 60)
+  assert.notEqual(App.spectate_target, first)
+
+  // Nobody left: back to the middle of the map
+  a.visible = false
+  b.visible = false
+  now += 1500
+
+  for (let i = 0; i < 400; i++) {
+    App.update_spectator_camera(1 / 60)
+  }
+
+  assert.equal(App.spectate_target, null)
+  assert.ok(Math.abs((App.stage.pivot.x + 250) - 1500) < 2)
+  assert.ok(Math.abs((App.stage.pivot.y + 200) - 1500) < 2)
+})
