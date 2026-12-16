@@ -4,7 +4,6 @@ const BOOM_ICON = `🤯`
 const CLOWN_ICON = `🤡`
 const BURN_ICON = `🔥`
 const FREEZE_ICON = `🥶`
-const MIN_VEL_SHIP = 0.01
 const DISTANCE_THRESHOLD = 0.1
 const INTERPOLATION_FACTOR = 0.22
 const WRAP_THRESHOLD = 150
@@ -316,7 +315,6 @@ App.get_ship_by_id = (id) => {
 }
 
 App.update_model = (ship) => {
-  console.info(`Updating model: ${ship.model}`)
   App.set_sprite_frame(ship.image, ship.model - 1)
 }
 
@@ -337,10 +335,6 @@ App.on_bounce = (data) => {
   App.nearby_sound(data.ship.x, data.ship.y, () => {
     App.bounce_sound_effect()
   })
-}
-
-App.ship_moving = (ship) => {
-  return (Math.abs(ship.vx) >= MIN_VEL_SHIP) && (Math.abs(ship.vy) >= MIN_VEL_SHIP)
 }
 
 App.move_ships = (delta) => {

@@ -167,8 +167,31 @@ module.exports = (io, App) => {
     return clamp(wanted, 0, max_allowed)
   }
 
-  // True when there are no humans online, or every human is AFK or inactive
+  // Whether someone is watching without flying. Visitors land in spectator mode, and with
+  // nobody in the arena they were shown frozen bots. Clients report when their tab is
+  // hidden (the "presence" event), so a forgotten background tab doesn't count
+  App.has_watching_spectator = () => {
+    let sockets = io?.sockets?.sockets
+
+    if (!sockets) {
+      return false
+    }
+
+    for (let socket of sockets.values()) {
+      if (!socket.ak_ship && !socket.ak_hidden) {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  // True when nobody is watching and there are no humans flying, or every one of them is AFK or inactive
   App.are_bots_idle = () => {
+    if (App.has_watching_spectator()) {
+      return false
+    }
+
     let now = Date.now()
     let idle_ms = (Number(App.vars.bot_idle_minutes) || 0) * 60 * SECOND
     let humans = App.ships.filter(ship => !ship.is_bot)

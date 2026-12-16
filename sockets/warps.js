@@ -391,6 +391,15 @@ module.exports = (io, App) => {
     }
 
     let rift = ship.rift
+
+    // The exit was saved on the way in, and the warps may have moved since. Coming out
+    // on top of one meant warping again right away, or dying to a deadly one
+    if (App.near_other_warp(rift.exit_x, rift.exit_y) || App.near_safe_zone(rift.exit_x, rift.exit_y)) {
+      let [x, y] = App.get_far_coords({x: rift.exit_x, y: rift.exit_y}, 0, 500)
+      rift.exit_x = x
+      rift.exit_y = y
+    }
+
     ship.x = rift.exit_x
     ship.y = rift.exit_y
     ship.rotation = App.random_int(0, 359)
@@ -454,6 +463,7 @@ module.exports = (io, App) => {
     ship.rift = null
     ship.visible = true
     ship.last_input_date = Date.now()
+    ship.protect()
 
     if (confused) {
       ship.confuse()
@@ -572,6 +582,14 @@ module.exports = (io, App) => {
     }
 
     warp.health -= laser.get_dmg()
+
+    // Warps are targets too, shooting them used to count as missing
+    if (laser.fueled()) {
+      laser.ship.credit_melee_hit(laser)
+    }
+    else {
+      laser.ship.register_hit()
+    }
 
     if (warp.health > 0) {
       App.emit_all(`update`, {

@@ -2,6 +2,7 @@ const BASE_HEALTH = 100
 const MIN_MAX_HEALTH = 100
 const CRASH_DAMAGE = 20
 const INVUL_TIME = 3 * 1000
+const PROTECT_TIME = 1.5 * 1000
 const SLOWDOWN = 0.6
 const SLOW_TIME = 5 * 1000
 const CONFUSE_TIME = 5 * 1000
@@ -101,6 +102,8 @@ module.exports = (io, App) => {
       this.upgrades = 0
       this.upgrade_step = 0
       this.spawn_time = now
+      this.protected_until = 0
+      this.melee_hit_group = 0
       this.laser_lock = 0
       this.lasers_fired = 0
       this.lasers_hit = 0
@@ -255,7 +258,26 @@ module.exports = (io, App) => {
     }
 
     is_invulnerable() {
-      return (Date.now() - this.spawn_time) < INVUL_TIME
+      let now = Date.now()
+      return ((now - this.spawn_time) < INVUL_TIME) || (now < this.protected_until)
+    }
+
+    // A short shield for ships that just reappeared (back from a rift or from AFK), they
+    // used to be hittable before their pilot could even see them. Firing drops it
+    // (see App.send_lasers), so it can't be used to attack while untouchable
+    protect() {
+      this.protected_until = Date.now() + PROTECT_TIME
+    }
+
+    // A flame or blade set counts as one shot fired, so it scores one hit at most,
+    // the first time it burns a ship or hurts a warp
+    credit_melee_hit(laser) {
+      if (this.melee_hit_group === laser.group) {
+        return
+      }
+
+      this.melee_hit_group = laser.group
+      this.register_hit()
     }
 
     set_model_mode(model_mode) {
@@ -492,6 +514,7 @@ module.exports = (io, App) => {
       this.burning_date = Date.now()
       this.last_attacker = laser.ship
       this.last_attacker_date = this.burning_date
+      laser.ship.credit_melee_hit(laser)
       let socket = this.get_socket()
 
       if (started && socket) {
@@ -571,6 +594,7 @@ module.exports = (io, App) => {
       this.afk = false
       this.visible = true
       this.last_input_date = Date.now()
+      this.protect()
     }
 
     lock_boost() {
@@ -800,6 +824,16 @@ module.exports = (io, App) => {
       this.calc_velocities()
     }
 
+    // Remove everything this ship fired. Used when it leaves the game: its mines stayed
+    // for up to a minute and kept scoring kills for someone who was no longer there
+    remove_all_lasers() {
+      for (let laser of App.lasers) {
+        if (laser.ship === this) {
+          laser.remove()
+        }
+      }
+    }
+
     // Remove flames and blades, they are attached to the ship and
     // would otherwise linger (frozen in place) while fire is held
     remove_attached_lasers() {
@@ -848,7 +882,9 @@ module.exports = (io, App) => {
       let vy = this.vy
       let outside = !this.in_safe_zone
 
-      if (outside) {
+      // A ship that can't be hurt can't ram either. Fresh spawns used to deal
+      // crash damage during their protection
+      if (outside && !this.is_invulnerable()) {
         let crash = App.check_ship_collision(this)
 
         if (crash) {
@@ -1255,7 +1291,7 @@ module.exports = (io, App) => {
       return false
     }
 
-    if ((now - ship.spawn_time) < INVUL_TIME) {
+    if (ship.is_invulnerable()) {
       return false
     }
 
@@ -1277,8 +1313,17 @@ module.exports = (io, App) => {
       App.ships.splice(index, 1)
     }
 
-    // Flames and blades are attached to the ship, don't leave them orphaned
-    ship.remove_attached_lasers()
+    // Nothing it fired stays behind: flames and blades are attached to it, and
+    // mines or shots still in flight would score for a player who already left
+    ship.remove_all_lasers()
+
+    // Burns it started go out with it
+    for (let other of App.ships) {
+      if (other.burner && (other.burner.ship === ship)) {
+        other.burning = false
+        other.burner = null
+      }
+    }
 
     ship.burner = null
     ship.last_attacker = null

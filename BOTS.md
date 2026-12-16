@@ -12,7 +12,7 @@ builds it.
 | Stats | Bots count fully: kills, deaths, upgrades, skulls, scoreboard, same as players |
 | Count | Fill to a target: bots fill up to `bot_target_ships` total ships and all leave as humans join (`bot_min: 0`) |
 | Targets | Free-for-all: bots fight bots and humans alike |
-| Idle | Bots **freeze** (stay on the map, stop thinking) when there are no humans, or every human is AFK/inactive |
+| Idle | Bots **freeze** (stay on the map, stop thinking) when nobody is spectating with a visible tab and there are no humans, or every human is AFK/inactive |
 | Chat | No join/leave messages for bots |
 | Respawn | Same delay as players (`RESPAWN_TIME`, 5 s) |
 | Admin | No per-bot kick. Commands: `bots on`, `bots off`, `bots <n>` (fixed count), `bots auto` (dynamic), `bots` (status) |
@@ -158,8 +158,13 @@ Bots are rebuilt from scratch by `start_bots`. Nothing is persisted.
 ```
 humans = App.ships.filter(s => !s.is_bot)
 active = humans.filter(s => !s.afk && !inactive(s))
-idle   = active.length === 0
+idle   = !has_watching_spectator() && (active.length === 0)
 ```
+
+- Visitors land in spectator mode, so a spectator (a socket without a ship) whose
+  tab is showing keeps the bots running: `App.has_watching_spectator`. Clients
+  report a hidden tab with the `presence` event (`socket.ak_hidden`), so a
+  forgotten background tab doesn't keep them awake.
 
 - AFK today is **manual** only: the player types `afk`, the client emits `afk`,
   `App.go_afk` → `ship.go_afk()` sets `afk = true` and `visible = false`. AFK

@@ -4,7 +4,6 @@ const path = require(`path`)
 module.exports = (io, App) => {
   App.images = []
   App.youtube_key = ``
-  App.scores = []
   let sockets_dir = path.join(__dirname, `../sockets`)
   let priority = [`thing.js`]
 

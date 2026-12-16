@@ -858,11 +858,10 @@ module.exports = (io, App) => {
           }
         }
         else {
+          // Mines too: one sitting on a warp hit it on every tick, 100 damage each,
+          // which broke a warp in three ticks
           App.on_warp_hit(laser, warp)
-
-          if (!laser.static()) {
-            laser.remove()
-          }
+          laser.remove()
         }
 
         continue
@@ -1447,12 +1446,17 @@ module.exports = (io, App) => {
       // one removed before the next network tick (a point blank hit) never gets its
       // removal sent, and clients keep a ghost laser
       laser.net_sent = {obj, date: now}
-      ship.lasers_fired += 1
-      ship.lasers_fired_total += 1
       App.lasers.push(laser)
     }
 
+    // A blade set is three lasers but one press, it counts as one shot like the flame
+    let fired = App.melee_lasers.includes(lasers[0].type) ? 1 : lasers.length
+    ship.lasers_fired += fired
+    ship.lasers_fired_total += fired
     App.Laser.group += 1
+
+    // Firing gives up the shield of a ship that just reappeared (see Ship.protect)
+    ship.protected_until = 0
 
     if (update_lock) {
       ship.last_fired = Date.now()

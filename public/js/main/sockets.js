@@ -236,6 +236,15 @@ App.start_socket = () => {
 
   App.socket.on(`connect`, () => {
     App.set_connect_fails(0)
+
+    // Visible is the server's default, only a tab opened in the background has to say so
+    if (document.hidden) {
+      App.send_presence()
+    }
+  })
+
+  DOM.ev(document, `visibilitychange`, () => {
+    App.send_presence()
   })
 
   // With reconnection off, a failed first connection (server down or restarting while
@@ -261,6 +270,14 @@ App.start_socket = () => {
     App.chat_msg({icon: `⛓️‍💥`, msg: `Can't reach the server. Retrying...`})
     App.start_reconnect()
   })
+}
+
+// Tell the server whether this tab is showing. Bots keep the arena alive for
+// spectators, but not for a tab nobody is looking at
+App.send_presence = () => {
+  if (App.socket && App.socket.connected) {
+    App.emit(App.socket, `presence`, {hidden: document.hidden})
+  }
 }
 
 // Consecutive failed first connections, kept across the retry reloads

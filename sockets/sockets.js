@@ -20,6 +20,7 @@ module.exports = (io, App) => {
     rift_result: `rift_result`,
     rift_dismiss: `rift_dismiss`,
     afk: `afk`,
+    presence: `presence`,
     self_destruct: `self_destruct`,
     admin_remove_image: `admin_action`,
     board_list: `board_read`,
@@ -295,6 +296,11 @@ module.exports = (io, App) => {
 
     on(`afk`, () => {
       App.go_afk(socket)
+    })
+
+    // Whether this client's tab is hidden, spectators with a visible tab keep the bots running
+    on(`presence`, (data) => {
+      socket.ak_hidden = is_obj(data) && (data.hidden === true)
     })
 
     on(`pick_laser`, (data) => {

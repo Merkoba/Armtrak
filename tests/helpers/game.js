@@ -55,6 +55,7 @@ function create_game(t) {
 
   let game = {
     App,
+    io,
     clock,
     events,
     zone,
