@@ -831,3 +831,52 @@ test(`bomb and mine hits are credited to the ship that fired them`, (t) => {
   assert.equal(shooter.lasers_hit, 1)
   assert.equal(victim.lasers_hit, 0)
 })
+
+test(`a laser skimming the safe zone's rim doesn't hurt a ship parked just inside`, (t) => {
+  let game = create_game(t)
+  let {App, zone, zone_radius} = game
+  let safe = game.add_ship(`safe`, zone.centerX, zone.centerY + zone_radius - 2)
+  assert.equal(safe.in_safe_zone, true)
+
+  // Fired sideways just below the rim, so the shots never head into the zone
+  for (let offset of [8, 10]) {
+    let shooter = game.add_ship(`shooter`, zone.centerX - 60, zone.centerY + zone_radius + offset, 90)
+    App.fire_laser(shooter)
+    game.tick(40)
+    App.remove_ship(shooter)
+  }
+
+  assert.equal(safe.health, 100)
+  assert.equal(game.count_events(`laser_hit`), 0)
+
+  // Outside the zone the same shot still lands
+  let target = game.add_ship(`target`, ...game.outside_zone(300))
+  let shooter = game.add_ship(`shooter`, target.x - 60, target.y, 90)
+  App.fire_laser(shooter)
+  game.tick(40)
+  assert.ok(target.health < 100)
+})
+
+test(`mines laid on the same spot don't set each other off`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [x, y] = game.outside_zone(400)
+  let miner = game.add_ship(`miner`, x, y)
+  miner.laser_type = `mines`
+
+  // Standing still, both mines land on the nose. Not long enough to arm them for their owner
+  App.fire_laser(miner)
+  game.run(700)
+  App.fire_laser(miner)
+  game.run(200)
+
+  assert.equal(game.live(`mines`).length, 2)
+  assert.equal(miner.health, 100)
+  assert.equal(miner.destroyed, false)
+
+  // A real shot still detonates a mine
+  let shooter = game.add_ship(`shooter`, x, y + 300, 0)
+  App.fire_laser(shooter)
+  game.tick(80)
+  assert.ok(game.live(`mines`).length < 2)
+})

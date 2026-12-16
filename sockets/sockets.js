@@ -101,7 +101,21 @@ module.exports = (io, App) => {
       App.on_observe(socket)
     }
 
-    socket.on(`disconnect`, () => {
+    // An exception thrown inside an event handler is uncaught, which takes the whole
+    // server down and disconnects everyone (the game loops have App.safe_run for the
+    // same reason). Log it and drop that one event instead
+    let on = (event, handler) => {
+      socket.on(event, (...args) => {
+        try {
+          handler(...args)
+        }
+        catch (err) {
+          console.error(`Error in ${event} handler:`, err)
+        }
+      })
+    }
+
+    on(`disconnect`, () => {
       let ship = socket.ak_ship
 
       if (!ship) {
@@ -120,7 +134,7 @@ module.exports = (io, App) => {
       }
     })
 
-    socket.on(`add_user`, (data) => {
+    on(`add_user`, (data) => {
       if (!is_obj(data) || (typeof data.username !== `string`)) {
         return
       }
@@ -128,11 +142,11 @@ module.exports = (io, App) => {
       App.on_add_user(socket, data)
     })
 
-    socket.on(`leave_game`, () => {
+    on(`leave_game`, () => {
       App.on_leave_game(socket)
     })
 
-    socket.on(`sendchat`, (data) => {
+    on(`sendchat`, (data) => {
       let ship = socket.ak_ship
 
       if (!ship || !is_obj(data) || (typeof data.msg !== `string`)) {
@@ -142,7 +156,7 @@ module.exports = (io, App) => {
       App.on_chat_message(socket, data)
     })
 
-    socket.on(`ship_update`, (data) => {
+    on(`ship_update`, (data) => {
       let ship = socket.ak_ship
 
       if (!ship || !is_obj(data)) {
@@ -152,7 +166,7 @@ module.exports = (io, App) => {
       App.ship_update(socket, data)
     })
 
-    socket.on(`fire_laser`, () => {
+    on(`fire_laser`, () => {
       let ship = socket.ak_ship
 
       if (!ship) {
@@ -163,7 +177,7 @@ module.exports = (io, App) => {
       App.fire_laser(ship)
     })
 
-    socket.on(`image_url`, (data) => {
+    on(`image_url`, (data) => {
       let ship = socket.ak_ship
 
       if (!ship || !is_obj(data) || (typeof data.url !== `string`)) {
@@ -208,14 +222,14 @@ module.exports = (io, App) => {
       })
     })
 
-    socket.on(`get_images`, () => {
+    on(`get_images`, () => {
       if (socket.ak_ship) {
         let images = App.images.map(image => (App.public_image ? App.public_image(image) : image))
         App.emit(socket, `update`, {type: `images`, images})
       }
     })
 
-    socket.on(`youtube_search`, (data) => {
+    on(`youtube_search`, (data) => {
       if (socket.ak_ship && is_obj(data) && ((typeof data.query === `string`) || (typeof data.video_id === `string`))) {
         if (App.check_media_grace(socket)) {
           App.do_youtube_search(socket, data)
@@ -224,7 +238,7 @@ module.exports = (io, App) => {
     })
 
     // Search only, the results go back to this player to pick from
-    socket.on(`media_results`, (data) => {
+    on(`media_results`, (data) => {
       if (!socket.ak_ship || !is_obj(data) || (typeof data.query !== `string`)) {
         return
       }
@@ -254,7 +268,7 @@ module.exports = (io, App) => {
       })
     })
 
-    socket.on(`image_search`, (data) => {
+    on(`image_search`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.query === `string`) && data.query) {
         // An unhandled rejection would crash the whole server (Node's default), so log it
         if (App.check_media_grace(socket)) {
@@ -265,13 +279,13 @@ module.exports = (io, App) => {
       }
     })
 
-    socket.on(`model_change`, (data) => {
+    on(`model_change`, (data) => {
       if (socket.ak_ship && is_obj(data)) {
         App.model_change(socket, data)
       }
     })
 
-    socket.on(`change_name`, (data) => {
+    on(`change_name`, (data) => {
       if (!socket.ak_ship || !is_obj(data) || (typeof data.username !== `string`)) {
         return
       }
@@ -279,64 +293,64 @@ module.exports = (io, App) => {
       App.change_name(socket, data)
     })
 
-    socket.on(`afk`, () => {
+    on(`afk`, () => {
       App.go_afk(socket)
     })
 
-    socket.on(`pick_laser`, (data) => {
+    on(`pick_laser`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.laser === `string`)) {
         App.pick_laser(socket, data)
       }
     })
 
-    socket.on(`rift_result`, (data) => {
+    on(`rift_result`, (data) => {
       if (socket.ak_ship && is_obj(data)) {
         App.on_rift_result(socket, data)
       }
     })
 
-    socket.on(`rift_dismiss`, (data) => {
+    on(`rift_dismiss`, (data) => {
       if (socket.ak_ship) {
         App.on_rift_dismiss(socket, is_obj(data) ? data : {})
       }
     })
 
-    socket.on(`admin_remove_image`, (data) => {
+    on(`admin_remove_image`, (data) => {
       if (socket.ak_ship && is_obj(data) && (typeof data.name === `string`)) {
         App.admin_remove_image(socket, data.name)
       }
     })
 
     // The anonymous board works both while spectating and while playing
-    socket.on(`board_list`, () => {
+    on(`board_list`, () => {
       App.on_board_list(socket)
     })
 
-    socket.on(`board_thread`, (data) => {
+    on(`board_thread`, (data) => {
       if (is_obj(data)) {
         App.on_board_thread(socket, data)
       }
     })
 
-    socket.on(`board_create_thread`, (data) => {
+    on(`board_create_thread`, (data) => {
       if (is_obj(data)) {
         App.on_board_create_thread(socket, data)
       }
     })
 
-    socket.on(`board_reply`, (data) => {
+    on(`board_reply`, (data) => {
       if (is_obj(data)) {
         App.on_board_reply(socket, data)
       }
     })
 
-    socket.on(`board_delete`, (data) => {
+    on(`board_delete`, (data) => {
       if (is_obj(data)) {
         App.on_board_delete(socket, data)
       }
     })
 
-    socket.on(`self_destruct`, () => {
+    on(`self_destruct`, () => {
       let ship = socket.ak_ship
 
       if (!ship) {

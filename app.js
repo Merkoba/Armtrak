@@ -123,24 +123,30 @@ class MapStore extends session.Store {
   }
 
   get(sid, callback) {
+    let session = this.sessions.get(sid)
+
+    if (!session) {
+      return callback()
+    }
+
+    // Check if session has expired
+    if (Date.now() > session.expires) {
+      this.sessions.delete(sid)
+      return callback()
+    }
+
+    let data
+
+    // Only the parsing is guarded. With the callback inside the try, an error thrown by
+    // whatever ran after the session loaded (a join, an upload) called it a second time
     try {
-      let session = this.sessions.get(sid)
-
-      if (!session) {
-        return callback()
-      }
-
-      // Check if session has expired
-      if (Date.now() > session.expires) {
-        this.sessions.delete(sid)
-        return callback()
-      }
-
-      callback(null, JSON.parse(session.data))
+      data = JSON.parse(session.data)
     }
     catch (error) {
-      callback(error)
+      return callback(error)
     }
+
+    callback(null, data)
   }
 
   set(sid, session, callback) {

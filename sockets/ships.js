@@ -1248,6 +1248,13 @@ module.exports = (io, App) => {
       return false
     }
 
+    // Ships inside the safe zone are immune. Lasers heading in are absorbed at the rim,
+    // but one skimming along it still overlapped a ship parked just inside and hurt it,
+    // and a ship flying past outside could ram it
+    if (ship.in_safe_zone) {
+      return false
+    }
+
     if ((now - ship.spawn_time) < INVUL_TIME) {
       return false
     }

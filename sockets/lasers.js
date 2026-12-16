@@ -1502,6 +1502,13 @@ module.exports = (io, App) => {
   // Only mines react to other lasers. Returning the first overlapping laser of any
   // type meant a mine was missed whenever a sibling laser (double, ripple, etc) overlapped first
   App.check_laser_collision = (olaser) => {
+    // A mine isn't a shot. Two mines laid on the same spot (a ship standing still or
+    // turning in place) counted as one hitting the other: the second blew up next to
+    // its own ship, which killed it at base health
+    if (olaser.type === `mines`) {
+      return
+    }
+
     for (let laser of App.lasers) {
       if ((laser === olaser) || laser.removed || (laser.type !== `mines`)) {
         continue

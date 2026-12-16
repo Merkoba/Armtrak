@@ -338,6 +338,25 @@ function create_server_harness() {
   return {App, socket, sent, trigger}
 }
 
+test(`an error thrown by a socket event handler is logged instead of crashing the server`, (t) => {
+  let {App, trigger} = create_server_harness()
+  let logged = []
+  let real_error = console.error
+  console.error = (...args) => logged.push(args)
+
+  t.after(() => {
+    console.error = real_error
+  })
+
+  App.on_board_list = () => {
+    throw new Error(`boom`)
+  }
+
+  assert.doesNotThrow(() => trigger(`board_list`))
+  assert.equal(logged.length, 1)
+  assert.match(String(logged[0][0]), /board_list/)
+})
+
 test(`media search shows loading indicator, disables action buttons, and keeps cancel active`, () => {
   let env = load_media_client()
   let {App, emitted} = env

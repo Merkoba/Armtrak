@@ -1048,6 +1048,10 @@ module.exports = (io, App) => {
         return {success: false, message: `YouTube search request failed`}
       })
       .then(callback)
+      .catch((error) => {
+        // An unhandled rejection would crash the whole server (Node's default)
+        console.error(`YouTube search callback failed:`, error)
+      })
   }
 
   // Reply to a media_results request with an error so the popup unlocks right away
