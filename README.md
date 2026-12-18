@@ -166,12 +166,95 @@ The server listens on `http://127.0.0.1:3000` by default, so only this machine (
 
 ---
 
+## Hosting & Deployment
+
+A public server is the Node process kept alive by a process manager, with a reverse proxy in front handling HTTPS and WebSockets.
+
+> **Run exactly one instance.** The whole game (ships, lasers, chat, bots) lives in the memory of a single process, so don't use pm2's cluster mode, `-i <n>` or any other load balancing. A second instance would also fight over the control socket used by `bin/console`.
+
+### With pm2
+
+```bash
+npm install -g pm2
+cd Armtrak
+NODE_ENV=production pm2 start bin/www --name armtrak --node-args="--stack-trace-limit=3"
+pm2 save       # remember the process list
+pm2 startup    # print the command that starts pm2 (and Armtrak) on boot, run what it prints
+```
+
+Day-to-day:
+
+```bash
+pm2 logs armtrak      # server output and errors
+pm2 restart armtrak   # restart (sessions are saved on shutdown)
+pm2 status
+npm run console       # admin prompt, see "Server Console Commands"
+```
+
+A process manager runs the server without a terminal, so the in-terminal `Cmd >` prompt isn't there. Use `npm run console` (or `bin/console`) from the install directory, as the same user that runs pm2.
+
+### With systemd
+
+As an alternative to pm2, save this as `/etc/systemd/system/armtrak.service` (adjust `User`, the paths, and the `node` path from `which node`):
+
+```ini
+[Unit]
+Description=Armtrak
+After=network.target
+
+[Service]
+Type=simple
+User=armtrak
+WorkingDirectory=/home/armtrak/Armtrak
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --stack-trace-limit=3 bin/www
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now armtrak
+journalctl -u armtrak -f   # logs
+```
+
+### Reverse Proxy (Apache)
+
+[`vhost.txt`](vhost.txt) is the Apache virtual host used for the live server: TLS, the WebSocket upgrade for Socket.IO, `X-Forwarded-Proto`, and a `10 MB` request body limit (the image upload size). Change `ServerName` and the certificate paths, then enable the modules it uses:
+
+```bash
+sudo a2enmod ssl proxy proxy_http proxy_wstunnel rewrite headers
+sudo systemctl reload apache2
+```
+
+Apache's `mod_proxy` adds `X-Forwarded-For` on its own, and the server trusts exactly one proxy hop (`trust proxy = 1`), so real client IPs show up for bans and the per-IP connection limit. If `kick` warns that banning would hit every player, or everyone shows the same IP, the proxy isn't forwarding the header. Any other proxy (nginx, Caddy) works too, as long as it forwards WebSocket upgrades and sets `X-Forwarded-For`.
+
+### Shutdown & Restarts
+
+`SIGINT` and `SIGTERM` (sent by `pm2 restart`, `systemctl restart` or Ctrl+C) shut the server down cleanly: player sessions are written to `data/sessions.json`, the board database is closed and the control socket is removed. Players reconnect on their own after a restart, and their media grace period carries over. Placed images and the current song are saved in `data/` and come back, but the arena itself (ships, upgrades, kills, warps, bots) starts fresh.
+
+### Updating
+
+```bash
+cd Armtrak
+git pull
+npm install
+pm2 restart armtrak   # or: sudo systemctl restart armtrak
+```
+
+Everything in `data/` (keys, instances, session secret, sessions, bans, placed images, the board database) is kept across updates.
+
+---
+
 ## Server Console Commands
 
 Commands can be run from three places, all sharing the same command set:
 
 - **Terminal** — when the server is started from a terminal, type into its `Cmd >` prompt.
-- **`bin/console`** — when the server runs as a daemon/service, `npm run console` (or `bin/console`) opens a prompt connected to it through a local control socket (`data/admin.sock`, only accessible to the user running the server). Run a single command with `bin/console ban someone`. Unix socket paths are limited to ~107 characters, so for deep install directories set `ARMTRAK_CONTROL_SOCKET` to a shorter path (for both the server and `bin/console`).
+- **`bin/console`** — when the server runs as a daemon/service (see [Hosting & Deployment](#hosting--deployment)), `npm run console` (or `bin/console`) opens a prompt connected to it through a local control socket (`data/admin.sock`, only accessible to the user running the server). Run a single command with `bin/console ban someone`. Unix socket paths are limited to ~107 characters, so for deep install directories set `ARMTRAK_CONTROL_SOCKET` to a shorter path (for both the server and `bin/console`).
 - **In-game** — set a password with `admin_password <password>`, then log in from the game chat with `/login <password>` and run commands with `/a <command>` (e.g. `/a kick someone`, `/a help`). `/logout` drops admin rights. Admins also get a **Delete** button in the image viewer to remove the shown image for everyone. As a safety net, a password-looking message such as `login <password>` (missing the `/`) is never sent to chat. Login messages are never broadcast, failed attempts are logged, and 5 failures lock that IP out for 15 minutes. Admin status lasts for the connection only.
 
 | Command | Description |
