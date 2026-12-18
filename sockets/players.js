@@ -57,6 +57,7 @@ module.exports = (io, App) => {
 
     App.emit_all(`update`, {
       type: `disconnection`,
+      id: stale.id,
       username: stale.username,
     })
   }
@@ -141,6 +142,10 @@ module.exports = (io, App) => {
       let ids = App.session_ship_ids(session).filter(id => alive.has(id) && (id !== ship.id))
       ids.push(ship.id)
       session.ak_ids = ids.slice(-MAX_SESSION_SHIPS)
+
+      // Marks the session as a player's: the store keeps those for a full day and
+      // saves them across restarts, sessions that only watched expire much sooner
+      session.ak_joined = true
 
       // Kept in the session so page reloads don't restart the media grace period
       if (!session.ak_first_seen) {
@@ -237,20 +242,25 @@ module.exports = (io, App) => {
       }, () => {})
     }
 
+    // Clients remove the ship by id. By name, a rename they hadn't heard of yet
+    // (it travels with the next game update) left the ship on their screen for good
     App.emit(socket, `update`, {
       type: `on_leave`,
+      id: ship_id,
       username,
     })
 
     if (socket.broadcast) {
       socket.broadcast.emit(`update`, {
         type: `disconnection`,
+        id: ship_id,
         username,
       })
     }
     else {
       App.emit_all(`update`, {
         type: `disconnection`,
+        id: ship_id,
         username,
       })
     }

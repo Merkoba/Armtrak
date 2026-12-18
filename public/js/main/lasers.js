@@ -171,10 +171,29 @@ const SPORE_BLOOM_MS = 160
 // once a second, so keep dead-reckoning a bit longer than that
 const MAX_LASER_EXTRAPOLATION_MS = 1500
 
+// The ship that fired a laser, if it's still here. Found by ship id: the laser keeps the
+// name its owner had when firing, so after a rename a flame or blades stopped following
+// the ship and its mines stopped counting as its own. The name is only used for
+// lasers that carry no ship id
+App.get_laser_owner = (laser) => {
+  if (!laser) {
+    return
+  }
+
+  if ((laser.ship_id !== undefined) && (laser.ship_id !== null) && App.get_ship_by_id) {
+    return App.get_ship_by_id(laser.ship_id)
+  }
+
+  if (App.get_ship_by_username) {
+    return App.get_ship_by_username(laser.username)
+  }
+}
+
 class Laser {
   constructor(data) {
     this.id = data.id
     this.group = data.group
+    this.ship_id = data.ship_id
     this.username = data.username
     this.rotation = data.rotation
     this.speed = data.speed
@@ -536,12 +555,12 @@ App.after_lasers_applied = (applied, full_snapshot = false) => {
   for (let origin of applied.origins) {
     App.laser_sound(origin.laser)
 
-    if (!full_snapshot && (origin.laser.type === `charge`) && App.trigger_charge_flash && App.get_ship_by_username) {
-      App.trigger_charge_flash(App.get_ship_by_username(origin.laser.username))
+    if (!full_snapshot && (origin.laser.type === `charge`) && App.trigger_charge_flash) {
+      App.trigger_charge_flash(App.get_laser_owner(origin.laser))
     }
 
     if (!full_snapshot && (origin.laser.type === `spores`) && App.spawn_spore_launch) {
-      let owner = App.get_ship_by_username && App.get_ship_by_username(origin.laser.username)
+      let owner = App.get_laser_owner(origin.laser)
 
       if (owner && owner.visible && owner.container && owner.container.visible && owner.image) {
         let rot = owner.image.angle
@@ -761,7 +780,7 @@ App.move_lasers = (delta) => {
     }
 
     if (laser.type === `flame`) {
-      let owner = App.get_ship_by_username(laser.username)
+      let owner = App.get_laser_owner(laser)
 
       if (owner && owner.visible && owner.container && owner.image) {
         let rot = owner.image.angle
@@ -783,7 +802,7 @@ App.move_lasers = (delta) => {
     // Blades spin smoothly around the drawn ship at blade_spin_speed on their own.
     // Advancing a local spin angle avoids phase snaps when 1s resyncs arrive with latency
     if (laser.type === `blade`) {
-      let owner = App.get_ship_by_username(laser.username)
+      let owner = App.get_laser_owner(laser)
 
       if (owner && owner.visible && owner.container && owner.image) {
         if (laser.blade_spin === undefined) {

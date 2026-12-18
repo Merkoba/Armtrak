@@ -160,7 +160,7 @@ Or in production mode:
 npm run prod
 ```
 
-The server listens on `http://localhost:3000` by default (override with `PORT`).
+The server listens on `http://127.0.0.1:3000` by default, so only this machine (the reverse proxy) can reach it. Override the port with `PORT` and the address with `HOST` (for example `HOST=0.0.0.0` when the proxy runs on another machine, or to play over a LAN without one).
 
 ---
 

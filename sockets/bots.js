@@ -253,6 +253,7 @@ module.exports = (io, App) => {
 
     App.emit_all(`update`, {
       type: `disconnection`,
+      id: ship.id,
       username: ship.username,
       silent: true,
     })

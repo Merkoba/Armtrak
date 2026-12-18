@@ -140,10 +140,12 @@ test(`on_leave_game removes ship, notifies caller and peers, idles bots, and all
   let leave_ev = events.find(e => (e.to === `p1`) && (e.type === `on_leave`))
   assert.ok(leave_ev)
   assert.equal(leave_ev.data.username, `Nova`)
+  assert.equal(leave_ev.data.id, first_id)
 
   let peer_disc = sock.broadcasts.find(b => b.data.type === `disconnection`)
   assert.ok(peer_disc)
   assert.equal(peer_disc.data.username, `Nova`)
+  assert.equal(peer_disc.data.id, first_id, `clients remove the ship by id`)
 
   // Leaving again while already spectating is a safe no-op
   let before_count = events.length

@@ -57,14 +57,8 @@ App.setup_stats = () => {
   setInterval(() => {
     if (App.stats_open() && App.new_stats) {
       // Refresh the same view, a single player's window used to turn into everyone's.
-      // If that player left, fall back to everyone
-      let uname = App.ship_stats_uname
-
-      if (uname && !App.get_ship_by_username(uname)) {
-        uname = undefined
-      }
-
-      App.show_ship_stats(uname, true)
+      // If that player left, it falls back to everyone (see App.show_ship_stats)
+      App.show_ship_stats(App.ship_stats_uname, true)
     }
   }, STATS_DELAY)
 }
@@ -579,8 +573,17 @@ App.show_ship_stats = (uname, refresh = false) => {
     return
   }
 
+  // A refresh of the open dossier follows its pilot by ship id. By name, a rename
+  // looked like the pilot had left and the window turned into everyone's
+  if (refresh && uname && (uname === App.ship_stats_uname) && (App.ship_stats_id !== undefined)) {
+    let shown = App.ships.find(s => s.id === App.ship_stats_id)
+    uname = shown ? shown.username : undefined
+  }
+
+  let selected = uname ? App.get_ship_by_username(uname) : undefined
+
   // A name from an old chat line may belong to a player that left, which opened an empty window
-  if (uname && !App.get_ship_by_username(uname)) {
+  if (uname && !selected) {
     App.chat_msg({icon: `🚀`, msg: [{uname}, ` is not here anymore`]})
     return
   }
@@ -590,6 +593,7 @@ App.show_ship_stats = (uname, refresh = false) => {
   let scroller = App.msg_ship_stats.content_container
   let scroll_top = keep_scroll && scroller ? scroller.scrollTop : 0
   App.ship_stats_uname = uname
+  App.ship_stats_id = selected ? selected.id : undefined
   let c = App.ship_stats_el || DOM.el(`#ship_stats_container`)
   let single = Boolean(uname)
   let filter_query = single ? `` : String(App.ship_stats_filter || ``).trim()

@@ -630,9 +630,15 @@ function shared_funcs(App, io) {
     }
   }
 
+  // Whether a ship or a laser is ours. Lasers say which ship fired them (ship_id),
+  // their name is the one the owner had back then and goes stale after a rename
   App.my_thing = (thing) => {
     if (!App.ship || !App.ship.username || !thing) {
       return false
+    }
+
+    if ((thing.ship_id !== undefined) && (thing.ship_id !== null) && (App.ship.id !== undefined)) {
+      return thing.ship_id === App.ship.id
     }
 
     return thing.username === App.ship.username

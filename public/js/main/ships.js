@@ -99,14 +99,19 @@ App.get_or_create_ship = (data) => {
   return ship
 }
 
-App.remove_ship = (uname) => {
-  for (let [i, ship] of App.ships.entries()) {
-    if (ship.username === uname) {
-      App.remove_from_stage(ship.container, `ship`)
-      ship.container.destroy({children: true})
-      App.ships.splice(i, 1)
-      break
-    }
+// Remove a ship that left. The id is what identifies it: names change, and a rename only
+// reaches clients with the next game update, so a ship that left right after renaming
+// wasn't found by its new name and stayed on screen forever. The name is only used
+// when the server didn't send an id
+App.remove_ship = (uname, id) => {
+  let has_id = (id !== undefined) && (id !== null)
+  let index = App.ships.findIndex(ship => (has_id ? ship.id === id : ship.username === uname))
+
+  if (index !== -1) {
+    let ship = App.ships[index]
+    App.remove_from_stage(ship.container, `ship`)
+    ship.container.destroy({children: true})
+    App.ships.splice(index, 1)
   }
 
   App.new_stats = true

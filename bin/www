@@ -28,14 +28,23 @@ function start_image_worker() {
   let worker = new Worker(`${__dirname}/../workers/images.js`)
   App.image_worker = worker
 
+  // An exception in here is uncaught and would stop the whole server,
+  // a finished image isn't worth that
   worker.on(`message`, (result) => {
-    if (result.type === `result`) {
+    if (!result || (result.type !== `result`) || !result.data) {
+      return
+    }
+
+    try {
       if (result.data.name) {
         App.on_image_processed(result.data)
       }
       else {
         App.on_image_error(result.data)
       }
+    }
+    catch (err) {
+      console.error(`Error handling a processed image:`, err)
     }
   })
 
@@ -54,9 +63,23 @@ function start_image_worker() {
 
 start_image_worker()
 let port = normalize_port(process.env.PORT || `3000`)
+
+// Only this machine can connect by default: the reverse proxy runs here and is the only
+// way in. Listening on every interface left the port reachable from outside, around the
+// proxy and its HTTPS. HOST overrides it (0.0.0.0 for a proxy on another machine or LAN play)
+let host = process.env.HOST || `127.0.0.1`
+
 App.app.set(`port`, port)
 let server = http.createServer(App.app)
-server.listen(port)
+
+// A named pipe (a PORT that isn't a number) has no host
+if (typeof port === `number`) {
+  server.listen(port, host)
+}
+else {
+  server.listen(port)
+}
+
 server.on(`error`, on_error)
 server.on(`listening`, on_listening)
 const {Server} = require(`socket.io`)
@@ -157,7 +180,8 @@ function on_listening() {
   }
 
   console.info(`${colors.bright}${colors.green}✈ ${App.vars.name} v${App.vars.version} ready${colors.reset}`)
-  console.info(`${colors.bright}${colors.blue}⚓ Port ${colors.yellow}${addr.port}${colors.reset}`)
+  let where = typeof addr === `string` ? addr : `${addr.address}:${addr.port}`
+  console.info(`${colors.bright}${colors.blue}⚓ Listening on ${colors.yellow}${where}${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}🚀 Models ${colors.yellow}${App.vars.num_models}${colors.reset}`)
   console.info(`${colors.bright}${colors.blue}👾 Max Players ${colors.yellow}${App.vars.max_players}${colors.reset}`)
 

@@ -285,6 +285,8 @@ module.exports = (io, App) => {
       let obj = {
         id: this.id,
         group: this.group,
+        // Clients find the owner by ship id, the name is only as it was when fired
+        ship_id: this.ship_id,
         username: this.username,
         type: this.type,
         x: round2(this.x),

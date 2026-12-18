@@ -162,7 +162,7 @@ App.on_leave = (data) => {
   }
 
   if (data?.username) {
-    App.remove_ship(data.username)
+    App.remove_ship(data.username, data.id)
   }
 
   App.joined = false
@@ -295,7 +295,7 @@ App.on_disconnection = (data) => {
     App.chat_msg({icon: `➡️`, msg: [{uname: data.username}, ` has left`]})
   }
 
-  App.remove_ship(data.username)
+  App.remove_ship(data.username, data.id)
 }
 
 // Updates are deltas: a removed laser's id is only sent once. If one step threw,

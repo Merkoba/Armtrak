@@ -1040,23 +1040,26 @@ module.exports = (io, App) => {
     }
 
     respawn() {
+      // Guarded like the game loops, an exception in a timer would stop the whole server
       setTimeout(() => {
-        if (!App.ships.includes(this)) {
-          return
-        }
+        App.safe_run(`respawn`, () => {
+          if (!App.ships.includes(this)) {
+            return
+          }
 
-        this.reset_arrows(true)
-        this.health = this.max_health
-        this.place_at_spawn()
-        this.update_model()
-        this.visible = true
-        this.destroyed = false
-        this.spawn_time = Date.now()
+          this.reset_arrows(true)
+          this.health = this.max_health
+          this.place_at_spawn()
+          this.update_model()
+          this.visible = true
+          this.destroyed = false
+          this.spawn_time = Date.now()
 
-        App.emit_all(`update`, {
-          type: `respawn`,
-          date: Date.now(),
-          ship: this.to_obj(),
+          App.emit_all(`update`, {
+            type: `respawn`,
+            date: Date.now(),
+            ship: this.to_obj(),
+          })
         })
       }, RESPAWN_TIME)
     }

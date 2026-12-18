@@ -20,9 +20,12 @@ class MapStore extends session.Store {
     this.dirty = false
 
     // Clean up expired sessions every 10 minutes
-    setInterval(() => {
+    let cleanup_timer = setInterval(() => {
       this.cleanup()
     }, 600000)
+
+    // The store's timers shouldn't be what keeps a process alive (tests, scripts)
+    cleanup_timer.unref()
 
     // Sessions only lived in memory, so every restart or deploy gave returning players
     // a new one and restarted their media grace period (ak_first_seen). The session
@@ -30,11 +33,13 @@ class MapStore extends session.Store {
     if (this.file) {
       this.load()
 
-      setInterval(() => {
+      let save_timer = setInterval(() => {
         if (this.dirty) {
           this.save()
         }
       }, 60000)
+
+      save_timer.unref()
 
       process.on(`exit`, () => {
         this.save()
@@ -73,7 +78,13 @@ class MapStore extends session.Store {
       }
 
       try {
-        let data = JSON.stringify(this.strip_session(item.data))
+        let session = this.strip_session(item.data)
+
+        // Only players who joined are saved, files written before
+        // ak_joined existed hold them without the mark
+        session.ak_joined = true
+
+        let data = JSON.stringify(session)
         this.sessions.set(item.sid, {data, expires: item.expires})
       }
       catch {
@@ -82,13 +93,15 @@ class MapStore extends session.Store {
     }
   }
 
-  // Only sessions with game data are worth keeping, the rest are anonymous visits
+  // Only sessions of players who joined are worth keeping, the rest are anonymous visits.
+  // Every connection gets ak_first_seen (spectators too), so it can't be what decides it:
+  // a script opening sockets without a cookie filled the file with one session each
   save() {
     let list = []
     let now = Date.now()
 
     for (let [sid, item] of this.sessions) {
-      if ((item.expires <= now) || !item.data.includes(`"ak_first_seen"`)) {
+      if ((item.expires <= now) || !item.data.includes(`"ak_joined"`)) {
         continue
       }
 
@@ -115,11 +128,11 @@ class MapStore extends session.Store {
 
   // Sessions are saved uninitialized (the socket handshake needs the cookie before the
   // player joins), so every cookieless request (bots, scanners) stores one. Only sessions
-  // holding game data (ak_ fields, set on join) get the full TTL, otherwise junk traffic
-  // kept growing memory for a whole day
+  // of players who joined (ak_joined) get the full TTL, otherwise junk traffic kept
+  // growing memory for a whole day. Any ak_ field used to count, but spectators get
+  // ak_first_seen as soon as their socket connects, which gave every connection a full day
   get_ttl(session) {
-    let has_data = Object.keys(session).some(key => key.startsWith(`ak_`))
-    return has_data ? this.ttl : this.empty_ttl
+    return session.ak_joined ? this.ttl : this.empty_ttl
   }
 
   get(sid, callback) {
@@ -484,3 +497,5 @@ module.exports = (App) => {
   bundle_main()
   App.app = app
 }
+
+module.exports.MapStore = MapStore

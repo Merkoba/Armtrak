@@ -97,9 +97,16 @@ module.exports = (io, App) => {
       next()
     })
 
-    // Send live world state right away so visitors start in spectator mode
-    if (App.on_observe) {
-      App.on_observe(socket)
+    // Send live world state right away so visitors start in spectator mode.
+    // This runs outside the guarded handlers below, so it gets its own guard: a failure
+    // here (the board database, a broken session) would also take the whole server down
+    try {
+      if (App.on_observe) {
+        App.on_observe(socket)
+      }
+    }
+    catch (err) {
+      console.error(`Error sending the spectator snapshot:`, err)
     }
 
     // An exception thrown inside an event handler is uncaught, which takes the whole
@@ -127,6 +134,7 @@ module.exports = (io, App) => {
 
       App.emit_all(`update`, {
         type: `disconnection`,
+        id: ship.id,
         username: ship.username,
       })
 

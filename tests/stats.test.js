@@ -395,3 +395,32 @@ test(`ship filter matches name, laser, hull, tags, handles empty state and Escap
   input.dispatch(`keydown`, {key: `Escape`, stopPropagation() {}, preventDefault() {}})
   assert.equal(is_open(), false)
 })
+
+test(`an open dossier follows its pilot through a rename, and falls back to everyone when the pilot leaves`, () => {
+  let ace = fake_ship({id: 1, username: `Ace`})
+  let vex = fake_ship({id: 2, username: `Vex`})
+  let {App, chat_msgs} = load_stats([ace, vex])
+  let names = () => find_all(App.ship_stats_el, `.ship_card_name`).map(el => el.textContent)
+  App.show_ship_stats(`Vex`)
+  assert.deepEqual(names(), [`Vex`])
+
+  // The pilot renames, the periodic refresh still asks for the name it remembers
+  vex.username = `Rex`
+  App.show_ship_stats(App.ship_stats_uname, true)
+  assert.equal(App.ship_stats_el.classList.contains(`single`), true)
+  assert.deepEqual(names(), [`Rex`])
+  assert.equal(App.ship_stats_uname, `Rex`)
+
+  // Someone else taking the old name doesn't take over the window
+  let other = fake_ship({id: 3, username: `Vex`})
+  App.ships.push(other)
+  App.show_ship_stats(App.ship_stats_uname, true)
+  assert.deepEqual(names(), [`Rex`])
+
+  // The pilot leaves: back to the whole fleet, without a chat notice
+  App.ships.splice(App.ships.indexOf(vex), 1)
+  App.show_ship_stats(App.ship_stats_uname, true)
+  assert.equal(App.ship_stats_el.classList.contains(`single`), false)
+  assert.equal(names().length, 2)
+  assert.equal(chat_msgs.length, 0)
+})
