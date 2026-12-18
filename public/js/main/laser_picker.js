@@ -955,7 +955,7 @@ App.check_laser_picker_keys = (e) => {
     e.preventDefault()
 
     // Ignore repeats of keys that were already held before the picker opened
-    // (e.g. steering in Phase Lock or flying), while allowing intentional hold-to-repeat
+    // (e.g. the last rift arrow press or flying), while allowing intentional hold-to-repeat
     if (e.repeat && !picker_pressed_keys[e.key]) {
       return true
     }

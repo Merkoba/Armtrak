@@ -18,7 +18,9 @@ const LIMITS = {
   media_search: {max: 8, window: 30 * SECOND, notify: `Too many searches, wait a bit`},
   get_images: {max: 3, window: 10 * SECOND},
   pick_laser: {max: 6, window: 5 * SECOND},
-  rift_result: {max: 6, window: 5 * SECOND},
+  // One message per arrow press; roomy enough for fast play, a dropped press would fail the trial
+  rift_press: {max: 30, window: 2 * SECOND},
+  rift_abort: {max: 6, window: 5 * SECOND},
   rift_dismiss: {max: 6, window: 5 * SECOND},
   afk: {max: 6, window: 10 * SECOND},
   presence: {max: 10, window: 10 * SECOND},

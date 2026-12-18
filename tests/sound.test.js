@@ -250,6 +250,7 @@ function create_fake_audio_context({support_cancel_and_hold = true} = {}) {
         kind: `buffer_source`,
         buffer: null,
         loop: false,
+        playbackRate: {value: 1},
         started_at: null,
         stopped_at: null,
         connections: [],
@@ -407,16 +408,16 @@ test(`boost abort fallback without cancelAndHoldAtTime never jumps to 1.0`, () =
 
 test(`replacing or stopping a playing buffer sound fades it out instead of hard stopping`, () => {
   let {App} = load_sound()
-  App.audio_cache.laser = {fake: true}
+  App.audio_cache.charge = {fake: true}
   App.audio_context.currentTime = 5
 
-  App.play_audio(`laser`)
+  App.play_audio(`charge`)
   let first = App.audios[0]
   assert.ok(first.gain_node)
 
-  // Trigger a second laser sound right away: first should fade out before stopping
+  // Restart the charge sound right away: first should fade out before stopping
   App.audio_context.currentTime = 5.05
-  App.play_audio(`laser`)
+  App.play_audio(`charge`)
 
   assert.ok(first.stopped_at > 5.05, `expected scheduled fade-out stop, got ${first.stopped_at}`)
   assert.equal(first.gain_node.gain.value_at(first.stopped_at), 0)
@@ -424,7 +425,7 @@ test(`replacing or stopping a playing buffer sound fades it out instead of hard 
   // Stopping explicitly also fades out instead of hard-stopping at currentTime
   let second = App.audios[0]
   App.audio_context.currentTime = 5.10
-  App.stop_audio(`laser`)
+  App.stop_audio(`charge`)
 
   assert.ok(second.stopped_at > 5.10, `expected scheduled fade-out stop, got ${second.stopped_at}`)
   assert.equal(second.gain_node.gain.value_at(second.stopped_at), 0)
@@ -487,4 +488,62 @@ test(`arena sound effects stay silent inside a warp rift while rift synth cues s
   App.rift_tone(`dir_up`)
   assert.ok(App.rift_drone_nodes)
   assert.ok(audio.created_oscillators.length > before_oscs)
+})
+
+test(`same-tick bursts of one sound collapse into a single voice unless a later one is clearly louder`, () => {
+  let {App} = load_sound()
+  App.audio_cache.laser = {fake: true}
+  App.audio_context.currentTime = 5
+
+  // Several bots fire on the same tick at similar distances: only one laser plays
+  App.fx_volume = 0.5
+  App.play_audio(`laser`)
+  App.play_audio(`laser`)
+  App.fx_volume = 0.55
+  App.play_audio(`laser`)
+  assert.equal(App.audios.length, 1)
+
+  // A much closer shot within the gap still gets through, layered on top
+  App.audio_context.currentTime = 5.03
+  App.fx_volume = 0.9
+  App.play_audio(`laser`)
+  assert.equal(App.audios.length, 2)
+  assert.equal(App.audios[0].stopped_at, null)
+})
+
+test(`repeated sounds overlap up to the per-sound voice limit, then the oldest fades out`, () => {
+  let {App} = load_sound()
+  App.audio_cache.laser = {fake: true}
+  let started = []
+
+  for (let i = 0; i < 4; i++) {
+    App.audio_context.currentTime = 5 + (i * 0.1)
+    App.play_audio(`laser`)
+    started.push(App.audios[App.audios.length - 1])
+  }
+
+  let lasers = App.audios.filter(source => source.type === `laser`)
+  assert.equal(lasers.length, 3)
+  assert.ok(!lasers.includes(started[0]))
+  assert.ok(started[0].stopped_at > 5.3, `expected the oldest voice to fade out, got ${started[0].stopped_at}`)
+  assert.equal(started[1].stopped_at, null)
+})
+
+test(`combat sounds get a small random pitch spread while the charge-up keeps its pitch`, () => {
+  let {App, audio} = load_sound()
+  App.audio_cache.laser = {fake: true}
+  App.audio_cache.charge = {fake: true}
+  let rates = []
+
+  for (let i = 0; i < 20; i++) {
+    App.audio_context.currentTime = 5 + i
+    App.play_audio(`laser`)
+    rates.push(audio.created_sources[audio.created_sources.length - 1].playbackRate.value)
+  }
+
+  assert.ok(rates.every(rate => (rate >= 0.94) && (rate <= 1.06)), `rate out of range: ${rates}`)
+  assert.ok(new Set(rates).size > 1, `expected varied playback rates`)
+
+  App.play_audio(`charge`)
+  assert.equal(audio.created_sources[audio.created_sources.length - 1].playbackRate.value, 1)
 })

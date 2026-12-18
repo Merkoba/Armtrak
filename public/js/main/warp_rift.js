@@ -1,13 +1,17 @@
-// Neon warp-rift unlock minigames triggered randomly when flying through active warps.
-// Renders three rotating keyboard-only pattern games (Signal Echo, Warp Cipher, Phase Lock)
-// on a 2D canvas over #center, keeps the sleek dark backdrop suspended behind the Laser Picker
-// on victory, and plays a luminous re-materialization transition onto the saved warp exit.
+// Neon warp-rift unlock minigame triggered randomly when flying through active warps.
+// Renders Signal Echo (a keyboard-only pattern memory lock) on a 2D canvas over #center,
+// keeps the sleek dark backdrop suspended behind the Laser Picker on victory, and plays a
+// luminous re-materialization transition onto the saved warp exit.
+// The server owns the patterns and judges every press; this side only plays them back,
+// forwards arrow presses, and shows instant local feedback while the verdict travels back.
 
 const RIFT_W = 800
 const RIFT_H = 450
-const RIFT_DEFAULT_DURATION = 14000
+const RIFT_DEFAULT_DURATION = 16000
 const RIFT_DEFAULT_EXIT_MS = 850
-const RIFT_WIN_PAUSE_MS = 380
+
+// Fallback playback timing; the server sends the real values in rift_enter
+const ECHO_DEFAULT_TIMING = {lead_ms: 350, next_lead_ms: 700, lit_ms: 300, gap_ms: 100}
 
 const RIFT_DIRS = [`up`, `right`, `down`, `left`]
 
@@ -27,30 +31,15 @@ const RIFT_DIR_STYLE = {
 }
 
 const RIFT_META = {
-  echo: {
-    title: `SIGNAL ECHO`,
-    accent: `#5ee1f5`,
-    hint: `Watch the neon pattern · Repeat with Arrow Keys · Space replays`,
-    fail: `SIGNAL LOST`,
-  },
-  cipher: {
-    title: `WARP CIPHER`,
-    accent: `#a68bfa`,
-    hint: `Match the Arrow Key sequence · Hit Space to shatter each seal`,
-    fail: `CIPHER LOCKED`,
-  },
-  align: {
-    title: `PHASE LOCK`,
-    accent: `#4ade80`,
-    hint: `Steer with ← / → into the top beam · Press Space to lock all 3 rings`,
-    fail: `PHASE DESYNCED`,
-  },
+  title: `SIGNAL ECHO`,
+  accent: `#5ee1f5`,
+  hint: `Watch the neon pattern · Repeat it with Arrow Keys · One wrong key and you're out`,
+  fail: `SIGNAL LOST`,
 }
 
 let rift_state = null
 let rift_raf = null
 let rift_last_ts = 0
-let rift_win_timer = null
 let rift_keys = {}
 let rift_exit_keys = {}
 
@@ -202,8 +191,6 @@ App.on_rift_enter = (data) => {
     App.hide_laser_picker()
   }
 
-  clearTimeout(rift_win_timer)
-  rift_win_timer = null
   rift_keys = {}
   rift_exit_keys = {}
 
@@ -218,14 +205,12 @@ App.on_rift_enter = (data) => {
     App.warp_rift_created = true
   }
 
-  let game = RIFT_META[data.game] ? data.game : `echo`
-  let meta = RIFT_META[game]
+  let meta = RIFT_META
   let duration = Number(data.duration) || Number(App.vars?.warp_rift_time) || RIFT_DEFAULT_DURATION
   let now = Date.now()
 
   rift_state = {
     id: data.id,
-    game,
     accent: meta.accent,
     phase: `trial`,
     duration,
@@ -233,7 +218,7 @@ App.on_rift_enter = (data) => {
     deadline: now + duration,
     exit_x: data.exit_x,
     exit_y: data.exit_y,
-    sim: create_rift_sim(game),
+    sim: create_echo_sim(data),
     stars: create_rift_stars(52),
     sparks: [],
     pulses: [],
@@ -303,9 +288,6 @@ App.on_rift_exiting = (data) => {
     return
   }
 
-  clearTimeout(rift_win_timer)
-  rift_win_timer = null
-
   if (App.hide_laser_picker) {
     App.hide_laser_picker()
   }
@@ -354,8 +336,6 @@ App.on_rift_exiting = (data) => {
   let label
 
   if (data.confused) {
-    let game_meta = rift_state ? RIFT_META[rift_state.game] : null
-
     if (data.reason === `timeout`) {
       label = `TIME EXPIRED`
     }
@@ -363,7 +343,7 @@ App.on_rift_exiting = (data) => {
       label = `ABORTED`
     }
     else {
-      label = game_meta ? game_meta.fail : `DISORIENTED`
+      label = RIFT_META.fail
     }
   }
   else if (laser) {
@@ -378,7 +358,6 @@ App.on_rift_exiting = (data) => {
   if (!rift_state) {
     rift_state = {
       id: data.id || 0,
-      game: `echo`,
       accent,
       phase: `exiting`,
       stars: create_rift_stars(36),
@@ -525,9 +504,6 @@ App.on_rift_materialize = (data) => {
 
 // Tear down the warp rift overlay, timers, animation frames, and audio pad
 App.close_rift = (immediate = false) => {
-  clearTimeout(rift_win_timer)
-  rift_win_timer = null
-
   if (rift_raf !== null) {
     cancelAnimationFrame(rift_raf)
     rift_raf = null
@@ -552,16 +528,18 @@ App.close_rift = (immediate = false) => {
   }
 }
 
-// Report a minigame trial outcome to the server once
+// Stop taking trial input once the local outcome is known. The server reaches the same
+// verdict on its own from the forwarded presses (and opens the picker or casts the ship
+// out), so the only thing ever reported from here is the player choosing to abort
 App.finish_rift_trial = (outcome, reason = ``) => {
   if (!rift_state || (rift_state.phase !== `trial`) || rift_state.reported) {
     return
   }
 
   rift_state.reported = true
-  let id = rift_state.id
 
   if (outcome === `win`) {
+    // Brief neon unlock burst while the server lifts the Laser Picker over the scene
     rift_state.win_flash = 1
     spawn_rift_sparks(RIFT_W / 2, RIFT_H / 2, rift_state.accent, 34, 240)
     spawn_rift_pulse(RIFT_W / 2, RIFT_H / 2, rift_state.accent, 220)
@@ -570,24 +548,35 @@ App.finish_rift_trial = (outcome, reason = ``) => {
       App.rift_tone(`win`)
     }
 
-    // Brief neon unlock burst before lifting the Laser Picker over the suspended scene
-    rift_win_timer = setTimeout(() => {
-      rift_win_timer = null
-
-      if (!rift_state || (rift_state.id !== id)) {
-        return
-      }
-
-      App.set_rift_picker_mode()
-      App.emit(App.socket, `rift_result`, {id, outcome: `win`})
-    }, RIFT_WIN_PAUSE_MS)
-
     return
   }
 
   rift_state.returning = true
   rift_keys = {}
-  App.emit(App.socket, `rift_result`, {id, outcome: `fail`, reason})
+
+  if (reason === `woke`) {
+    App.emit(App.socket, `rift_abort`, {id: rift_state.id})
+  }
+}
+
+// The server confirmed a cleared round and revealed the next pattern to play back
+App.on_rift_round = (data) => {
+  if (!data || !rift_state || (rift_state.id !== data.id) || !rift_state.sim) {
+    return
+  }
+
+  if (!Array.isArray(data.pattern) || !data.pattern.every(dir => RIFT_DIRS.includes(dir))) {
+    return
+  }
+
+  let sim = rift_state.sim
+  sim.round = Number(data.round) || 0
+  sim.pattern = data.pattern
+  sim.input_idx = 0
+  sim.show_idx = -1
+  sim.lit_dir = ``
+  sim.mode = `show`
+  sim.show_timer = sim.timing.next_lead_ms / 1000
 }
 
 // Route keyboard input to the active rift minigame while keeping chat usable if explicitly focused
@@ -682,24 +671,11 @@ App.check_rift_keys = (e, is_up = false) => {
     rift_keys[key] = true
 
     if (!rift_state.reported) {
-      handle_rift_press(rift_state, key)
+      echo_press(rift_state, key)
     }
   }
 
   return true
-}
-
-// Dispatch single-press keyboard events to the active pattern minigame
-function handle_rift_press(state, key) {
-  if (state.game === `echo`) {
-    echo_press(state.sim, key)
-  }
-  else if (state.game === `cipher`) {
-    cipher_press(state.sim, key)
-  }
-  else if (state.game === `align`) {
-    align_press(state.sim, key)
-  }
 }
 
 // Map keyboard event keys into normalized arrow/space inputs (WASD also accepted)
@@ -859,20 +835,13 @@ function tick_rift_scene(dt, ts) {
     }
 
     if (!s.reported) {
+      // The server enforces the deadline (plus grace) and sends the exit itself
       if (left <= 0) {
         App.finish_rift_trial(`fail`, `timeout`)
         return
       }
 
-      if (s.game === `echo`) {
-        tick_echo(s.sim, dt)
-      }
-      else if (s.game === `cipher`) {
-        tick_cipher(s.sim, dt)
-      }
-      else if (s.game === `align`) {
-        tick_align(s.sim, dt)
-      }
+      tick_echo(s.sim, dt)
     }
   }
   else if ((s.phase === `exiting`) && s.exit) {
@@ -905,54 +874,38 @@ function create_rift_stars(count) {
   return list
 }
 
-// Build initial state for the chosen neon pattern minigame
-function create_rift_sim(game) {
-  if (game === `echo`) {
-    return create_echo_sim()
-  }
+// --- SIGNAL ECHO (Neon Simon Memory Pattern) ---
 
-  if (game === `cipher`) {
-    return create_cipher_sim()
-  }
+// Build Signal Echo state from the server's rift_enter payload. Only the current round's
+// pattern is known; later rounds arrive via rift_round once the server confirms a clear
+function create_echo_sim(data) {
+  let timing = {...ECHO_DEFAULT_TIMING}
 
-  return create_align_sim()
-}
+  for (let key of Object.keys(timing)) {
+    let value = Number(data?.timing?.[key])
 
-// Pick a random sequence of directions, avoiding 3 identical directions in a row
-function random_dir_sequence(length) {
-  let seq = []
-
-  for (let i = 0; i < length; i++) {
-    let pool = RIFT_DIRS
-
-    if ((i >= 2) && (seq[i - 1] === seq[i - 2])) {
-      pool = RIFT_DIRS.filter(d => d !== seq[i - 1])
+    if (Number.isFinite(value) && (value >= 0)) {
+      timing[key] = value
     }
-
-    seq.push(pool[Math.floor(Math.random() * pool.length)])
   }
 
-  return seq
-}
+  let pattern = Array.isArray(data?.pattern) ? data.pattern.filter(dir => RIFT_DIRS.includes(dir)) : []
+  let lengths = Array.isArray(data?.lengths) && data.lengths.length ? data.lengths.map(n => Number(n) || 0) : [pattern.length]
 
-// --- MINIGAME 1: SIGNAL ECHO (Neon Simon Memory Pattern) ---
-
-// Build a 2-round directional pattern memory lock (3 steps, then 4 steps)
-function create_echo_sim() {
   return {
     t: 0,
     round: 0,
-    rounds: [random_dir_sequence(3), random_dir_sequence(4)],
+    lengths,
+    pattern,
+    timing,
     mode: `show`,
-    pause_reason: `next`,
     show_idx: -1,
-    show_timer: 0.35,
+    show_timer: timing.lead_ms / 1000,
     lit_dir: ``,
-    lit_timer: 0,
     input_idx: 0,
-    lives: 2,
     error_flash: 0,
     won: false,
+    failed: false,
     pad_glow: {up: 0, right: 0, down: 0, left: 0},
   }
 }
@@ -966,108 +919,63 @@ function tick_echo(sim, dt) {
     sim.pad_glow[dir] = Math.max(0, sim.pad_glow[dir] - (dt * 2.6))
   }
 
-  if (sim.mode === `show`) {
-    sim.show_timer -= dt
-
-    if (sim.show_timer <= 0) {
-      let seq = sim.rounds[sim.round]
-
-      if (sim.lit_dir) {
-        sim.lit_dir = ``
-        sim.show_timer = 0.12
-      }
-      else {
-        sim.show_idx += 1
-
-        if (sim.show_idx >= seq.length) {
-          sim.mode = `input`
-          sim.input_idx = 0
-          return
-        }
-
-        let dir = seq[sim.show_idx]
-        sim.lit_dir = dir
-        sim.pad_glow[dir] = 1
-        sim.show_timer = 0.34
-        let style = RIFT_DIR_STYLE[dir]
-        spawn_rift_pulse((RIFT_W / 2) + (style.dx * 102), (RIFT_H / 2) + 8 + (style.dy * 88), style.color, 54)
-
-        if (App.rift_tone) {
-          App.rift_tone(style.tone)
-        }
-      }
-    }
+  if (sim.mode !== `show`) {
+    return
   }
-  else if (sim.mode === `pause`) {
-    sim.show_timer -= dt
 
-    if (sim.show_timer <= 0) {
-      sim.mode = `show`
-      sim.show_idx = -1
-      sim.lit_dir = ``
-      sim.show_timer = 0.24
-    }
+  sim.show_timer -= dt
+
+  if (sim.show_timer > 0) {
+    return
+  }
+
+  // Each step is lit for lit_ms then dark for gap_ms, matching the server's playback math
+  if (sim.lit_dir) {
+    sim.lit_dir = ``
+    sim.show_timer = sim.timing.gap_ms / 1000
+    return
+  }
+
+  sim.show_idx += 1
+
+  if (sim.show_idx >= sim.pattern.length) {
+    sim.mode = `input`
+    sim.input_idx = 0
+    return
+  }
+
+  let dir = sim.pattern[sim.show_idx]
+  sim.lit_dir = dir
+  sim.pad_glow[dir] = 1
+  sim.show_timer = sim.timing.lit_ms / 1000
+  let style = RIFT_DIR_STYLE[dir]
+  spawn_rift_pulse((RIFT_W / 2) + (style.dx * 102), (RIFT_H / 2) + 8 + (style.dy * 88), style.color, 54)
+
+  if (App.rift_tone) {
+    App.rift_tone(style.tone)
   }
 }
 
-// Handle arrow/space presses in Signal Echo
-function echo_press(sim, key) {
-  if (sim.mode !== `input`) {
+// Forward an arrow press to the server and mirror its verdict locally for instant feedback.
+// There is no replay and no second chance: one wrong key ends the trial
+function echo_press(state, key) {
+  let sim = state.sim
+
+  if ((sim.mode !== `input`) || !RIFT_DIRS.includes(key)) {
     return
   }
 
-  // Space replays the current round's pattern once if the player wants another look
-  if (key === `space`) {
-    sim.mode = `show`
-    sim.show_idx = -1
-    sim.lit_dir = ``
-    sim.input_idx = 0
-    sim.show_timer = 0.2
-    return
-  }
-
-  if (!RIFT_DIRS.includes(key)) {
-    return
-  }
-
-  let seq = sim.rounds[sim.round]
-  let expected = seq[sim.input_idx]
+  App.emit(App.socket, `rift_press`, {id: state.id, dir: key})
+  let expected = sim.pattern[sim.input_idx]
   let style = RIFT_DIR_STYLE[key]
   let px = (RIFT_W / 2) + (style.dx * 102)
   let py = (RIFT_H / 2) + 8 + (style.dy * 88)
   sim.pad_glow[key] = 1
 
-  if (key === expected) {
-    sim.input_idx += 1
-    spawn_rift_sparks(px, py, style.color, 12, 155)
-    spawn_rift_pulse(px, py, style.color, 60)
-
-    if (App.rift_tone) {
-      App.rift_tone(style.tone)
-    }
-
-    if (sim.input_idx >= seq.length) {
-      sim.round += 1
-
-      if (sim.round >= sim.rounds.length) {
-        sim.won = true
-        App.finish_rift_trial(`win`)
-        return
-      }
-
-      if (App.rift_tone) {
-        App.rift_tone(`lock`)
-      }
-
-      spawn_rift_pulse(RIFT_W / 2, RIFT_H / 2, `#4ade80`, 150)
-      sim.pause_reason = `next`
-      sim.mode = `pause`
-      sim.show_timer = 0.45
-    }
-  }
-  else {
-    sim.lives -= 1
+  if (key !== expected) {
+    sim.failed = true
     sim.error_flash = 1
+    sim.mode = `done`
     trigger_rift_shake(9)
     spawn_rift_sparks(px, py, `#ff5c6c`, 16, 175)
 
@@ -1075,24 +983,44 @@ function echo_press(sim, key) {
       App.rift_tone(`miss`)
     }
 
-    if (sim.lives <= 0) {
-      App.finish_rift_trial(`fail`, `echo`)
-      return
-    }
-
-    // One recovery chance: replay the current round cleanly
-    sim.input_idx = 0
-    sim.pause_reason = `retry`
-    sim.mode = `pause`
-    sim.show_timer = 0.48
+    App.finish_rift_trial(`fail`, `echo`)
+    return
   }
+
+  sim.input_idx += 1
+  spawn_rift_sparks(px, py, style.color, 12, 155)
+  spawn_rift_pulse(px, py, style.color, 60)
+
+  if (App.rift_tone) {
+    App.rift_tone(style.tone)
+  }
+
+  if (sim.input_idx < sim.pattern.length) {
+    return
+  }
+
+  if ((sim.round + 1) >= sim.lengths.length) {
+    sim.won = true
+    sim.mode = `done`
+    App.finish_rift_trial(`win`)
+    return
+  }
+
+  // Round cleared: hold until the server confirms and sends the next pattern
+  if (App.rift_tone) {
+    App.rift_tone(`lock`)
+  }
+
+  spawn_rift_pulse(RIFT_W / 2, RIFT_H / 2, `#4ade80`, 150)
+  sim.mode = `wait`
 }
 
 // Render the neon diamond compass and sequence progress pips for Signal Echo
 function render_echo(ctx, sim) {
   let cx = RIFT_W / 2
   let cy = (RIFT_H / 2) + 8
-  let seq = sim.rounds[Math.min(sim.round, sim.rounds.length - 1)]
+  let seq = sim.pattern
+  let total = sim.lengths.length
 
   // Status badge & round header
   let status_text
@@ -1102,23 +1030,21 @@ function render_echo(ctx, sim) {
     status_text = `SIGNAL MATCHED  ·  UNLOCKED!`
     status_color = `#4ade80`
   }
+  else if (sim.failed) {
+    status_text = `WRONG KEY  ·  SIGNAL LOST`
+    status_color = `#ff5c6c`
+  }
+  else if ((sim.mode === `wait`) || ((sim.mode === `show`) && (sim.round > 0) && (sim.show_idx < 0))) {
+    status_text = `ROUND CLEAR  ·  NEXT SIGNAL`
+    status_color = `#4ade80`
+  }
   else if (sim.mode === `show`) {
-    status_text = `ROUND ${sim.round + 1} / ${sim.rounds.length}  ·  WATCH PATTERN`
+    status_text = `ROUND ${sim.round + 1} / ${total}  ·  WATCH PATTERN`
     status_color = `#5ee1f5`
   }
-  else if (sim.mode === `pause`) {
-    if (sim.pause_reason === `retry`) {
-      status_text = `WRONG KEY  ·  REPLAYING`
-      status_color = `#ff5c6c`
-    }
-    else {
-      status_text = `ROUND CLEAR  ·  NEXT SIGNAL`
-      status_color = `#4ade80`
-    }
-  }
   else {
-    status_text = `ROUND ${sim.round + 1} / ${sim.rounds.length}  ·  REPEAT PATTERN`
-    status_color = sim.error_flash > 0.2 ? `#ff5c6c` : `#4ade80`
+    status_text = `ROUND ${sim.round + 1} / ${total}  ·  REPEAT PATTERN`
+    status_color = `#4ade80`
   }
 
   draw_neon_badge(ctx, cx, 76, status_text, status_color)
@@ -1185,12 +1111,12 @@ function render_echo(ctx, sim) {
     ctx.restore()
   }
 
-  // Bottom step progress pips + shields remaining
+  // Bottom step progress pips for the current pattern
   let pip_gap = 22
   let start_x = cx - (((seq.length - 1) * pip_gap) / 2)
 
   for (let i = 0; i < seq.length; i++) {
-    let done = (sim.mode === `input`) && (i < sim.input_idx)
+    let done = (sim.mode !== `show`) && (i < sim.input_idx)
     let showing = (sim.mode === `show`) && (i === sim.show_idx) && Boolean(sim.lit_dir)
     let color = done ? RIFT_DIR_STYLE[seq[i]].color : showing ? `#ffffff` : `rgba(148, 163, 184, 0.32)`
     ctx.save()
@@ -1207,479 +1133,27 @@ function render_echo(ctx, sim) {
     ctx.restore()
   }
 
-  draw_lives_pips(ctx, cx, cy + 174, sim.lives, 2, `#5ee1f5`)
-}
+  // Round bars underneath: cleared rounds glow, the rest stay dim
+  let bar_gap = 26
+  let bars_x = cx - (((total - 1) * bar_gap) / 2)
 
-// --- MINIGAME 2: WARP CIPHER (Rapid Arrow Combo + Spacebar Unlocker) ---
-
-// Build a 2-stage neon arrow combo unlocker (4 arrows + Space, then 5 arrows + Space)
-function create_cipher_sim() {
-  return {
-    t: 0,
-    stage: 0,
-    stages: [random_dir_sequence(4), random_dir_sequence(5)],
-    index: 0,
-    error_flash: 0,
-    stage_flash: 0,
-    ring_angle: 0,
-    won: false,
-  }
-}
-
-// Advance decorative hex rings and flash decay in Warp Cipher
-function tick_cipher(sim, dt) {
-  sim.t += dt
-  sim.error_flash = Math.max(0, sim.error_flash - (dt * 3.2))
-  sim.stage_flash = Math.max(0, sim.stage_flash - (dt * 2.5))
-  sim.ring_angle += dt * (0.45 + (sim.index * 0.28))
-}
-
-// Handle arrow combo inputs and final Space seal burst in Warp Cipher
-function cipher_press(sim, key) {
-  let seq = sim.stages[sim.stage]
-  let need_space = sim.index >= seq.length
-
-  if (need_space) {
-    if (key === `space`) {
-      sim.stage += 1
-
-      if (sim.stage >= sim.stages.length) {
-        sim.won = true
-        App.finish_rift_trial(`win`)
-        return
-      }
-
-      sim.index = 0
-      sim.stage_flash = 1
-      spawn_rift_sparks(RIFT_W / 2, RIFT_H / 2, `#a68bfa`, 24, 210)
-      spawn_rift_pulse(RIFT_W / 2, RIFT_H / 2, `#a68bfa`, 175)
-
-      if (App.rift_tone) {
-        App.rift_tone(`lock`)
-      }
-    }
-    else {
-      // Gently buzz if an arrow is tapped when Space is waiting
-      sim.error_flash = 0.7
-      trigger_rift_shake(6)
-
-      if (App.rift_tone) {
-        App.rift_tone(`miss`)
-      }
-    }
-
-    return
-  }
-
-  if (!RIFT_DIRS.includes(key)) {
-    return
-  }
-
-  let expected = seq[sim.index]
-
-  if (key === expected) {
-    let style = RIFT_DIR_STYLE[key]
-    let pos = cipher_tile_pos(seq.length, sim.index)
-    sim.index += 1
-    spawn_rift_sparks(pos.x, pos.y, style.color, 12, 160)
-    spawn_rift_pulse(pos.x, pos.y, style.color, 44)
-
-    if (App.rift_tone) {
-      App.rift_tone(style.tone)
-    }
-  }
-  else {
-    // Classic stratagem feel: wrong key bounces the current seal back to index 0
-    sim.index = 0
-    sim.error_flash = 1
-    trigger_rift_shake(9)
-    spawn_rift_sparks(RIFT_W / 2, RIFT_H / 2, `#ff5c6c`, 16, 170)
-
-    if (App.rift_tone) {
-      App.rift_tone(`miss`)
-    }
-  }
-}
-
-// Compute symmetric screen position of a tile in Warp Cipher (60px arrows + 92px Space, 14px gap)
-function cipher_tile_pos(seq_len, idx) {
-  let tile = 60
-  let gap = 14
-  let space_w = 92
-  let total_w = (seq_len * (tile + gap)) + space_w
-  let start_x = (RIFT_W - total_w) / 2
-  let y = (RIFT_H / 2) + 8
-
-  if (idx < seq_len) {
-    return {x: start_x + (idx * (tile + gap)) + (tile / 2), y, total_w}
-  }
-
-  return {x: start_x + (seq_len * (tile + gap)) + (space_w / 2), y, total_w}
-}
-
-// Render the neon holographic cipher bar and spinning geometric seal
-function render_cipher(ctx, sim) {
-  let cx = RIFT_W / 2
-  let cy = (RIFT_H / 2) + 8
-  let seq = sim.stages[Math.min(sim.stage, sim.stages.length - 1)]
-  let need_space = sim.index >= seq.length
-
-  // Rotating neon hex frames behind the code rail
-  ctx.save()
-  ctx.translate(cx, cy)
-  ctx.rotate(sim.ring_angle)
-  draw_neon_polygon(ctx, 0, 0, 148, 6, `rgba(166, 139, 250, 0.22)`, 1.5)
-  ctx.rotate(-sim.ring_angle * 1.8)
-  draw_neon_polygon(ctx, 0, 0, 114, 6, `rgba(94, 225, 245, 0.16)`, 1.2)
-  ctx.restore()
-
-  let shown_stage = Math.min(sim.stage + 1, sim.stages.length)
-  let badge_color = sim.won
-    ? `#4ade80`
-    : sim.error_flash > 0.2
-      ? `#ff5c6c`
-      : need_space ? `#4ade80` : `#a68bfa`
-
-  let badge_text = sim.won
-    ? `SEALS SHATTERED  ·  UNLOCKED!`
-    : need_space
-      ? `SEAL ${shown_stage} / ${sim.stages.length}  ·  PRESS SPACE TO SHATTER`
-      : `SEAL ${shown_stage} / ${sim.stages.length}  ·  INPUT DIRECTIONAL CODE`
-
-  draw_neon_badge(ctx, cx, 82, badge_text, badge_color)
-
-  // Holographic backing bar
-  let total_w = cipher_tile_pos(seq.length, 0).total_w
-  let rail_x = ((RIFT_W - total_w) / 2) - 20
-  ctx.save()
-  ctx.fillStyle = sim.stage_flash > 0.05
-    ? hex_rgba(`#4ade80`, 0.08 + (sim.stage_flash * 0.22))
-    : `rgba(11, 16, 30, 0.86)`
-
-  ctx.strokeStyle = sim.error_flash > 0.2
-    ? `rgba(255, 92, 108, 0.8)`
-    : sim.stage_flash > 0.05
-      ? hex_rgba(`#4ade80`, 0.45 + (sim.stage_flash * 0.5))
-      : `rgba(166, 139, 250, 0.36)`
-
-  ctx.lineWidth = 1.6
-  draw_rounded_rect(ctx, rail_x, cy - 50, total_w + 40, 100, 16)
-  ctx.fill()
-  ctx.stroke()
-  ctx.restore()
-
-  // Directional arrow tiles
-  for (let i = 0; i < seq.length; i++) {
-    let dir = seq[i]
-    let st = RIFT_DIR_STYLE[dir]
-    let pos = cipher_tile_pos(seq.length, i)
-    let done = i < sim.index
-    let active = i === sim.index
-    let pulse = active ? Math.sin(sim.t * 9) * 2.5 : 0
-    let size = 60
-
+  for (let i = 0; i < total; i++) {
+    let cleared = sim.won || (i < sim.round) || ((i === sim.round) && (sim.mode === `wait`))
     ctx.save()
 
-    if (done || active) {
-      ctx.shadowColor = done ? `#4ade80` : st.color
-      ctx.shadowBlur = done ? 14 : 20
-    }
-
-    ctx.fillStyle = done
-      ? `rgba(74, 222, 128, 0.24)`
-      : active ? hex_rgba(st.color, 0.22) : `rgba(18, 25, 45, 0.92)`
-
-    ctx.strokeStyle = done
-      ? `#4ade80`
-      : active ? `#ffffff` : hex_rgba(st.color, 0.55)
-
-    ctx.lineWidth = active ? 2.6 : 1.6
-    draw_rounded_rect(ctx, pos.x - (size / 2), pos.y - (size / 2) + pulse, size, size, 12)
-    ctx.fill()
-    ctx.stroke()
-
-    ctx.fillStyle = done ? `#86efac` : active ? `#ffffff` : st.color
-    ctx.font = `700 28px system-ui, sans-serif`
-    ctx.textAlign = `center`
-    ctx.textBaseline = `middle`
-    ctx.fillText(st.label, pos.x, pos.y + 1 + pulse)
-    ctx.restore()
-  }
-
-  // Final SPACE burst keycap
-  let sp = cipher_tile_pos(seq.length, seq.length)
-  let sp_pulse = need_space ? Math.sin(sim.t * 11) * 3 : 0
-  ctx.save()
-
-  if (need_space) {
-    ctx.shadowColor = `#4ade80`
-    ctx.shadowBlur = 24
-  }
-
-  ctx.fillStyle = need_space ? `rgba(74, 222, 128, 0.3)` : `rgba(18, 25, 45, 0.82)`
-  ctx.strokeStyle = need_space ? `#ffffff` : `rgba(148, 163, 184, 0.35)`
-  ctx.lineWidth = need_space ? 2.6 : 1.5
-  draw_rounded_rect(ctx, sp.x - 46, sp.y - 30 + sp_pulse, 92, 60, 12)
-  ctx.fill()
-  ctx.stroke()
-
-  ctx.fillStyle = need_space ? `#ffffff` : `rgba(148, 163, 184, 0.65)`
-  ctx.font = `700 13px ui-monospace, SFMono-Regular, Menlo, monospace`
-  ctx.textAlign = `center`
-  ctx.textBaseline = `middle`
-  ctx.fillText(`SPACE`, sp.x, sp.y + sp_pulse)
-  ctx.restore()
-
-  // Stage completion pips
-  for (let i = 0; i < sim.stages.length; i++) {
-    let px = cx + ((i - 0.5) * 36)
-    let locked = i < sim.stage
-    let cur = i === sim.stage
-    ctx.save()
-    ctx.fillStyle = locked ? `#4ade80` : cur ? `#a68bfa` : `rgba(148, 163, 184, 0.28)`
-
-    if (locked || cur) {
-      ctx.shadowColor = ctx.fillStyle
+    if (cleared) {
+      ctx.shadowColor = `#5ee1f5`
       ctx.shadowBlur = 10
-    }
-
-    draw_rounded_rect(ctx, px - 12, cy + 128, 24, 6, 3)
-    ctx.fill()
-    ctx.restore()
-  }
-}
-
-// --- MINIGAME 3: PHASE LOCK (Neon Concentric Ring Locker) ---
-
-// Build 3 glowing concentric neon rings with orbiting nodes to steer & lock into the top beam
-function create_align_sim() {
-  let specs = [
-    {r: 122, color: `#5ee1f5`, base_speed: 1.55, dir: 1},
-    {r: 86, color: `#a68bfa`, base_speed: 1.95, dir: -1},
-    {r: 50, color: `#4ade80`, base_speed: 2.35, dir: 1},
-  ]
-
-  let rings = specs.map(spec => ({
-    r: spec.r,
-    color: spec.color,
-    base_speed: spec.base_speed * spec.dir,
-    // Start well clear of 12 o'clock (-PI/2) so the first frame isn't already aligned
-    angle: (Math.PI / 2) + (-1.1 + (Math.random() * 2.2)),
-    locked: false,
-    flash: 0,
-  }))
-
-  return {
-    t: 0,
-    active: 0,
-    rings,
-    lives: 3,
-    tolerance: 0.42,
-    error_flash: 0,
-    won: false,
-  }
-}
-
-// Shortest signed angular distance between two radian angles
-function angle_diff(a, b) {
-  let d = (a - b) % (Math.PI * 2)
-
-  if (d > Math.PI) {
-    d -= Math.PI * 2
-  }
-  else if (d < -Math.PI) {
-    d += Math.PI * 2
-  }
-
-  return d
-}
-
-// Advance concentric ring spins and player ← / → steering in Phase Lock
-function tick_align(sim, dt) {
-  sim.t += dt
-  sim.error_flash = Math.max(0, sim.error_flash - (dt * 3))
-  let steer = (rift_keys.right ? 1 : 0) - (rift_keys.left ? 1 : 0)
-
-  for (let i = 0; i < sim.rings.length; i++) {
-    let ring = sim.rings[i]
-    ring.flash = Math.max(0, ring.flash - (dt * 2.6))
-
-    if (ring.locked) {
-      continue
-    }
-
-    if (i === sim.active) {
-      // Holding ← / → smoothly overrides the spin so the player can line up the node with precision
-      let vel = steer !== 0 ? steer * 3.15 : ring.base_speed
-      ring.angle += vel * dt
+      ctx.fillStyle = `#5ee1f5`
     }
     else {
-      ring.angle += ring.base_speed * 0.45 * dt
-    }
-  }
-}
-
-// Lock the active ring when Space is pressed inside the 12 o'clock alignment beam
-function align_press(sim, key) {
-  if (key !== `space`) {
-    return
-  }
-
-  let ring = sim.rings[sim.active]
-
-  if (!ring) {
-    return
-  }
-
-  let cx = RIFT_W / 2
-  let cy = (RIFT_H / 2) + 16
-  let target = -Math.PI / 2
-  let dist = Math.abs(angle_diff(ring.angle, target))
-
-  if (dist <= sim.tolerance) {
-    ring.angle = target
-    ring.locked = true
-    ring.flash = 1
-    sim.active += 1
-    spawn_rift_sparks(cx, cy - ring.r, ring.color, 18, 180)
-    spawn_rift_pulse(cx, cy - ring.r, ring.color, 64)
-
-    if (sim.active >= sim.rings.length) {
-      sim.won = true
-      App.finish_rift_trial(`win`)
-      return
+      ctx.fillStyle = `rgba(148, 163, 184, 0.3)`
     }
 
-    if (App.rift_tone) {
-      App.rift_tone(`lock`)
-    }
-  }
-  else {
-    sim.lives -= 1
-    sim.error_flash = 1
-    trigger_rift_shake(9)
-    let nx = cx + (Math.cos(ring.angle) * ring.r)
-    let ny = cy + (Math.sin(ring.angle) * ring.r)
-    spawn_rift_sparks(nx, ny, `#ff5c6c`, 16, 170)
-
-    if (App.rift_tone) {
-      App.rift_tone(`miss`)
-    }
-
-    if (sim.lives <= 0) {
-      App.finish_rift_trial(`fail`, `align`)
-    }
-  }
-}
-
-// Render the 3 glowing concentric neon rings, top alignment beam, and reactor core
-function render_align(ctx, sim) {
-  let cx = RIFT_W / 2
-  let cy = (RIFT_H / 2) + 16
-  let target = -Math.PI / 2
-  let active_ring = sim.rings[sim.active]
-  let aligned_now = Boolean(active_ring && (Math.abs(angle_diff(active_ring.angle, target)) <= sim.tolerance))
-
-  let badge_color = sim.won
-    ? `#4ade80`
-    : sim.error_flash > 0.2
-      ? `#ff5c6c`
-      : aligned_now ? `#fde047` : active_ring?.color || `#4ade80`
-
-  let badge_text = sim.won
-    ? `ALL RINGS LOCKED  ·  UNLOCKED!`
-    : aligned_now
-      ? `RING ${sim.active + 1} / 3 ALIGNED  ·  PRESS SPACE!`
-      : `RING ${Math.min(sim.active + 1, 3)} / 3  ·  ALIGN NODE INTO TOP BEAM`
-
-  draw_neon_badge(ctx, cx, 72, badge_text, badge_color)
-
-  // Glowing 12 o'clock alignment beam zone
-  ctx.save()
-  let beam_color = aligned_now ? `#fde047` : `#5ee1f5`
-  ctx.fillStyle = hex_rgba(beam_color, aligned_now ? 0.2 : 0.08)
-  ctx.beginPath()
-  ctx.moveTo(cx, cy)
-  ctx.arc(cx, cy, 148, target - sim.tolerance, target + sim.tolerance)
-  ctx.closePath()
-  ctx.fill()
-
-  ctx.strokeStyle = hex_rgba(beam_color, aligned_now ? 0.9 : 0.45)
-  ctx.lineWidth = aligned_now ? 2.4 : 1.4
-  ctx.beginPath()
-  ctx.moveTo(cx, cy - 22)
-  ctx.lineTo(cx, cy - 150)
-  ctx.stroke()
-
-  // Crisp top target marker chevron
-  ctx.fillStyle = beam_color
-  ctx.shadowColor = beam_color
-  ctx.shadowBlur = aligned_now ? 16 : 8
-  ctx.beginPath()
-  ctx.moveTo(cx, cy - 144)
-  ctx.lineTo(cx - 7, cy - 156)
-  ctx.lineTo(cx + 7, cy - 156)
-  ctx.closePath()
-  ctx.fill()
-  ctx.restore()
-
-  // Concentric neon rings + glowing orbiting energy nodes
-  for (let i = 0; i < sim.rings.length; i++) {
-    let ring = sim.rings[i]
-    let is_active = i === sim.active
-    let ring_color = ring.locked ? `#4ade80` : ring.color
-
-    ctx.save()
-    ctx.strokeStyle = ring.locked
-      ? `rgba(74, 222, 128, 0.72)`
-      : is_active ? hex_rgba(ring_color, 0.55) : hex_rgba(ring_color, 0.2)
-
-    ctx.lineWidth = is_active ? 3 : 2
-    ctx.beginPath()
-    ctx.arc(cx, cy, ring.r, 0, Math.PI * 2)
-    ctx.stroke()
-
-    // Glowing arc around the orbiting node
-    let arc_span = is_active ? 0.34 : 0.24
-    ctx.shadowColor = ring_color
-    ctx.shadowBlur = is_active ? 20 : 10
-    ctx.strokeStyle = is_active && aligned_now ? `#fde047` : ring_color
-    ctx.lineWidth = is_active ? 6 : 4
-    ctx.lineCap = `round`
-    ctx.beginPath()
-    ctx.arc(cx, cy, ring.r, ring.angle - arc_span, ring.angle + arc_span)
-    ctx.stroke()
-
-    // Bright node head
-    let nx = cx + (Math.cos(ring.angle) * ring.r)
-    let ny = cy + (Math.sin(ring.angle) * ring.r)
-    ctx.fillStyle = `#ffffff`
-    ctx.beginPath()
-    ctx.arc(nx, ny, is_active ? 5.5 : 4, 0, Math.PI * 2)
+    draw_rounded_rect(ctx, bars_x + (i * bar_gap) - 8, cy + 171, 16, 6, 3)
     ctx.fill()
     ctx.restore()
   }
-
-  // Center lock core
-  ctx.save()
-  ctx.shadowColor = badge_color
-  ctx.shadowBlur = 18
-  ctx.fillStyle = `rgba(10, 15, 28, 0.95)`
-  ctx.strokeStyle = badge_color
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.arc(cx, cy, 18, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-
-  ctx.fillStyle = badge_color
-  ctx.font = `700 12px ui-monospace, SFMono-Regular, Menlo, monospace`
-  ctx.textAlign = `center`
-  ctx.textBaseline = `middle`
-  ctx.fillText(`${sim.active}/3`, cx, cy + 1)
-  ctx.restore()
-
-  draw_lives_pips(ctx, cx, cy + 158, sim.lives, 3, `#4ade80`)
 }
 
 // --- SHARED NEON DRAWING HELPERS ---
@@ -1705,28 +1179,6 @@ function draw_rounded_rect(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
-// Draw a neon polygon outline (used for decorative holographic hex rings)
-function draw_neon_polygon(ctx, cx, cy, r, sides, color, width) {
-  ctx.strokeStyle = color
-  ctx.lineWidth = width
-  ctx.beginPath()
-
-  for (let i = 0; i <= sides; i++) {
-    let a = (i / sides) * Math.PI * 2
-    let x = cx + (Math.cos(a) * r)
-    let y = cy + (Math.sin(a) * r)
-
-    if (i === 0) {
-      ctx.moveTo(x, y)
-    }
-    else {
-      ctx.lineTo(x, y)
-    }
-  }
-
-  ctx.stroke()
-}
-
 // Draw a glowing status pill centered at (cx, y)
 function draw_neon_badge(ctx, cx, y, text, color) {
   ctx.save()
@@ -1750,32 +1202,7 @@ function draw_neon_badge(ctx, cx, y, text, color) {
   ctx.restore()
 }
 
-// Draw remaining attempts/shields pips along the bottom of a minigame
-function draw_lives_pips(ctx, cx, y, lives, max_lives, color) {
-  let gap = 26
-  let start_x = cx - (((max_lives - 1) * gap) / 2)
-
-  for (let i = 0; i < max_lives; i++) {
-    let alive = i < lives
-    let x = start_x + (i * gap)
-    ctx.save()
-
-    if (alive) {
-      ctx.shadowColor = color
-      ctx.shadowBlur = 10
-      ctx.fillStyle = color
-    }
-    else {
-      ctx.fillStyle = `rgba(255, 92, 108, 0.25)`
-    }
-
-    draw_rounded_rect(ctx, x - 8, y - 3, 16, 6, 3)
-    ctx.fill()
-    ctx.restore()
-  }
-}
-
-// Render the dark-space neon grid + starfield background shared by all 3 minigames
+// Render the dark-space neon grid + starfield backdrop behind the minigame
 function render_neon_backdrop(ctx, s, ts) {
   let bg = ctx.createRadialGradient(RIFT_W / 2, RIFT_H / 2, 24, RIFT_W / 2, RIFT_H / 2, 490)
   bg.addColorStop(0, `#10172c`)
@@ -1893,15 +1320,7 @@ function render_rift_scene(ts) {
     ctx.restore()
   }
 
-  if (s.game === `echo`) {
-    render_echo(ctx, s.sim)
-  }
-  else if (s.game === `cipher`) {
-    render_cipher(ctx, s.sim)
-  }
-  else {
-    render_align(ctx, s.sim)
-  }
+  render_echo(ctx, s.sim)
 
   // Bright neon sparks on top
   for (let sp of s.sparks) {

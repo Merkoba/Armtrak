@@ -131,7 +131,6 @@ module.exports = (io, App) => {
       this.in_rift = false
       this.rift = null
       this.last_rift_date = 0
-      this.last_rift_game = ``
       this.laser_picker_date = 0
       this.burning = false
       this.burning_date = 0

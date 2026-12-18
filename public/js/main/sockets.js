@@ -150,6 +150,9 @@ App.start_socket = () => {
     else if (data.type === `rift_enter`) {
       App.on_rift_enter(data)
     }
+    else if (data.type === `rift_round`) {
+      App.on_rift_round(data)
+    }
     else if (data.type === `rift_entered`) {
       App.on_rift_entered(data)
     }

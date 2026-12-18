@@ -1,5 +1,24 @@
-const MAX_AUDIOS = 5
+const MAX_AUDIOS = 8
 const NEARBY_DISTANCE = 360
+
+// How many copies of the same sound may overlap before the oldest is cut
+const MAX_VOICES_PER_SOUND = 3
+
+// A repeat of the same sound within this window (seconds) is dropped unless it's clearly louder
+const RETRIGGER_GAP = 0.07
+const RETRIGGER_LOUDER = 1.25
+
+// Random playback rate spread so overlapping copies don't phase into a flange
+const PITCH_SPREAD = 0.06
+
+// Sounds that never stack: a new one is skipped while one is already playing
+const SINGLE_SOUNDS = [`laser_flame`, `hit`]
+
+// Sounds that restart from the beginning when played again (our own charge-up)
+const RESTART_SOUNDS = [`charge`]
+
+// Sounds that keep their natural pitch
+const FIXED_PITCH_SOUNDS = [`charge`, `announce`]
 const STOP_FADE_TIME = 0.02
 const BOOST_FADE_TIME = 0.25
 
@@ -180,6 +199,28 @@ App.preload_audios = async () => {
 
 App.audios = []
 App.audio_cache = {}
+App.sound_last_starts = {}
+
+// Decide whether a sound that can overlap itself should play now, making room if needed.
+// Bursts of the same sound (e.g. several bots firing on one tick) collapse into one hit
+// unless the newer one is clearly louder (closer to the camera)
+App.make_room_for_voice = (what, now, volume) => {
+  let last = App.sound_last_starts[what]
+
+  if (last && ((now - last.time) < RETRIGGER_GAP) && (volume < (last.volume * RETRIGGER_LOUDER))) {
+    return false
+  }
+
+  let voices = App.audios.filter(source => source.type === what)
+
+  if (voices.length >= MAX_VOICES_PER_SOUND) {
+    let oldest = voices[0]
+    App.fade_out_source(oldest)
+    App.audios = App.audios.filter(source => source !== oldest)
+  }
+
+  return true
+}
 
 App.play_audio = (what) => {
   let audio_buffer = App.audio_cache[what]
@@ -188,33 +229,36 @@ App.play_audio = (what) => {
     return
   }
 
-  if ([`laser_flame`, `hit`].includes(what)) {
-    for (let item of App.audios) {
-      if (item.type === what) {
-        return
-      }
+  let now = App.audio_context.currentTime
+  let volume = App.fx_volume
+
+  if (SINGLE_SOUNDS.includes(what)) {
+    if (App.audios.some(source => source.type === what)) {
+      return
     }
   }
-  else {
-    App.audios = App.audios.filter((source) => {
-      if (source.type === what) {
-        App.fade_out_source(source)
-        return false
-      }
-
-      return true
-    })
+  else if (RESTART_SOUNDS.includes(what)) {
+    App.stop_audio(what)
+  }
+  else if (!App.make_room_for_voice(what, now, volume)) {
+    return
   }
 
   if (App.audios.length >= MAX_AUDIOS) {
     return
   }
 
+  App.sound_last_starts[what] = {time: now, volume}
   let source = App.audio_context.createBufferSource()
   source.buffer = audio_buffer
   source.type = what
+
+  if (!FIXED_PITCH_SOUNDS.includes(what)) {
+    source.playbackRate.value = 1 + (((Math.random() * 2) - 1) * PITCH_SPREAD)
+  }
+
   let gain_node = App.audio_context.createGain()
-  gain_node.gain.value = App.fx_volume
+  gain_node.gain.value = volume
   source.gain_node = gain_node
   source.connect(gain_node)
   gain_node.connect(App.fx_gain)

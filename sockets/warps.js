@@ -1,19 +1,62 @@
 const MINUTE = 60 * 1000
 const WARP_DELAY = 5 * MINUTE
 const WARP_HEALTH = 300
-const RIFT_GAMES = [`echo`, `cipher`, `align`]
-const RIFT_DEFAULT_TIME = 14000
+const RIFT_DEFAULT_TIME = 16000
 const RIFT_GRACE_MS = 1500
-const RIFT_MIN_WIN_MS = 500
 const RIFT_EXIT_ANIM_MS = 850
+const RIFT_DIRS = [`up`, `right`, `down`, `left`]
+
+// Signal Echo is played on the client but judged here: the server owns the patterns,
+// checks every press, and decides the outcome. No mistakes are allowed
+const ECHO_LENGTHS = [6, 7]
+
+// Playback timing shared with the client (sent in rift_enter) so both sides agree on
+// when a round's pattern has finished playing and input may start
+const ECHO_TIMING = {
+  lead_ms: 350,
+  next_lead_ms: 700,
+  lit_ms: 300,
+  gap_ms: 100,
+}
+
+// Presses may arrive this much before the computed end of playback (timer jitter)
+const ECHO_INPUT_SLACK_MS = 120
+
+// Short unlock flash on the client before the Laser Picker opens
+const RIFT_WIN_PAUSE_MS = 380
 
 let next_rift_id = 1
 
+// Pick a random sequence of directions, avoiding 3 identical directions in a row
+function random_dir_sequence(App, length) {
+  let seq = []
+
+  for (let i = 0; i < length; i++) {
+    let pool = RIFT_DIRS
+
+    if ((i >= 2) && (seq[i - 1] === seq[i - 2])) {
+      pool = RIFT_DIRS.filter(d => d !== seq[i - 1])
+    }
+
+    seq.push(pool[App.random_int(0, pool.length - 1)])
+  }
+
+  return seq
+}
+
+// How long the client takes to play a pattern of this length after the given lead-in
+function echo_playback_ms(length, lead_ms) {
+  return lead_ms + (length * (ECHO_TIMING.lit_ms + ECHO_TIMING.gap_ms))
+}
+
 module.exports = (io, App) => {
   App.warps = []
-  App.RIFT_GAMES = RIFT_GAMES
   App.RIFT_GRACE_MS = RIFT_GRACE_MS
   App.RIFT_EXIT_ANIM_MS = RIFT_EXIT_ANIM_MS
+  App.RIFT_WIN_PAUSE_MS = RIFT_WIN_PAUSE_MS
+  App.ECHO_LENGTHS = ECHO_LENGTHS
+  App.ECHO_TIMING = ECHO_TIMING
+  App.echo_playback_ms = echo_playback_ms
 
   App.Warp = class extends App.Thing {
     constructor(n) {
@@ -209,21 +252,6 @@ module.exports = (io, App) => {
     return App.random_int(1, 100) <= chance
   }
 
-  // Pick a random rift minigame, avoiding repeating the player's last one when possible
-  App.pick_rift_game = (ship, requested = ``) => {
-    if (requested && RIFT_GAMES.includes(requested)) {
-      return requested
-    }
-
-    let pool = RIFT_GAMES.filter(game => game !== ship?.last_rift_game)
-
-    if (!pool.length) {
-      pool = RIFT_GAMES
-    }
-
-    return pool[App.random_int(0, pool.length - 1)]
-  }
-
   // Pull a ship out of arena time into a pocket-dimension trial, locking in the warp's
   // exit coordinates so the destination survives even if the warp moves or is destroyed
   App.enter_rift = (ship, warp = null, options = {}) => {
@@ -261,7 +289,6 @@ module.exports = (io, App) => {
 
     let now = Date.now()
     let duration = Number(App.vars.warp_rift_time) || RIFT_DEFAULT_TIME
-    let game = App.pick_rift_game(ship, options.game || ``)
     let id = next_rift_id
     next_rift_id += 1
 
@@ -280,18 +307,31 @@ module.exports = (io, App) => {
     ship.vx = 0
     ship.vy = 0
     ship.reset_arrows(true)
+
+    // The client hides any open picker on entry, so close its window here too; otherwise a
+    // pick_laser sent mid-trial could still swap lasers without solving the rift
+    ship.laser_picker_date = 0
+
     ship.visible = false
     ship.in_rift = true
-    ship.last_rift_game = game
 
     if (!options.force) {
       ship.last_rift_date = now
     }
 
+    let rounds = ECHO_LENGTHS.map(length => random_dir_sequence(App, length))
+
     ship.rift = {
       id,
-      game,
       phase: `trial`,
+      // Server-side Signal Echo state: only the current round's pattern is ever sent
+      echo: {
+        rounds,
+        round: 0,
+        index: 0,
+        input_at: now + echo_playback_ms(rounds[0].length, ECHO_TIMING.lead_ms) - ECHO_INPUT_SLACK_MS,
+      },
+      picker_at: 0,
       exit_x,
       exit_y,
       warp_name: warp ? warp.name : `Warp`,
@@ -312,8 +352,10 @@ module.exports = (io, App) => {
     App.emit(socket, `update`, {
       type: `rift_enter`,
       id,
-      game,
       duration,
+      pattern: rounds[0],
+      lengths: ECHO_LENGTHS,
+      timing: ECHO_TIMING,
       exit_x,
       exit_y,
       warp_name: ship.rift.warp_name,
@@ -329,42 +371,82 @@ module.exports = (io, App) => {
     return true
   }
 
-  // Handle a player's completed or failed minigame report from the pocket dimension
-  App.on_rift_result = (socket, data) => {
+  // Return the ship whose active Signal Echo trial this socket message targets, if any
+  function trial_ship(socket, data) {
     let ship = socket?.ak_ship
 
     if (!ship || !ship.in_rift || !ship.rift || (ship.rift.phase !== `trial`)) {
-      return
+      return null
     }
 
     if (!data || (data.id !== ship.rift.id)) {
+      return null
+    }
+
+    return ship
+  }
+
+  // Judge one Signal Echo arrow press. Any wrong press (or one sent before the pattern
+  // finished playing, which only a tampered client can do) fails the trial on the spot
+  App.on_rift_press = (socket, data) => {
+    let ship = trial_ship(socket, data)
+
+    if (!ship) {
       return
     }
 
+    let echo = ship.rift.echo
     let now = Date.now()
-    let outcome = data.outcome === `win` ? `win` : `fail`
-    let reason = typeof data.reason === `string` ? data.reason.slice(0, 60) : ``
+    let pattern = echo.rounds[echo.round]
 
-    // Reject impossible sub-second wins (e.g. forged immediate packets) as failures
-    if ((outcome === `win`) && ((now - ship.rift.started_at) < RIFT_MIN_WIN_MS)) {
-      outcome = `fail`
-    }
-
-    if (outcome === `win`) {
-      if (ship.skull) {
-        App.begin_rift_exit(ship, {won: true, confused: false, kept: true})
-        return
-      }
-
-      let picker_ms = Number(App.vars.laser_picker_time) || 12000
-      ship.rift.phase = `picker`
-      ship.rift.won = true
-      ship.rift.deadline = now + picker_ms + RIFT_GRACE_MS
-      ship.pick_laser(true)
+    if ((now < echo.input_at) || (data.dir !== pattern[echo.index])) {
+      App.begin_rift_exit(ship, {won: false, confused: true, reason: `echo`})
       return
     }
 
-    App.begin_rift_exit(ship, {won: false, confused: true, reason})
+    echo.index += 1
+
+    if (echo.index < pattern.length) {
+      return
+    }
+
+    echo.round += 1
+    echo.index = 0
+
+    // Every round matched: hold briefly for the client's unlock flash, then open the picker
+    if (echo.round >= echo.rounds.length) {
+      ship.rift.phase = `unlocked`
+      ship.rift.won = true
+      ship.rift.picker_at = now + RIFT_WIN_PAUSE_MS
+      return
+    }
+
+    let next = echo.rounds[echo.round]
+    echo.input_at = now + echo_playback_ms(next.length, ECHO_TIMING.next_lead_ms) - ECHO_INPUT_SLACK_MS
+
+    App.emit(socket, `update`, {
+      type: `rift_round`,
+      id: ship.rift.id,
+      round: echo.round,
+      pattern: next,
+    })
+  }
+
+  // The player chose to leave the trial early (Esc / Exit button)
+  App.on_rift_abort = (socket, data) => {
+    let ship = trial_ship(socket, data)
+
+    if (ship) {
+      App.begin_rift_exit(ship, {won: false, confused: true, reason: `woke`})
+    }
+  }
+
+  // Lift the Laser Picker over the suspended rift after a won trial
+  function open_rift_picker(ship, now) {
+    let picker_ms = Number(App.vars.laser_picker_time) || 12000
+    ship.rift.phase = `picker`
+    ship.rift.deadline = now + picker_ms + RIFT_GRACE_MS
+    ship.pick_laser(true)
   }
 
   // Handle dismissing or keeping the current laser after winning a rift trial
@@ -502,9 +584,14 @@ module.exports = (io, App) => {
           App.finish_rift_exit(ship)
         }
       }
-      else if ((rift.phase === `picker`) && ship.skull) {
+      else if (((rift.phase === `picker`) || (rift.phase === `unlocked`)) && ship.skull) {
         ship.laser_picker_date = 0
         App.begin_rift_exit(ship, {won: true, confused: false, kept: true})
+      }
+      else if (rift.phase === `unlocked`) {
+        if (now >= rift.picker_at) {
+          open_rift_picker(ship, now)
+        }
       }
       else if (now >= rift.deadline) {
         if (rift.phase === `trial`) {

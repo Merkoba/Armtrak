@@ -17,7 +17,8 @@ module.exports = (io, App) => {
     media_results: `media_search`,
     get_images: `get_images`,
     pick_laser: `pick_laser`,
-    rift_result: `rift_result`,
+    rift_press: `rift_press`,
+    rift_abort: `rift_abort`,
     rift_dismiss: `rift_dismiss`,
     afk: `afk`,
     presence: `presence`,
@@ -317,9 +318,15 @@ module.exports = (io, App) => {
       }
     })
 
-    on(`rift_result`, (data) => {
+    on(`rift_press`, (data) => {
+      if (socket.ak_ship && is_obj(data) && (typeof data.dir === `string`)) {
+        App.on_rift_press(socket, data)
+      }
+    })
+
+    on(`rift_abort`, (data) => {
       if (socket.ak_ship && is_obj(data)) {
-        App.on_rift_result(socket, data)
+        App.on_rift_abort(socket, data)
       }
     })
 

@@ -47,7 +47,7 @@
     "laser_picker_time": 12000,
     "warp_rift_chance": 25,
     "warp_rift_cooldown_seconds": 60,
-    "warp_rift_time": 14000,
+    "warp_rift_time": 16000,
     "mine_width": 24,
     "mine_height": 24,
     "rotation_step_moving": 3.3,

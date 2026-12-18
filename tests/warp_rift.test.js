@@ -1,6 +1,7 @@
 // Warp rift pocket dimension tests: predictable warp-destroy upgrades, entry suspension,
-// stored exit coordinates surviving warp relocation/destruction, win -> picker -> exit
-// transition, failure -> confusion, cooldown/bot/skull guards, and client overlay flow
+// stored exit coordinates surviving warp relocation/destruction, server-judged Signal Echo
+// (win -> picker -> exit, wrong/early presses -> confusion), cooldown/bot/skull guards,
+// and client overlay flow
 const {test} = require(`node:test`)
 const assert = require(`node:assert/strict`)
 const fs = require(`fs`)
@@ -18,6 +19,39 @@ function make_active_warp(App, x, y, rx, ry, n = 1) {
   warp.active = true
   warp.health = 300
   return warp
+}
+
+// Wait out the current round's playback, then send presses for it (or `wrong_at` a bad one)
+function play_echo_round(game, ship, wrong_at = -1) {
+  let {App} = game
+  let echo = ship.rift.echo
+  let pattern = echo.rounds[echo.round]
+  game.clock.now = Math.max(game.clock.now, echo.input_at)
+
+  for (let i = 0; i < pattern.length; i++) {
+    let dir = pattern[i]
+
+    if (i === wrong_at) {
+      dir = [`up`, `right`, `down`, `left`].find(d => d !== pattern[i])
+    }
+
+    App.on_rift_press(ship.socket, {id: ship.rift.id, dir})
+
+    if (i === wrong_at) {
+      return
+    }
+  }
+}
+
+// Clear every Signal Echo round and wait for the server to open the Laser Picker
+function win_echo(game, ship) {
+  let {App} = game
+
+  while (ship.rift.phase === `trial`) {
+    play_echo_round(game, ship)
+  }
+
+  game.run(App.RIFT_WIN_PAUSE_MS + 50)
 }
 
 test(`destroying warps always grants an upgrade and never triggers the laser picker directly`, (t) => {
@@ -62,8 +96,11 @@ test(`flying into an active warp enters a rift, suspends the ship, and preserves
   assert.equal(game.count_events(`rift_enter`, `stalker`), 1)
   assert.equal(game.count_events(`rift_entered`), 1)
 
+  // Only the first round's pattern goes out; later rounds stay on the server
   let enter_ev = game.events.find(e => e.type === `rift_enter`)
-  assert.ok(App.RIFT_GAMES.includes(enter_ev.data.game))
+  assert.deepEqual(enter_ev.data.lengths, App.ECHO_LENGTHS)
+  assert.deepEqual(enter_ev.data.pattern, ship.rift.echo.rounds[0])
+  assert.equal(JSON.stringify(enter_ev.data).includes(JSON.stringify(ship.rift.echo.rounds[1])), false)
   assert.equal(enter_ev.data.exit_x, exit_x)
   assert.equal(enter_ev.data.exit_y, exit_y)
 
@@ -79,9 +116,16 @@ test(`flying into an active warp enters a rift, suspends the ship, and preserves
   warp.active = false
   warp.health = 0
 
-  // Advance past minimum win threshold, win the trial, and pick a laser
-  game.run(1000)
-  App.on_rift_result(ship.socket, {id: enter_ev.data.id, outcome: `win`})
+  // Clearing round one reveals round two, then clearing that opens the picker after the flash
+  play_echo_round(game, ship)
+  let round_ev = game.events.find(e => e.type === `rift_round`)
+  assert.ok(round_ev)
+  assert.equal(round_ev.data.round, 1)
+  assert.deepEqual(round_ev.data.pattern, ship.rift.echo.rounds[1])
+  play_echo_round(game, ship)
+  assert.equal(ship.rift.phase, `unlocked`)
+  assert.equal(game.count_events(`pick_laser`), 0)
+  game.run(App.RIFT_WIN_PAUSE_MS + 50)
   assert.equal(ship.rift.phase, `picker`)
   assert.equal(ship.visible, false, `ship must stay suspended while picking a laser`)
 
@@ -126,9 +170,10 @@ test(`failing or timing out a rift trial exits at saved coords and applies confu
   let enter_ev = game.events.find(e => e.type === `rift_enter`)
   assert.ok(enter_ev)
 
-  // Fail the trial
-  App.on_rift_result(ship.socket, {id: enter_ev.data.id, outcome: `fail`, reason: `echo`})
+  // A single wrong key fails the trial, even mid-way through a round
+  play_echo_round(game, ship, 3)
   assert.equal(ship.rift.phase, `exiting`)
+  assert.equal(ship.rift.reason, `echo`)
   assert.equal(ship.confused, false, `confusion applies once the ship materializes`)
 
   game.run(App.RIFT_EXIT_ANIM_MS + 50)
@@ -163,8 +208,7 @@ test(`dismissing the post-rift picker or letting it expire exits cleanly without
   ship.socket.ak_ship = ship
   game.tick(1)
   let id = ship.rift.id
-  game.run(1000)
-  App.on_rift_result(ship.socket, {id, outcome: `win`})
+  win_echo(game, ship)
   assert.equal(ship.rift.phase, `picker`)
 
   App.on_rift_dismiss(ship.socket, {id})
@@ -177,7 +221,7 @@ test(`dismissing the post-rift picker or letting it expire exits cleanly without
   assert.equal(ship.y, 2300)
 })
 
-test(`rift respects cooldown, skips bots and skulls, and avoids repeating the previous minigame`, (t) => {
+test(`rift respects cooldown and skips bots and skulls`, (t) => {
   let game = create_game(t)
   let {App} = game
   App.vars.warp_rift_chance = 100
@@ -206,8 +250,7 @@ test(`rift respects cooldown, skips bots and skulls, and avoids repeating the pr
   pilot.socket.ak_ship = pilot
   game.tick(1)
   assert.equal(pilot.in_rift, true)
-  let first_game = pilot.rift.game
-  App.on_rift_result(pilot.socket, {id: pilot.rift.id, outcome: `fail`})
+  App.on_rift_abort(pilot.socket, {id: pilot.rift.id})
   game.run(App.RIFT_EXIT_ANIM_MS + 50)
   assert.equal(pilot.in_rift, false)
 
@@ -217,12 +260,11 @@ test(`rift respects cooldown, skips bots and skulls, and avoids repeating the pr
   assert.equal(pilot.in_rift, false)
   assert.equal(pilot.x, 2000)
 
-  // After cooldown passes, the next rift avoids picking the exact same minigame again
+  // After the cooldown passes the pilot can slip into a rift again
   game.clock.now += 65 * 1000
   game.place(pilot, wx, wy)
   game.tick(1)
   assert.equal(pilot.in_rift, true)
-  assert.notEqual(pilot.rift.game, first_game)
 })
 
 test(`client warp_rift and laser_picker handle trial win, picker dismiss, and exit transition cleanly`, (t) => {
@@ -376,6 +418,7 @@ test(`client warp_rift and laser_picker handle trial win, picker dismiss, and ex
   }
 
   let timers = []
+  let raf = null
 
   let App = {
     vars: {laser_picker_time: 12000, warp_rift_time: 14000},
@@ -423,32 +466,71 @@ test(`client warp_rift and laser_picker handle trial win, picker dismiss, and ex
         entry.active = false
       }
     },
+    requestAnimationFrame(fn) {
+      raf = fn
+      return 1
+    },
+    cancelAnimationFrame() {
+      raf = null
+    },
   }
 
   let rift_src = fs.readFileSync(path.join(root, `public`, `js`, `main`, `warp_rift.js`), `utf8`)
   let picker_src = fs.readFileSync(path.join(root, `public`, `js`, `main`, `laser_picker.js`), `utf8`)
   vm.runInNewContext(`${rift_src}\n${picker_src}`, sandbox)
 
-  // 1. Enter a warp rift trial
-  App.on_rift_enter({id: 7, game: `cipher`, duration: 14000, exit_x: 1500, exit_y: 1600})
+  // Step the overlay's animation loop forward (each frame is capped at 50ms)
+  let frame_ts = 1000
+
+  let step_frames = (count) => {
+    for (let i = 0; i < count; i++) {
+      frame_ts += 50
+      raf?.(frame_ts)
+    }
+  }
+
+  let press = (key) => App.check_rift_keys({key, repeat: false, preventDefault() {}}, false)
+  let release = (key) => App.check_rift_keys({key, repeat: false, preventDefault() {}}, true)
+
+  let tap = (key) => {
+    press(key)
+    release(key)
+  }
+
+  // JSON round-trip because objects built inside the vm sandbox come from another realm
+  let presses = () => emitted.filter(e => e.ev === `rift_press`).map(e => JSON.parse(JSON.stringify(e.data)))
+
+  let timing = {lead_ms: 0, next_lead_ms: 0, lit_ms: 50, gap_ms: 50}
+
+  // 1. Enter a warp rift trial with the server's first pattern
+  App.on_rift_enter({id: 7, duration: 18000, exit_x: 1500, exit_y: 1600, pattern: [`up`, `right`], lengths: [2, 3], timing})
   assert.equal(App.rift_open(), true)
   assert.equal(App.rift_trial_open(), true)
   assert.equal(drone_running, true)
   assert.equal(rift_el.classList.contains(`hidden`), false)
 
-  // 2. Win trial -> fires rift_result after brief luminous pause -> opens picker in picker_mode
-  App.finish_rift_trial(`win`)
-  timers.filter(item => item.active).forEach(item => {
-    item.active = false
-    item.fn()
-  })
-  let win_emit = emitted.at(-1)
-  assert.equal(win_emit.ev, `rift_result`)
-  assert.equal(win_emit.data.id, 7)
-  assert.equal(win_emit.data.outcome, `win`)
-  assert.equal(rift_el.classList.contains(`picker_mode`), true)
+  // 2. Presses during playback are ignored; once input opens each press goes to the server
+  tap(`ArrowUp`)
+  assert.equal(presses().length, 0)
+  step_frames(10)
+  tap(`ArrowUp`)
+  tap(`ArrowRight`)
+  assert.deepEqual(presses(), [{id: 7, dir: `up`}, {id: 7, dir: `right`}])
 
+  // Round cleared locally: wait for the server's next pattern, ignoring keys meanwhile
+  tap(`ArrowDown`)
+  assert.equal(presses().length, 2)
+  App.on_rift_round({id: 7, round: 1, pattern: [`down`, `left`, `up`]})
+  step_frames(10)
+  tap(`ArrowDown`)
+  tap(`ArrowLeft`)
+  tap(`ArrowUp`)
+  assert.equal(presses().length, 5)
+
+  // 3. Winning never reports an outcome; the server opens the picker on its own verdict
+  assert.equal(emitted.some(e => [`rift_result`, `rift_abort`].includes(e.ev)), false)
   App.pick_laser({from_rift: true, rift_id: 7})
+  assert.equal(rift_el.classList.contains(`picker_mode`), true)
   assert.equal(App.laser_picker_open(), true)
 
   // 3. Pressing Escape dismisses picker and sends rift_dismiss to server
@@ -479,7 +561,7 @@ test(`client warp_rift and laser_picker handle trial win, picker dismiss, and ex
   }
 
   sandbox.document.activeElement = chat_input
-  App.on_rift_enter({id: 8, game: `cipher`, duration: 14000, exit_x: 1500, exit_y: 1600})
+  App.on_rift_enter({id: 8, duration: 18000, exit_x: 1500, exit_y: 1600, pattern: [`left`], lengths: [1], timing})
   assert.equal(chat_input.blurred, true)
   sandbox.document.activeElement = null
 
@@ -489,6 +571,80 @@ test(`client warp_rift and laser_picker handle trial win, picker dismiss, and ex
   assert.equal(stray, true, `stray letters must not auto-focus chat during an active trial`)
   let tab = App.check_rift_keys({key: `Tab`, repeat: false, preventDefault() {}}, false)
   assert.equal(tab, false, `Tab should still be free to switch chat tabs`)
+
+  // 7. One wrong key ends the trial locally (no retries) and later keys aren't sent
+  step_frames(10)
+  emitted.length = 0
+  tap(`ArrowUp`)
+  tap(`ArrowLeft`)
+  assert.deepEqual(presses(), [{id: 8, dir: `up`}])
+  assert.equal(emitted.some(e => e.ev === `rift_abort`), false, `the server judges the miss itself`)
+
+  // 8. Esc aborts a fresh trial and tells the server
+  App.on_rift_enter({id: 9, duration: 18000, exit_x: 1500, exit_y: 1600, pattern: [`left`], lengths: [1], timing})
+  emitted.length = 0
+  press(`Escape`)
+  assert.deepEqual(JSON.parse(JSON.stringify(emitted.map(e => [e.ev, e.data.id]))), [[`rift_abort`, 9]])
+})
+
+test(`rift_press is judged by the server: early, wrong, stale, or forged input never wins`, (t) => {
+  let game = create_game(t)
+  let {App} = game
+  let [wx, wy] = game.outside_zone(450)
+  let warp = make_active_warp(App, wx, wy, 2000, 2000)
+  App.warps = [warp]
+
+  // The old trust-the-client result message no longer exists
+  assert.equal(App.on_rift_result, undefined)
+
+  // Correct keys sent before the pattern finished playing fail the trial
+  let rusher = game.add_ship(`rusher`, wx, wy, 0)
+  rusher.socket.ak_ship = rusher
+  App.enter_rift(rusher, warp, {force: true})
+  let first = rusher.rift.echo.rounds[0][0]
+  App.on_rift_press(rusher.socket, {id: rusher.rift.id, dir: first})
+  assert.equal(rusher.rift.phase, `exiting`)
+  assert.equal(rusher.rift.reason, `echo`)
+
+  // Presses for another rift id or with junk directions are ignored or fail; nothing skips a round
+  let pilot = game.add_ship(`pilot`, wx, wy, 0)
+  pilot.socket.ak_ship = pilot
+  App.enter_rift(pilot, warp, {force: true})
+  let id = pilot.rift.id
+  game.clock.now = pilot.rift.echo.input_at
+  App.on_rift_press(pilot.socket, {id: id + 999, dir: pilot.rift.echo.rounds[0][0]})
+  assert.equal(pilot.rift.echo.index, 0)
+  assert.equal(pilot.rift.phase, `trial`)
+  App.on_rift_press(pilot.socket, {id, dir: `space`})
+  assert.equal(pilot.rift.phase, `exiting`, `anything but the expected arrow is a miss`)
+
+  // Round two can't be answered early either: its playback window starts when it's revealed
+  let ace = game.add_ship(`ace`, wx, wy, 0)
+  ace.socket.ak_ship = ace
+  App.enter_rift(ace, warp, {force: true})
+  play_echo_round(game, ace)
+  assert.equal(ace.rift.echo.round, 1)
+  App.on_rift_press(ace.socket, {id: ace.rift.id, dir: ace.rift.echo.rounds[1][0]})
+  assert.equal(ace.rift.phase, `exiting`)
+
+  // Patterns use the configured lengths and never repeat one direction 3 times in a row
+  let racer = game.add_ship(`racer`, wx, wy, 0)
+  racer.socket.ak_ship = racer
+  App.enter_rift(racer, warp, {force: true})
+  assert.deepEqual(racer.rift.echo.rounds.map(r => r.length), App.ECHO_LENGTHS)
+
+  for (let round of racer.rift.echo.rounds) {
+    for (let i = 2; i < round.length; i++) {
+      assert.equal((round[i] === round[i - 1]) && (round[i] === round[i - 2]), false)
+    }
+  }
+
+  // Presses after winning (or after the trial ends) change nothing
+  win_echo(game, racer)
+  assert.equal(racer.rift.phase, `picker`)
+  App.on_rift_press(racer.socket, {id: racer.rift.id, dir: `up`})
+  App.on_rift_abort(racer.socket, {id: racer.rift.id})
+  assert.equal(racer.rift.phase, `picker`)
 })
 
 test(`rift edge cases: AFK clearing on forced entry, picker grace window, skull exit, and exit snapshot`, (t) => {
@@ -504,13 +660,12 @@ test(`rift edge cases: AFK clearing on forced entry, picker grace window, skull 
   afk_ship.go_afk()
   assert.equal(afk_ship.afk, true)
   assert.equal(App.enter_rift(afk_ship, warp), false, `non-forced entry skips AFK ships`)
-  assert.equal(App.enter_rift(afk_ship, warp, {force: true, game: `align`}), true)
+  assert.equal(App.enter_rift(afk_ship, warp, {force: true}), true)
   assert.equal(afk_ship.afk, false)
   assert.equal(game.count_events(`afk_off`, `sleeper`), 1)
 
   // Win and click a laser 200ms after laser_picker_time (inside RIFT_GRACE_MS) -> still equips & exits
-  game.run(1000)
-  App.on_rift_result(afk_ship.socket, {id: afk_ship.rift.id, outcome: `win`})
+  win_echo(game, afk_ship)
   game.clock.now += App.vars.laser_picker_time + 200
   App.pick_laser(afk_ship.socket, {laser: `blade`})
   assert.equal(afk_ship.laser_type, `blade`)
@@ -526,9 +681,8 @@ test(`rift edge cases: AFK clearing on forced entry, picker grace window, skull 
   // Becoming a skull while in the picker phase exits cleanly on the next simulation tick
   let ace = game.add_ship(`ace`, wx, wy, 0)
   ace.socket.ak_ship = ace
-  App.enter_rift(ace, warp, {force: true, game: `echo`})
-  game.run(1000)
-  App.on_rift_result(ace.socket, {id: ace.rift.id, outcome: `win`})
+  App.enter_rift(ace, warp, {force: true})
+  win_echo(game, ace)
   assert.equal(ace.rift.phase, `picker`)
   ace.skull = true
   game.tick(1)
@@ -817,7 +971,7 @@ test(`holding arrows while returning from the laser picker or warp rift moves th
   })
 
   // 1. Win trial, open picker, pick spores -> press ArrowUp right after picking (before rift_exiting arrives)
-  App.on_rift_enter({id: 11, game: `cipher`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  App.on_rift_enter({id: 11, duration: 14000, exit_x: 1200, exit_y: 1300})
   App.finish_rift_trial(`win`)
   timers.filter(item => item.active).forEach(item => {
     item.active = false
@@ -845,7 +999,7 @@ test(`holding arrows while returning from the laser picker or warp rift moves th
 
   // 2. Releasing a buffered arrow before rift_exit cancels it cleanly
   App.ship.visible = false
-  App.on_rift_enter({id: 12, game: `echo`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  App.on_rift_enter({id: 12, duration: 14000, exit_x: 1200, exit_y: 1300})
   App.finish_rift_trial(`fail`, `woke`)
   assert.equal(App.check_rift_keys(key_ev(`ArrowUp`), false), true)
   App.on_rift_exiting({id: 12, x: 1200, y: 1300, won: false, confused: true, duration: 850})
@@ -857,7 +1011,7 @@ test(`holding arrows while returning from the laser picker or warp rift moves th
 
   // 3. Aborting a rift trial with Esc and holding ArrowRight right away engages on exit; window blur clears buffer
   App.ship.visible = false
-  App.on_rift_enter({id: 13, game: `align`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  App.on_rift_enter({id: 13, duration: 14000, exit_x: 1200, exit_y: 1300})
   assert.equal(App.check_rift_keys(key_ev(`Escape`), false), true)
   assert.equal(App.check_rift_keys(key_ev(`ArrowRight`), false), true)
   App.on_rift_exiting({id: 13, x: 1200, y: 1300, won: false, confused: true, duration: 850})
@@ -866,7 +1020,7 @@ test(`holding arrows while returning from the laser picker or warp rift moves th
 
   // Window blur during exiting clears buffered keys so they never stick
   App.ship.visible = false
-  App.on_rift_enter({id: 14, game: `align`, duration: 14000, exit_x: 1200, exit_y: 1300})
+  App.on_rift_enter({id: 14, duration: 14000, exit_x: 1200, exit_y: 1300})
   App.on_rift_exiting({id: 14, x: 1200, y: 1300, won: false, confused: true, duration: 850})
   assert.equal(App.check_rift_keys(key_ev(`ArrowUp`), false), true)
   App.reset_rift_keys()
