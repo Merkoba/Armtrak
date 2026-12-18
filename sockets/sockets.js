@@ -31,6 +31,28 @@ module.exports = (io, App) => {
     board_delete: `admin_action`,
   }
 
+  // Deliberate actions that show a pilot is at the keyboard, they reset the idle timer
+  // used by idle eviction and bot freezing. Flight input (ship_update) is stamped only
+  // when keys actually change, and passive events (presence, board reads) don't count
+  let activity_events = new Set([
+    `sendchat`,
+    `fire_laser`,
+    `change_name`,
+    `model_change`,
+    `image_url`,
+    `image_search`,
+    `youtube_search`,
+    `media_results`,
+    `pick_laser`,
+    `rift_press`,
+    `rift_abort`,
+    `rift_dismiss`,
+    `afk`,
+    `self_destruct`,
+    `board_create_thread`,
+    `board_reply`,
+  ])
+
   // Whether this IP holds more sockets than max_connections_per_ip (the new one included,
   // it's already registered when "connection" fires). Loopback is skipped: behind the
   // proxy it means the real IP wasn't forwarded, and every player would share it
@@ -116,6 +138,11 @@ module.exports = (io, App) => {
     let on = (event, handler) => {
       socket.on(event, (...args) => {
         try {
+          // Spectators have no ship, so there's no idle timer to reset
+          if (socket.ak_ship && activity_events.has(event)) {
+            socket.ak_ship.last_input_date = Date.now()
+          }
+
           handler(...args)
         }
         catch (err) {

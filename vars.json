@@ -28,6 +28,7 @@
     "boom_charge": 2,
     "boom_charging": 0.25,
     "max_players": 20,
+    "idle_evict_minutes": 10,
     "max_connections_per_ip": 8,
     "allowed_domains": ["https://armtrak.merkoba.com"],
     "max_booster": 100,

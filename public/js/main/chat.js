@@ -604,7 +604,7 @@ App.append_msg_parts = (container, parts) => {
   }
 }
 
-App.on_kicked = () => {
+App.on_kicked = (msg = `You were disconnected`, icon = `😭`) => {
   App.kicked = true
   App.close_mention_menu()
 
@@ -612,8 +612,13 @@ App.on_kicked = () => {
     App.close_board()
   }
 
-  App.chat_msg({icon: `😭`, msg: `You were disconnected`})
+  App.chat_msg({icon, msg})
   DOM.el(`#canvas_container`).classList.add(`kicked`)
+}
+
+// The server was full and our idle ship gave its slot to a joining pilot
+App.on_evicted = () => {
+  App.on_kicked(`You were idle for a while, so your slot went to a new pilot. Reload to rejoin`, `💤`)
 }
 
 // Our ship was taken over by a reconnect from another tab or window of this browser

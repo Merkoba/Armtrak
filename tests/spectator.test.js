@@ -191,6 +191,7 @@ test(`spectators can read and post on the board while ship/chat/media events sta
     fire_laser: () => called.push(`fire_laser`),
     do_youtube_search: () => called.push(`youtube_search`),
     on_leave_game: () => called.push(`leave_game`),
+    go_afk: () => called.push(`afk`),
   }
 
   require(path.join(root, `sockets`, `sockets.js`))(io, App)
@@ -219,6 +220,27 @@ test(`spectators can read and post on the board while ship/chat/media events sta
     `board_create_thread`,
     `board_reply`,
   ])
+
+  // Deliberate pilot actions reset the idle timer (idle eviction, bot freezing),
+  // passive ones like reading the board or tab presence don't
+  let pilot = {last_input_date: 0}
+  sock.ak_ship = pilot
+  sock.trigger(`board_list`)
+  sock.trigger(`board_thread`, {id: 1})
+  sock.trigger(`presence`, {hidden: true})
+
+  assert.equal(pilot.last_input_date, 0)
+
+  for (let [event, data] of [
+    [`sendchat`, {msg: `anyone here?`}],
+    [`board_reply`, {thread_id: 1, body: `still here`}],
+    [`afk`, {}],
+  ]) {
+    pilot.last_input_date = 0
+    sock.trigger(event, data)
+
+    assert.ok(pilot.last_input_date > 0, `${event} should count as activity`)
+  }
 })
 
 test(`my_thing returns false when spectating with an empty App.ship placeholder`, (t) => {

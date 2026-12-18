@@ -174,7 +174,7 @@ idle   = !has_watching_spectator() && (active.length === 0)
   ships are invisible, so bots ignore them as targets anyway.
 - Many players just tab away without typing `afk`, so also add an inactivity
   check: in `App.ship_update`, stamp `ship.last_input_date = Date.now()` when
-  any flag changes (and in the `fire_laser` handler). A human is inactive after
+  any flag changes (and in the `fire_laser` handler and on deliberate actions like chat, board posts or media picks, see `activity_events` in `sockets/sockets.js`). A human is inactive after
   `bot_idle_minutes` without input. This is server-only and doesn't change AFK
   semantics for the player.
 

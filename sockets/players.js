@@ -26,6 +26,71 @@ module.exports = (io, App) => {
     socket.disconnect()
   }
 
+  // Frees a slot on a full server by removing the human who has been idle the longest
+  // (no flight input or other deliberate action for idle_evict_minutes, see activity_events). AFK and Safe Zone parking
+  // count as idle like anything else, so a hidden room only lasts while people talk.
+  // Returns true when someone was removed
+  App.evict_idle_human = () => {
+    let idle_ms = (Number(App.vars.idle_evict_minutes) || 0) * 60 * 1000
+
+    if (idle_ms <= 0) {
+      return false
+    }
+
+    let now = Date.now()
+    let victim = null
+    let victim_last = Infinity
+
+    for (let ship of App.ships) {
+      if (ship.is_bot) {
+        continue
+      }
+
+      let last = ship.last_input_date || ship.spawn_time || 0
+
+      if (((now - last) >= idle_ms) && (last < victim_last)) {
+        victim = ship
+        victim_last = last
+      }
+    }
+
+    if (!victim) {
+      return false
+    }
+
+    let old_socket = victim.socket
+
+    // Removed here rather than by the disconnect handler, so the slot is free
+    // before the joining player is counted. A namespace disconnect (not a transport
+    // close) tells the client the server ended it, so it never tries to reconnect
+    if (old_socket) {
+      App.emit(old_socket, `update`, {
+        type: `evicted`,
+      })
+
+      old_socket.ak_ship = null
+
+      if (old_socket.disconnect) {
+        old_socket.disconnect()
+      }
+    }
+
+    App.remove_ship(victim)
+
+    App.emit_all(`update`, {
+      type: `disconnection`,
+      id: victim.id,
+      username: victim.username,
+    })
+
+    // Same as a normal disconnect: media limits scale with the human count
+    if (App.broadcast_media_state) {
+      App.broadcast_media_state()
+    }
+
+    return true
+  }
+
   // A reconnecting player's old ship can still be here when the server hasn't noticed
   // the dropped connection yet. Replace it (same browser session and name) so they keep
   // their name instead of coming back as name2. The old socket is told why, so a tab
@@ -103,8 +168,13 @@ module.exports = (io, App) => {
 
     // Checked after a stale ship is replaced, so a rejoin isn't refused by its own old ship.
     // Only humans count toward the cap; bots yield their slot to joining players.
-    // Tell the player, a silent refusal looked like the game hanging
+    // Tell the player, a silent refusal looked like the game hanging.
+    // A full server first makes room by removing its longest idle pilot, if any
     let humans = App.ships.filter(ship => !ship.is_bot).length
+
+    if ((humans >= App.vars.max_players) && App.evict_idle_human()) {
+      humans -= 1
+    }
 
     if (humans >= App.vars.max_players) {
       App.emit(socket, `update`, {

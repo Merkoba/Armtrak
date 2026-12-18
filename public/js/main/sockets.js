@@ -96,6 +96,9 @@ App.start_socket = () => {
     else if (data.type === `kicked`) {
       App.on_kicked()
     }
+    else if (data.type === `evicted`) {
+      App.on_evicted()
+    }
     else if (data.type === `replaced`) {
       App.on_replaced()
     }
