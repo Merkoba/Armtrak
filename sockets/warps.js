@@ -156,6 +156,9 @@ module.exports = (io, App) => {
         })
       }
 
+      ship.warps_broken = (ship.warps_broken || 0) + 1
+      App.check_record?.(ship, `warps`, ship.warps_broken)
+
       // Destroying a warp always grants one predictable upgrade; the Laser Picker
       // is earned instead by surviving the pocket dimension when flying into a warp
       ship.upgrade()

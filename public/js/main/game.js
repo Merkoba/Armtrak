@@ -46,6 +46,7 @@ App.on_observe = (data) => {
   App.update_ships({ships: data.ships || []})
   App.update_lasers({lasers: data.lasers || [], removed_lasers: [], full_lasers: true})
   App.init_board_state(data)
+  App.set_records?.(data.records)
   App.sync_spectator_ui()
   App.update_stats()
 
@@ -108,6 +109,7 @@ App.on_join = (data) => {
   App.update_warps()
   App.update_minimap()
   App.init_board_state(data)
+  App.set_records?.(data.records)
   App.on_player_join(data.username)
   App.config.username = data.username
   App.save_config()

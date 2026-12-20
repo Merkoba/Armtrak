@@ -89,6 +89,7 @@ App.check_chat = (msg) => {
     App.check_yt_command,
     App.check_afk_cmd,
     App.check_board_cmd,
+    App.check_records_cmd,
     App.check_help_cmd,
     App.check_about_cmd,
   ]
@@ -672,7 +673,7 @@ App.get_help_tips = () => [
   `The Image button (or "img something") searches images to place on the map for everyone. Image urls and drag and drop work too`,
   `The + in the top bar music player (or "yt name of song") searches YouTube to play music for everyone. YouTube urls work too`,
   `The music player can pause a song just for you, show its video (click the title) or turn music off`,
-  `Tab switches between Global and Local chat. Type @name to mention a player (with autocomplete). "afk" toggles AFK mode, "board" opens the anonymous text board`,
+  `Tab switches between Global and Local chat. Type @name to mention a player (with autocomplete). "afk" toggles AFK mode, "board" opens the anonymous text board, "records" shows the Hall of Fame`,
   `Click your name in the top right corner to change it, pick your ship and adjust settings. The icon in the top left (or "about") shows the credits`,
 ]
 

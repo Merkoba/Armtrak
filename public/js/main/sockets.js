@@ -171,6 +171,9 @@ App.start_socket = () => {
     else if (data.type === `burning`) {
       App.ship_burning(data)
     }
+    else if (data.type === `records`) {
+      App.on_records(data)
+    }
     else if (data.type === `board_list`) {
       App.on_board_list(data)
     }

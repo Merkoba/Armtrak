@@ -63,6 +63,7 @@ App.init = async () => {
   App.setup_about()
   App.setup_laser_info()
   App.setup_board()
+  App.setup_records()
   App.setup_selects()
   App.setup_chat()
   await App.setup_sheets()

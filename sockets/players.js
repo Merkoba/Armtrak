@@ -2,12 +2,17 @@
 const MAX_SESSION_SHIPS = 10
 
 module.exports = (io, App) => {
-  App.add_username = (username) => {
-    let taken = new Set(App.ships.map(ship => ship.username))
+  // A free name based on the one asked for, with a number added when it's taken.
+  // Names differing only in case count as the same: "Bob" and "bob" could both be
+  // online, which made impersonating someone easy. `exclude` is the ship being
+  // renamed, so it can change the case of its own name
+  App.add_username = (username, exclude = null) => {
+    let others = App.ships.filter(ship => ship !== exclude)
+    let taken = new Set(others.map(ship => ship.username.toLowerCase()))
     let base = username
 
     // Previously the suffix was appended to the already suffixed name (bob2 -> bob23 -> bob234)
-    for (let n = 2; taken.has(username); n++) {
+    for (let n = 2; taken.has(username.toLowerCase()); n++) {
       if (n > 999) {
         return ``
       }
@@ -268,6 +273,7 @@ module.exports = (io, App) => {
         lasers: App.lasers.filter(laser => !laser.removed).map(laser => laser.to_obj()),
         board_latest_id: App.board_latest_id ? App.board_latest_id() : 0,
         board_thread_count: App.board_thread_count ? App.board_thread_count() : 0,
+        records: App.public_records ? App.public_records() : [],
       })
 
       send_existing_images(socket)
@@ -359,6 +365,7 @@ module.exports = (io, App) => {
       ship: ship.to_obj(),
       board_latest_id: App.board_latest_id ? App.board_latest_id() : 0,
       board_thread_count: App.board_thread_count ? App.board_thread_count() : 0,
+      records: App.public_records ? App.public_records() : [],
     })
 
     socket.broadcast.emit(`update`, {
@@ -388,7 +395,7 @@ module.exports = (io, App) => {
       return
     }
 
-    let username = App.add_username(cleaned)
+    let username = App.add_username(cleaned, ship)
 
     if (!username || (username === ship.username)) {
       return

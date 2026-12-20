@@ -95,8 +95,8 @@ function create_brain(bot_index, think_ms, now) {
 // Pick a random bot name not currently in use, falling back to any configured name
 function pick_unused_name(names, ships) {
   let pool = Array.isArray(names) && names.length ? names : FALLBACK_NAMES
-  let taken = new Set(ships.map(ship => ship.username))
-  let unused = pool.filter(name => !taken.has(name))
+  let taken = new Set(ships.map(ship => ship.username.toLowerCase()))
+  let unused = pool.filter(name => !taken.has(name.toLowerCase()))
   let source = unused.length ? unused : pool
   return source[Math.floor(Math.random() * source.length)]
 }

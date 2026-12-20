@@ -79,7 +79,18 @@ App.make_ship_stats = () => {
   let title = DOM.create(`div`, ``, `ship_stats_title`)
   title.textContent = `Fleet Roster`
   let summary = DOM.create(`div`, ``, `ship_stats_summary`)
-  left.append(back, title, summary)
+
+  // The roster shows who is flying now, the Hall of Fame shows the best lives ever flown
+  let records = DOM.create(`button`, ``, `ship_stats_records`)
+  records.type = `button`
+  records.textContent = `🏆 Records`
+  records.title = `Hall of Fame: all-time and daily records`
+
+  DOM.ev(records, `click`, () => {
+    App.show_records()
+  })
+
+  left.append(back, title, summary, records)
   let controls = DOM.create(`div`, ``, `ship_stats_controls`)
 
   // Live search box to filter by pilot name, laser, hull model, or tag (bot/skull/afk)

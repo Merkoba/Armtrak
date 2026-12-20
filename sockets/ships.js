@@ -101,6 +101,8 @@ module.exports = (io, App) => {
       this.height = App.vars.ship_height
       this.upgrades = 0
       this.upgrade_step = 0
+      this.warps_broken = 0
+      this.record_marks = {}
       this.spawn_time = now
       this.protected_until = 0
       this.melee_hit_group = 0
@@ -743,6 +745,7 @@ module.exports = (io, App) => {
 
     on_upgrade(what, announce = true) {
       this.upgrades += 1
+      App.check_record?.(this, `upgrades`, this.upgrades)
       let socket = this.get_socket()
 
       if (socket && announce) {
@@ -987,6 +990,8 @@ module.exports = (io, App) => {
       this.crashes = 0
       this.upgrades = 0
       this.upgrade_step = 0
+      this.warps_broken = 0
+      this.record_marks = {}
       this.max_health = MIN_MAX_HEALTH
       this.max_speed = App.vars.min_max_speed
       this.speed = 0
@@ -1099,6 +1104,7 @@ module.exports = (io, App) => {
       })
 
       let ships = this.get_nearby_ships(App.vars.boom_distance)
+      let kills_before = this.kills
 
       for (let p of ships) {
         if (p.in_safe_zone || p.is_invulnerable()) {
@@ -1116,6 +1122,9 @@ module.exports = (io, App) => {
           App.destroyed(p, this, `explosion`)
         }
       }
+
+      // Ships taken along in this one blast
+      App.check_record?.(this, `kamikaze`, this.kills - kills_before)
 
       let warps = App.get_nearby_warps(this, App.vars.boom_distance)
 
@@ -1376,6 +1385,10 @@ module.exports = (io, App) => {
 
     if (destroyer.kills >= App.vars.skull_kills) {
       destroyer.skull = true
+    }
+
+    if (!sudoku) {
+      App.check_record?.(destroyer, `streak`, destroyer.kills)
     }
 
     App.emit_all(`update`, {

@@ -2548,6 +2548,165 @@ a.chat:hover {
 	}
 }
 
+/* Hall of Fame: all-time and daily records (public/js/main/records.js) */
+#ship_stats_records {
+	padding: 0.24rem 0.62rem;
+	border-radius: var(--radius);
+	border: 1px solid rgba(252, 211, 77, 0.35);
+	background: rgba(252, 211, 77, 0.08);
+	color: var(--warn);
+	font-family: var(--panel_font_family);
+	font-size: 0.74rem;
+	cursor: pointer;
+	outline: none;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+
+#ship_stats_records:hover,
+#ship_stats_records:focus-visible {
+	background: rgba(252, 211, 77, 0.18);
+	border-color: var(--warn);
+}
+
+#ship_stats_container.single #ship_stats_records {
+	display: none;
+}
+
+#records_container {
+	width: min(760px, calc(92vw - 4px));
+	background-color: var(--surface_2);
+	border-radius: 0 0 9px 9px;
+	text-align: left;
+	user-select: none;
+}
+
+#records_header {
+	padding: 0.9rem 3rem 0.85rem 1.25rem;
+	background:
+		radial-gradient(ellipse at 12% 0%, rgba(252, 211, 77, 0.14), transparent 55%),
+		linear-gradient(180deg, rgba(22, 29, 46, 0.97), rgba(13, 17, 28, 0.95));
+	border-bottom: 1px solid var(--line);
+}
+
+#records_title {
+	font-size: 1.2rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #ffffff;
+	text-shadow: 0 0 14px rgba(252, 211, 77, 0.35);
+}
+
+#records_sub {
+	margin-top: 0.3rem;
+	font-family: var(--panel_font_family);
+	font-size: 0.7rem;
+	color: var(--text_muted);
+}
+
+#records_body {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+	padding: 1rem 1.25rem 1.2rem;
+}
+
+.records_column {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.records_heading {
+	font-size: 0.72rem;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+
+.record_row {
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	padding: 0.55rem 0.75rem;
+	background: linear-gradient(180deg, var(--surface_3), var(--surface_1));
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+
+.record_row.empty {
+	opacity: 0.55;
+}
+
+.record_icon {
+	flex-shrink: 0;
+	width: 1.6rem;
+	font-size: 1.15rem;
+	text-align: center;
+}
+
+.record_info {
+	flex: 1;
+	min-width: 0;
+}
+
+.record_label {
+	font-size: 0.78rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text);
+}
+
+.record_holder {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin-top: 0.15rem;
+	font-family: var(--panel_font_family);
+	font-size: 0.74rem;
+	color: var(--text_muted);
+}
+
+.record_name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.record_age {
+	flex-shrink: 0;
+	font-size: 0.66rem;
+	color: var(--text_muted);
+}
+
+.record_score {
+	flex-shrink: 0;
+	text-align: right;
+}
+
+.record_value {
+	font-family: var(--panel_font_family);
+	font-size: 1.3rem;
+	line-height: 1;
+	color: var(--warn);
+	text-shadow: 0 0 10px rgba(252, 211, 77, 0.3);
+}
+
+.record_unit {
+	margin-top: 0.15rem;
+	font-size: 0.58rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--text_muted);
+}
+
+@media (max-width: 640px) {
+	#records_body {
+		grid-template-columns: 1fr;
+		padding: 0.85rem 0.9rem 1rem;
+	}
+}
+
 /* About window */
 #credits_container {
 	/* The Msg window keeps about 40px on each side of the screen */

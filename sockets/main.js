@@ -55,6 +55,7 @@ module.exports = (io, App) => {
     App.load_image_instances()
     App.load_bans()
     App.init_board()
+    App.init_records()
     App.start_control_socket()
 
     if (!App.nsfw) {

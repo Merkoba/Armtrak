@@ -3,6 +3,7 @@ const HELP = [
   `kick <user> | ban <user> | unban <ip> | bans`,
   `images | rmimage <name> | rmimages <user> | clear_images`,
   `board | rmpost <id> [id...] | clear_board`,
+  `records | clear_records`,
   `stop_youtube | youtube <query>`,
   `enable_nsfw | disable_nsfw | media (status of image search and YouTube)`,
   `laser <user> [type] | upgrade [user] | skull <user> | picker <user> | rift <user>`,
@@ -319,6 +320,22 @@ module.exports = (io, App) => {
       else if (cmd === `clear_board`) {
         let removed = App.board_clear()
         out(`Board cleared (${removed} post(s) removed)`)
+      }
+      else if (cmd === `records`) {
+        let records = App.public_records()
+
+        if (!records.length) {
+          out(`No records yet`)
+        }
+
+        for (let record of records) {
+          let scope = record.scope === `all` ? `all-time` : `today`
+          out(`${scope} ${record.key}: ${record.value} by ${record.username} (${format_age(record.date)} ago)`)
+        }
+      }
+      else if (cmd === `clear_records`) {
+        App.clear_records()
+        out(`Records cleared`)
       }
       else if (cmd === `stop_youtube`) {
         App.stop_youtube()
