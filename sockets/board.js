@@ -296,7 +296,7 @@ module.exports = (io, App) => {
       prune_threads: db.prepare(`
         SELECT id
         FROM posts
-        WHERE board = ? AND thread_id IS NULL
+        WHERE board = ? AND thread_id IS NULL AND image IS NULL
         ORDER BY bumped_at DESC, id DESC
         LIMIT -1 OFFSET ?
       `),
@@ -659,7 +659,10 @@ module.exports = (io, App) => {
     return {thread: format_post(op_row), replies}
   }
 
-  // Remove the oldest unbumped threads past board_max_threads and return their ids
+  // Remove the oldest unbumped threads past board_max_threads and return their ids.
+  // Image threads are left out of this: they are capped by the number of placed images and
+  // go away with them. Counting them would let anyone push normal threads out of the catalog
+  // by commenting on images, which isn't held back by the thread limits
   function prune_old_threads(board, max_threads) {
     let stale = stmts.prune_threads.all(board, max_threads)
     let pruned = []
@@ -784,18 +787,16 @@ module.exports = (io, App) => {
     return run_tx(() => {
       let op_row = stmts.get_image_thread.get(image_name)
       let created = false
-      let pruned = []
 
       if (!op_row) {
         let subject = clean_subject(image.title || ``, cfg.max_subject)
         let res = stmts.insert_image_thread.run(board, subject, now, now, image_name)
         op_row = stmts.get_post.get(Number(res.lastInsertRowid))
-        pruned = prune_old_threads(board, cfg.max_threads)
         created = true
       }
 
       let result = add_reply(op_row, body, sage, cfg, now)
-      return {...result, created, pruned}
+      return {...result, created}
     })
   }
 
@@ -1054,7 +1055,7 @@ module.exports = (io, App) => {
         App.emit_all(`update`, {
           type: `board_new_thread`,
           thread: result.thread,
-          pruned: result.pruned,
+          pruned: [],
         })
       }
 

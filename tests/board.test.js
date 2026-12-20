@@ -394,6 +394,29 @@ test(`an image gets its thread with the first comment, which counts as a reply a
   assert.deepEqual(events.map(e => e.type), [`board_error`])
 })
 
+test(`image threads neither count toward board_max_threads nor get pruned by it`, (t) => {
+  let {App, clock} = create_board(t, {board_max_threads: 2})
+  App.images = [{name: `a.webp`}, {name: `b.webp`}, {name: `c.webp`}]
+  let t1 = App.board_create_thread({body: `one`})
+  clock.now += 1000
+  let t2 = App.board_create_thread({body: `two`})
+
+  // Commenting on every image can't push normal threads out of a full catalog
+  for (let image of App.images) {
+    clock.now += 1000
+    assert.equal(App.board_reply_to_image(image.name, {body: `about ${image.name}`}, image).created, true)
+  }
+
+  assert.equal(App.board_thread_count(), 5)
+
+  // And a new normal thread prunes the oldest normal one, never an image thread
+  clock.now += 1000
+  let t3 = App.board_create_thread({body: `three`})
+  assert.deepEqual(t3.pruned, [t1.thread.id])
+  assert.deepEqual(App.board_list_threads().filter(x => !x.image).map(x => x.id), [t3.thread.id, t2.thread.id])
+  assert.equal(Object.keys(App.board_image_threads()).length, 3)
+})
+
 test(`an image thread is deleted as soon as its image leaves the map`, (t) => {
   let {App, events} = create_board(t)
   App.images = [{name: `cat.webp`, title: `Cat`}, {name: `dog.webp`, title: `Dog`}]

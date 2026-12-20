@@ -313,7 +313,9 @@ module.exports = (io, App) => {
         }
 
         for (let thread of threads) {
-          let label = thread.subject || thread.body.split(`\n`)[0].slice(0, 50)
+          // Image threads have no text of their own, and their image may be untitled
+          let label = thread.subject || thread.body.split(`\n`)[0].slice(0, 50) || thread.image
+
           out(`No. ${thread.id} | ${printable(label)} (${thread.reply_count} replies) ${format_age(thread.bumped_at)} ago`)
         }
       }

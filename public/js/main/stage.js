@@ -205,7 +205,7 @@ App.create_stage = async () => {
       App.drag_start_y = e.clientY
       App.click_start_x = e.clientX
       App.click_start_y = e.clientY
-      App.click_on_arena = !e.target.closest(`#leaderboard, #kill_feed`)
+      App.click_on_arena = !e.target.closest(`.touch_btn, #leaderboard, #kill_feed`)
       App.camera_start_reg_x = App.stage.pivot.x
       App.camera_start_reg_y = App.stage.pivot.y
 
