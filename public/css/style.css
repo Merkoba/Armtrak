@@ -5612,3 +5612,235 @@ body .needcontext-separator {
 	color: var(--text_muted);
 	font-size: 0.78rem;
 }
+
+/* Touch controls: a floating stick on the left of the arena and hold buttons on the right.
+   Sizes are in px so they stay thumb-sized whatever the root font size is */
+#canvas_container {
+	touch-action: none;
+}
+
+#touch_controls {
+	display: none;
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	line-height: 1;
+}
+
+#main.touch:not(.spectating) #touch_controls {
+	display: block;
+}
+
+/* Rests in the corner as a hint, and jumps under the thumb while held */
+#touch_stick {
+	position: absolute;
+	left: 92px;
+	top: calc(100% - 92px);
+	width: 104px;
+	height: 104px;
+	margin: -52px 0 0 -52px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 2px solid rgba(94, 225, 245, 0.4);
+	background: rgba(94, 225, 245, 0.06);
+	opacity: 0.4;
+	transition: opacity 0.15s;
+}
+
+#touch_stick.active {
+	opacity: 1;
+}
+
+#touch_knob {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 46px;
+	height: 46px;
+	margin: -23px 0 0 -23px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 2px solid var(--accent);
+	background: rgba(94, 225, 245, 0.3);
+	box-shadow: var(--glow);
+}
+
+#touch_buttons {
+	position: absolute;
+	right: 16px;
+	bottom: 16px;
+	width: 180px;
+	height: 180px;
+}
+
+.touch_btn {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 2px solid rgba(140, 170, 255, 0.45);
+	background: rgba(13, 17, 28, 0.55);
+	color: var(--text);
+	font-family: var(--panel_font_family);
+	font-size: 12px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	pointer-events: auto;
+	touch-action: none;
+	cursor: pointer;
+	transition: transform 0.08s, background-color 0.08s;
+}
+
+.touch_btn.active {
+	transform: scale(0.93);
+	background: rgba(140, 170, 255, 0.35);
+}
+
+#touch_fire {
+	right: 0;
+	bottom: 0;
+	width: 92px;
+	height: 92px;
+	border-color: rgba(247, 134, 157, 0.75);
+	font-size: 14px;
+}
+
+#touch_fire.active {
+	background: rgba(247, 134, 157, 0.4);
+}
+
+#touch_boost {
+	right: 104px;
+	bottom: 6px;
+	width: 66px;
+	height: 66px;
+	border-color: rgba(94, 225, 245, 0.65);
+}
+
+#touch_boost.active {
+	background: rgba(94, 225, 245, 0.35);
+}
+
+#touch_reverse {
+	right: 14px;
+	bottom: 104px;
+	width: 58px;
+	height: 58px;
+}
+
+/* Only offered when self-destruct is possible (low health) */
+#touch_destruct {
+	display: none;
+	right: 96px;
+	bottom: 92px;
+	width: 62px;
+	height: 62px;
+	border-color: rgba(252, 211, 77, 0.75);
+	color: var(--warn);
+	font-size: 10px;
+}
+
+#canvas_wrap.low_health ~ #touch_controls #touch_destruct {
+	display: flex;
+}
+
+/* Chat drawer toggle and rotate hint, only used by the small touch screen layout below */
+#chat_button {
+	display: none;
+}
+
+#rotate_hint {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1rem;
+	padding: 2rem;
+	box-sizing: border-box;
+	background: var(--bg);
+	color: var(--text);
+	font-size: 1.2rem;
+	text-align: center;
+}
+
+#rotate_hint_icon {
+	color: var(--accent);
+	font-size: 3.5rem;
+	line-height: 1;
+}
+
+/* Phones held sideways: everything gets smaller, the arena takes the whole width,
+   and the chat becomes a drawer opened from the top bar */
+@media (pointer: coarse) and (max-height: 600px) {
+	html, body {
+		font-size: 13px;
+	}
+
+	#middle {
+		position: relative;
+	}
+
+	#sidebar {
+		display: none;
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 6;
+		width: min(340px, 80%);
+		min-width: 0;
+		box-shadow: -8px 0 24px rgba(0, 0, 0, 0.6);
+	}
+
+	/* Important to also win over the Map layout, which hides the sidebar */
+	#main.sidebar_open #sidebar {
+		display: flex !important;
+	}
+
+	#sidebar #minimap_container {
+		display: none;
+	}
+
+	#chat_button {
+		display: inline-flex;
+	}
+
+	/* The ship's bars need the room more than the song title does */
+	#music_player {
+		flex-basis: 11rem;
+		min-width: 6.5rem;
+	}
+}
+
+/* Small phones held sideways: the top bar only fits with shorter bars
+   and the music player reduced to its on / off button */
+@media (pointer: coarse) and (max-height: 600px) and (max-width: 760px) {
+	.hud_bar {
+		width: 3rem;
+	}
+
+	#music_player {
+		flex: 0 0 auto;
+		min-width: 0;
+	}
+
+	#player_toggle, #player_info, #play_song {
+		display: none;
+	}
+}
+
+/* Phones held upright are too narrow for the arena and the controls */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+	#rotate_hint {
+		display: flex;
+	}
+}

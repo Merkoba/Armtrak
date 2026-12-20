@@ -3,6 +3,10 @@ const DRAG_LOCK = App.SECOND
 // Cap the backing-store resolution so huge HiDPI screens don't tank the frame rate
 const MAX_PIXEL_RATIO = 2
 
+// Zoom limits: how many world units can be visible horizontally
+App.min_view_width = 100
+App.max_view_width = 1000
+
 App.create_stage = async () => {
   // Visible world area in world units (zoom changes it). The height follows the canvas aspect ratio
   App.view = {
@@ -150,25 +154,7 @@ App.create_stage = async () => {
   let handle_camera_move = (e) => {
     if (App.mouse_down) {
       App.camera_dragging = true
-
-      // Mouse deltas are in CSS pixels, convert them to world units so the map
-      // follows the cursor at any zoom level or canvas size
-      let canvas_width = App.renderer.canvas.clientWidth || App.view.width
-      let world_per_px = App.view.width / canvas_width
-      let dx = (e.clientX - App.drag_start_x) * world_per_px
-      let dy = (e.clientY - App.drag_start_y) * world_per_px
-      let new_reg_x = App.stage.pivot.x - dx
-      let new_reg_y = App.stage.pivot.y - dy
-
-      // Clamp to world bounds
-      let world_width = App.vars.bg_width
-      let world_height = App.vars.bg_height
-      let screen_width = App.view.width
-      let screen_height = App.view.height
-
-      let clamped_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
-      let clamped_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
-      App.move_stage(clamped_reg_x, clamped_reg_y)
+      App.pan_stage(e.clientX - App.drag_start_x, e.clientY - App.drag_start_y)
 
       // Update drag start position for next frame
       App.drag_start_x = e.clientX
@@ -216,6 +202,24 @@ App.create_stage = async () => {
       e.preventDefault()
     }
   })
+}
+
+// Drag the camera by a distance given in CSS pixels (mouse or touch drags)
+App.pan_stage = (dx, dy) => {
+  // Convert to world units so the map follows the pointer at any zoom level or canvas size
+  let canvas_width = App.renderer.canvas.clientWidth || App.view.width
+  let world_per_px = App.view.width / canvas_width
+  let new_reg_x = App.stage.pivot.x - (dx * world_per_px)
+  let new_reg_y = App.stage.pivot.y - (dy * world_per_px)
+
+  // Clamp to world bounds
+  let world_width = App.vars.bg_width
+  let world_height = App.vars.bg_height
+  let screen_width = App.view.width
+  let screen_height = App.view.height
+  let clamped_reg_x = Math.max(0, Math.min(new_reg_x, world_width - screen_width))
+  let clamped_reg_y = Math.max(0, Math.min(new_reg_y, world_height - screen_height))
+  App.move_stage(clamped_reg_x, clamped_reg_y)
 }
 
 App.update_stage = () => {
@@ -614,13 +618,7 @@ App.smooth_camera = () => {
 App.stage_zoom = (e) => {
   let direction = e.deltaY > 0 ? `down` : `up`
   let width = App.view.width
-  let height = App.view.height
   let step = App.vars.zoom_step
-
-  // Always use the center of the current camera viewport
-  let world_x = App.stage.pivot.x + (width / 2)
-  let world_y = App.stage.pivot.y + (height / 2)
-
   let new_width
 
   if (direction === `up`) {
@@ -630,10 +628,18 @@ App.stage_zoom = (e) => {
     new_width = width + step
   }
 
-  if ((new_width < 100) || (new_width > 1000)) {
+  App.zoom_stage(new_width)
+}
+
+// Zoom so the view is this many world units wide (mousewheel steps or a touch pinch),
+// keeping the center of the current camera viewport in place
+App.zoom_stage = (new_width) => {
+  if ((new_width < App.min_view_width) || (new_width > App.max_view_width)) {
     return
   }
 
+  let world_x = App.stage.pivot.x + (App.view.width / 2)
+  let world_y = App.stage.pivot.y + (App.view.height / 2)
   App.set_view_width(new_width)
   let new_height = App.view.height
 

@@ -3,6 +3,9 @@ const LASER_CHARGE_DEB_DELAY = 200
 const SELF_DESTRUCT_DELAY = 250
 const CURSOR_DELAY = 1.2 * App.SECOND
 
+// Pending self-destruct hold (Enter or the touch button), cleared if released early
+let self_destruct_timeout = null
+
 const MOVE_KEY_PROPS = {
   ArrowUp: `up_arrow`,
   ArrowDown: `down_arrow`,
@@ -42,9 +45,6 @@ App.activate_key_detection = () => {
     // One visible character (length 1) OR space
     return e.key.length === 1
   }
-
-  // Track Enter key hold state
-  let enter_hold_timeout = null
 
   DOM.ev(document, `keydown`, (e) => {
     // The image viewer, laser info, and media search modals use keyboard navigation,
@@ -132,10 +132,7 @@ App.activate_key_detection = () => {
 
     if (e.key === `Enter`) {
       if (enabled) {
-        // Start tracking Enter hold for self-destruct
-        enter_hold_timeout = setTimeout(() => {
-          App.start_self_destruct()
-        }, SELF_DESTRUCT_DELAY)
+        App.hold_self_destruct()
       }
       else {
         App.send_to_chat()
@@ -179,9 +176,7 @@ App.activate_key_detection = () => {
     else if (e.key === ` `) {
       // If chat focused, space should type a space naturally; only trigger game action when not focused.
       if (enabled) {
-        App.laser_fire_down = true
-        App.fire_press = true
-        App.start_laser_charge()
+        App.press_fire()
       }
     }
     else if (e.key === `Shift`) {
@@ -210,11 +205,7 @@ App.activate_key_detection = () => {
     }
 
     if (e.key === `Enter`) {
-      // Cancel Enter hold timeout if released early
-      if (enter_hold_timeout) {
-        clearTimeout(enter_hold_timeout)
-        enter_hold_timeout = null
-      }
+      App.release_self_destruct()
     }
     else if (e.key === `ArrowUp`) {
       App.up_arrow = false
@@ -229,16 +220,7 @@ App.activate_key_detection = () => {
       App.right_arrow = false
     }
     else if (e.key === ` `) {
-      if (App.laser_fire_down) {
-        if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
-          App.fire_laser()
-        }
-
-        App.laser_fire_down = false
-      }
-
-      App.fire_press = false
-      App.cancel_laser_charge()
+      App.release_fire()
     }
     else if (e.key === `Shift`) {
       App.shift_press = false
@@ -283,6 +265,43 @@ App.check_viewer_keys = (e) => {
   }
 
   return false
+}
+
+// Fire control going down (Space or the touch fire button): a quick press fires,
+// holding it charges a shot (or keeps a melee laser going)
+App.press_fire = () => {
+  App.laser_fire_down = true
+  App.fire_press = true
+  App.start_laser_charge()
+}
+
+// Fire control released: shoot if it was a quick press, and drop any charge in progress
+App.release_fire = () => {
+  if (App.laser_fire_down) {
+    if ((Date.now() - App.charge_press_date) < CHARGE_PRESS_DELAY) {
+      App.fire_laser()
+    }
+
+    App.laser_fire_down = false
+  }
+
+  App.fire_press = false
+  App.cancel_laser_charge()
+}
+
+// Self-destruct control going down (Enter or the touch button), it only triggers if held
+App.hold_self_destruct = () => {
+  clearTimeout(self_destruct_timeout)
+
+  self_destruct_timeout = setTimeout(() => {
+    App.start_self_destruct()
+  }, SELF_DESTRUCT_DELAY)
+}
+
+// Self-destruct control released early, cancel it
+App.release_self_destruct = () => {
+  clearTimeout(self_destruct_timeout)
+  self_destruct_timeout = null
 }
 
 App.start_laser_charge = () => {

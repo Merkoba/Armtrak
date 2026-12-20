@@ -236,6 +236,7 @@ App.game_tick = (ticker) => {
 
   let delta = ticker.deltaMS / 1000
   App.fps_ticks += 1
+  App.update_touch()
   App.send_activity()
 
   // Move things first so the frame shows this tick's positions

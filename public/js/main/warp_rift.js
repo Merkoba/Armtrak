@@ -15,6 +15,9 @@ const ECHO_DEFAULT_TIMING = {lead_ms: 350, next_lead_ms: 700, lit_ms: 300, gap_m
 
 const RIFT_DIRS = [`up`, `right`, `down`, `left`]
 
+// Half size of a pad's tap area in frame units (the drawn pad is 34)
+const RIFT_PAD_HIT = 44
+
 const RIFT_RETURN_KEYS = {
   ArrowUp: `up_arrow`,
   ArrowDown: `down_arrow`,
@@ -34,6 +37,7 @@ const RIFT_META = {
   title: `SIGNAL ECHO`,
   accent: `#5ee1f5`,
   hint: `Watch the neon pattern · Repeat it with Arrow Keys · One wrong key and you're out`,
+  touch_hint: `Watch the neon pattern · Repeat it by tapping the pads · One wrong tap and you're out`,
   fail: `SIGNAL LOST`,
 }
 
@@ -118,6 +122,20 @@ App.make_warp_rift = () => {
 
   DOM.ev(wake, `mousedown`, (e) => {
     e.preventDefault()
+  })
+
+  // Tapping (or clicking) a pad is the same as pressing its arrow key, for touch screens
+  DOM.ev(canvas, `pointerdown`, (e) => {
+    if (!App.rift_trial_open() || rift_state.returning || rift_state.reported) {
+      return
+    }
+
+    let dir = get_rift_pad_at(e)
+
+    if (dir) {
+      e.preventDefault()
+      echo_press(rift_state, dir)
+    }
   })
 
   DOM.ev(wake, `click`, () => {
@@ -232,7 +250,7 @@ App.on_rift_enter = (data) => {
   let els = App.warp_rift_els
   container.style.setProperty(`--rift_accent`, meta.accent)
   els.title.textContent = meta.title
-  els.hint.textContent = meta.hint
+  els.hint.textContent = App.touch_active?.() ? meta.touch_hint : meta.hint
   els.timer.textContent = `${(duration / 1000).toFixed(1)}s`
   els.bar_fill.style.width = `100%`
   els.bar_fill.classList.remove(`danger`)
@@ -1242,6 +1260,41 @@ function draw_rift_stars(ctx, stars, sx, sy, mult) {
   }
 }
 
+// Where the 800x450 neon frame sits inside a canvas of this CSS size:
+// its scale and top-left offset, fitted between the top and bottom HUD bars
+function get_rift_frame(w, h) {
+  let els = App.warp_rift_els
+  let pad_top = els.top?.offsetHeight || 0
+  let pad_bottom = els.bottom?.offsetHeight || 0
+  let avail_h = Math.max(120, h - pad_top - pad_bottom)
+  let scale = Math.min(w / RIFT_W, avail_h / RIFT_H)
+  let ox = (w - (RIFT_W * scale)) / 2
+  let oy = pad_top + ((avail_h - (RIFT_H * scale)) / 2)
+  return {scale, ox, oy}
+}
+
+// Which directional pad (if any) is under a pointer event on the rift canvas.
+// The hit area is a bit bigger than the drawn pad so thumbs don't have to be precise
+function get_rift_pad_at(e) {
+  let canvas = App.warp_rift_els.canvas
+  let rect = canvas.getBoundingClientRect()
+  let {scale, ox, oy} = get_rift_frame(rect.width, rect.height)
+  let x = (e.clientX - rect.left - ox) / scale
+  let y = (e.clientY - rect.top - oy) / scale
+
+  for (let dir of RIFT_DIRS) {
+    let style = RIFT_DIR_STYLE[dir]
+    let px = (RIFT_W / 2) + (style.dx * 102)
+    let py = (RIFT_H / 2) + 8 + (style.dy * 88)
+
+    if ((Math.abs(x - px) <= RIFT_PAD_HIT) && (Math.abs(y - py) <= RIFT_PAD_HIT)) {
+      return dir
+    }
+  }
+
+  return ``
+}
+
 // Render the active rift phase (minigame, suspended picker backdrop, or re-materialization exit)
 function render_rift_scene(ts) {
   let els = App.warp_rift_els
@@ -1291,12 +1344,7 @@ function render_rift_scene(ts) {
   // Fit the 800x450 neon frame cleanly between the top and bottom HUD bars at any aspect ratio
   ctx.fillStyle = `#060912`
   ctx.fillRect(0, 0, w, h)
-  let pad_top = els.top?.offsetHeight || 0
-  let pad_bottom = els.bottom?.offsetHeight || 0
-  let avail_h = Math.max(120, h - pad_top - pad_bottom)
-  let scale = Math.min(w / RIFT_W, avail_h / RIFT_H)
-  let ox = (w - (RIFT_W * scale)) / 2
-  let oy = pad_top + ((avail_h - (RIFT_H * scale)) / 2)
+  let {scale, ox, oy} = get_rift_frame(w, h)
   let sx = s.shake > 0 ? (-0.5 + Math.random()) * s.shake * 2 : 0
   let sy = s.shake > 0 ? (-0.5 + Math.random()) * s.shake * 2 : 0
 

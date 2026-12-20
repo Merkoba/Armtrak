@@ -338,19 +338,36 @@ App.sync_spectator_ui = () => {
 App.create_controls_guide = () => {
   let low = App.vars.low_health
 
+  let charged = `Charged shot (100 dmg, not while boosting, not with Flame or Blade)`
+  let melee = `With Flame or Blade: keep it going while fuel lasts, refills when released`
+
   let controls = [
     [`↑`, `Thrust forward`],
     [`↓`, `Brake / reverse`],
     [`← →`, `Turn`],
     [`Space`, `Tap to fire your laser`],
-    [`Hold Space`, `Charged shot (100 dmg, not while boosting, not with Flame or Blade)`],
-    [`Hold Space`, `With Flame or Blade: keep it going while fuel lasts, refills when released`],
+    [`Hold Space`, charged],
+    [`Hold Space`, melee],
     [`Shift`, `Boost: extra speed, uses booster, may reflect lasers`],
     [`Hold Enter`, `Self-destruct blast (only at ≤ ${low} HP)`],
     [`Type`, `Chat — Enter sends, Esc cancels`],
     [`Tab`, `Switch Global / Local chat`],
     [`Mouse`, `Drag to pan, wheel to zoom, middle-click resets`],
   ]
+
+  // Players on a touch screen get the on-screen controls explained instead of the keys
+  if (App.touch_active()) {
+    controls = [
+      [`Stick`, `Drag on the left side: point where to fly, push further to thrust`],
+      [`Fire`, `Tap to fire your laser`],
+      [`Hold Fire`, charged],
+      [`Hold Fire`, melee],
+      [`Hold Boost`, `Extra speed, uses booster, may reflect lasers`],
+      [`Hold Rev`, `Brake / reverse`],
+      [`Hold Destruct`, `Self-destruct blast (shows up at ≤ ${low} HP)`],
+      [`Spectating`, `Drag to pan, pinch to zoom, double tap resets`],
+    ]
+  }
 
   let guide = DOM.create(`div`, ``, `username_guide`)
   let grid = DOM.create(`div`, ``, `username_controls`)

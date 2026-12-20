@@ -32,6 +32,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 - **Shared YouTube DJ & Proximity Chat** — Play background audio for the whole server with `yt <query>` or a YouTube URL, and switch between **Global Chat** and whisper-range **Local Chat** (only ships within a small `300 × 300` area around you can hear it) with `Tab` or the **Global Chat** / **Local Chat** tabs under the minimap; a pulsing dot on a tab means players wrote there while you weren't looking. Type `@name` to mention any online player (including yourself) with live dropdown autocomplete (`ArrowUp`/`ArrowDown` to browse, `Tab`/`Enter` or click to insert, `Escape` to dismiss)—messages mentioning you stand out with a highlighted row and styled `@name` pill. The Local tab opens with a short note on using it as a hidden room: meet at an agreed image or corner, then go `afk` to stay out of sight. Every player gets a stable color tint (derived from their name) on their chat name, chat notices (joins, leaves, renames, images, songs, warps), kill feed entries and leaderboard row; ship labels on the map stay white.
 - **Anonymous Text Board** — Click **Board** in the bottom bar (or type `board`) to open a dark, translucent chan-style textboard over the arena while keeping the music player and chat sidebar visible—works straight from **Spectator Mode** (no need to launch a ship) or while `afk`. When new threads or non-saged replies arrive while the board is closed, the **Board** button lights up with a glowing activity indicator and corner beacon without shifting the bottom bar's layout—scoped to what's open in the board (any thread when on the catalog, or only new replies to that thread when a specific thread is open; saged replies stay quiet). Every post is completely nameless (`Anonymous`) with global sequential post numbers (`No. 1`, `No. 2`, …), catalog grid/list views with live filtering, `>greentext`, clickable `>>id` quote links with hover previews and backlinks, bump-on-reply with optional `sage` and bump/reply limits, live Socket.IO updates, rolling thread pruning, and zero-dependency SQLite persistence (`data/board.db` via built-in `node:sqlite`). Tune limits and cooldowns in `vars.json` (`board_max_threads`, `board_bump_limit`, `board_max_replies`, `board_max_subject_length`, `board_max_body_length`, `board_cooldown_seconds`, `board_thread_cooldown_seconds`, `board_grace_seconds`, `board_max_threads_per_hour`, `board_max_posts_per_hour`).
 - **Hall of Fame** — The best single lives ever flown on the server are kept across restarts (`data/records.db`), both all-time and for the current day (resets at midnight UTC): longest **Kill Streak**, most warps destroyed (**Warp Breaker**), most upgrades (**Fully Loaded**) and most ships taken in one self-destruct (**Kamikaze**). Beating one is announced in the kill feed, once per life. Open it with the **🏆 Records** button in the Fleet Roster or by typing `records`. Records go by callsign (there are no accounts), bots can't hold them, and a count only qualifies past a small minimum (3 kills, 2 warps, 5 upgrades, 2 ships).
+- **Phones & Tablets** — Touch screens get a floating steering stick and `Fire` / `Boost` / `Rev` buttons over the arena, with a compact layout for phones held sideways. See [Touch Controls](#touch-controls).
 
 ---
 
@@ -83,6 +84,25 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Music Player | Top bar: play / pause the current song just for you, click the title to watch its video in a popup (closing it keeps the song playing), speaker toggles music on / off, slider or mousewheel for volume |
 | Place Image on Map | Click **Image** (search and pick with `WASD` / Arrows + `Space` / `Enter` or click, `/` to re-search, link or upload), or drag & drop an image onto the window |
 | Play a Song | Click **＋** in the top bar music player (search and pick with `WASD` / Arrows + `Space` / `Enter` or click, `/` to re-search, or a YouTube link) |
+
+### Touch Controls
+
+On phones and tablets the game shows on-screen controls once you launch (they appear after a touch and go away when a mouse is used, so touch-screen laptops get both). Nothing is different for the server: they drive the same inputs as the keys.
+
+| Action | Touch |
+| :--- | :--- |
+| Steer / Thrust | Drag anywhere on the left half of the arena: a stick appears under your thumb. Point it where you want to fly and the ship turns to face that way, push it further out to thrust (a light push only turns, to aim without moving) |
+| Fire Laser / Charged Shot | Tap **Fire** / Hold **Fire** (holding keeps `flame` and `blade` going) |
+| Speed Boost (+ Reflection) | Hold **Boost** |
+| Brake / Reverse | Hold **Rev** |
+| Self-Destruct | Hold **Destruct** (the button only shows up at `≤ 30 HP`) |
+| Pan / Zoom / Reset Camera | While spectating: drag / pinch / double tap on the arena |
+| Warp Rift (Signal Echo) | Tap the arrow pads |
+| Laser Picker, Launch, Settings, Board | Tap, like clicking |
+
+The stick aims at a heading instead of pressing left / right for you, so it compensates for latency: it tracks the turning it already sent and measures how long turns take to show up, which keeps the ship from wobbling around its target on slow mobile connections. Confusion is not corrected: a confused ship flies away from where the stick points.
+
+Phones are played sideways. On small landscape screens the interface gets compact: the arena takes the whole width, the chat becomes a drawer opened with the speech bubble button in the top bar, and the minimap is hidden. Held upright, a phone only shows a hint to rotate it.
 
 ### Chat Commands
 
@@ -327,7 +347,7 @@ Game logic tests use Node's built-in test runner, no extra dependencies:
 npm test
 ```
 
-They cover the melee lasers (`flame` and `blade`): the flame's rotated hit area, laser fuel (burn time, the lock until 25%, taps, the safe zone), the blade's spin and steering, what melee lasers do to ships, warps and the Safe Zone, the client staying in sync when a laser update fails, and AI bots (auto-fill, idle freezing, admin controls, silent removal, server-full eviction, aiming, melee fuel, deadly-warp avoidance, respawn and a 10k-tick soak), plus the fairness rules in `tests/fairness.test.js` (reappearance shields, ramming, hit rate, what a leaving player takes with them, and bots staying awake for spectators). `tests/helpers/game.js` loads the server's game modules without starting the server, with a fake clock, so a test can place ships, hold fire and advance the simulation tick by tick.
+They cover the melee lasers (`flame` and `blade`): the flame's rotated hit area, laser fuel (burn time, the lock until 25%, taps, the safe zone), the blade's spin and steering, what melee lasers do to ships, warps and the Safe Zone, the client staying in sync when a laser update fails, and AI bots (auto-fill, idle freezing, admin controls, silent removal, server-full eviction, aiming, melee fuel, deadly-warp avoidance, respawn and a 10k-tick soak), plus the fairness rules in `tests/fairness.test.js` (reappearance shields, ramming, hit rate, what a leaving player takes with them, and bots staying awake for spectators). `tests/touch.test.js` covers the touch controls: reading the stick, the turn decision, and the whole steering loop flown through a fake server with up to 300ms of lag. `tests/helpers/game.js` loads the server's game modules without starting the server, with a fake clock, so a test can place ships, hold fire and advance the simulation tick by tick.
 
 ### Sprites & Rendering
 
