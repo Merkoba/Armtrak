@@ -250,7 +250,9 @@ App.set_touch_flag = (prop, value) => {
 
 // Called every frame: turn the stick's direction into left / right / thrust flags
 App.update_touch = () => {
-  let holding = Object.keys(touch_held).length > 0
+  // Any button counts, not just the ones that keep a flag on: Fire held on its own
+  // also has to be let go (without shooting) when a window opens
+  let holding = touch_buttons.some(button => button.pressed())
 
   if (!touch_stick && !holding && !touch_turns.length) {
     return
@@ -520,6 +522,7 @@ App.make_touch_button = (args) => {
   })
 
   touch_buttons.push({
+    pressed: () => pointer !== null,
     cancel: () => {
       if (pointer !== null) {
         release(args.on_cancel || args.on_up)
