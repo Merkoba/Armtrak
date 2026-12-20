@@ -462,6 +462,12 @@ App.end_touch_camera = (e) => {
     return
   }
 
+  // A tap on an image's thread badge opens the thread
+  if (App.click_image_badge(gesture.start_x, gesture.start_y)) {
+    touch_last_tap = 0
+    return
+  }
+
   let now = Date.now()
 
   // Double tap, the touch version of the middle click

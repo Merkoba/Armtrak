@@ -195,6 +195,10 @@ App.update_label_resolution = (scale) => {
       ship.label.resolution = resolution
     }
   }
+
+  for (let badge of App.image_badges.values()) {
+    badge.label.resolution = resolution
+  }
 }
 
 App.copy_ship = (src, ship = App.ship) => {

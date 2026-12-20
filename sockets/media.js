@@ -1380,6 +1380,21 @@ module.exports = (io, App) => {
     }
   }
 
+  // An image that leaves the map takes its board thread with it. A board failure must not
+  // get in the way of placing or removing images
+  function sync_image_threads() {
+    if (!App.board_sync_image_threads) {
+      return
+    }
+
+    try {
+      App.board_sync_image_threads()
+    }
+    catch (err) {
+      console.error(`Image thread cleanup failed:`, err.message)
+    }
+  }
+
   App.add_image = (data, opts = {}) => {
     if (!Array.isArray(App.images)) {
       App.images = []
@@ -1429,6 +1444,8 @@ module.exports = (io, App) => {
     if (App.images.length > App.vars.max_images) {
       App.images = App.images.slice(-App.vars.max_images)
     }
+
+    sync_image_threads()
 
     if (evicted.length) {
       App.delete_image_files(evicted)
@@ -1508,12 +1525,15 @@ module.exports = (io, App) => {
       names,
     })
 
+    sync_image_threads()
+
     return removed
   }
 
   App.clear_images = () => {
     App.write_file(`images`, ``, false)
     App.images = []
+    sync_image_threads()
 
     App.emit_all(`update`, {
       type: `clear_images`,

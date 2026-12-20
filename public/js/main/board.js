@@ -30,6 +30,9 @@ App.board = {
   thread_latest_id: 0,
   thread_seen_id: 0,
   thread_unread_ids: new Set(),
+
+  // Image name -> {id, reply_count, unread} for every placed image that has a thread
+  image_threads: new Map(),
   pending_replies: 0,
   submitting: false,
   submit_scope: ``,
@@ -107,6 +110,111 @@ function board_extract_quotes(body) {
   return [...found]
 }
 
+// The placed image with this file name, if it's still on the map
+function board_find_image(name) {
+  if (!name) {
+    return null
+  }
+
+  return App.images.find(image => image.name === name) || null
+}
+
+// An image thread nobody commented on yet. It only exists here until the first reply
+// makes the server create it, so it has no id
+function board_is_draft(thread) {
+  return Boolean(thread && !thread.id)
+}
+
+// Let the map badges and the image viewer catch up with a change in the image threads
+function image_threads_changed() {
+  App.update_image_badges?.()
+  App.update_image_viewer_thread?.()
+}
+
+// Remember the thread of an image, keeping its unread mark
+function track_image_thread(thread) {
+  let b = App.board
+
+  if (!thread || !thread.image || !thread.id) {
+    return
+  }
+
+  b.image_threads.set(thread.image, {
+    id: Number(thread.id),
+    reply_count: Number(thread.reply_count) || 0,
+    unread: Boolean(b.image_threads.get(thread.image)?.unread),
+  })
+}
+
+// Replace the known image threads with a full list from the server
+function reset_image_threads(threads) {
+  let b = App.board
+  let old = b.image_threads
+  b.image_threads = new Map()
+
+  for (let thread of threads) {
+    if (thread.image && thread.id) {
+      b.image_threads.set(thread.image, {
+        id: Number(thread.id),
+        reply_count: Number(thread.reply_count) || 0,
+        unread: Boolean(old.get(thread.image)?.unread),
+      })
+    }
+  }
+
+  image_threads_changed()
+}
+
+// The tracked entry of an image thread, found by its thread id
+function image_thread_by_id(id) {
+  for (let [name, entry] of App.board.image_threads) {
+    if (entry.id === id) {
+      return {name, entry}
+    }
+  }
+
+  return null
+}
+
+// Stop tracking the image threads with these thread ids (deleted or pruned)
+function forget_image_threads(ids) {
+  let b = App.board
+  let changed = false
+
+  for (let [name, entry] of b.image_threads) {
+    if (ids.has(entry.id)) {
+      b.image_threads.delete(name)
+      changed = true
+    }
+  }
+
+  if (changed) {
+    image_threads_changed()
+  }
+}
+
+// Thread id, reply count and unread mark of an image's thread, if it has one
+App.get_image_thread = (name) => {
+  return App.board.image_threads.get(name) || null
+}
+
+// Open the thread of a placed image. Without one yet, a draft is shown instead and
+// the first reply creates the real thread
+App.open_image_thread = (image) => {
+  if (!image || !image.name) {
+    return
+  }
+
+  let known = App.board.image_threads.get(image.name)
+
+  if (known) {
+    App.open_board(known.id)
+  }
+  else {
+    App.open_board(null, image)
+  }
+}
+
 // Return whether the board overlay is currently open
 App.board_open = () => {
   return App.board.open
@@ -138,6 +246,14 @@ App.init_board_state = (data) => {
   let id = Number(data?.board_latest_id) || 0
   b.init_latest_id = Math.max(b.init_latest_id, id)
   b.latest_id = Math.max(b.latest_id, id)
+  let image_threads = data?.board_image_threads
+
+  if (image_threads && (typeof image_threads === `object`)) {
+    reset_image_threads(Object.entries(image_threads).map(([image, thread]) => {
+      return {image, id: thread?.id, reply_count: thread?.reply_count}
+    }))
+  }
+
   App.update_board_unread()
 }
 
@@ -475,8 +591,9 @@ App.build_board_ui = () => {
   App.update_board_counts()
 }
 
-// Open the anonymous board overlay over the center arena
-App.open_board = (thread_id = null) => {
+// Open the anonymous board overlay over the center arena, optionally straight into a
+// thread or into the draft thread of a placed image
+App.open_board = (thread_id = null, draft_image = null) => {
   if (!App.started) {
     return
   }
@@ -501,6 +618,9 @@ App.open_board = (thread_id = null) => {
   if (thread_id) {
     App.open_board_thread(thread_id)
   }
+  else if (draft_image) {
+    App.open_board_draft(draft_image)
+  }
   else if ((b.view === `thread`) && b.thread) {
     App.open_board_thread(b.thread.id)
   }
@@ -523,9 +643,11 @@ App.close_board = () => {
   DOM.hide(`#board_overlay`)
   DOM.el(`#board_button`)?.classList.remove(`active`)
 
-  // Closing mid-load before a thread arrives falls back to catalog without swallowing catalog unread state
-  if ((b.view === `thread`) && !b.thread) {
+  // Closing mid-load before a thread arrives falls back to catalog without swallowing catalog unread state.
+  // A draft isn't a real thread either, there's nothing to come back to
+  if ((b.view === `thread`) && (!b.thread || board_is_draft(b.thread))) {
     b.view = `catalog`
+    b.thread = null
     b.thread_latest_id = 0
     b.thread_seen_id = 0
     b.thread_unread_ids.clear()
@@ -551,6 +673,11 @@ App.toggle_board = () => {
 // Request fresh data for whichever view is currently active
 App.refresh_board = () => {
   let b = App.board
+
+  // A draft only lives here, the server has nothing to refresh it from
+  if (board_is_draft(b.thread)) {
+    return
+  }
 
   if ((b.view === `thread`) && b.thread) {
     App.emit(App.socket, `board_thread`, {id: b.thread.id})
@@ -617,6 +744,46 @@ App.open_board_thread = (id) => {
   App.emit(App.socket, `board_thread`, {id: num})
 }
 
+// Show the thread of a placed image that has no comments yet. Nothing is sent to the
+// server: the thread is created along with its first reply
+App.open_board_draft = (image) => {
+  let b = App.board
+  b.view = `thread`
+
+  b.thread = {
+    id: 0,
+    thread_id: null,
+    subject: image.title || ``,
+    body: ``,
+    sage: false,
+    created_at: Date.now(),
+    bumped_at: Date.now(),
+    reply_count: 0,
+    image: image.name,
+  }
+
+  b.replies = []
+  b.loading_thread_id = 0
+  b.thread_pruned = false
+  b.thread_latest_id = 0
+  b.thread_seen_id = 0
+  b.thread_unread_ids.clear()
+  b.composer_open = false
+  b.pending_replies = 0
+  App.hide_board_preview()
+  App.update_board_new_pill()
+  DOM.hide(`#board_new_form`)
+  DOM.el(`#board_reply_error`).textContent = ``
+  App.render_board_thread()
+  let scroll = DOM.el(`#board_scroll`)
+
+  if (scroll) {
+    scroll.scrollTop = 0
+  }
+
+  DOM.el(`#board_reply_input`).focus()
+}
+
 // Show or hide the new-thread composer in the catalog
 App.toggle_board_composer = (force) => {
   let b = App.board
@@ -656,7 +823,7 @@ App.sync_board_chrome = () => {
 
   if (is_thread && b.thread) {
     let label = DOM.create(`span`, `board_title_main`)
-    label.textContent = `No. ${b.thread.id}`
+    label.textContent = board_is_draft(b.thread) ? `Image` : `No. ${b.thread.id}`
     title.append(label)
 
     if (b.thread.subject) {
@@ -714,6 +881,9 @@ App.sync_board_chrome = () => {
     }
     else if (b.thread && (b.replies.length >= b.max_replies)) {
       reply_input.placeholder = `This thread reached the reply limit (${b.max_replies})`
+    }
+    else if (board_is_draft(b.thread)) {
+      reply_input.placeholder = `Be the first to comment on this image... (Ctrl+Enter to post)`
     }
     else {
       reply_input.placeholder = `Reply anonymously... (click any No. to quote, Ctrl+Enter to post)`
@@ -1140,15 +1310,81 @@ App.render_board_catalog = () => {
       card.append(subj)
     }
 
-    let body = DOM.create(`div`, `board_card_body`)
-    App.render_board_body(body, thread.body, false)
-    card.append(body)
+    // Image threads show their picture, they have no text of their own
+    if (thread.image) {
+      card.classList.add(`board_card_image`)
+      card.append(App.build_board_image_block(thread.image, true))
+    }
+    else {
+      let body = DOM.create(`div`, `board_card_body`)
+      App.render_board_body(body, thread.body, false)
+      card.append(body)
+    }
 
     DOM.ev(card, `click`, () => {
       App.open_board_thread(thread.id)
     })
 
     catalog.append(card)
+  }
+}
+
+// The picture an image thread is about. `compact` is just the preview (catalog cards
+// and quote previews), the full block also says who placed it and can show it on the map.
+// Once the image left the map only a note is left
+App.build_board_image_block = (name, compact = false) => {
+  let block = DOM.create(`div`, compact ? `board_image_block compact` : `board_image_block`)
+  block.dataset.boardImage = name
+  let image = board_find_image(name)
+
+  if (!image) {
+    block.classList.add(`gone`)
+    block.textContent = `This image is no longer on the map`
+    return block
+  }
+
+  let thumb = DOM.create(`img`, `board_image_thumb`)
+  thumb.src = image.url
+  thumb.alt = image.title || `Image`
+  thumb.loading = `lazy`
+  thumb.draggable = false
+  block.append(thumb)
+
+  if (compact) {
+    return block
+  }
+
+  thumb.title = `Open in the image viewer`
+
+  DOM.ev(thumb, `click`, () => {
+    App.show_image_viewer(image)
+  })
+
+  let side = DOM.create(`div`, `board_image_side`)
+  let by = DOM.create(`div`, `board_image_by`)
+  by.textContent = `Placed by ${image.username || `someone`}`
+  let show = DOM.create(`button`, `board_btn`)
+  show.type = `button`
+  show.textContent = `Show on map`
+  show.title = `Close the board and move the camera to this image`
+
+  DOM.ev(show, `click`, () => {
+    App.show_image_on_map(image)
+  })
+
+  side.append(by, show)
+  block.append(side)
+  return block
+}
+
+// Redraw the pictures shown on the board after images were added to or removed from the map
+App.refresh_board_images = () => {
+  if (!App.board.built) {
+    return
+  }
+
+  for (let el of DOM.els(`#board_overlay [data-board-image]`)) {
+    el.replaceWith(App.build_board_image_block(el.dataset.boardImage, el.classList.contains(`compact`)))
   }
 }
 
@@ -1160,24 +1396,32 @@ App.build_post_card = (post, is_op, is_preview = false) => {
     card.id = `board_post_${post.id}`
   }
 
+  // The OP of an image thread is the image itself, nobody wrote it
+  let is_image = Boolean(is_op && post.image)
+  let is_draft = board_is_draft(post)
   let head = DOM.create(`div`, `board_post_head`)
   let anon = DOM.create(`span`, `board_anon`)
-  anon.textContent = `Anonymous`
-  let time = DOM.create(`span`, `board_post_time`)
-  time.textContent = board_format_time(post.created_at)
-  time.title = new Date(post.created_at).toLocaleString()
-  let no = DOM.create(`button`, `board_post_no`)
-  no.type = `button`
-  no.textContent = `No. ${post.id}`
-  no.title = `Quote >>${post.id}`
+  anon.textContent = is_image ? `Image thread` : `Anonymous`
+  head.append(anon)
 
-  if (!is_preview) {
-    DOM.ev(no, `click`, () => {
-      App.quote_board_post(post.id)
-    })
+  // A draft has no number or date yet
+  if (!is_draft) {
+    let time = DOM.create(`span`, `board_post_time`)
+    time.textContent = board_format_time(post.created_at)
+    time.title = new Date(post.created_at).toLocaleString()
+    let no = DOM.create(`button`, `board_post_no`)
+    no.type = `button`
+    no.textContent = `No. ${post.id}`
+    no.title = `Quote >>${post.id}`
+
+    if (!is_preview) {
+      DOM.ev(no, `click`, () => {
+        App.quote_board_post(post.id)
+      })
+    }
+
+    head.append(time, no)
   }
-
-  head.append(anon, time, no)
 
   if (is_op) {
     let tag = DOM.create(`span`, `board_tag_op`)
@@ -1190,7 +1434,7 @@ App.build_post_card = (post, is_op, is_preview = false) => {
     head.append(tag)
   }
 
-  if (!is_preview) {
+  if (!is_preview && !is_draft) {
     let del = DOM.create(`button`, `board_del_btn`)
     del.type = `button`
     del.title = is_op ? `Delete thread (admin)` : `Delete post (admin)`
@@ -1223,6 +1467,11 @@ App.build_post_card = (post, is_op, is_preview = false) => {
     card.append(subj)
   }
 
+  if (is_image) {
+    card.append(App.build_board_image_block(post.image, is_preview))
+    return card
+  }
+
   let body = DOM.create(`div`, `board_post_body`)
   App.render_board_body(body, post.body, !is_preview)
   card.append(body)
@@ -1247,7 +1496,11 @@ App.render_board_thread = () => {
 
   if (!b.replies.length) {
     let empty = DOM.create(`div`, `board_no_replies`)
-    empty.textContent = `No replies yet. Be the first to answer.`
+
+    empty.textContent = b.thread.image
+      ? `No comments yet. Say something about this image.`
+      : `No replies yet. Be the first to answer.`
+
     replies_wrap.append(empty)
   }
   else {
@@ -1391,11 +1644,17 @@ App.submit_board_reply = () => {
   start_board_submit(`reply`)
   DOM.el(`#board_reply_submit`).disabled = true
 
-  App.emit(App.socket, `board_reply`, {
-    thread_id: b.thread.id,
-    body: input.value,
-    sage: sage.checked,
-  })
+  let payload = {body: input.value, sage: sage.checked}
+
+  // A draft has no thread to reply to yet, the server finds or creates it from the image
+  if (board_is_draft(b.thread)) {
+    payload.image = b.thread.image
+  }
+  else {
+    payload.thread_id = b.thread.id
+  }
+
+  App.emit(App.socket, `board_reply`, payload)
 }
 
 // Admin delete action from the board UI
@@ -1486,6 +1745,7 @@ App.on_board_list = (data) => {
   }
 
   App.update_board_counts()
+  reset_image_threads(b.threads)
 
   for (let thread of b.threads) {
     b.latest_id = Math.max(b.latest_id, thread.id)
@@ -1535,6 +1795,13 @@ App.on_board_thread = (data) => {
   b.thread_latest_id = thread_max
   b.thread_seen_id = thread_max
   b.thread_unread_ids.clear()
+
+  if (b.thread.image) {
+    track_image_thread(b.thread)
+    b.image_threads.get(b.thread.image).unread = false
+    image_threads_changed()
+  }
+
   App.mark_board_seen()
   App.render_board_thread()
   let scroll = DOM.el(`#board_scroll`)
@@ -1567,6 +1834,19 @@ App.on_board_new_thread = (data) => {
   }
 
   b.threads = [thread, ...b.threads.filter(t => (t.id !== thread.id) && !pruned.has(t.id))]
+  forget_image_threads(pruned)
+
+  if (thread.image) {
+    track_image_thread(thread)
+    image_threads_changed()
+
+    // The image being drafted on just got its real thread (from us or someone else), move into it.
+    // Whatever is typed in the reply box stays there
+    if (b.open && (b.view === `thread`) && board_is_draft(b.thread) && (b.thread.image === thread.image)) {
+      App.open_board_thread(thread.id)
+      return
+    }
+  }
 
   if (b.thread && pruned.has(b.thread.id)) {
     if (b.open) {
@@ -1698,6 +1978,19 @@ App.on_board_new_reply = (data) => {
     }
   }
 
+  let image_thread = image_thread_by_id(data.thread_id)
+
+  if (image_thread) {
+    let watching = b.open && (is_watched_thread || (b.loading_thread_id === data.thread_id))
+    image_thread.entry.reply_count = Number(data.reply_count)
+
+    if (!post.sage && !watching) {
+      image_thread.entry.unread = true
+    }
+
+    image_threads_changed()
+  }
+
   let existing = b.threads.find(t => t.id === data.thread_id)
 
   if (existing) {
@@ -1770,6 +2063,12 @@ App.on_board_replied = (data) => {
   DOM.el(`#board_reply_error`).textContent = ``
   App.update_board_counts()
 
+  // The image already had a thread we didn't know about, so no new thread was announced
+  if (b.open && (b.view === `thread`) && board_is_draft(b.thread) && data?.thread_id) {
+    App.open_board_thread(data.thread_id)
+    return
+  }
+
   if (data?.post) {
     if (b.open) {
       if ((b.view !== `thread`) || (b.thread?.id === data.thread_id)) {
@@ -1804,6 +2103,8 @@ App.on_board_deleted = (data) => {
   let removed_catalog_unread = false
 
   if (data.is_thread) {
+    forget_image_threads(new Set([data.thread_id]))
+
     for (let [post_id, tid] of b.catalog_unread_ids) {
       if (tid === data.thread_id) {
         b.catalog_unread_ids.delete(post_id)
@@ -1840,6 +2141,13 @@ App.on_board_deleted = (data) => {
 
     if (t) {
       t.reply_count = Number(data.reply_count)
+    }
+
+    let image_thread = image_thread_by_id(data.thread_id)
+
+    if (image_thread) {
+      image_thread.entry.reply_count = Number(data.reply_count)
+      image_threads_changed()
     }
 
     if (b.thread && (b.thread.id === data.thread_id)) {
@@ -1890,6 +2198,8 @@ App.on_board_cleared = () => {
   b.thread_unread_ids.clear()
   b.post_map.clear()
   b.backlinks.clear()
+  b.image_threads.clear()
+  image_threads_changed()
   App.update_board_unread()
 
   if (b.open) {

@@ -1001,6 +1001,10 @@ test(`image burst bucket is session-backed, refunds failures, and caps active im
     owner: bob_owner,
   })
 
+  // The board is told to drop the threads of images that left the map, with the image already gone
+  let placed_at_sync = []
+  App.board_sync_image_threads = () => placed_at_sync.push(App.images.map(img => img.name))
+
   for (let i = 1; i <= 9; i++) {
     App.on_image_processed({
       name: `alice_${i}.png`,
@@ -1024,6 +1028,21 @@ test(`image burst bucket is session-backed, refunds failures, and caps active im
   assert.ok(eviction)
   let add_msg = broadcasts.find(b => (b.obj.type === `add_image`) && (b.obj.name === `alice_9.png`))
   assert.equal(add_msg.obj.owner, undefined)
+  assert.equal(placed_at_sync.length, 9)
+  assert.equal(placed_at_sync.at(-1).includes(`alice_1.png`), false)
+
+  // A failing board never gets in the way of removing images
+  App.board_sync_image_threads = () => {
+    throw new Error(`board down`)
+  }
+
+  let silenced = console.error
+
+  console.error = () => {}
+
+  App.clear_images()
+  console.error = silenced
+  assert.equal(App.images.length, 0)
 })
 
 test(`media limits scale by active human count and ignore bots`, (t) => {
@@ -1550,6 +1569,7 @@ test(`client image brightness defaults to 50%, dims via layer tint so stars stay
     config: {},
     images: [],
     image_layer,
+    badge_layer: {visible: true},
     camera_box: {x: 0, y: 0, width: 500, height: 500},
     save_config: () => { saves += 1 },
   }

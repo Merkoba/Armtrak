@@ -1870,6 +1870,12 @@ a.chat:hover {
 	border-color: var(--bad);
 }
 
+.image_viewer_button.unread {
+	color: var(--accent);
+	border-color: var(--accent);
+	box-shadow: var(--glow);
+}
+
 #image_viewer_image {
 	width: 800px;
 	height: auto;
@@ -5329,6 +5335,68 @@ body .needcontext-separator {
 
 #board_catalog.list .board_card_body {
 	-webkit-line-clamp: 2;
+}
+
+.board_image_block {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.8rem;
+}
+
+.board_image_thumb {
+	max-width: min(100%, 320px);
+	max-height: 260px;
+	object-fit: contain;
+	border: 1px solid var(--line_strong);
+	border-radius: var(--radius);
+	background: var(--bg);
+	cursor: pointer;
+	user-select: none;
+	transition: border-color 0.15s;
+}
+
+.board_image_thumb:hover {
+	border-color: var(--accent);
+}
+
+.board_image_side {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+}
+
+.board_image_by {
+	font-size: 0.78rem;
+	color: var(--text_muted);
+	overflow-wrap: anywhere;
+}
+
+.board_image_block.gone {
+	padding: 0.6rem 0.75rem;
+	font-size: 0.78rem;
+	color: var(--text_muted);
+	border: 1px dashed var(--line_strong);
+	border-radius: var(--radius);
+}
+
+.board_image_block.compact {
+	display: block;
+}
+
+.board_image_block.compact .board_image_thumb {
+	display: block;
+	width: 100%;
+	max-width: none;
+	height: 120px;
+	max-height: none;
+	object-fit: cover;
+}
+
+#board_catalog.list .board_image_block.compact .board_image_thumb {
+	width: 96px;
+	height: 60px;
 }
 
 .board_empty {

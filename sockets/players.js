@@ -273,6 +273,7 @@ module.exports = (io, App) => {
         lasers: App.lasers.filter(laser => !laser.removed).map(laser => laser.to_obj()),
         board_latest_id: App.board_latest_id ? App.board_latest_id() : 0,
         board_thread_count: App.board_thread_count ? App.board_thread_count() : 0,
+        board_image_threads: App.board_image_threads ? App.board_image_threads() : {},
         records: App.public_records ? App.public_records() : [],
       })
 
@@ -365,6 +366,7 @@ module.exports = (io, App) => {
       ship: ship.to_obj(),
       board_latest_id: App.board_latest_id ? App.board_latest_id() : 0,
       board_thread_count: App.board_thread_count ? App.board_thread_count() : 0,
+      board_image_threads: App.board_image_threads ? App.board_image_threads() : {},
       records: App.public_records ? App.public_records() : [],
     })
 

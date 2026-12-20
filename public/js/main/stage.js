@@ -1,5 +1,8 @@
 const DRAG_LOCK = App.SECOND
 
+// A press that moves less than this many CSS pixels is a click, not a camera drag
+const CLICK_SLOP = 5
+
 // Cap the backing-store resolution so huge HiDPI screens don't tank the frame rate
 const MAX_PIXEL_RATIO = 2
 
@@ -49,6 +52,7 @@ App.create_stage = async () => {
   let star_small_radius_var = 2
   App.star_layer = new PIXI.Container()
   App.image_layer = new PIXI.Container()
+  App.badge_layer = new PIXI.Container()
   App.zone_layer = new PIXI.Container()
   App.warp_layer_image = new PIXI.Container()
   App.warp_layer_fill = new PIXI.Container()
@@ -60,6 +64,7 @@ App.create_stage = async () => {
   App.stage.addChild(
     App.star_layer,
     App.image_layer,
+    App.badge_layer,
     App.zone_layer,
     App.warp_layer_fill,
     App.warp_layer_image,
@@ -171,6 +176,12 @@ App.create_stage = async () => {
     if (e.button === 0) {
       document.removeEventListener(`mousemove`, handle_camera_move)
       document.removeEventListener(`mouseup`, handle_camera_up)
+      let travel = Math.hypot(e.clientX - App.click_start_x, e.clientY - App.click_start_y)
+
+      // A click that didn't really drag the camera can open an image's thread through its badge
+      if (App.click_on_arena && (travel < CLICK_SLOP) && !App.minimap_dragging) {
+        App.click_image_badge(e.clientX, e.clientY)
+      }
 
       if (App.camera_dragging || App.minimap_dragging) {
         if (App.camera_dragging) {
@@ -192,6 +203,9 @@ App.create_stage = async () => {
       App.mouse_down = true
       App.drag_start_x = e.clientX
       App.drag_start_y = e.clientY
+      App.click_start_x = e.clientX
+      App.click_start_y = e.clientY
+      App.click_on_arena = !e.target.closest(`#leaderboard, #kill_feed`)
       App.camera_start_reg_x = App.stage.pivot.x
       App.camera_start_reg_y = App.stage.pivot.y
 

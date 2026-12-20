@@ -23,6 +23,7 @@ const GLOBAL_POST_MAX = 30
 const DUPLICATE_TTL_MS = 5 * 60 * 1000
 const MAX_TRACKED_KEYS = 2000
 const COOLDOWN_TTL_MS = 10 * 60 * 1000
+const MAX_IMAGE_NAME = 200
 
 // Invisible formatting, zero-width spaces, and BiDi override characters that can spoof empty or reversed text
 const INVISIBLE_CHARS = /\u034F|[\u00AD\u061C\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu
@@ -72,6 +73,16 @@ function clean_body(value, max_length) {
   return text.slice(0, max_length).trim()
 }
 
+// Name of a placed image sent by a client (its file name), empty when it isn't usable
+function clean_image_name(value) {
+  if (typeof value !== `string`) {
+    return ``
+  }
+
+  let name = value.trim()
+  return name.length <= MAX_IMAGE_NAME ? name : ``
+}
+
 // Normalized digest used purely in memory to block copy-paste spam floods
 function body_digest(body) {
   let norm = String(body || ``).toLowerCase().replace(/\s+/g, ` `).trim()
@@ -90,6 +101,9 @@ function format_post(row) {
     created_at: Number(row.created_at),
     bumped_at: Number(row.bumped_at),
     reply_count: Number(row.reply_count || 0),
+
+    // Name of the placed image this thread is about, empty for normal threads and replies
+    image: String(row.image || ``),
   }
 }
 
@@ -193,7 +207,8 @@ module.exports = (io, App) => {
         sage INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         bumped_at INTEGER NOT NULL,
-        reply_count INTEGER NOT NULL DEFAULT 0
+        reply_count INTEGER NOT NULL DEFAULT 0,
+        image TEXT
       );
       CREATE INDEX IF NOT EXISTS idx_posts_catalog
         ON posts (board, bumped_at DESC)
@@ -203,20 +218,34 @@ module.exports = (io, App) => {
         WHERE thread_id IS NOT NULL;
     `)
 
+    // Databases made before image threads existed lack the column that links a thread to its image
+    let columns = db.prepare(`PRAGMA table_info(posts)`).all().map(col => col.name)
+
+    if (!columns.includes(`image`)) {
+      db.exec(`ALTER TABLE posts ADD COLUMN image TEXT`)
+    }
+
+    // One thread per image at most
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_image
+        ON posts (image)
+        WHERE image IS NOT NULL;
+    `)
+
     stmts = {
       list_threads: db.prepare(`
-        SELECT id, board, thread_id, subject, body, sage, created_at, bumped_at, reply_count
+        SELECT id, board, thread_id, subject, body, sage, created_at, bumped_at, reply_count, image
         FROM posts
         WHERE board = ? AND thread_id IS NULL
         ORDER BY bumped_at DESC, id DESC
       `),
       get_post: db.prepare(`
-        SELECT id, board, thread_id, subject, body, sage, created_at, bumped_at, reply_count
+        SELECT id, board, thread_id, subject, body, sage, created_at, bumped_at, reply_count, image
         FROM posts
         WHERE id = ?
       `),
       list_replies: db.prepare(`
-        SELECT id, board, thread_id, subject, body, sage, created_at, bumped_at, reply_count
+        SELECT id, board, thread_id, subject, body, sage, created_at, bumped_at, reply_count, image
         FROM posts
         WHERE thread_id = ?
         ORDER BY id ASC
@@ -228,6 +257,20 @@ module.exports = (io, App) => {
       insert_reply: db.prepare(`
         INSERT INTO posts (board, thread_id, subject, body, sage, created_at, bumped_at, reply_count)
         VALUES (?, ?, '', ?, ?, ?, ?, 0)
+      `),
+      get_image_thread: db.prepare(`
+        SELECT id, board, thread_id, subject, body, sage, created_at, bumped_at, reply_count, image
+        FROM posts
+        WHERE image = ? AND thread_id IS NULL
+      `),
+      list_image_threads: db.prepare(`
+        SELECT id, image, reply_count
+        FROM posts
+        WHERE board = ? AND image IS NOT NULL AND thread_id IS NULL
+      `),
+      insert_image_thread: db.prepare(`
+        INSERT INTO posts (board, thread_id, subject, body, sage, created_at, bumped_at, reply_count, image)
+        VALUES (?, NULL, ?, '', 0, ?, ?, 0, ?)
       `),
       update_thread_bump: db.prepare(`
         UPDATE posts
@@ -652,6 +695,36 @@ module.exports = (io, App) => {
     })
   }
 
+  // Insert a reply under a thread OP row, bumping it unless saged or at bump limit.
+  // Must run inside a transaction so the reply and the OP's counters stay in step
+  function add_reply(op_row, body, sage, cfg, now) {
+    let thread_id = Number(op_row.id)
+
+    if (Number(op_row.reply_count) >= cfg.max_replies) {
+      return {ok: false, error: `This thread reached the reply limit (${cfg.max_replies})`}
+    }
+
+    let can_bump = !sage && (Number(op_row.reply_count) < cfg.bump_limit)
+    let res = stmts.insert_reply.run(op_row.board, thread_id, body, sage ? 1 : 0, now, now)
+
+    if (can_bump) {
+      stmts.update_thread_bump.run(now, thread_id)
+    }
+    else {
+      stmts.update_thread_sage.run(thread_id)
+    }
+
+    let post = format_post(stmts.get_post.get(Number(res.lastInsertRowid)))
+    let updated_op = format_post(stmts.get_post.get(thread_id))
+
+    return {
+      ok: true,
+      post,
+      thread: updated_op,
+      bumped: can_bump,
+    }
+  }
+
   // Append an anonymous reply to a thread, bumping it unless saged or at bump limit
   App.board_create_reply = (data) => {
     ensure_board()
@@ -678,30 +751,82 @@ module.exports = (io, App) => {
         return {ok: false, error: `Thread not found`}
       }
 
-      if (Number(op_row.reply_count) >= cfg.max_replies) {
-        return {ok: false, error: `This thread reached the reply limit (${cfg.max_replies})`}
-      }
-
-      let can_bump = !sage && (Number(op_row.reply_count) < cfg.bump_limit)
-      let res = stmts.insert_reply.run(op_row.board, thread_id, body, sage ? 1 : 0, now, now)
-
-      if (can_bump) {
-        stmts.update_thread_bump.run(now, thread_id)
-      }
-      else {
-        stmts.update_thread_sage.run(thread_id)
-      }
-
-      let post = format_post(stmts.get_post.get(Number(res.lastInsertRowid)))
-      let updated_op = format_post(stmts.get_post.get(thread_id))
-
-      return {
-        ok: true,
-        post,
-        thread: updated_op,
-        bumped: can_bump,
-      }
+      return add_reply(op_row, body, sage, cfg, now)
     })
+  }
+
+  // Comment on a placed image. Its thread only starts existing with the first comment, so
+  // images nobody talks about don't fill the catalog. The OP is generated here (the image's
+  // title as subject, no body) and the comment becomes the first reply. `image` is the
+  // placed image, which has to still be on the map
+  App.board_reply_to_image = (name, data, image = null, board = DEFAULT_BOARD) => {
+    ensure_board()
+    let cfg = board_config()
+    let image_name = clean_image_name(name)
+
+    if (!image_name) {
+      return {ok: false, error: `Invalid image`}
+    }
+
+    if (!image) {
+      return {ok: false, error: `That image is no longer on the map`}
+    }
+
+    let body = clean_body(data?.body || ``, cfg.max_body)
+
+    if (!body) {
+      return {ok: false, error: `Reply can't be empty`}
+    }
+
+    let sage = Boolean(data?.sage)
+    let now = Date.now()
+
+    return run_tx(() => {
+      let op_row = stmts.get_image_thread.get(image_name)
+      let created = false
+      let pruned = []
+
+      if (!op_row) {
+        let subject = clean_subject(image.title || ``, cfg.max_subject)
+        let res = stmts.insert_image_thread.run(board, subject, now, now, image_name)
+        op_row = stmts.get_post.get(Number(res.lastInsertRowid))
+        pruned = prune_old_threads(board, cfg.max_threads)
+        created = true
+      }
+
+      let result = add_reply(op_row, body, sage, cfg, now)
+      return {...result, created, pruned}
+    })
+  }
+
+  // The thread of every image that has one, keyed by image name, so clients can show
+  // reply counts on the map without loading the catalog
+  App.board_image_threads = (board = DEFAULT_BOARD) => {
+    ensure_board()
+    let threads = {}
+
+    for (let row of stmts.list_image_threads.all(board)) {
+      threads[String(row.image)] = {id: Number(row.id), reply_count: Number(row.reply_count)}
+    }
+
+    return threads
+  }
+
+  // Delete the threads whose image is no longer on the map, whatever removed it (covered,
+  // replaced, over the cap, taken down or cleared). Called whenever the placed images change,
+  // so a thread never outlives its image. Returns the deleted thread ids
+  App.board_sync_image_threads = (board = DEFAULT_BOARD) => {
+    ensure_board()
+    let placed = new Set((App.images || []).map(image => image.name))
+    let removed = []
+
+    for (let row of stmts.list_image_threads.all(board)) {
+      if (!placed.has(String(row.image)) && App.board_remove_post(row.id)) {
+        removed.push(Number(row.id))
+      }
+    }
+
+    return removed
   }
 
   // Delete a single post or an entire thread (if id is an OP)
@@ -900,7 +1025,17 @@ module.exports = (io, App) => {
         return
       }
 
-      let result = App.board_create_reply(data)
+      let image_name = clean_image_name(data?.image)
+      let result
+
+      // Sent from an image that had no thread yet when the player started writing
+      if (image_name) {
+        let image = (App.images || []).find(img => img.name === image_name)
+        result = App.board_reply_to_image(image_name, data, image)
+      }
+      else {
+        result = App.board_create_reply(data)
+      }
 
       if (!result.ok) {
         App.emit(socket, `update`, {
@@ -914,6 +1049,14 @@ module.exports = (io, App) => {
       }
 
       record_post_limits(socket, check.keys, check.digest, false)
+
+      if (result.created) {
+        App.emit_all(`update`, {
+          type: `board_new_thread`,
+          thread: result.thread,
+          pruned: result.pruned,
+        })
+      }
 
       App.emit_all(`update`, {
         type: `board_new_reply`,

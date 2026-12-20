@@ -345,6 +345,130 @@ test(`handles unsafe integer ids, invalid vars.json config, and preserves compou
   assert.equal(App.board_create_thread({body: `\u200D\u200D`}).ok, false)
 })
 
+test(`an image gets its thread with the first comment, which counts as a reply and not as a new thread`, (t) => {
+  let {App, clock, events} = create_board(t, {board_max_threads_per_hour: 1})
+  App.images = [{name: `cat.webp`, title: `  A   cat `, username: `Alice`}, {name: `dog.webp`, title: ``, username: `Bob`}]
+  let socket = make_socket(`s1`)
+
+  // Placing images creates nothing on the board
+  assert.deepEqual(App.board_image_threads(), {})
+  assert.equal(App.board_thread_count(), 0)
+  App.on_board_reply(socket, {image: `cat.webp`, body: `nice cat`})
+
+  // The OP is generated from the image and the comment is its first reply
+  let threads = App.board_list_threads()
+  assert.equal(threads.length, 1)
+  assert.equal(threads[0].image, `cat.webp`)
+  assert.equal(threads[0].subject, `A cat`)
+  assert.equal(threads[0].body, ``)
+  assert.equal(threads[0].reply_count, 1)
+  assert.deepEqual(App.board_image_threads(), {'cat.webp': {id: threads[0].id, reply_count: 1}})
+  let found = App.board_get_thread(threads[0].id)
+  assert.equal(found.replies.length, 1)
+  assert.equal(found.replies[0].body, `nice cat`)
+  assert.equal(found.replies[0].image, ``)
+
+  // Everyone hears about the new thread before its reply, and the author gets the ack
+  assert.deepEqual(events.map(e => e.type), [`board_new_thread`, `board_new_reply`, `board_replied`])
+  assert.equal(events[0].data.thread.image, `cat.webp`)
+  assert.equal(events[2].data.thread_id, threads[0].id)
+
+  // Starting a second image thread isn't held back by the thread cooldown or the hourly thread cap
+  clock.now += 11 * 1000
+  events.length = 0
+  App.on_board_reply(socket, {image: `dog.webp`, body: `nice dog`})
+  assert.deepEqual(events.map(e => e.type), [`board_new_thread`, `board_new_reply`, `board_replied`])
+  assert.equal(App.board_thread_count(), 2)
+
+  // Commenting through the image again lands in the same thread instead of making another
+  clock.now += 11 * 1000
+  events.length = 0
+  App.on_board_reply(socket, {image: `cat.webp`, body: `still a nice cat`})
+  assert.deepEqual(events.map(e => e.type), [`board_new_reply`, `board_replied`])
+  assert.equal(App.board_thread_count(), 2)
+  assert.equal(App.board_image_threads()[`cat.webp`].reply_count, 2)
+
+  // The post cooldown still applies
+  events.length = 0
+  App.on_board_reply(socket, {image: `cat.webp`, body: `too fast`})
+  assert.deepEqual(events.map(e => e.type), [`board_error`])
+})
+
+test(`an image thread is deleted as soon as its image leaves the map`, (t) => {
+  let {App, events} = create_board(t)
+  App.images = [{name: `cat.webp`, title: `Cat`}, {name: `dog.webp`, title: `Dog`}]
+  let cat = App.board_reply_to_image(`cat.webp`, {body: `first`}, App.images[0])
+  let dog = App.board_reply_to_image(`dog.webp`, {body: `second`}, App.images[1])
+  assert.equal(cat.created, true)
+  assert.equal(dog.created, true)
+
+  // Nothing is touched while both images are on the map, and normal threads never are
+  let normal = App.board_create_thread({body: `not about an image`})
+  events.length = 0
+  assert.deepEqual(App.board_sync_image_threads(), [])
+  assert.equal(events.length, 0)
+
+  // No thread is started for an image that isn't on the map, or for a bad name
+  assert.equal(App.board_reply_to_image(`nope.webp`, {body: `hello?`}).ok, false)
+  assert.equal(App.board_reply_to_image(`x`.repeat(500), {body: `hello?`}, {}).ok, false)
+  assert.equal(App.board_reply_to_image({}, {body: `hello?`}, {}).ok, false)
+  assert.equal(App.board_thread_count(), 3)
+
+  // The image left the map (covered, replaced, taken down): its thread and replies go for everyone
+  App.images = [App.images[1]]
+  assert.deepEqual(App.board_sync_image_threads(), [cat.thread.id])
+  assert.deepEqual(events.map(e => e.type), [`board_deleted`])
+  assert.equal(events[0].data.is_thread, true)
+  assert.deepEqual(Object.keys(App.board_image_threads()), [`dog.webp`])
+  assert.equal(App.board_get_thread(cat.post.id), null)
+  assert.equal(App.board_reply_to_image(`cat.webp`, {body: `too late`}).ok, false)
+
+  // Clearing the map leaves only the normal thread
+  App.images = []
+  assert.deepEqual(App.board_sync_image_threads(), [dog.thread.id])
+  assert.deepEqual(App.board_list_threads().map(thread => thread.id), [normal.thread.id])
+})
+
+test(`a board database from before image threads gains the image column and keeps its posts`, (t) => {
+  let {DatabaseSync} = require(`node:sqlite`)
+  let dir = fs.mkdtempSync(path.join(require(`os`).tmpdir(), `armtrak_board_`))
+  let db_path = path.join(dir, `board.db`)
+  let old = new DatabaseSync(db_path)
+
+  old.exec(`
+    CREATE TABLE posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      board TEXT NOT NULL DEFAULT 'main',
+      thread_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+      subject TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL,
+      sage INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      bumped_at INTEGER NOT NULL,
+      reply_count INTEGER NOT NULL DEFAULT 0
+    );
+    INSERT INTO posts (body, created_at, bumped_at) VALUES ('old thread', 1, 1);
+  `)
+
+  old.close()
+  let App = {vars: {}, emit_all() {}, emit() {}}
+  require(path.join(root, `sockets`, `board.js`))({}, App)
+  App.init_board(db_path)
+
+  t.after(() => {
+    App.close_board()
+    fs.rmSync(dir, {recursive: true, force: true})
+  })
+
+  let threads = App.board_list_threads()
+  assert.equal(threads.length, 1)
+  assert.equal(threads[0].body, `old thread`)
+  assert.equal(threads[0].image, ``)
+  let made = App.board_reply_to_image(`cat.webp`, {body: `works`}, {name: `cat.webp`, title: `Cat`})
+  assert.equal(made.ok, true)
+  assert.equal(made.thread.image, `cat.webp`)
+})
+
 test(`board_latest_id and client Board button activity indicator ignore saged replies`, (t) => {
   let {App: server, clock} = create_board(t)
   let t1 = server.board_create_thread({body: `First topic`})

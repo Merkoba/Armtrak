@@ -245,6 +245,7 @@ App.game_tick = (ticker) => {
   App.update_rift_rings?.(delta)
   App.update_stage()
   App.animate_warps()
+  App.animate_image_badges()
 
   // Update stats every second of real time, so the readout keeps going even at low frame rates
   if ((performance.now() - App.fps_since) >= STATS_INTERVAL) {

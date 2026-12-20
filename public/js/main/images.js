@@ -9,6 +9,19 @@ const UPLOAD_ICON_ARROW = `<svg viewBox="0 0 24 24" width="14" height="14" fill=
 const UPLOAD_ICON_CHECK = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>`
 const UPLOAD_ICON_ERROR = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5h.01"></path></svg>`
 
+// Thread badges drawn over images, sizes in world units
+const BADGE_HEIGHT = 14
+const BADGE_PADDING = 5
+const BADGE_MARGIN = 5
+const BADGE_TAIL = 4
+const BADGE_HIT_SLOP = 3
+const BADGE_PULSE_MS = 1200
+const BADGE_COLOR = 0x131927
+const BADGE_ACCENT = 0x5ee1f5
+
+// Image name -> {container, bubble, label, count, unread, width}
+App.image_badges = new Map()
+
 // Image command configuration
 const IMAGE_CMD_BASES = [`img`]
 const IMAGE_CMD_PREFIXES = [``, `.`, `/`]
@@ -103,6 +116,12 @@ App.setup_images = () => {
     App.delete_viewer_image()
   })
 
+  DOM.ev(`#image_viewer_thread`, `click`, () => {
+    let image = App.image_viewer_current
+    App.hide_image_viewer()
+    App.open_image_thread(image)
+  })
+
   App.image_loader = App.create_debouncer(() => {
     DOM.el(`#image_viewer_text`).textContent = `Loading...`
   }, App.SECOND)
@@ -188,6 +207,7 @@ App.add_image = (data) => {
     image.update_coords()
     image.update_box()
     App.push_image(image)
+    App.sync_image_extras()
     App.last_image = image
 
     if (!data.silent) {
@@ -210,7 +230,170 @@ App.remove_image = (id) => {
     return true
   })
 
+  App.sync_image_extras()
   App.update_minimap()
+}
+
+// Images were added to or removed from the map, update what is drawn from them elsewhere:
+// the thread badges and the pictures shown on the board
+App.sync_image_extras = () => {
+  App.update_image_badges()
+  App.refresh_board_images?.()
+}
+
+// Fill and outline the speech bubble behind a badge's count
+function draw_badge_bubble(badge) {
+  let width = Math.max(BADGE_HEIGHT, Math.ceil(badge.label.width) + (BADGE_PADDING * 2))
+  let fill = {color: badge.unread ? BADGE_ACCENT : BADGE_COLOR, alpha: 0.92}
+  badge.width = width
+  badge.bubble.clear()
+
+  // The tail goes first so the box's outline is drawn over where they join
+  badge.bubble.poly([4, BADGE_HEIGHT - 1, 4, BADGE_HEIGHT + BADGE_TAIL, 10, BADGE_HEIGHT - 1])
+  badge.bubble.fill(fill)
+  badge.bubble.roundRect(0, 0, width, BADGE_HEIGHT, 4)
+  badge.bubble.fill(fill)
+  badge.bubble.stroke({color: badge.unread ? 0xffffff : BADGE_ACCENT, width: 1})
+  badge.label.style.fill = badge.unread ? `#06121a` : `#ffffff`
+  badge.label.x = (width - badge.label.width) / 2
+  badge.label.y = (BADGE_HEIGHT - badge.label.height) / 2
+}
+
+// Keep one badge on every image whose thread has replies: a small speech bubble with the
+// reply count in the image's top right corner. Clicking it opens the thread. Images
+// without replies get none, so the map isn't littered with buttons
+App.update_image_badges = () => {
+  if (!App.badge_layer) {
+    return
+  }
+
+  let wanted = new Set()
+
+  for (let image of App.images) {
+    let thread = image.name ? App.get_image_thread?.(image.name) : null
+
+    if (!thread || (thread.reply_count <= 0) || !image.box) {
+      continue
+    }
+
+    wanted.add(image.name)
+    let badge = App.image_badges.get(image.name)
+
+    if (!badge) {
+      badge = {container: new PIXI.Container(), bubble: new PIXI.Graphics(), count: -1, unread: false, width: 0}
+
+      badge.label = new PIXI.Text({
+        text: ``,
+        resolution: App.label_resolution,
+        style: {fontFamily: `Arial`, fontSize: 9, fontWeight: `bold`, fill: `#ffffff`},
+      })
+
+      badge.container.addChild(badge.bubble, badge.label)
+      App.add_to_stage(badge.container, `badge`)
+      App.image_badges.set(image.name, badge)
+    }
+
+    let unread = Boolean(thread.unread)
+
+    if ((badge.count !== thread.reply_count) || (badge.unread !== unread)) {
+      badge.count = thread.reply_count
+      badge.unread = unread
+      badge.label.text = String(thread.reply_count)
+      badge.container.alpha = 1
+      draw_badge_bubble(badge)
+    }
+
+    badge.label.resolution = App.label_resolution
+    badge.container.x = image.box.x + image.box.width - badge.width - BADGE_MARGIN
+    badge.container.y = image.box.y + BADGE_MARGIN
+    badge.container.visible = image.bitmap.visible
+  }
+
+  for (let [name, badge] of App.image_badges) {
+    if (!wanted.has(name)) {
+      badge.container.destroy({children: true})
+      App.image_badges.delete(name)
+    }
+  }
+}
+
+// Called every frame: badges with unread replies pulse until their thread is opened
+App.animate_image_badges = () => {
+  let wave = 0.5 + (0.5 * Math.sin((Date.now() / BADGE_PULSE_MS) * Math.PI * 2))
+
+  for (let badge of App.image_badges.values()) {
+    if (badge.unread) {
+      badge.container.alpha = 0.6 + (0.4 * wave)
+    }
+  }
+}
+
+// The image whose thread badge is at this world position, if any
+App.image_badge_at = (x, y) => {
+  if (!App.badge_layer || !App.badge_layer.visible) {
+    return null
+  }
+
+  // Newest first, like they are drawn
+  for (let image of [...App.images].reverse()) {
+    let badge = App.image_badges.get(image.name)
+
+    if (!badge || !badge.container.visible) {
+      continue
+    }
+
+    let left = badge.container.x - BADGE_HIT_SLOP
+    let top = badge.container.y - BADGE_HIT_SLOP
+    let right = badge.container.x + badge.width + BADGE_HIT_SLOP
+    let bottom = badge.container.y + BADGE_HEIGHT + BADGE_TAIL + BADGE_HIT_SLOP
+
+    if ((x >= left) && (x <= right) && (y >= top) && (y <= bottom)) {
+      return image
+    }
+  }
+
+  return null
+}
+
+// A click or tap landed on the arena at this window position (CSS pixels). Opens the
+// thread of the image whose badge is there. Returns true if it did.
+// Pixi's pointer events are off (see create_stage), so the hit test is done by hand
+App.click_image_badge = (client_x, client_y) => {
+  if (!App.started || !App.stage || App.board_open() || App.any_modal_open()) {
+    return false
+  }
+
+  let rect = App.renderer.canvas.getBoundingClientRect()
+
+  // Hidden canvas (minimap view)
+  if (!rect.width) {
+    return false
+  }
+
+  let world_per_px = App.view.width / rect.width
+  let x = App.stage.pivot.x + ((client_x - rect.left) * world_per_px)
+  let y = App.stage.pivot.y + ((client_y - rect.top) * world_per_px)
+  let image = App.image_badge_at(x, y)
+
+  if (!image) {
+    return false
+  }
+
+  App.open_image_thread(image)
+  return true
+}
+
+// Close the board and move the camera to a placed image
+App.show_image_on_map = (image) => {
+  if (!image || !image.box) {
+    return
+  }
+
+  App.close_board()
+  App.center_camera_on(image.box.x + (image.box.width / 2), image.box.y + (image.box.height / 2))
+
+  // Counts as a camera drag, so neither the spectator follow nor our own ship takes it right back
+  App.last_drag_time = Date.now()
 }
 
 App.stage_image = (image) => {
@@ -297,6 +480,7 @@ App.clear_images = () => {
 
   App.images = []
   App.loading_images.clear()
+  App.sync_image_extras()
   App.refresh_stage()
 
   // Nothing left to show, browsing an empty viewer used to throw
@@ -333,6 +517,7 @@ App.remove_images = (names) => {
     App.last_image = null
   }
 
+  App.sync_image_extras()
   App.refresh_stage()
 
   // Don't keep showing a removed image in the viewer, and keep the counter in sync
@@ -396,6 +581,11 @@ App.cull_images = () => {
     // Hide the bitmap itself so offscreen images aren't drawn
     image.visible = App.image_is_visible(image, cull_box)
     image.bitmap.visible = image.visible
+    let badge = App.image_badges.get(image.name)
+
+    if (badge) {
+      badge.container.visible = image.visible
+    }
   }
 }
 
@@ -766,8 +956,9 @@ App.load_image_viewer = (image) => {
     image = images[i]
   }
 
-  // What the admin Delete button acts on
+  // What the admin Delete button and the Thread button act on
   App.image_viewer_current = image
+  App.update_image_viewer_thread()
 
   let url = image.url
   let len = images.length
@@ -794,6 +985,28 @@ App.load_image_viewer = (image) => {
   DOM.ev(el, `load`, on_loaded)
   DOM.ev(el, `error`, on_error)
   el.src = url
+}
+
+// Show the reply count of the viewed image's thread on the viewer's Thread button
+App.update_image_viewer_thread = () => {
+  let btn = DOM.el(`#image_viewer_thread`)
+  let image = App.image_viewer_current
+
+  if (!btn) {
+    return
+  }
+
+  // Images without a file name can't be linked to a thread
+  if (!image || !image.name) {
+    btn.classList.add(`hidden`)
+    return
+  }
+
+  let thread = App.get_image_thread?.(image.name)
+  let count = thread ? thread.reply_count : 0
+  btn.classList.remove(`hidden`)
+  btn.textContent = count > 0 ? `Thread (${count})` : `Thread`
+  btn.classList.toggle(`unread`, Boolean(thread?.unread))
 }
 
 App.image_viewer_prev = () => {
@@ -870,11 +1083,13 @@ App.apply_images_brightness = (brightness) => {
 
   if (brightness <= 0) {
     App.image_layer.visible = false
+    App.badge_layer.visible = false
     return
   }
 
   let level = Math.round((Math.min(100, brightness) / 100) * 255)
   App.image_layer.visible = true
+  App.badge_layer.visible = true
   App.image_layer.alpha = 1
   App.image_layer.tint = level * 0x010101
 
