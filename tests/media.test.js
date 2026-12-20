@@ -1609,3 +1609,49 @@ test(`client image brightness defaults to 50%, dims via layer tint so stars stay
   assert.equal(image_layer.visible, false)
   assert.equal(culled, culled_before_zero)
 })
+
+test(`image titles and positions from clients and search results are sanitized, and bad video ids never reach YouTube`, (t) => {
+  let env = create_media_server(t)
+  let {App, sent, add_player} = env
+  let alice = add_player(`Alice`, {sessionID: `sess-alice`})
+  let owner = App.media_owner_key(alice.socket)
+  let job = {ship_id: alice.ship.id, owner}
+
+  // The real server loads the shared helpers, this test server only has the media module
+  let shared = {}
+  require(path.join(root, `public/js/shared/shared.js`))(null, shared)
+  App.clean_string = shared.clean_string
+
+  // A search result's title can be any type or length (it comes from a third-party instance)
+  App.on_image_processed({...job, name: `a.png`, x: 100, y: 200, title: {evil: true}})
+  App.on_image_processed({...job, name: `b.png`, x: 900, y: 900, title: `x`.repeat(5000)})
+  App.on_image_processed({...job, name: `c.png`, x: 1e21, y: -500, title: `  Nice‮ cat  `})
+  let [a, b, c] = App.images
+  assert.equal(a.title, `Image`)
+  assert.equal(b.title.length, 100)
+  assert.equal(c.title, `Nice cat`)
+
+  // Positions stay whole and inside the arena
+  assert.deepEqual([a.x, a.y], [100, 200])
+  assert.deepEqual([c.x, c.y], [3000, 0])
+
+  let lookups = 0
+
+  App.perform_youtube_search = (opts, cb) => {
+    lookups += 1
+    cb({success: true, id: opts.id, title: `Song`, duration: 100})
+  }
+
+  for (let video_id of [`short`, `x`.repeat(5000), `abc1234567&key=1`]) {
+    alice.trigger(`youtube_search`, {video_id})
+  }
+
+  assert.equal(lookups, 0)
+  assert.equal(App.youtube, undefined)
+  assert.equal(sent.filter(m => (m.socket === alice.socket) && (m.obj.type === `search_error`)).length, 3)
+
+  // A real id still plays, the rejected ones didn't leave the socket stuck as pending
+  alice.trigger(`youtube_search`, {video_id: `abc12345678`})
+  assert.equal(lookups, 1)
+  assert.equal(App.youtube.id, `abc12345678`)
+})

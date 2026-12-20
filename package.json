@@ -1,6 +1,6 @@
 {
   "name": "armtrak",
-  "version": "32.1.0",
+  "version": "32.2.0",
   "private": true,
   "scripts": {
     "start": "node --stack-trace-limit=3 ./bin/www",

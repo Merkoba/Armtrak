@@ -31,6 +31,12 @@ const MEDIA_ENTRY_STALE = 30 * 60 * SECOND
 const IMAGE_RESULTS = 12
 const YOUTUBE_RESULTS = 8
 
+// Longest image title kept, they're saved and sent to every client
+const MAX_IMAGE_TITLE = 100
+
+// YouTube video ids are always 11 of these characters
+const YOUTUBE_ID = /^[a-zA-Z0-9_-]{11}$/
+
 // Read pixel dimensions from PNG, JPEG, GIF, or WebP headers for legacy saved images missing width/height
 function read_image_dimensions(file_path) {
   let buf
@@ -601,6 +607,26 @@ module.exports = (io, App) => {
     return null
   }
 
+  // Image titles come from players and from third-party search results (4get), so they
+  // can be any type or length. They used to be saved and broadcast as they arrived
+  App.clean_image_title = (title) => {
+    let text = typeof title === `string` ? title.slice(0, MAX_IMAGE_TITLE * 4) : ``
+    text = App.clean_string ? App.clean_string(text) : text.trim()
+    return text.slice(0, MAX_IMAGE_TITLE).trim() || `Image`
+  }
+
+  // A whole map coordinate inside the arena. Clients send where an image goes, and any
+  // finite number was accepted (parseInt even read 1e21 as 1)
+  function map_coord(value, size) {
+    let n = Math.round(Number(value))
+
+    if (!Number.isFinite(n)) {
+      return Math.round(size / 2)
+    }
+
+    return Math.min(size, Math.max(0, n))
+  }
+
   App.on_image_processed = (data) => {
     let url = `images/render/${data.name}`
     let ship = App.get_image_owner(data)
@@ -619,9 +645,9 @@ module.exports = (io, App) => {
     let obj = {
       type: `add_image`,
       url,
-      x: parseInt(data.x),
-      y: parseInt(data.y),
-      title: data.title,
+      x: map_coord(data.x, Number(App.vars?.bg_width) || DEFAULT_BG_SIZE),
+      y: map_coord(data.y, Number(App.vars?.bg_height) || DEFAULT_BG_SIZE),
+      title: App.clean_image_title(data.title),
       username: ship.username,
       date: Date.now(),
       name: data.name,
@@ -751,6 +777,12 @@ module.exports = (io, App) => {
 
     // If video_id provided directly, prefer that
     if ((typeof data.video_id === `string`) && data.video_id) {
+      // Client controlled, anything else would be sent to the YouTube API as it is
+      if (!YOUTUBE_ID.test(data.video_id)) {
+        handle_error()
+        return
+      }
+
       if (socket) {
         socket.ak_yt_pending = true
       }
