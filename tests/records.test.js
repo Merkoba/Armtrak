@@ -181,4 +181,11 @@ test(`names that differ only in case count as taken`, (t) => {
 
   // A pilot can still change the case of their own name
   assert.equal(App.add_username(`BOB`, bob), `BOB`)
+
+  // Admin commands find a pilot however the name is typed
+  let socket = {ak_ship: bob}
+  game.io.sockets = {sockets: new Map([[`a`, socket]])}
+  assert.equal(App.get_socket_by_username(`bob`), socket)
+  assert.equal(App.get_socket_by_username(`BOB`), socket)
+  assert.equal(App.get_socket_by_username(`Bobby`), null)
 })

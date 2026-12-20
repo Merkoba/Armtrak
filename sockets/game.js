@@ -550,10 +550,14 @@ module.exports = (io, App) => {
     }
   }
 
+  // The socket of the pilot with this name. Case doesn't matter: names are unique
+  // without it (see App.add_username), so an admin typing "kick bob" finds "Bob"
   App.get_socket_by_username = (username) => {
-    if (!io) {
+    if (!io || (typeof username !== `string`)) {
       return
     }
+
+    let lower = username.toLowerCase()
 
     for (let [id, socket] of io.sockets.sockets) {
       let ship = socket.ak_ship
@@ -562,7 +566,7 @@ module.exports = (io, App) => {
         continue
       }
 
-      if (ship.username === username) {
+      if (ship.username.toLowerCase() === lower) {
         return socket
       }
     }
