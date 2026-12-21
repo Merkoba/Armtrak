@@ -555,6 +555,11 @@ App.after_lasers_applied = (applied, full_snapshot = false) => {
   for (let origin of applied.origins) {
     App.laser_sound(origin.laser)
 
+    // Shots fired feed the spectator camera's sense of where the action is
+    if (!full_snapshot) {
+      App.spectate_on_fire?.(origin.laser.ship_id)
+    }
+
     if (!full_snapshot && (origin.laser.type === `charge`) && App.trigger_charge_flash) {
       App.trigger_charge_flash(App.get_laser_owner(origin.laser))
     }
@@ -1222,6 +1227,8 @@ App.remove_laser = (id) => {
 }
 
 App.on_laser_hit = (data) => {
+  App.spectate_on_hit?.(data.laser.ship_id, data.ship_hit.id)
+
   if (App.melee_lasers.includes(data.laser.type)) {
     return
   }

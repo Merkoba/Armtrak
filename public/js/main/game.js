@@ -349,6 +349,7 @@ App.on_destroyed = (data) => {
   }
 
   App.show_explosion(dd.x, dd.y)
+  App.spectate_on_kill?.(d.id, dd.id, dd.x, dd.y)
   let icon = ``
   let msg = []
 
@@ -422,6 +423,7 @@ App.on_self_destroy = (data) => {
   }
 
   App.show_explosion(data.ship.x, data.ship.y)
+  App.spectate_on_kill?.(null, data.ship.id, data.ship.x, data.ship.y)
   App.feed(`🤪`, [{uname: data.ship.username}, ` went crazy`], App.my_thing(data.ship))
   App.update_minimap()
 }

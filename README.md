@@ -80,7 +80,7 @@ Beyond classic 2D arcade dogfighting, Armtrak layers together a set of original 
 | Laser Details & Visual Preview | Click your laser name in the top HUD bar, or any ship's laser pill in the Fleet Roster (`←` / `→` or footer dots browse all 16 lasers) |
 | Fleet Roster & Pilot Stats | Click `Ships` or `Hit Rate` in the bottom bar (type to filter by name, laser, hull, or tag; sort by Name, Kills, Hit Rate, Speed, or HP), or click any player's name in chat for their dossier |
 | About / Credits | Click the game icon in the top left corner, or type `about` |
-| Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap). While spectating, the camera follows the action by itself until you drag it, and a reset hands it back |
+| Pan / Zoom / Reset Camera | Left-drag / Mousewheel / Middle-click (canvas or minimap). While spectating, the camera follows the action by itself until you drag it, and a reset hands it back. It picks the hottest fight (shots, hits and kills, not just ships near each other), frames both fighters, won't cut away from a fight that's still going, holds on a kill for a moment before following the killer, and cuts instead of panning across empty map |
 | Music Player | Top bar: play / pause the current song just for you, click the title to watch its video in a popup (closing it keeps the song playing), speaker toggles music on / off, slider or mousewheel for volume |
 | Discuss an Image | Click **Thread** in the image viewer, or the speech-bubble badge on an image that already has replies |
 | Place Image on Map | Click **Image** (search and pick with `WASD` / Arrows + `Space` / `Enter` or click, `/` to re-search, link or upload), or drag & drop an image onto the window |

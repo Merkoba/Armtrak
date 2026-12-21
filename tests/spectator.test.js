@@ -537,53 +537,72 @@ function watch_ship(id, x, y) {
   return {id, visible: true, container: {x, y, destroyed: false}}
 }
 
-test(`the spectator camera follows the fight, and leaves the camera alone once it's dragged`, (t) => {
+// Fake clock for the spectator camera tests
+function fake_clock(t) {
   let real_now = Date.now
-  let now = 1e12
-  Date.now = () => now
+  let clock = {now: 1e12}
+  Date.now = () => clock.now
 
   t.after(() => {
     Date.now = real_now
   })
 
+  return clock
+}
+
+// Run camera frames, advancing the clock one frame each time
+function frames(App, clock, count) {
+  for (let i = 0; i < count; i++) {
+    clock.now += 16
+    App.update_spectator_camera(1 / 60)
+  }
+}
+
+// Camera pivot that centers a world point in the 500x400 test view
+function centered(x, y) {
+  return [x - 250, y - 200]
+}
+
+test(`the spectator camera cuts to a far fight, glides for nearby moves, and leaves the camera alone once it's dragged`, (t) => {
+  let clock = fake_clock(t)
   let loner = watch_ship(1, 300, 300)
   let fighter = watch_ship(2, 2000, 2000)
   let rival = watch_ship(3, 2100, 2000)
   let {App, moves} = load_spectate_camera([loner, fighter, rival])
 
-  // Two ships close together beat one alone
+  // Two ships close together beat one alone, and a fight across the map is a cut, not a long pan
   App.update_spectator_camera(1 / 60)
   assert.ok([2, 3].includes(App.spectate_target))
   let followed = App.spectate_target
-
-  // It glides there instead of jumping
-  assert.equal(moves.length, 1)
-  assert.ok(moves[0][0] > 1250)
-  assert.ok(moves[0][0] < 1700)
-
-  for (let i = 0; i < 300; i++) {
-    App.update_spectator_camera(1 / 60)
-  }
-
   let ship = App.get_ship_by_id(followed)
-  assert.ok(Math.abs((App.stage.pivot.x + 250) - ship.container.x) < 2)
+  assert.equal(moves.length, 1)
+  assert.deepEqual(moves[0], centered(ship.container.x, ship.container.y))
+
+  // A short move glides instead of jumping
+  ship.container.y += 150
+  App.update_spectator_camera(1 / 60)
+  let [, gy] = moves.at(-1)
+  assert.ok((gy > (ship.container.y - 350)) && (gy < (ship.container.y - 200)), `should glide part of the way`)
+  frames(App, clock, 300)
   assert.ok(Math.abs((App.stage.pivot.y + 200) - ship.container.y) < 2)
 
-  // A followed ship that dies is dropped on the next look
+  // A followed ship that vanishes without a kill is held for a moment, then dropped
   ship.visible = false
-  now += 1500
+  App.update_spectator_camera(1 / 60)
+  assert.equal(App.spectate_target, followed)
+  clock.now += 700
   App.update_spectator_camera(1 / 60)
   assert.notEqual(App.spectate_target, followed)
   assert.notEqual(App.spectate_target, null)
 
   // Dragging takes the camera over, a reset (which clears the drag) hands it back
   let before = moves.length
-  App.last_drag_time = now
+  App.last_drag_time = clock.now
   App.update_spectator_camera(1 / 60)
   assert.equal(App.spectate_target, null)
   assert.equal(moves.length, before)
   App.last_drag_time = 0
-  now += 1500
+  clock.now += 1500
   App.update_spectator_camera(1 / 60)
   assert.notEqual(App.spectate_target, null)
 
@@ -595,14 +614,7 @@ test(`the spectator camera follows the fight, and leaves the camera alone once i
 })
 
 test(`the spectator camera takes turns in a quiet arena and rests on the Safe Zone when it's empty`, (t) => {
-  let real_now = Date.now
-  let now = 1e12
-  Date.now = () => now
-
-  t.after(() => {
-    Date.now = real_now
-  })
-
+  let clock = fake_clock(t)
   let a = watch_ship(1, 300, 300)
   let b = watch_ship(2, 2500, 2500)
   let {App} = load_spectate_camera([a, b])
@@ -611,25 +623,86 @@ test(`the spectator camera takes turns in a quiet arena and rests on the Safe Zo
   assert.notEqual(first, null)
 
   // Kept for a while, so the camera doesn't jump around
-  now += 3000
+  clock.now += 3000
   App.update_spectator_camera(1 / 60)
   assert.equal(App.spectate_target, first)
 
   // After a long turn the other ship gets the camera
-  now += 30000
+  clock.now += 30000
   App.update_spectator_camera(1 / 60)
   assert.notEqual(App.spectate_target, first)
 
   // Nobody left: back to the middle of the map
   a.visible = false
   b.visible = false
-  now += 1500
-
-  for (let i = 0; i < 400; i++) {
-    App.update_spectator_camera(1 / 60)
-  }
-
+  clock.now += 1500
+  frames(App, clock, 400)
   assert.equal(App.spectate_target, null)
   assert.ok(Math.abs((App.stage.pivot.x + 250) - 1500) < 2)
   assert.ok(Math.abs((App.stage.pivot.y + 200) - 1500) < 2)
+})
+
+test(`the spectator camera stays on a hot duel past its normal turn and frames both fighters`, (t) => {
+  let clock = fake_clock(t)
+  let d1 = watch_ship(1, 1000, 1000)
+  let d2 = watch_ship(2, 1300, 1000)
+
+  // A crowd that is only close together, nobody fighting
+  let crowd = [watch_ship(3, 2400, 2400), watch_ship(4, 2450, 2400), watch_ship(5, 2400, 2450)]
+  let {App} = load_spectate_camera([d1, d2, ...crowd])
+  App.spectate_on_hit(1, 2)
+  App.spectate_on_hit(2, 1)
+  App.update_spectator_camera(1 / 60)
+  let followed = App.spectate_target
+  assert.ok([1, 2].includes(followed))
+
+  // The duel keeps going for well past the 25 s turn limit
+  for (let i = 0; i < 20; i++) {
+    clock.now += 2000
+    App.spectate_on_hit(1, 2)
+    App.spectate_on_fire(2)
+    App.update_spectator_camera(1 / 60)
+    assert.equal(App.spectate_target, followed, `cut away from a hot duel at ${i * 2}s`)
+  }
+
+  // Framed between the two while they're still trading shots: 40% of the way toward
+  // the opponent (300 px apart)
+  frames(App, clock, 200)
+  let focus_x = followed === 1 ? 1000 + 120 : 1300 - 120
+  assert.ok(Math.abs((App.stage.pivot.x + 250) - focus_x) < 2)
+
+  // Once the duel cools off, the crowd gets its turn
+  clock.now += 60000
+  App.update_spectator_camera(1 / 60)
+  assert.ok([3, 4, 5].includes(App.spectate_target))
+})
+
+test(`the spectator camera holds on a kill, then follows the killer`, (t) => {
+  let clock = fake_clock(t)
+  let victim = watch_ship(1, 1000, 1000)
+  let killer = watch_ship(2, 1250, 1000)
+  let bystander = watch_ship(3, 2500, 500)
+  let {App} = load_spectate_camera([victim, killer, bystander])
+  App.spectate_on_hit(2, 1)
+  App.set_spectate_target(1, clock.now)
+  frames(App, clock, 10)
+
+  // The victim goes invisible in a game update before the kill event arrives
+  victim.visible = false
+  frames(App, clock, 5)
+  App.spectate_on_kill(2, 1, 1000, 1000)
+  assert.ok(App.spectate_linger, `a late kill event still lingers on the followed ship`)
+
+  // It stays on the explosion instead of cutting away
+  frames(App, clock, 120)
+  assert.equal(App.spectate_target, 1)
+  let [lx, ly] = centered(1000, 1000)
+  assert.ok(Math.abs(App.stage.pivot.x - lx) < 20)
+  assert.ok(Math.abs(App.stage.pivot.y - ly) < 20)
+
+  // Then hands the camera to the killer
+  clock.now += 2500
+  App.update_spectator_camera(1 / 60)
+  assert.equal(App.spectate_target, 2)
+  assert.equal(App.spectate_linger, null)
 })
