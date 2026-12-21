@@ -42,6 +42,9 @@ const SPECTATE_FRAME_MARGIN = 80
 // Moves longer than this many screens cut instead of gliding through empty map
 const SPECTATE_CUT_SCREENS = 1.25
 
+// A followed ship that crosses the map edge must stay across this long before the camera follows
+const SPECTATE_EDGE_HOLD = 1.5 * App.SECOND
+
 // Id of the ship being followed, if any
 App.spectate_target = null
 App.spectate_since = 0
@@ -56,8 +59,12 @@ App.spectate_linger = null
 // The followed ship that just vanished: {id, date}
 App.spectate_lost = null
 
-// Last point the camera aimed at, held while waiting on a vanished ship
+// Last point the camera aimed at (and the ship it was for), held while waiting on a vanished ship
 App.spectate_last_focus = null
+App.spectate_focus_target = null
+
+// Set while the followed ship is across the map edge and the camera is waiting: {until}
+App.spectate_edge_hold = null
 
 // Whether a ship is on the map to be watched (not destroyed, AFK or inside a rift)
 App.spectate_watchable = (ship) => {
@@ -286,6 +293,38 @@ App.spectate_focus = (ship, now = Date.now()) => {
   return {x: x + off_x, y: y + off_y}
 }
 
+// The camera stops at the map's edges, so a followed ship crossing one would flip it to
+// the far side of the map, and ships often dip across and straight back. Hold the camera
+// where it was for a moment, and only cut once the ship has stayed on the other side
+App.spectate_edge_focus = (focus, now) => {
+  let last = App.spectate_last_focus
+
+  if (!last || (App.spectate_focus_target !== App.spectate_target)) {
+    App.spectate_edge_hold = null
+    return focus
+  }
+
+  let jumped = (Math.abs(focus.x - last.x) > (App.vars.bg_width / 2)) ||
+    (Math.abs(focus.y - last.y) > (App.vars.bg_height / 2))
+
+  // Not across, or back already
+  if (!jumped) {
+    App.spectate_edge_hold = null
+    return focus
+  }
+
+  if (!App.spectate_edge_hold) {
+    App.spectate_edge_hold = {until: now + SPECTATE_EDGE_HOLD}
+  }
+
+  if (now < App.spectate_edge_hold.until) {
+    return last
+  }
+
+  App.spectate_edge_hold = null
+  return focus
+}
+
 // Switch the followed ship
 App.set_spectate_target = (id, now) => {
   App.spectate_lost = null
@@ -335,6 +374,7 @@ App.update_spectator_camera = (delta) => {
     App.spectate_linger = null
     App.spectate_lost = null
     App.spectate_last_focus = null
+    App.spectate_edge_hold = null
     return
   }
 
@@ -365,8 +405,9 @@ App.update_spectator_camera = (delta) => {
     y = App.spectate_linger.y
   }
   else if (App.spectate_watchable(ship)) {
-    let focus = App.spectate_focus(ship, now)
+    let focus = App.spectate_edge_focus(App.spectate_focus(ship, now), now)
     App.spectate_last_focus = focus
+    App.spectate_focus_target = ship.id
     x = focus.x
     y = focus.y
   }
@@ -387,7 +428,7 @@ App.update_spectator_camera = (delta) => {
     return
   }
 
-  // Far away (a switch across the map, or the followed ship crossing the map edge,
+  // Far away (a switch across the map, or the followed ship staying across the map edge,
   // which the clamped camera can't follow smoothly): cut instead of a long pan
   if (Math.hypot(dx, dy) > (Math.max(width, height) * SPECTATE_CUT_SCREENS)) {
     App.move_stage(target_x, target_y)

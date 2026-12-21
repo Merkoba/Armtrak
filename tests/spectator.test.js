@@ -706,3 +706,32 @@ test(`the spectator camera holds on a kill, then follows the killer`, (t) => {
   assert.equal(App.spectate_target, 2)
   assert.equal(App.spectate_linger, null)
 })
+
+test(`the spectator camera holds at the map edge when the followed ship dips across and back`, (t) => {
+  let clock = fake_clock(t)
+  let ship = watch_ship(1, 2950, 1500)
+  let {App, moves} = load_spectate_camera([ship])
+  frames(App, clock, 300)
+  let [ex, ey] = [App.stage.pivot.x, App.stage.pivot.y]
+  assert.ok(Math.abs(ex - 2500) < 2, `camera rests against the right edge`)
+
+  // Across the edge and straight back: the camera never leaves the right side
+  ship.container.x = 30
+  frames(App, clock, 40)
+  ship.container.x = 2960
+  frames(App, clock, 40)
+
+  for (let [x] of moves) {
+    assert.ok(x > 2000, `camera flipped to x=${x} for a quick dip across the edge`)
+  }
+
+  assert.ok(Math.abs(App.stage.pivot.x - ex) < 20)
+  assert.ok(Math.abs(App.stage.pivot.y - ey) < 2)
+
+  // Staying across: after a moment the camera cuts over to it
+  ship.container.x = 30
+  frames(App, clock, 60)
+  assert.ok(App.stage.pivot.x > 2000, `waits before following across the edge`)
+  frames(App, clock, 60)
+  assert.equal(App.stage.pivot.x, 0, `cuts to the left side once the ship stays there`)
+})

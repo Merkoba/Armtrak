@@ -106,6 +106,11 @@ test(`leaving idle resets brains so returning humans aren't shot immediately`, (
   let {App} = game
   App.vars.bot_target_ships = 1
   App.vars.bot_aim_jitter = 0
+
+  // A charged shot started right after the reaction delay takes ~0.8 s to land, which
+  // would make "fires within a second" random. This test is about the delay itself
+  App.vars.bot_charge_rate = 0
+
   App.start_bots()
   let bot = App.get_bots()[0]
   let [x, y] = game.outside_zone(350)
