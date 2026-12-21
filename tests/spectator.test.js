@@ -707,31 +707,40 @@ test(`the spectator camera holds on a kill, then follows the killer`, (t) => {
   assert.equal(App.spectate_linger, null)
 })
 
-test(`the spectator camera holds at the map edge when the followed ship dips across and back`, (t) => {
+test(`the spectator camera follows a ship across the map edge once, and switches scenes if it dips straight back`, (t) => {
   let clock = fake_clock(t)
   let ship = watch_ship(1, 2950, 1500)
-  let {App, moves} = load_spectate_camera([ship])
+  let other = watch_ship(2, 1500, 600)
+  let {App} = load_spectate_camera([ship, other])
+  App.set_spectate_target(1, clock.now)
   frames(App, clock, 300)
-  let [ex, ey] = [App.stage.pivot.x, App.stage.pivot.y]
-  assert.ok(Math.abs(ex - 2500) < 2, `camera rests against the right edge`)
+  assert.equal(App.spectate_target, 1)
+  assert.ok(Math.abs(App.stage.pivot.x - 2500) < 2, `camera rests against the right edge`)
 
-  // Across the edge and straight back: the camera never leaves the right side
+  // First crossing: the camera follows right away
   ship.container.x = 30
-  frames(App, clock, 40)
+  frames(App, clock, 1)
+  assert.equal(App.spectate_target, 1)
+  assert.equal(App.stage.pivot.x, 0)
+
+  // Straight back across: another scene instead of flipping back
+  frames(App, clock, 60)
   ship.container.x = 2960
-  frames(App, clock, 40)
+  frames(App, clock, 1)
+  assert.equal(App.spectate_target, 2)
 
-  for (let [x] of moves) {
-    assert.ok(x > 2000, `camera flipped to x=${x} for a quick dip across the edge`)
-  }
+  // And the bouncing ship is left alone for a while, even once the new scene's turn is up
+  clock.now += 7000
+  frames(App, clock, 1)
+  assert.equal(App.spectate_target, 2)
 
-  assert.ok(Math.abs(App.stage.pivot.x - ex) < 20)
-  assert.ok(Math.abs(App.stage.pivot.y - ey) < 2)
-
-  // Staying across: after a moment the camera cuts over to it
+  // A crossing long after the last one is just followed
+  App.set_spectate_target(1, clock.now)
+  frames(App, clock, 300)
   ship.container.x = 30
-  frames(App, clock, 60)
-  assert.ok(App.stage.pivot.x > 2000, `waits before following across the edge`)
-  frames(App, clock, 60)
-  assert.equal(App.stage.pivot.x, 0, `cuts to the left side once the ship stays there`)
+  frames(App, clock, 1)
+  clock.now += 4000
+  ship.container.x = 2960
+  frames(App, clock, 1)
+  assert.equal(App.spectate_target, 1)
 })

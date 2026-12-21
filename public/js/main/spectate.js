@@ -42,8 +42,10 @@ const SPECTATE_FRAME_MARGIN = 80
 // Moves longer than this many screens cut instead of gliding through empty map
 const SPECTATE_CUT_SCREENS = 1.25
 
-// A followed ship that crosses the map edge must stay across this long before the camera follows
-const SPECTATE_EDGE_HOLD = 1.5 * App.SECOND
+// A followed ship that crosses the map edge again this soon after the camera followed it
+// across is left for another scene, and kept off camera for a while
+const SPECTATE_RECROSS_WINDOW = 3 * App.SECOND
+const SPECTATE_AVOID = 8 * App.SECOND
 
 // Id of the ship being followed, if any
 App.spectate_target = null
@@ -63,8 +65,11 @@ App.spectate_lost = null
 App.spectate_last_focus = null
 App.spectate_focus_target = null
 
-// Set while the followed ship is across the map edge and the camera is waiting: {until}
-App.spectate_edge_hold = null
+// The followed ship's last crossing of the map edge: {id, date}
+App.spectate_edge_cross = null
+
+// A ship the director leaves alone for a while after it bounced across the edge: {id, until}
+App.spectate_avoid = null
 
 // Whether a ship is on the map to be watched (not destroyed, AFK or inside a rift)
 App.spectate_watchable = (ship) => {
@@ -214,6 +219,32 @@ App.spectate_interest = (ship, now = Date.now()) => {
   return score
 }
 
+// The most interesting watchable ship, leaving out the given ids: {ship, score}
+App.best_spectate_ship = (now, skip_ids) => {
+  let best = null
+  let best_score = -Infinity
+
+  for (let ship of App.ships) {
+    if (skip_ids.includes(ship.id) || !App.spectate_watchable(ship)) {
+      continue
+    }
+
+    let score = App.spectate_interest(ship, now)
+
+    // Quiet ships take turns: the random part only breaks ties between them
+    if (score < SPECTATE_QUIET) {
+      score += Math.random() * 0.5
+    }
+
+    if (score > best_score) {
+      best_score = score
+      best = ship
+    }
+  }
+
+  return {ship: best, score: best_score}
+}
+
 // The ship to follow. The current one keeps the camera for a while, and while its fight
 // is hot it only loses it to something clearly better. A quiet ship is dropped after a
 // long turn so a quiet arena still cycles through its ships
@@ -232,25 +263,18 @@ App.pick_spectate_target = (now = Date.now()) => {
 
   let current_score = current ? App.spectate_interest(current, now) : -Infinity
   let hot = current_score >= SPECTATE_HOT
-  let best = null
-  let best_score = -Infinity
+  let skip = current ? [current.id] : []
+  let avoid = App.spectate_avoid
 
-  for (let ship of App.ships) {
-    if ((ship === current) || !App.spectate_watchable(ship)) {
-      continue
-    }
+  if (avoid && (now < avoid.until)) {
+    skip.push(avoid.id)
+  }
 
-    let score = App.spectate_interest(ship, now)
+  let {ship: best, score: best_score} = App.best_spectate_ship(now, skip)
 
-    // Quiet ships take turns: the random part only breaks ties between them
-    if (score < SPECTATE_QUIET) {
-      score += Math.random() * 0.5
-    }
-
-    if (score > best_score) {
-      best_score = score
-      best = ship
-    }
+  // Only the avoided ship is left to watch
+  if (!current && !best && avoid) {
+    return App.best_spectate_ship(now, []).ship
   }
 
   if (!current) {
@@ -293,36 +317,42 @@ App.spectate_focus = (ship, now = Date.now()) => {
   return {x: x + off_x, y: y + off_y}
 }
 
-// The camera stops at the map's edges, so a followed ship crossing one would flip it to
-// the far side of the map, and ships often dip across and straight back. Hold the camera
-// where it was for a moment, and only cut once the ship has stayed on the other side
+// The camera stops at the map's edges, so a followed ship crossing one flips the view to
+// the far side of the map. Follow it across once, but a ship that dips straight back
+// would flip the view again, so then switch to a different scene instead
 App.spectate_edge_focus = (focus, now) => {
   let last = App.spectate_last_focus
 
   if (!last || (App.spectate_focus_target !== App.spectate_target)) {
-    App.spectate_edge_hold = null
     return focus
   }
 
   let jumped = (Math.abs(focus.x - last.x) > (App.vars.bg_width / 2)) ||
     (Math.abs(focus.y - last.y) > (App.vars.bg_height / 2))
 
-  // Not across, or back already
   if (!jumped) {
-    App.spectate_edge_hold = null
     return focus
   }
 
-  if (!App.spectate_edge_hold) {
-    App.spectate_edge_hold = {until: now + SPECTATE_EDGE_HOLD}
+  let id = App.spectate_target
+  let cross = App.spectate_edge_cross
+  let recrossed = cross && (cross.id === id) && ((now - cross.date) < SPECTATE_RECROSS_WINDOW)
+  App.spectate_edge_cross = {id, date: now}
+
+  if (!recrossed) {
+    return focus
   }
 
-  if (now < App.spectate_edge_hold.until) {
-    return last
+  let other = App.best_spectate_ship(now, [id]).ship
+
+  // Nothing else to watch, keep following it
+  if (!other) {
+    return focus
   }
 
-  App.spectate_edge_hold = null
-  return focus
+  App.spectate_avoid = {id, until: now + SPECTATE_AVOID}
+  App.set_spectate_target(other.id, now)
+  return App.spectate_focus(other, now)
 }
 
 // Switch the followed ship
@@ -374,7 +404,7 @@ App.update_spectator_camera = (delta) => {
     App.spectate_linger = null
     App.spectate_lost = null
     App.spectate_last_focus = null
-    App.spectate_edge_hold = null
+    App.spectate_edge_cross = null
     return
   }
 
@@ -407,7 +437,7 @@ App.update_spectator_camera = (delta) => {
   else if (App.spectate_watchable(ship)) {
     let focus = App.spectate_edge_focus(App.spectate_focus(ship, now), now)
     App.spectate_last_focus = focus
-    App.spectate_focus_target = ship.id
+    App.spectate_focus_target = App.spectate_target
     x = focus.x
     y = focus.y
   }
@@ -428,7 +458,7 @@ App.update_spectator_camera = (delta) => {
     return
   }
 
-  // Far away (a switch across the map, or the followed ship staying across the map edge,
+  // Far away (a switch across the map, or the followed ship crossing the map edge,
   // which the clamped camera can't follow smoothly): cut instead of a long pan
   if (Math.hypot(dx, dy) > (Math.max(width, height) * SPECTATE_CUT_SCREENS)) {
     App.move_stage(target_x, target_y)
