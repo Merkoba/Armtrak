@@ -9,13 +9,34 @@ const WAYPOINT_CANDIDATES = 5
 const WAYPOINT_PADDING = 120
 const TELEPORT_JUMP_PX = 180
 const ATTACKER_MEMORY_MS = 6 * SECOND
-const RETREAT_EXIT_ZONE = 85
-const RETREAT_EXIT_OPEN = 65
-const BOOST_MIN_RESERVE = 30
+const RETREAT_EXIT_ZONE = 60
+const RETREAT_MIN_MS = 2 * SECOND
+const RETREAT_COOLDOWN_MS = 10 * SECOND
+const RETREAT_THREAT_RANGE = 450
+const RETREAT_ZONE_RANGE = 600
+const CORNERED_DIST = 200
+const CORNERED_BOOSTER = 40
+const WOUNDED_RANGE_MULT = 1.3
+const DEFAULT_BRAVERY = 0.5
+const BRAVERY_SPREAD = 0.25
+const BOOST_RESERVE = 25
+const BOOST_URGENT_MIN = 20
+const DEFAULT_BOOST_REFILL = 80
+const BOOST_MIN_BURST_MS = 750
+const BOOST_CHASE_MAX_MS = 1500
+const BOOST_URGENT_MAX_MS = 1000
 const WARP_SHOOT_RANGE = 450
 const WARP_SHOOT_CHANCE = 0.05
-const CHARGE_START_CHANCE = 0.05
-const CHARGE_MAX_TARGET_SPEED = 1.2
+const DEFAULT_CHARGE_RATE = 0.5
+const DEFAULT_CHARGE_COOLDOWN_MS = 2500
+const DEFAULT_CHARGE_TICKS = 50
+const CHARGE_OPPORTUNITY_MULT = 2.5
+const CHARGE_OFF_AIM_MS = 300
+const CHARGE_LAST_TICKS = 6
+const CHARGE_OPENING_MS = 1500
+const BUSY_TARGET_MS = 2 * SECOND
+const FLEEING_TARGET_DEG = 30
+const MAX_LEAD_TICKS = 110
 const MINE_COOLDOWN_MS = 1000
 const FLAME_RANGE = 130
 const BLADE_RANGE = 85
@@ -68,11 +89,13 @@ function point_to_segment_dist(px, py, sx, sy, ex, ey) {
 }
 
 // Build fresh per-bot AI state with a randomized skill rating
-function create_brain(bot_index, think_ms, now) {
+function create_brain(bot_index, think_ms, now, base_bravery = DEFAULT_BRAVERY) {
   let stagger = think_ms > 0 ? (bot_index * 17) % think_ms : 0
+  let bravery = clamp(base_bravery + (((Math.random() * 2) - 1) * BRAVERY_SPREAD), 0, 1)
 
   return {
     skill: MIN_SKILL + (Math.random() * (MAX_SKILL - MIN_SKILL)),
+    bravery,
     state: `wander`,
     target: null,
     target_kind: null,
@@ -85,6 +108,15 @@ function create_brain(bot_index, think_ms, now) {
     last_y: null,
     was_destroyed: false,
     retreating: false,
+    retreat_mode: null,
+    flee_until: 0,
+    next_retreat_date: 0,
+    boost_kind: null,
+    boost_until: 0,
+    boost_min_until: 0,
+    charging: false,
+    charge_off_since: 0,
+    next_charge_date: 0,
     next_think: now + stagger,
     next_fire_date: 0,
     strafe_dir: Math.random() < 0.5 ? 1 : -1,
@@ -130,6 +162,13 @@ module.exports = (io, App) => {
   App.bots_idle = false
   App.bots_started = false
   let last_sync_date = 0
+
+  // Fresh brain using the configured base bravery
+  function new_brain(bot_index, think_ms, now) {
+    let bravery = Number(App.vars.bot_bravery)
+    let base = Number.isFinite(bravery) ? clamp(bravery, 0, 1) : DEFAULT_BRAVERY
+    return create_brain(bot_index, think_ms, now, base)
+  }
 
   // Shortest wrapped vector and Euclidean distance from (ax, ay) to (bx, by)
   App.wrapped_delta = (ax, ay, bx, by) => {
@@ -236,7 +275,7 @@ module.exports = (io, App) => {
     let ship = new App.Ship(name, `random`)
     ship.is_bot = true
     ship.socket = null
-    ship.brain = create_brain(bot_index, think_ms, Date.now())
+    ship.brain = new_brain(bot_index, think_ms, Date.now())
     ship.place_at_spawn()
     App.ships.push(ship)
     return ship
@@ -342,7 +381,75 @@ module.exports = (io, App) => {
     ship.right_arrow = diff > deadzone
   }
 
-  // Set movement/turn/boost flags to steer toward a compass angle
+  // End the current boost burst and release shift
+  function end_boost(ship, brain) {
+    ship.shift_press = false
+
+    if (brain) {
+      brain.boost_kind = null
+      brain.boost_until = 0
+      brain.boost_min_until = 0
+    }
+  }
+
+  // Boost in committed bursts instead of re-deciding every think. A burst runs at least
+  // BOOST_MIN_BURST_MS (unless the tank runs dry) so the bot doesn't flicker shift on and off.
+  // Chase bursts only start from a well-refilled tank and stop at BOOST_RESERVE, which keeps
+  // the last bit for urgent bursts (escapes, deadly warps). This hysteresis is what stops
+  // the old "refill to 33, boost one step, repeat" stutter around a single threshold
+  function update_boost(ship, brain, mode, now) {
+    if (!brain) {
+      ship.shift_press = false
+      return
+    }
+
+    // Boosting cancels a charge build-up, and a locked boost can't be held anyway
+    if (ship.charge_press || ship.boost_locked) {
+      end_boost(ship, brain)
+      return
+    }
+
+    if (now < brain.boost_until) {
+      if (mode === `urgent`) {
+        brain.boost_kind = `urgent`
+      }
+
+      let floor = brain.boost_kind === `urgent` ? 0 : BOOST_RESERVE
+      let goal_reached = !mode && (now >= brain.boost_min_until)
+
+      if ((ship.booster <= floor) || goal_reached) {
+        end_boost(ship, brain)
+      }
+      else {
+        ship.shift_press = true
+      }
+
+      return
+    }
+
+    brain.boost_kind = null
+
+    if (!mode) {
+      ship.shift_press = false
+      return
+    }
+
+    let refill = Number(App.vars.bot_boost_refill) || DEFAULT_BOOST_REFILL
+    let start_min = mode === `urgent` ? BOOST_URGENT_MIN : refill
+
+    if (ship.booster < start_min) {
+      ship.shift_press = false
+      return
+    }
+
+    brain.boost_kind = mode
+    brain.boost_min_until = now + BOOST_MIN_BURST_MS
+    brain.boost_until = now + (mode === `urgent` ? BOOST_URGENT_MAX_MS : BOOST_CHASE_MAX_MS)
+    ship.shift_press = true
+  }
+
+  // Set movement/turn/boost flags to steer toward a compass angle.
+  // `boost` is false, `chase` (closing distance) or `urgent` (escaping danger)
   function steer_toward(ship, desired_angle, forward, boost, reverse = false) {
     if (ship.brain) {
       ship.brain.desired_angle = desired_angle
@@ -351,11 +458,147 @@ module.exports = (io, App) => {
     apply_turn(ship, desired_angle)
     ship.up_arrow = Boolean(forward)
     ship.down_arrow = Boolean(reverse) && !forward
+    update_boost(ship, ship.brain, boost || false, Date.now())
+  }
 
-    let can_boost = Boolean(boost) && !ship.boost_locked && !ship.charge_press &&
-      (ship.booster > BOOST_MIN_RESERVE)
+  // Release a charge build-up without counting it as fired
+  function stop_charge(ship, brain) {
+    ship.charge_press = false
 
-    ship.shift_press = can_boost
+    if (brain) {
+      brain.charging = false
+      brain.charge_off_since = 0
+    }
+  }
+
+  // Simulation ticks a charged shot takes to build up
+  function charge_ticks() {
+    return Number(App.vars.laser_charge_ticks) || DEFAULT_CHARGE_TICKS
+  }
+
+  // Valid ships near the bot that could shoot back, nearest first
+  function nearby_threats(ship, range) {
+    let threats = []
+
+    for (let other of App.ships) {
+      if ((other === ship) || !other.visible || other.destroyed || other.afk || other.in_safe_zone) {
+        continue
+      }
+
+      let {dx, dy, dist} = App.wrapped_delta(ship.x, ship.y, other.x, other.y)
+
+      if (dist <= range) {
+        threats.push({ship: other, dx, dy, dist})
+      }
+    }
+
+    return threats.sort((a, b) => a.dist - b.dist)
+  }
+
+  // Whether the safe zone is open to this ship and close enough to be worth running to
+  function zone_in_reach(ship) {
+    let zone = App.safe_zone
+
+    if (!zone || zone.locked || ship.skull) {
+      return false
+    }
+
+    let {dist} = App.wrapped_delta(ship.x, ship.y, zone.centerX, zone.centerY)
+    let edge = dist - Math.sqrt(zone.radius_squared || 0)
+    return edge <= RETREAT_ZONE_RANGE
+  }
+
+  // Size up the fight and decide whether to run: returns `zone`, `break` (break contact in
+  // the open so regen starts) or null (keep fighting). Low health alone is not a reason to
+  // run; the bot has to be losing (outnumbered, or the enemy has clearly more health), and
+  // braver bots accept worse odds. A bot that can't get away (enemy on top of it, little
+  // booster, no zone nearby) makes a last stand instead of turning its back
+  function retreat_plan(ship, brain, hp_pct) {
+    if (hp_pct > App.vars.low_health) {
+      return null
+    }
+
+    let threats = nearby_threats(ship, RETREAT_THREAT_RANGE)
+
+    if (!threats.length) {
+      return null
+    }
+
+    let nearest = threats[0]
+    let outnumbered = threats.length >= 2
+    let outgunned = nearest.ship.health > (ship.health * (1.2 + brain.bravery))
+
+    if (!outnumbered && !outgunned) {
+      return null
+    }
+
+    if (zone_in_reach(ship)) {
+      return `zone`
+    }
+
+    let cornered = (nearest.dist < CORNERED_DIST) && (ship.booster < CORNERED_BOOSTER)
+    return cornered ? null : `break`
+  }
+
+  // Finish a retreat and block another one for a while, so bots don't yo-yo out of fights
+  function end_retreat(brain, now) {
+    brain.retreating = false
+    brain.retreat_mode = null
+    brain.flee_until = 0
+    brain.next_retreat_date = now + RETREAT_COOLDOWN_MS
+  }
+
+  // Decide whether the bot is retreating this think and how
+  function update_retreat(ship, brain, now) {
+    let hp_pct = ship.health_percentage()
+
+    // Healing inside the zone: stay until recovered (locks only block entry)
+    if (ship.in_safe_zone && !ship.skull) {
+      if (hp_pct <= App.vars.low_health) {
+        brain.retreating = true
+        brain.retreat_mode = `zone`
+      }
+
+      if (brain.retreating && (hp_pct >= RETREAT_EXIT_ZONE)) {
+        end_retreat(brain, now)
+      }
+
+      return
+    }
+
+    if (brain.retreating) {
+      // A zone run commits until the zone is reached, as long as it stays open
+      if ((brain.retreat_mode === `zone`) && zone_in_reach(ship)) {
+        return
+      }
+
+      if (now < brain.flee_until) {
+        return
+      }
+
+      let plan = retreat_plan(ship, brain, hp_pct)
+
+      if (plan) {
+        brain.retreat_mode = plan
+      }
+      else {
+        end_retreat(brain, now)
+      }
+
+      return
+    }
+
+    if (now < brain.next_retreat_date) {
+      return
+    }
+
+    let plan = retreat_plan(ship, brain, hp_pct)
+
+    if (plan) {
+      brain.retreating = true
+      brain.retreat_mode = plan
+      brain.flee_until = now + RETREAT_MIN_MS
+    }
   }
 
   // If a deadly warp threatens the bot's position or near-term path, return an avoidance steering plan
@@ -526,43 +769,96 @@ module.exports = (io, App) => {
     }
   }
 
-  // Retreat to the safe zone when possible, or break contact outside to start health regen
+  // Run for the safe zone, or break contact in the open so regen kicks in (2 s without damage)
   function think_retreat(ship, brain, now) {
     brain.state = `retreat`
     brain.target = null
     brain.target_kind = null
     ship.fire_press = false
-    ship.charge_press = false
+    stop_charge(ship, brain)
+
     // Already inside sanctuary: stay put and heal even if the zone gets locked (locks only block entry)
     if (ship.in_safe_zone && !ship.skull) {
       brain.desired_angle = null
+      end_boost(ship, brain)
       ship.reset_arrows(true)
       return
     }
 
-    let can_use_zone = App.safe_zone && !App.safe_zone.locked && !ship.skull
+    let threat = nearby_threats(ship, RETREAT_THREAT_RANGE)[0]
 
-    if (can_use_zone) {
+    if (brain.retreat_mode === `zone`) {
       let {dx, dy} = App.wrapped_delta(ship.x, ship.y, App.safe_zone.centerX, App.safe_zone.centerY)
-      let angle = bearing_deg(dx, dy)
-      let threat = select_target(ship, brain, now)
-      let threat_dist = threat ? App.wrapped_delta(ship.x, ship.y, threat.x, threat.y).dist : Infinity
-      steer_toward(ship, angle, true, threat_dist < 400)
+      let urgent = threat && (threat.dist < 400)
+      steer_toward(ship, bearing_deg(dx, dy), true, urgent ? `urgent` : false)
       maybe_drop_mine(ship, brain, now)
       return
     }
 
-    let threat = select_target(ship, brain, now)
-
     if (threat) {
-      let {dx, dy, dist} = App.wrapped_delta(ship.x, ship.y, threat.x, threat.y)
-      let away_angle = App.normalize_angle(bearing_deg(dx, dy) + 180)
-      steer_toward(ship, away_angle, true, dist < 350)
+      // Veer off at an angle instead of flying in a straight line the enemy can lead
+      let away_angle = App.normalize_angle(bearing_deg(threat.dx, threat.dy) + 180 + (40 * brain.strafe_dir))
+      steer_toward(ship, away_angle, true, threat.dist < 350 ? `urgent` : false)
       maybe_drop_mine(ship, brain, now)
       return
     }
 
     think_wander(ship, brain, now, false)
+  }
+
+  // Whether the target is in a spot where a slow charged shot is likely to land
+  function charge_opportunity(ship, brain, target, rel, preferred, opening_ms, now) {
+    // Frozen (slowed) or confused targets can't dodge well
+    if (target.slowdown || target.confused) {
+      return true
+    }
+
+    // Busy shooting a warp, or trading shots with someone else
+    if (target.brain?.state === `engage_warp`) {
+      return true
+    }
+
+    let attacked_by_other = target.last_attacker && (target.last_attacker !== ship) &&
+      ((now - (target.last_attacker_date || 0)) < BUSY_TARGET_MS)
+
+    if (attacked_by_other) {
+      return true
+    }
+
+    // Opening shot from range at the start of an engagement
+    if (((now - brain.engage_date) < opening_ms) && (rel.dist > preferred)) {
+      return true
+    }
+
+    // Running straight away from the bot
+    let tvx = target.vx || 0
+    let tvy = target.vy || 0
+
+    if (Math.hypot(tvx, tvy) > 0.5) {
+      let heading = bearing_deg(tvx, tvy)
+      let to_target = bearing_deg(rel.dx, rel.dy)
+      return Math.abs(App.angle_diff(to_target, heading)) < FLEEING_TARGET_DEG
+    }
+
+    return false
+  }
+
+  // Chance this think to start charging. bot_charge_rate is a per-second chance while a
+  // charge is possible, boosted when the target is an easy mark
+  function charge_start_chance(opportunity) {
+    let rate = Number(App.vars.bot_charge_rate)
+
+    if (!Number.isFinite(rate)) {
+      rate = DEFAULT_CHARGE_RATE
+    }
+
+    if (opportunity) {
+      rate *= CHARGE_OPPORTUNITY_MULT
+    }
+
+    rate = clamp(rate, 0, 0.95)
+    let think_s = (Number(App.vars.bot_think_ms) || DEFAULT_THINK_MS) / SECOND
+    return 1 - Math.pow(1 - rate, think_s)
   }
 
   // Engage an enemy ship using weapon-specific range, lead aiming, boost, melee fuel, or mines
@@ -579,12 +875,12 @@ module.exports = (io, App) => {
 
     // Melee lasers (flame, blade): close to range and hold fire_press while fuel is unlocked
     if (App.melee_lasers.includes(weapon)) {
-      ship.charge_press = false
+      stop_charge(ship, brain)
 
       if (ship.fuel_locked) {
         ship.fire_press = false
         let away = App.normalize_angle(bearing_deg(dx, dy) + (135 * brain.strafe_dir))
-        steer_toward(ship, away, true, dist < 160)
+        steer_toward(ship, away, true, dist < 160 ? `urgent` : false)
         return
       }
 
@@ -594,12 +890,12 @@ module.exports = (io, App) => {
 
       if (weapon === `blade`) {
         // Blades spin at ~30px inradius (~51px hit reach) and shield lasers, so press right in
-        steer_toward(ship, aim_angle, ship.in_safe_zone || (dist > 25), dist > 110)
+        steer_toward(ship, aim_angle, ship.in_safe_zone || (dist > 25), dist > 110 ? `chase` : false)
         let hold_range = ship.fire_press ? BLADE_RANGE + 20 : BLADE_RANGE
         ship.fire_press = reacted && !ship.confused && !ship.in_safe_zone && (dist <= hold_range)
       }
       else {
-        steer_toward(ship, aim_angle, ship.in_safe_zone || (dist > 65), dist > 150)
+        steer_toward(ship, aim_angle, ship.in_safe_zone || (dist > 65), dist > 150 ? `chase` : false)
         let hold_range = ship.fire_press ? FLAME_RANGE + 25 : FLAME_RANGE
         ship.fire_press = reacted && !ship.confused && !ship.in_safe_zone && (dist <= hold_range) && (aim_err <= (fire_cone * 1.5))
       }
@@ -611,7 +907,7 @@ module.exports = (io, App) => {
 
     // Mines: orbit at close-medium range and drop mines along the path
     if (weapon === `mines`) {
-      ship.charge_press = false
+      stop_charge(ship, brain)
       let to_target = bearing_deg(dx, dy)
       let orbit_offset = 70
 
@@ -623,7 +919,7 @@ module.exports = (io, App) => {
       }
 
       let move_angle = App.normalize_angle(to_target + (orbit_offset * brain.strafe_dir))
-      steer_toward(ship, move_angle, true, dist > 260)
+      steer_toward(ship, move_angle, true, dist > 260 ? `chase` : false)
 
       if (reacted && (dist <= 220)) {
         maybe_drop_mine(ship, brain, now)
@@ -638,39 +934,76 @@ module.exports = (io, App) => {
     let pixel_range = (spec.max_distance || 110) * laser_speed
     let preferred = pixel_range * 0.5
 
+    // Hurt but still fighting: hang back a little and keep shooting instead of turning tail
+    if (ship.health_percentage() <= App.vars.low_health) {
+      preferred = Math.min(preferred * WOUNDED_RANGE_MULT, pixel_range * 0.8)
+    }
+
     // Imperfect lead (scaled by skill) so dodging and strafing actually throw bots off
+    let tvx = target.vx || 0
+    let tvy = target.vy || 0
     let lead_scale = 0.6 + (0.3 * brain.skill)
     let lead_t = Math.min(dist / laser_speed, 60) * lead_scale
-    let lead_dx = dx + ((target.vx || 0) * lead_t)
-    let lead_dy = dy + ((target.vy || 0) * lead_t)
-    let aim_angle = App.normalize_angle(bearing_deg(lead_dx, lead_dy) + brain.aim_offset)
+    let aim_angle = App.normalize_angle(bearing_deg(dx + (tvx * lead_t), dy + (tvy * lead_t)) + brain.aim_offset)
     let aim_err = Math.abs(App.angle_diff(ship.rotation, aim_angle))
 
-    // Charged shot: occasionally build a charge on a slower mid/far target
-    if (ship.charge_press) {
-      let keep_charging = reacted && !ship.confused && !ship.in_safe_zone &&
-        (dist <= (pixel_range * 1.05)) && (aim_err <= (fire_cone * 2.5))
+    // Charged shots always fly as the charge laser. Aim at where the target will be when the
+    // charge releases (relative motion over the remaining build-up), then lead its flight
+    let charge_spec = App.Laser.types.charge || spec
+    let charge_speed = charge_spec.speed || laser_speed
+    let charge_range = (charge_spec.max_distance || 120) * charge_speed
+    let ticks_left = Math.max(0, charge_ticks() - (ship.laser_charge || 0))
+    let fire_dx = dx + ((tvx - (ship.vx || 0)) * ticks_left)
+    let fire_dy = dy + ((tvy - (ship.vy || 0)) * ticks_left)
+    let fire_dist = Math.hypot(fire_dx, fire_dy)
+    let flight_t = Math.min(fire_dist / charge_speed, MAX_LEAD_TICKS) * lead_scale
+    let charge_aim = App.normalize_angle(bearing_deg(fire_dx + (tvx * flight_t), fire_dy + (tvy * flight_t)) + brain.aim_offset)
+    let charge_err = Math.abs(App.angle_diff(ship.rotation, charge_aim))
+    let can_charge = reacted && !ship.confused && !ship.in_safe_zone && !target.shielded?.()
 
-      if (!keep_charging) {
-        ship.charge_press = false
+    if (ship.charge_press) {
+      brain.charging = true
+      let on_aim = (charge_err <= (fire_cone * 3)) && (fire_dist <= (charge_range * 1.05))
+
+      if (on_aim) {
+        brain.charge_off_since = 0
+      }
+      else if (!brain.charge_off_since) {
+        brain.charge_off_since = now
+      }
+
+      // Brief aim slips are fine, the bot is still turning onto the lead point
+      let drifted = brain.charge_off_since && ((now - brain.charge_off_since) >= CHARGE_OFF_AIM_MS)
+
+      // About to release while pointing the wrong way: drop it rather than waste the shot
+      let bad_release = (ticks_left <= CHARGE_LAST_TICKS) && (charge_err > (fire_cone * 1.5))
+
+      if (!can_charge || drifted || bad_release) {
+        stop_charge(ship, brain)
       }
     }
-    else if (reacted && !ship.confused && !ship.boost && !ship.in_safe_zone && !ship.charge_unloaded) {
-      let target_speed = Math.hypot(target.vx || 0, target.vy || 0)
+    else if (can_charge && !ship.boost && !ship.charge_unloaded && (now >= brain.next_charge_date) && (now >= brain.next_fire_date)) {
+      // Start while still closing in so the shot is ready about when the bot reaches range
+      let good = (fire_dist <= (charge_range * 0.9)) && (charge_err <= (fire_cone * 2))
 
-      let good_charge = (dist > (preferred * 0.85)) && (dist < (pixel_range * 0.95)) &&
-        (target_speed < CHARGE_MAX_TARGET_SPEED) && (aim_err <= (fire_cone * 1.5))
+      if (good) {
+        let rel = {dx, dy, dist}
+        let opportunity = charge_opportunity(ship, brain, target, rel, preferred, reaction_ms + CHARGE_OPENING_MS, now)
 
-      if (good_charge && (Math.random() < CHARGE_START_CHANCE)) {
-        ship.charge_press = true
+        if (Math.random() < charge_start_chance(opportunity)) {
+          end_boost(ship, brain)
+          ship.charge_press = true
+          brain.charging = true
+          brain.charge_off_since = 0
+        }
       }
     }
 
     // Never back deeper into the safe zone while healthy and trying to fight
     let forward = ship.in_safe_zone || (dist > (preferred - 40))
     let reverse = !ship.in_safe_zone && (dist < (preferred - 80))
-    let boost = !ship.charge_press && (dist > (preferred + 180))
-    steer_toward(ship, aim_angle, forward, boost, reverse)
+    let boost = !ship.charge_press && (dist > (preferred + 180)) ? `chase` : false
+    steer_toward(ship, ship.charge_press ? charge_aim : aim_angle, forward, boost, reverse)
 
     if (reacted && !ship.confused && !ship.charge_press && !ship.in_safe_zone) {
       let ready = (now >= ship.laser_lock) && (now >= brain.next_fire_date)
@@ -692,7 +1025,7 @@ module.exports = (io, App) => {
     let fire_cone = Number(App.vars.bot_fire_cone) || 12
     let half_w = (warp.width || App.vars.warp_size) / 2
     let weapon = ship.skull ? `skull` : ship.laser_type
-    ship.charge_press = false
+    stop_charge(ship, brain)
 
     if (App.melee_lasers.includes(weapon)) {
       // Blade hits ~45px past ship center; flame reaches ~120px ahead. Keep outside the warp's box
@@ -727,7 +1060,7 @@ module.exports = (io, App) => {
   function think_wander(ship, brain, now, allow_warps = true) {
     brain.state = `wander`
     ship.fire_press = false
-    ship.charge_press = false
+    stop_charge(ship, brain)
 
     // Don't camp in the safe zone when healthy
     if (ship.in_safe_zone && App.safe_zone) {
@@ -822,24 +1155,23 @@ module.exports = (io, App) => {
     brain.last_x = ship.x
     brain.last_y = ship.y
 
+    // The charge loop released the shot (it clears charge_press when it fires): start the
+    // cooldown and keep normal shots paced after it
+    if (brain.charging && !ship.charge_press) {
+      let cooldown = Number(App.vars.bot_charge_cooldown_ms)
+      let fire_delay = Number(App.vars.bot_fire_delay_ms) || 0
+      brain.charging = false
+      brain.charge_off_since = 0
+      brain.next_charge_date = now + (Number.isFinite(cooldown) ? cooldown : DEFAULT_CHARGE_COOLDOWN_MS)
+      brain.next_fire_date = Math.max(brain.next_fire_date, ship.laser_lock + fire_delay)
+    }
+
     // Clear charge_unloaded once the bot isn't holding charge (ship_update handles this for humans)
     if (ship.charge_unloaded && !ship.charge_press) {
       ship.charge_unloaded = false
     }
 
-    // Retreat hysteresis: enter below low_health%, leave once recovered
-    let hp_pct = ship.health_percentage()
-
-    if (hp_pct <= App.vars.low_health) {
-      brain.retreating = true
-    }
-    else if (brain.retreating) {
-      let exit_pct = ship.in_safe_zone ? RETREAT_EXIT_ZONE : RETREAT_EXIT_OPEN
-
-      if (hp_pct >= exit_pct) {
-        brain.retreating = false
-      }
-    }
+    update_retreat(ship, brain, now)
 
     if (brain.retreating) {
       think_retreat(ship, brain, now)
@@ -870,9 +1202,15 @@ module.exports = (io, App) => {
     let escape = find_deadly_warp_escape(ship)
 
     if (escape) {
-      ship.charge_press = false
+      stop_charge(ship, brain)
       ship.fire_press = false
-      steer_toward(ship, escape.angle, escape.forward, escape.boost, escape.reverse)
+
+      // A burst toward the warp must not keep running out its minimum length
+      if (!escape.boost) {
+        end_boost(ship, brain)
+      }
+
+      steer_toward(ship, escape.angle, escape.forward, escape.boost ? `urgent` : false, escape.reverse)
     }
   }
 
@@ -913,7 +1251,7 @@ module.exports = (io, App) => {
       App.bots_idle = false
 
       for (let [index, bot] of bots.entries()) {
-        bot.brain = create_brain(index, think_ms, now)
+        bot.brain = new_brain(index, think_ms, now)
         bot.reset_arrows(true)
       }
     }
@@ -923,7 +1261,7 @@ module.exports = (io, App) => {
     for (let [index, bot] of bots.entries()) {
       try {
         if (!bot.brain) {
-          bot.brain = create_brain(index, think_ms, now)
+          bot.brain = new_brain(index, think_ms, now)
         }
 
         if (bot.destroyed || !bot.visible) {
@@ -933,7 +1271,7 @@ module.exports = (io, App) => {
         }
 
         if (bot.brain.was_destroyed) {
-          bot.brain = create_brain(index, think_ms, now)
+          bot.brain = new_brain(index, think_ms, now)
         }
 
         if (now < bot.brain.next_think) {

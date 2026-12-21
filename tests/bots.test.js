@@ -581,3 +581,179 @@ test(`soak: 5 bots fighting for 10000 ticks without exceptions`, (t) => {
   assert.equal(errors.length, 0, `unexpected errors during soak: ${errors.join(`; `)}`)
   assert.equal(App.get_bots().length, 5)
 })
+
+test(`a chasing bot boosts in committed bursts from a refilled tank instead of stuttering`, (t) => {
+  let timers = fake_timers(t)
+  let game = create_game(t)
+  let {App} = game
+  App.vars.bot_charge_rate = 0
+  App.vars.bot_aim_jitter = 0
+  let refill = App.vars.bot_boost_refill || 80
+  let [x, y] = game.outside_zone(500)
+  let human = game.add_ship(`target`, x + 600, y, 0)
+  human.max_health = 5000
+  human.health = 5000
+  let bot = App.create_bot()
+  game.place(bot, x, y)
+  bot.rotation = 90
+  bot.spawn_time = 0
+  bot.laser_type = `single`
+  App.start_boost_loop()
+
+  let bursts = []
+  let current = null
+  let step_ms = 1000 / App.vars.simulation_fps
+
+  // Keep the target out of reach ahead of the bot so it always wants to close in
+  for (let tick = 0; tick < (10 * App.vars.simulation_fps); tick++) {
+    human.last_input_date = game.clock.now
+    game.place(human, (bot.x + 600) % App.vars.bg_width, bot.y)
+
+    if ((tick % Math.round(250 / step_ms)) === 0) {
+      timers.flush()
+    }
+
+    game.tick()
+
+    if (bot.shift_press && !current) {
+      current = {start: game.clock.now, booster: bot.booster}
+    }
+    else if (!bot.shift_press && current) {
+      current.end = game.clock.now
+      bursts.push(current)
+      current = null
+    }
+  }
+
+  assert.ok(bursts.length >= 2, `expected repeated chase bursts, got ${bursts.length}`)
+
+  for (let burst of bursts) {
+    assert.ok(burst.booster >= refill, `a chase burst started on a ${burst.booster} tank`)
+    assert.ok((burst.end - burst.start) >= 700, `a burst lasted only ${burst.end - burst.start}ms`)
+  }
+})
+
+test(`a bot lands charged shots on a target moving at combat speed`, (t) => {
+  let timers = fake_timers(t)
+  let game = create_game(t)
+  let {App} = game
+  App.vars.bot_aim_jitter = 0
+  let [x, y] = game.outside_zone(500)
+  let human = game.add_ship(`target`, x + 300, y, 90)
+  human.max_health = 5000
+  human.health = 5000
+  let bot = App.create_bot()
+  game.place(bot, x, y)
+  bot.rotation = 90
+  bot.spawn_time = 0
+  bot.laser_type = `single`
+  bot.brain.skill = 1
+  App.start_boost_loop()
+
+  let charge_speeds = []
+  let orig_fire = App.fire_laser
+
+  App.fire_laser = (ship, type) => {
+    let res = orig_fire(ship, type)
+
+    if ((ship === bot) && (type === `charge`) && (res !== false)) {
+      charge_speeds.push(Math.hypot(human.vx, human.vy))
+    }
+
+    return res
+  }
+
+  // The target flies straight away from the bot the whole time
+  human.up_arrow = true
+
+  let step_ms = 1000 / App.vars.simulation_fps
+
+  for (let tick = 0; tick < (12 * App.vars.simulation_fps); tick++) {
+    human.last_input_date = game.clock.now
+    human.up_arrow = true
+
+    if ((tick % Math.round(250 / step_ms)) === 0) {
+      timers.flush()
+    }
+
+    game.tick()
+  }
+
+  assert.ok(charge_speeds.length >= 1, `expected charged shots, got ${charge_speeds.length}`)
+  assert.ok(charge_speeds.some(speed => speed > 1.2), `charged shots should not need a near-still target`)
+})
+
+test(`a hurt bot keeps fighting when winning and only runs when it is losing and can get away`, (t) => {
+  fake_timers(t)
+  let game = create_game(t)
+  let {App} = game
+  App.vars.bot_bravery = 0.5
+
+  // Far from the zone so running means breaking contact in the open
+  let [x, y] = game.outside_zone(900)
+  let enemy = game.add_ship(`enemy`, x + 250, y, 270)
+  enemy.last_input_date = game.clock.now
+  enemy.health = 15
+  let bot = App.create_bot()
+  game.place(bot, x, y)
+  bot.rotation = 90
+  bot.spawn_time = 0
+  bot.laser_type = `single`
+  bot.health = 25
+  bot.brain.bravery = 0.5
+
+  // 25 HP against a 15 HP enemy: low, but winning, so no retreat
+  game.run(500)
+  assert.equal(bot.brain.retreating, false, `a winning bot shouldn't run at low health`)
+
+  // Same health against a fresh enemy: losing, open space, full booster -> break contact
+  enemy.health = 100
+  game.place(enemy, bot.x + 250, bot.y)
+  bot.booster = App.vars.max_booster
+  game.run(300)
+  assert.equal(bot.brain.retreating, true)
+  assert.equal(bot.brain.retreat_mode, `break`)
+
+  // Cornered: enemy right on top of it and no booster left -> last stand, no retreat
+  bot.health = 25
+  bot.booster = 5
+  game.place(enemy, bot.x + 120, bot.y)
+  bot.brain = null
+  game.run(300)
+  assert.equal(bot.brain.retreating, false, `a cornered bot should fight instead of fleeing`)
+
+  // Losing next to the zone -> run for it
+  let [zx, zy] = game.outside_zone(200)
+  game.place(bot, zx, zy)
+  game.place(enemy, zx + 250, zy)
+  bot.health = 25
+  bot.booster = App.vars.max_booster
+  bot.brain = null
+  game.run(300)
+  assert.equal(bot.brain.retreating, true)
+  assert.equal(bot.brain.retreat_mode, `zone`)
+})
+
+test(`a bot healing in the zone leaves at 60% and won't retreat again right away`, (t) => {
+  fake_timers(t)
+  let game = create_game(t)
+  let {App} = game
+  let [ox, oy] = game.outside_zone(150)
+  let enemy = game.add_ship(`enemy`, ox, oy, 0)
+  enemy.last_input_date = game.clock.now
+  let bot = App.create_bot()
+  game.place(bot, game.zone.centerX, game.zone.centerY)
+  bot.spawn_time = 0
+  bot.health = 20
+  game.run(300)
+  assert.equal(bot.brain.retreating, true)
+
+  bot.health = 50
+  game.run(300)
+  assert.equal(bot.brain.retreating, true, `still healing below 60%`)
+
+  bot.health = 62
+  game.run(300)
+  assert.equal(bot.brain.retreating, false, `recovered enough to fight`)
+  assert.ok(bot.brain.next_retreat_date > game.clock.now, `a retreat cooldown should be running`)
+})

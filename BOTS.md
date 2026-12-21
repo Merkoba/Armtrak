@@ -1,8 +1,9 @@
-# Bots Plan
+# Bots
 
-Plan for AI-controlled bot ships that roam the map and fight, so the server never
-feels empty. Nothing here is implemented yet; this file is the spec for whoever
-builds it.
+AI-controlled bot ships that roam the map and fight, so the server never feels
+empty. This started as the build spec; it is implemented in `sockets/bots.js`
+(brain and manager) and `sockets/bot_chat.js` (chat), and the sections below
+describe how it works.
 
 ## Decisions (agreed)
 
@@ -76,6 +77,10 @@ No new dependencies.
 "bot_aim_jitter": 8,
 "bot_fire_cone": 12,
 "bot_view_distance": 700,
+"bot_charge_rate": 0.5,
+"bot_charge_cooldown_ms": 2500,
+"bot_boost_refill": 80,
+"bot_bravery": 0.5,
 "bot_idle_minutes": 3,
 "bot_names": ["Vex", "Orrin", "Kestrel", "Nyx", "Brack", "Sable", "Ion", "Rook", "Moth", "Zed"]
 ```
@@ -272,13 +277,23 @@ A small state machine per bot, re-evaluated each think:
 2. **Engage**: a target is chosen. Turn toward the lead point, thrust to keep a
    preferred range (laser type dependent, see Weapons), fire when the aim error
    is under `bot_fire_cone` (plus jitter) and `Date.now() >= ship.laser_lock`.
-3. **Retreat**: health below `low_health` %. Fly toward the safe zone (if
-   `!App.safe_zone.locked && !ship.skull`; a skull or a locked zone bounces the
-   ship). Leave once health is
-   back up. Regen (`App.start_regen_loop`, `game.js`): once a second, after 2 s
+3. **Retreat**: low health alone is not a reason to run. At or below
+   `low_health` % the bot sizes up the fight (`retreat_plan`): it only runs when
+   outnumbered (2+ threats within 450 px) or outgunned (the nearest enemy has more
+   than `1.2 + bravery` times its HP; `bot_bravery` is the base, each brain gets
+   ±0.25). Otherwise it keeps fighting from a bit further back
+   (`WOUNDED_RANGE_MULT`). When it does run:
+   - **Zone**: only if the zone is open to it and its edge is within 600 px. The
+     run commits until the zone is reached, then the bot heals inside until 60 %.
+   - **Break contact**: veer away at an angle (not a straight line), urgent-boost
+     if the enemy is close, so regen starts after 2 s without damage.
+   - **Last stand**: enemy within 200 px and booster under 40 means it can't get
+     away, so it doesn't turn its back and fights instead.
+   A retreat lasts at least 2 s, and after one ends the bot can't start another
+   for 10 s, so it doesn't yo-yo out of fights.
+   Regen (`App.start_regen_loop`, `game.js`): once a second, after 2 s
    without damage, +3 HP outside or **+6 HP inside the safe zone**, halved at
-   5+ kills. So retreating to the zone really does pay off; outside it, just
-   breaking contact for 2 s starts the regen.
+   5+ kills.
 4. **Evade** (optional, later): if a laser is heading at the bot within a short
    time-to-impact, turn perpendicular and boost.
 
@@ -308,9 +323,17 @@ Score = distance (wrapped) with modifiers:
 - Add human-like error: a random offset of ±`bot_aim_jitter` degrees,
   re-rolled every think, plus a `bot_reaction_ms` delay before reacting to a new
   target (store `brain.engage_date`).
-- Charged shot: occasionally hold `charge_press` when aimed at a far, slow
-  target (`check_laser_charges` fires at `LASER_CHARGE_THR`). Not for
-  flame/blade (melee lasers have no charge), and the skull can charge.
+- Charged shot: a real tactic, not a rare accident. The bot aims at where the
+  target will be when the charge releases (relative motion over the remaining
+  build-up ticks, then lead for the charge laser's flight) and may start while
+  still closing in, so the shot is ready as it reaches range. While a charge is
+  possible it starts with a per-second chance of `bot_charge_rate`, ×2.5 when the
+  target is an easy mark (frozen/slowed, confused, shooting a warp, being hit by
+  someone else, fleeing in a straight line, or at the opening of a fight). It
+  tolerates aim slips under 300 ms, drops the charge if it's about to release
+  off-target, never charges at a blade-shielded target, and waits
+  `bot_charge_cooldown_ms` after each charged shot. Not for flame/blade (melee
+  lasers have no charge), and the skull can charge.
 
 ### Weapons
 
@@ -331,9 +354,16 @@ via `change_laser_type()`. Behaviour per type (see `App.Laser.types` in
 
 ### Boost
 
-`shift_press` drains `booster`; locking at 0 (`lock_boost`). Bots boost to close
-distance on a fleeing target or to retreat, and release when `booster` is below
-~30 so they don't get locked. Charged shots can't build up while boosting
+`shift_press` drains `booster` (5 per 250 ms step, +3 per step when released);
+locking at 0 (`lock_boost`). Bots boost in committed bursts (`update_boost`):
+- **Chase** bursts (closing distance) only start from a tank of at least
+  `bot_boost_refill` and stop at 25, keeping the rest for emergencies.
+- **Urgent** bursts (retreats, melee kiting, deadly warps) start from 20 and may
+  drain the tank.
+- A burst runs at least 750 ms unless the tank runs dry, and at most 1.5 s
+  (chase) or 1 s (urgent) before it's re-decided.
+This hysteresis replaces a single "boost while above 30" threshold, which made
+bots stutter (refill to 33, boost one step, release, repeat). Charged shots can't build up while boosting
 (`check_laser_charges` skips ships with `ship.boost`); normal taps still fire.
 
 ### Hazards
